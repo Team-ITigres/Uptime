@@ -1,0 +1,75 @@
+/* Uptime — catalogue du parcours « responsable d'infrastructure ».
+   status: 'ready' = jouable ; 'soon' = à venir (visible, verrouillé). */
+(function (G) {
+'use strict';
+const U = G.Uptime = G.Uptime || {};
+U.catalog = {
+  title: 'Uptime',
+  tagline: 'Le parcours pour devenir responsable d\'infrastructure.',
+  domains: [
+    { id: 'reseau', name: 'Réseau', short: 'Réseau', hue: 152, desc: 'Routage, sécurité réseau, Wi-Fi, datacenter et services.' },
+    { id: 'identite', name: 'Identité et accès', short: 'Identité', hue: 212, desc: 'Entra ID, AD, PKI, postes modernes et comptes à privilèges.' },
+    { id: 'systemes', name: 'Systèmes et virtualisation', short: 'Systèmes', hue: 32, desc: 'Linux, PowerShell, hyperviseurs, stockage et sauvegarde.' },
+    { id: 'cloud', name: 'Cloud', short: 'Cloud', hue: 268, desc: 'AWS, Azure, Terraform, conteneurs et FinOps.' },
+    { id: 'securite', name: 'Sécurité', short: 'Sécurité', hue: 350, desc: 'Rançongiciels, détection, vulnérabilités et réponse à incident.' },
+    { id: 'pilotage', name: 'Pilotage d\'infra', short: 'Pilotage', hue: 186, desc: 'ITIL, conformité, budget, projets, continuité et management.' },
+  ],
+  phases: [
+    { id: 'p0', n: 0, name: 'Socle réseau', when: 'Déjà parcouru', goal: 'Les protocoles et l\'automatisation réseau que tu as déjà attaqués.', cert: null },
+    { id: 'p1', n: 1, name: 'Tes chantiers actuels', when: 'Mois 1 à 3', goal: 'Identité hybride, PKI, scripts, contrôle d\'accès réseau et pare-feu.', cert: { name: 'SC-300', full: 'Microsoft Identity and Access Administrator' } },
+    { id: 'p2', n: 2, name: 'Tenir face à une attaque', when: 'Mois 4 à 6', goal: 'Comprendre, détecter, contenir et reconstruire.', cert: { name: 'Security+', full: 'CompTIA Security+' } },
+    { id: 'p3', n: 3, name: 'Le cloud', when: 'Mois 7 à 9', goal: 'Concevoir, sécuriser et coder une infra cloud.', cert: { name: 'AWS SAA', full: 'AWS Certified Solutions Architect – Associate' } },
+    { id: 'p4', n: 4, name: 'L\'infra et le rôle de responsable', when: 'Mois 10 à 12', goal: 'Le socle technique restant, et piloter une équipe d\'infra.', cert: { name: 'ITIL 5', full: 'ITIL (Version 5) Foundation' } },
+  ],
+  courses: [
+    // ---- Phase 0 : déjà construits
+    { id: 'ospf', dom: 'reseau', phase: 'p0', title: 'Routage OSPF', sub: 'Adjacences, LSDB, SPF, areas et dépannage.', status: 'ready', files: ['sim.js', 'engine.js', 'labs.js', 'story.js'] },
+    { id: 'vpn', dom: 'reseau', phase: 'p0', title: 'VPN IPsec', sub: 'IKEv2, VTI, crypto maps, NAT-T et hub-and-spoke.', status: 'ready', files: ['vpnsim.js', 'vpnlabs.js', 'story.js'] },
+    { id: 'bgp', dom: 'reseau', phase: 'p0', title: 'Routage BGP', sub: 'eBGP, iBGP, attributs, politiques et multi-homing.', status: 'ready', files: ['bgpsim.js', 'bgplabs.js', 'games.js', 'story.js'] },
+    { id: 'auto', dom: 'reseau', phase: 'p0', title: 'Automatisation réseau', sub: 'YAML, Ansible, templates, API RESTCONF et Git.', status: 'ready', files: ['autosim.js', 'autolabs.js', 'games.js', 'story.js'] },
+    // ---- Phase 1
+    { id: 'entra', dom: 'identite', phase: 'p1', title: 'Entra ID', sub: 'Identité cloud, MFA et FIDO2, accès conditionnel, identité hybride.', status: 'ready', files: ['entra.css', 'tenant.js', 'pwsh.js', 'console.js', 'pages.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'ad', dom: 'identite', phase: 'p1', title: 'AD : sécurité et hybride', sub: 'Tiering, durcissement, chemins d\'attaque et réduction de la dépendance.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'pki', dom: 'identite', phase: 'p1', title: 'PKI et certificats', sub: 'Autorités, Cloud PKI, certificats Wi-Fi et VPN.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'powershell', dom: 'systemes', phase: 'p1', title: 'PowerShell', sub: 'Automatiser AD, Entra et Graph.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'linux', dom: 'systemes', phase: 'p1', title: 'Linux pour l\'admin', sub: 'Services, droits, journaux, SSH et scripts.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'nac', dom: 'reseau', phase: 'p1', title: '802.1X et NAC', sub: 'RADIUS, EAP-TLS, MAB et segmentation dynamique.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'ngfw', dom: 'reseau', phase: 'p1', title: 'Pare-feu nouvelle génération', sub: 'Zones, App-ID, User-ID, déchiffrement et politiques.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    // ---- Phase 2
+    { id: 'ransomware', dom: 'securite', phase: 'p2', title: 'Anatomie d\'un rançongiciel', sub: 'De l\'accès initial au chiffrement, et où couper.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'incident', dom: 'securite', phase: 'p2', title: 'Réponse à incident', sub: 'Les premières heures, contenir, communiquer, reconstruire.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'backup', dom: 'systemes', phase: 'p2', title: 'Sauvegarde et PRA', sub: '3-2-1, immuabilité, RPO/RTO et tests de restauration.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'vuln', dom: 'securite', phase: 'p2', title: 'Vulnérabilités et correctifs', sub: 'Scanner, prioriser, corriger, prouver.', status: 'soon' },
+    { id: 'edr', dom: 'securite', phase: 'p2', title: 'EDR et durcissement', sub: 'Détection sur les postes et référentiels CIS.', status: 'soon' },
+    { id: 'siem', dom: 'securite', phase: 'p2', title: 'Journaux et SIEM', sub: 'Centraliser, corréler, détecter.', status: 'soon' },
+    { id: 'email', dom: 'securite', phase: 'p2', title: 'Sécurité de la messagerie', sub: 'SPF, DKIM, DMARC et anti-phishing.', status: 'soon' },
+    { id: 'zerotrust', dom: 'reseau', phase: 'p2', title: 'Zero Trust et SASE', sub: 'ZTNA, SSE et accès au moindre privilège.', status: 'soon' },
+    { id: 'supervision', dom: 'reseau', phase: 'p2', title: 'Supervision et observabilité', sub: 'Métriques, alertes, SNMP, flux et tableaux de bord.', status: 'soon' },
+    // ---- Phase 3
+    { id: 'cloud101', dom: 'cloud', phase: 'p3', title: 'Fondamentaux du cloud et FinOps', sub: 'Modèles, responsabilité partagée et maîtrise des coûts.', status: 'soon' },
+    { id: 'aws1', dom: 'cloud', phase: 'p3', title: 'AWS 1 : les briques', sub: 'IAM, VPC, EC2, S3.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'aws2', dom: 'cloud', phase: 'p3', title: 'AWS 2 : l\'architecture', sub: 'Multi-comptes, sécurité, haute disponibilité.', status: 'soon' },
+    { id: 'azure', dom: 'cloud', phase: 'p3', title: 'Azure', sub: 'Abonnements, réseau, machines virtuelles, identité.', status: 'soon' },
+    { id: 'terraform', dom: 'cloud', phase: 'p3', title: 'Terraform', sub: 'L\'infrastructure décrite en code.', status: 'soon' },
+    { id: 'containers', dom: 'cloud', phase: 'p3', title: 'Conteneurs et Kubernetes', sub: 'Docker, images, orchestration.', status: 'soon' },
+    { id: 'cloudnet', dom: 'reseau', phase: 'p3', title: 'Réseau cloud', sub: 'VPC/VNet, peering, transit et connectivité hybride.', status: 'soon' },
+    { id: 'ipv6', dom: 'reseau', phase: 'p3', title: 'IPv6', sub: 'Adressage, SLAAC, DHCPv6 et transition.', status: 'soon' },
+    // ---- Phase 4
+    { id: 'virtu', dom: 'systemes', phase: 'p4', title: 'Virtualisation', sub: 'Hyper-V, Proxmox, VMware, Nutanix : choisir et migrer.', status: 'soon' },
+    { id: 'storage', dom: 'systemes', phase: 'p4', title: 'Stockage', sub: 'RAID, SAN/NAS, iSCSI et snapshots.', status: 'soon' },
+    { id: 'intune', dom: 'identite', phase: 'p4', title: 'Postes modernes avec Intune', sub: 'Conformité, Autopilot et configuration.', status: 'soon' },
+    { id: 'pam', dom: 'identite', phase: 'p4', title: 'Comptes à privilèges', sub: 'Juste à temps, LAPS et coffres-forts.', status: 'soon' },
+    { id: 'itil', dom: 'pilotage', phase: 'p4', title: 'ITIL concret', sub: 'Incidents, changements, problèmes et CMDB.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'compliance', dom: 'pilotage', phase: 'p4', title: 'Conformité', sub: 'NIS2, ISO 27001 et RGPD en pratique.', status: 'soon' },
+    { id: 'budget', dom: 'pilotage', phase: 'p4', title: 'Budget et achats', sub: 'Coût complet, renouvellements, contrats et SLA.', status: 'soon' },
+    { id: 'project', dom: 'pilotage', phase: 'p4', title: 'Mener un projet d\'infra', sub: 'Cadrage, risques, bascule et retour arrière.', status: 'soon' },
+    { id: 'bcp', dom: 'pilotage', phase: 'p4', title: 'Continuité d\'activité', sub: 'PCA/PRA, analyse d\'impact et exercices de crise.', status: 'soon' },
+    { id: 'lead', dom: 'pilotage', phase: 'p4', title: 'Piloter une équipe', sub: 'Équipe, prestataires et reporting à la direction.', status: 'soon' },
+    { id: 'wifi', dom: 'reseau', phase: 'p4', title: 'Wi-Fi entreprise', sub: 'Radio, WPA3, roaming et contrôleurs.', status: 'soon' },
+    { id: 'vxlan', dom: 'reseau', phase: 'p4', title: 'Fabric VXLAN EVPN', sub: 'Leaf-spine, underlay, overlay et MP-BGP.', status: 'soon' },
+    { id: 'l2', dom: 'reseau', phase: 'p4', title: 'Commutation L2 avancée', sub: 'STP, LACP, VLAN et sécurité de port.', status: 'soon' },
+    { id: 'netsvc', dom: 'reseau', phase: 'p4', title: 'DNS, DHCP et NTP', sub: 'Les services qui font tout tomber quand ils tombent.', status: 'soon' },
+    { id: 'qos', dom: 'reseau', phase: 'p4', title: 'Qualité de service', sub: 'Classification, files d\'attente et voix.', status: 'soon' },
+  ],
+};
+})(typeof window !== 'undefined' ? window : globalThis);

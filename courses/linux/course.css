@@ -1,0 +1,112 @@
+/* Uptime · Linux pour l'admin — styles propres au cours (préfixe .lx-). */
+/* ---------- coloration du terminal (classes renvoyées par ENGINE.classify) */
+.u-tscreen .lx-n{color:var(--term-ink)}
+.u-tscreen .lx-ok{color:#4ee3a1}
+.u-tscreen .lx-ko{color:#ff8b8b}
+.u-tscreen .lx-warn{color:#f5c25b}
+.u-tscreen .lx-log{color:#c9dccf}
+.u-tscreen .lx-dim{color:var(--term-dim)}
+.u-tscreen .lx-cat{color:#8aa496}
+.u-tscreen .lx-banner{color:#9fd6ff;font-weight:600}
+
+/* ---------- topologie des missions */
+.lx-vlan{stroke-width:1.5;stroke-dasharray:5 5}
+.lx-vlan.a{fill:hsl(212 70% 55% / .05);stroke:hsl(212 60% 55% / .45)}
+.lx-vlan.b{fill:hsl(32 80% 55% / .06);stroke:hsl(32 70% 50% / .45)}
+.lx-vl{font:600 12.5px var(--font);fill:var(--mute)}
+.lx-tl{fill:none;stroke:var(--line2);stroke-width:2.5}
+.lx-fw rect{fill:var(--card2);stroke:var(--line2);stroke-width:1.5}
+.lx-tn{cursor:default}
+.lx-tn[data-r]{cursor:pointer}
+.lx-tbox{fill:var(--card);stroke:var(--line2);stroke-width:1.5;transition:stroke .2s,fill .2s}
+.lx-tn[data-r]:hover .lx-tbox,.lx-tn[data-r]:focus-visible .lx-tbox{stroke:var(--signal)}
+.lx-tn.sel .lx-tbox{stroke:var(--signal);stroke-width:2.5;fill:var(--mist)}
+.lx-tn:focus{outline:none}
+.lx-tsrv{fill:var(--term);stroke:none}
+.lx-tsl{stroke:var(--term-dim);stroke-width:1.5}
+.lx-tled{fill:var(--dim)}
+.lx-tn.up .lx-tled{fill:var(--signal)}
+.lx-tn.down .lx-tled{fill:#e5484d}
+.lx-tn.down .lx-tbox{stroke:#e5484d}
+.lx-tn.idle{opacity:.55}
+.lx-tnm{font:600 14.5px var(--font);fill:var(--ink)}
+.lx-tip{font:12.5px var(--mono);fill:var(--mute)}
+.lx-tsub{font:12px var(--font);fill:var(--mute)}
+@media (prefers-reduced-motion:no-preference){.lx-tn.down .lx-tled{animation:lx-blink 1.4s ease-in-out infinite}}
+@keyframes lx-blink{50%{opacity:.25}}
+
+/* ---------- mini-jeux */
+.lx-g{display:grid;gap:14px}
+.lx-g small{display:block;font-size:12.5px;color:var(--mute);font-weight:500}
+.lx-g-q{font-size:15.5px;line-height:1.5}
+.lx-g-act{display:flex;justify-content:flex-end}
+/* lxterm */
+.lx-g-goal{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:14px;border:1px solid var(--line2);background:var(--card)}
+.lx-g-goal b{display:block;font-size:15px;line-height:1.4}
+.lx-g-goal p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.lx-g-dot{flex:none;width:12px;height:12px;margin-top:5px;border-radius:50%;border:2px solid var(--dim)}
+.lx-g-goal.y{border-color:var(--signal);background:var(--mist)}
+.lx-g-goal.y .lx-g-dot{border-color:var(--signal);background:var(--signal)}
+.lx-g-tmount{height:min(380px,58vh);display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--term-line);background:var(--term)}
+.lx-g-tmount .u-term{flex:1}
+.lx-g-out{margin:0;padding:12px;color:var(--term-ink);font:13px/1.5 var(--mono);overflow:auto;flex:1}
+.lx-g-in{font:13px var(--mono)}
+/* lxperm */
+.lx-g-pgrid{display:grid;grid-template-columns:minmax(96px,auto) repeat(3,minmax(56px,84px));gap:8px;align-items:center;justify-content:start}
+.lx-g-h{font:600 15px var(--mono);text-align:center}
+.lx-g-h small{font:500 11.5px var(--font)}
+.lx-g-w{font-weight:600;font-size:14.5px}
+.lx-g-bit{height:52px;border-radius:12px;border:1.5px solid var(--line2);background:var(--card);font:600 20px var(--mono);color:var(--dim);cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .1s}
+.lx-g-bit:hover{border-color:var(--signal)}
+.lx-g-bit:active{transform:scale(.96)}
+.lx-g-bit.on{background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
+.lx-g-spec{display:flex;gap:8px;flex-wrap:wrap}
+.lx-g-sp.on{background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
+.lx-g-read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.lx-g-read>div{padding:10px 14px;border-radius:12px;background:var(--term);color:var(--term-ink)}
+.lx-g-read small{color:var(--term-dim)}
+.lx-g-read code{display:block;margin-top:4px;padding:0;background:none;color:#4ee3a1;font-size:15px;white-space:pre;overflow-x:auto}
+/* lxpipe */
+.lx-g-chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:48px;padding:10px 12px;border-radius:12px;background:var(--term);font:13.5px var(--mono)}
+.lx-g-pfile{background:none;color:var(--term-ink);padding:0}
+.lx-g-bar{color:#f5c25b;font-weight:700}
+.lx-g-step{border:1px solid rgba(78,227,161,.4);background:rgba(78,227,161,.1);color:#4ee3a1;border-radius:8px;padding:4px 8px;font:13.5px var(--mono);cursor:pointer}
+.lx-g-step:hover{border-color:#ff8b8b;color:#ff8b8b;background:rgba(255,139,139,.1)}
+.lx-g-hint{color:var(--term-dim);font-family:var(--font);font-size:13px}
+.lx-g-pool{display:flex;flex-wrap:wrap;gap:8px}
+.lx-g-pc{font-family:var(--mono);font-size:13.5px}
+.lx-g-pc code{background:none;padding:0;color:inherit}
+.lx-g-res pre{margin:6px 0 0;max-height:190px;overflow:auto;padding:10px 12px;border-radius:12px;background:var(--term);color:var(--term-ink);font:13px/1.5 var(--mono)}
+/* lxcron */
+.lx-g-fields{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:12px;border-radius:12px;background:var(--term)}
+.lx-g-fields label{display:grid;gap:4px;text-align:center}
+.lx-g-fields input{width:74px;height:46px;border-radius:10px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#4ee3a1;font:600 17px var(--mono);text-align:center}
+.lx-g-fields input:focus{outline:2px solid var(--signal);border-color:transparent}
+.lx-g-fields small{color:var(--term-dim);font-size:11.5px}
+.lx-g-cmd{color:var(--term-ink);font:13.5px var(--mono);padding-bottom:22px}
+.lx-g-next5 ol{margin:6px 0 0;padding-left:22px;display:grid;gap:2px;font:14px var(--mono)}
+.lx-g-next5 li.ko{color:#e5484d;list-style:none;margin-left:-22px}
+/* lxfw */
+.lx-g-fwc{padding:12px 14px;border-radius:12px;background:var(--term);color:var(--term-ink);font:13.5px var(--mono)}
+.lx-g-fwc code{background:none;padding:0;color:var(--term-ink)}
+.lx-g-pol{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 6px 18px}
+.lx-g-polb{border-radius:8px;padding:3px 10px;font:600 13.5px var(--mono);cursor:pointer;border:1.5px solid}
+.lx-g-polb.accept{color:#f5c25b;border-color:#f5c25b;background:rgba(245,194,91,.1)}
+.lx-g-polb.drop{color:#4ee3a1;border-color:#4ee3a1;background:rgba(78,227,161,.1)}
+.lx-g-rules{margin:4px 0 4px 18px;padding-left:22px;display:grid;gap:4px}
+.lx-g-rules li{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.lx-g-rules li code{color:#4ee3a1}
+.lx-g-rules .lx-g-empty{color:var(--term-dim);list-style:none;margin-left:-22px}
+.lx-g-mv{width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:transparent;color:var(--term-ink);cursor:pointer}
+.lx-g-mv:disabled{opacity:.3;cursor:default}
+.lx-g-pk{width:100%;border-collapse:collapse;font-size:14px}
+.lx-g-pk th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--line2)}
+.lx-g-pk td{padding:8px;border-bottom:1px solid var(--line)}
+.lx-g-pk tr.ok td:last-child{color:var(--signal-2)}
+.lx-g-pk tr.ko td:last-child{color:#e5484d}
+.lx-g-pk tr.ok td:first-child::before{content:'✓ ';color:var(--signal-2)}
+.lx-g-pk tr.ko td:first-child::before{content:'✗ ';color:#e5484d}
+@media (max-width:560px){.lx-g-pgrid{grid-template-columns:76px repeat(3,1fr)}.lx-g-fields input{width:56px}.lx-g-pk{font-size:13px}.lx-g-rules{margin-left:4px}}
+/* le terminal des scènes : neutraliser les styles .cmd des scènes et forcer une colonne */
+.u-scene .game.lx-g{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row}
+.u-scene .lx-g-tmount .u-tscreen .cmd{margin:0;border:0;border-radius:0;background:none;position:static}
