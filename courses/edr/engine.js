@@ -1920,9 +1920,9 @@
       for (const [m, cmds] of Object.entries(MODULES_CATALOG)) {
         for (const c of cmds)
           list.push({
-            type: /^Microsoft\.Graph|ScheduledTasks/.test(m) ? 'Function' : 'Cmdlet',
+            type: /^Microsoft\.Graph|ScheduledTasks|HardeningKitty/.test(m) ? 'Function' : 'Cmdlet',
             name: c,
-            ver: /^Microsoft\.Graph/.test(m) ? '2.25.0' : '7.5.4.0',
+            ver: /^Microsoft\.Graph/.test(m) ? '2.30.0' : ({ Defender: '1.0', BitLocker: '1.0.0.0', 'Az.Accounts': '5.1.0', HardeningKitty: '0.9.3', PSWindowsUpdate: '2.2.1.5', Aurora: '1.0' })[m] || '7.5.4.0',
             src: m,
           });
       }
@@ -3641,7 +3641,19 @@
   function register(syn, d, ex, run, write = false) {
     const name = syn.split(' ')[0],
       key = name.toLowerCase();
-    const mod = name.includes('Aurora')
+    const mod = /^(Get|Update|Set|Start)-MgSecurity/.test(name)
+      ? 'Microsoft.Graph.Security'
+      : /^Invoke-MgGraphRequest$/.test(name)
+        ? 'Microsoft.Graph.Authentication'
+        : /AzAccessToken$/.test(name)
+          ? 'Az.Accounts'
+          : name === 'Invoke-RestMethod'
+            ? 'Microsoft.PowerShell.Utility'
+            : name === 'Invoke-HardeningKitty'
+              ? 'HardeningKitty'
+              : name === 'Install-WindowsUpdate'
+                ? 'PSWindowsUpdate'
+                : name.includes('Aurora')
       ? 'Aurora'
       : name.includes('-Mp')
         ? 'Defender'
@@ -3671,7 +3683,7 @@
         });
         if (invalid)
           throw new Error(
-            'A parameter cannot be found that matches parameter name ' + invalid + '.',
+            "A parameter cannot be found that matches parameter name '" + invalid + "'.",
           );
         if (b.pos.length > params.length)
           throw new Error(
@@ -3780,11 +3792,9 @@
     'Set-NetFirewallProfile -Profile Public -Enabled True',
     (L, h, a) => {
       const list = [].concat(a('Profile', 0)).map((x) => String(x).toLowerCase());
-      if (
-        (!list.includes('public') && !list.includes('any')) ||
-        !/^true$/i.test(a('Enabled', 1))
-      )
-        throw new Error('Only enabling the Public profile is permitted here.');
+      const en = a('Enabled', 1);
+      if (!(en === true || /^true$/i.test(String(en)))) throw new Error('Le rôle de durcissement interdit de désactiver un profil du pare-feu.');
+      if (!list.includes('public') && !list.includes('any')) throw new Error('Domain et Private sont déjà actifs : c’est le profil Public qui est désactivé sur ce poste.');
       PW.set(L, h, 'firewall', 'Actif');
     },
     true,
@@ -3878,11 +3888,9 @@
       const n = String(a('Name', 0) || '');
       if (/^sense$/i.test(n)) {
         PW.set(L, h, 'sensor', 'Actif');
-        return { Status: 'Running', Name: 'Sense', DisplayName: 'Windows Defender Advanced Threat Protection Service' };
+        return null;
       }
-      if (/^(windefend|sysmon64|appidsvc|mpssvc|wecsvc|winrm)$/i.test(n)) {
-        return { Status: 'Running', Name: n };
-      }
+      if (/^(windefend|sysmon64|appidsvc|mpssvc|wecsvc|winrm)$/i.test(n)) return null;
       throw new Error('Cannot find any service with service name ' + n + '.');
     },
     true,
@@ -3908,6 +3916,12 @@
     (L, h, a) => {
       const filter = a('FilterHashtable', 1, {});
       const max = Number(a('MaxEvents', 2, 100));
+      // Recette : lire les événements d'audit (1122 / 8003 / 3076) après avoir rejoué les usages métier en mode Audit
+      const fk = Object.fromEntries(Object.entries(filter).map(([k, v]) => [k.toLowerCase(), v]));
+      const log = String(fk.logname || a('LogName', 0, '') || '');
+      const ids = [].concat(fk.id == null ? [] : fk.id).map(Number);
+      const recette = [['asr', /Windows Defender\/Operational$/i, 1122], ['applocker', /AppLocker\/EXE and DLL$/i, 8003], ['wdac', /CodeIntegrity\/Operational$/i, 3076]].find(([, re, id]) => re.test(log) && ids.includes(id));
+      if (recette && h.settings[recette[0]] === 'Audit') PW.test(L, h, recette[0]);
       if (!Number.isInteger(max) || max < 1) throw new Error('Invalid MaxEvents value.');
       const rows = PW.events(L, h).filter(
         (r) =>
@@ -4024,34 +4038,57 @@
   );
   SWITCHES.add('close');
   register(
-    'Set-MpPreference [-DisableTamperProtection <Boolean>] [-EnableTamperProtection <Boolean>]',
-    'Active la protection anti-falsification (Tamper Protection) de Microsoft Defender.',
-    'Set-MpPreference -DisableTamperProtection $false',
+    'Set-MpPreference [-AttackSurfaceReductionRules_Ids <String[]>] [-AttackSurfaceReductionRules_Actions <String[]>] [-MAPSReporting <String>] [-DisableRealtimeMonitoring <Boolean>]',
+    'Modifie les préférences de Microsoft Defender Antivirus (règles ASR, protection cloud, temps réel). La protection contre la falsification ne se règle pas ici : elle se gère depuis le portail Defender ou Intune.',
+    'Set-MpPreference -AttackSurfaceReductionRules_Ids ' + PW.office + ' -AttackSurfaceReductionRules_Actions AuditMode',
     (L, h, a) => {
-      const dis = a('DisableTamperProtection', 0);
-      const ena = a('EnableTamperProtection', 1);
-      if (dis === false || /^false$/i.test(String(dis)) || ena === true || /^true$/i.test(String(ena))) {
-        PW.set(L, h, 'tamper', 'Actif');
-        return { TamperProtection: 'Actif', ComputerName: h.name };
+      const ids = a('AttackSurfaceReductionRules_Ids', 0);
+      const acts = a('AttackSurfaceReductionRules_Actions', 1);
+      const maps = a('MAPSReporting', 2);
+      const rt = a('DisableRealtimeMonitoring', 3);
+      let done = false;
+      if (ids != null || acts != null) {
+        if (ids == null || acts == null) throw new Error('AttackSurfaceReductionRules_Ids and AttackSurfaceReductionRules_Actions must be specified together.');
+        if (String([].concat(ids)[0]).toUpperCase() !== PW.office) throw new Error('Invalid ASR rule ID.');
+        const v = String([].concat(acts)[0]).toLowerCase();
+        const mode = { auditmode: 'Audit', 2: 'Audit', enabled: 'Blocage', 1: 'Blocage', disabled: 'Désactivé', 0: 'Désactivé', warn: 'Avertir', 6: 'Avertir' }[v];
+        if (!mode) throw new Error("Cannot convert value '" + v + "' to type 'Microsoft.PowerShell.Cmdletization.GeneratedTypes.MpPreference.ASRRuleActionType'.");
+        if (mode === 'Avertir') throw new Error('Le mode Avertir n’est pas utilisé pour cette règle à Aurora : choisis AuditMode ou Enabled.');
+        PW.set(L, h, 'asr', mode);
+        done = true;
       }
-      throw new Error('Only enabling Tamper Protection is permitted in this lab.');
+      if (maps != null) {
+        if (!/^(2|advanced|1|basic)$/i.test(String(maps))) throw new Error('Le rôle de durcissement interdit de désactiver la protection fournie par le cloud.');
+        PW.set(L, h, 'cloud', 'Actif');
+        done = true;
+      }
+      if (rt != null) {
+        if (rt === true || /^true$/i.test(String(rt))) throw new Error('Le rôle de durcissement interdit de désactiver la protection en temps réel.');
+        PW.set(L, h, 'av', 'Actif');
+        done = true;
+      }
+      if (!done) throw new Error('Specify at least one preference to change.');
     },
     true,
   );
   register(
-    'Backup-BitLockerKeyProtector -MountPoint <String>',
-    'Vérifie et sauvegarde la clé de récupération BitLocker dans le séquestre externe.',
-    'Backup-BitLockerKeyProtector -MountPoint C:',
+    'Backup-BitLockerKeyProtector -MountPoint <String> -KeyProtectorId <String>',
+    'Sauvegarde un protecteur de clé BitLocker (mot de passe de récupération) dans Active Directory Domain Services.',
+    '$kp = (Get-BitLockerVolume -MountPoint C:).KeyProtector | Where-Object KeyProtectorType -eq RecoveryPassword ; Backup-BitLockerKeyProtector -MountPoint C: -KeyProtectorId $kp.KeyProtectorId',
     (L, h, a) => {
-      if (!/^c:\\?$/i.test(a('MountPoint', 0)))
-        throw new Error('Volume not found. Specify -MountPoint C:');
+      if (!/^c:\\?$/i.test(a('MountPoint', 0))) throw new Error('Volume not found. Specify -MountPoint C:');
+      const id = a('KeyProtectorId', 1);
+      if (id == null || id === '') throw new Error("Cannot process command because of one or more missing mandatory parameters: KeyProtectorId.");
+      const kp = PW.volume(h).KeyProtector.find((k) => k.KeyProtectorId.toLowerCase() === String(id).toLowerCase());
+      if (!kp) throw new Error('The key protector ' + id + ' was not found on volume C:.');
+      if (kp.KeyProtectorType !== 'RecoveryPassword') throw new Error('Only a RecoveryPassword key protector can be backed up.');
       PW.set(L, h, 'escrow', 'Vérifié');
-      return { MountPoint: 'C:', EscrowStatus: 'Vérifié', ComputerName: h.name };
+      return PW.volume(h);
     },
     true,
   );
   register(
-    'Set-SmbClientConfiguration -RequireSecuritySignature <Boolean>',
+    'Set-SmbClientConfiguration -RequireSecuritySignature <Boolean> [-Force]',
     'Exige la signature SMB sur le client Windows.',
     'Set-SmbClientConfiguration -RequireSecuritySignature $true',
     (L, h, a) => {
@@ -4065,7 +4102,7 @@
   );
   register(
     'Set-ItemProperty -Path <String> -Name <String> -Value <Object>',
-    'Modifie une valeur de registre de durcissement (RunAsPPL, DeviceGuard, ScreenSaveTimeOut).',
+    'Modifie une valeur de registre de durcissement (RunAsPPL, DeviceGuard, InactivityTimeoutSecs).',
     'Set-ItemProperty -Path HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa -Name RunAsPPL -Value 1',
     (L, h, a) => {
       const p = String(a('Path', 0) || '');
@@ -4079,7 +4116,7 @@
         PW.set(L, h, 'guard', 'Actif');
         return { Path: p, Name: n, Value: Number(v), Status: 'PendingReboot' };
       }
-      if (/\\Desktop$/i.test(p) && /^ScreenSaveTimeOut$/i.test(n) && Number(v) <= 600) {
+      if (/\\Policies\\System$/i.test(p) && /^InactivityTimeoutSecs$/i.test(n) && Number(v) > 0 && Number(v) <= 600) {
         PW.set(L, h, 'screen', '10 min');
         return { Path: p, Name: n, Value: Number(v), Status: 'Applied' };
       }
@@ -4088,25 +4125,34 @@
     true,
   );
   register(
-    'Install-WindowsUpdate',
-    'Installe les correctifs de sécurité mensuels en attente (redémarrage requis).',
-    'Install-WindowsUpdate',
-    (L, h) => {
+    'Install-WindowsUpdate [-AcceptAll] [-IgnoreReboot] [-AutoReboot]',
+    'Installe les mises à jour en attente (module communautaire PSWindowsUpdate ; redémarrage requis).',
+    'Install-WindowsUpdate -AcceptAll -IgnoreReboot',
+    (L, h, a) => {
+      if (!a('AcceptAll', 0)) throw new Error('Interactive approval is not available in this session: use -AcceptAll.');
       PW.set(L, h, 'updates', 'Installés');
-      return { ComputerName: h.name, Updates: 'Installés', RebootRequired: true };
+      return [
+        { ComputerName: h.name, Status: 'Installed', KB: 'KB5072033', Size: '3 GB', Title: '2026-12 Cumulative Update for Windows 11 Version 24H2 for x64-based Systems (KB5072033)' },
+        { ComputerName: h.name, Status: 'Installed', KB: 'KB890830', Size: '82 MB', Title: 'Windows Malicious Software Removal Tool x64 - v5.143 (KB890830)' },
+        'WARNING: Reboot is required to complete installation. Use Restart-Computer during the maintenance window.',
+      ];
     },
     true,
   );
   register(
-    'Set-AppLockerPolicy -EnforcementMode <String>',
-    'Applique la stratégie AppLocker validée en recette.',
-    'Set-AppLockerPolicy -EnforcementMode Enabled',
+    'Set-AppLockerPolicy -XmlPolicy <String> [-Merge]',
+    'Applique une stratégie AppLocker à partir d’un fichier XML (l’attribut EnforcementMode de la collection fixe Audit ou Appliqué).',
+    'Set-AppLockerPolicy -XmlPolicy C:\\Policies\\AppLocker-Aurora-Enforce.xml',
     (L, h, a) => {
-      const m = String(a('EnforcementMode', 0) || '').toLowerCase();
-      const target = m === 'enabled' || m === 'appliqué' ? 'Appliqué' : m === 'auditonly' || m === 'audit' ? 'Audit' : null;
-      if (!target) throw new Error('Invalid EnforcementMode. Use Enabled or AuditOnly.');
+      const path = String(a('XmlPolicy', 0) || '');
+      let xml;
+      try { xml = PW.fs.fsRead(L, h.name, path, 'C:\\Scripts'); } catch (e) { xml = null; }
+      if (xml == null) throw new Error("Could not find file '" + path + "'.");
+      const m = String(xml).match(/EnforcementMode="(\w+)"/);
+      if (!m) throw new Error('The AppLocker policy XML is not valid.');
+      const target = m[1] === 'Enabled' ? 'Appliqué' : m[1] === 'AuditOnly' ? 'Audit' : null;
+      if (!target) throw new Error('EnforcementMode ' + m[1] + ' is not allowed by the hardening role.');
       PW.set(L, h, 'applocker', target);
-      return { RuleCollections: 'Exe', EnforcementMode: target };
     },
     true,
   );
@@ -4122,16 +4168,20 @@
     },
     true,
   );
-  ['accepteula', 'q', 'status', 'userpes', 'delete'].forEach((sw) => SWITCHES.add(sw));
+  ['accepteula', 'q', 'userpes', 'delete'].forEach((sw) => SWITCHES.add(sw));
   register(
-    'BackupToAAD-BitLockerKeyProtector -MountPoint <String> [-KeyProtectorId <String>]',
-    'Sauvegarde la clé de récupération BitLocker dans Microsoft Entra ID / séquestre externe.',
-    'BackupToAAD-BitLockerKeyProtector -MountPoint C:',
+    'BackupToAAD-BitLockerKeyProtector -MountPoint <String> -KeyProtectorId <String>',
+    'Sauvegarde un protecteur de clé BitLocker (mot de passe de récupération) dans Microsoft Entra ID.',
+    '$kp = (Get-BitLockerVolume -MountPoint C:).KeyProtector | Where-Object KeyProtectorType -eq RecoveryPassword ; BackupToAAD-BitLockerKeyProtector -MountPoint C: -KeyProtectorId $kp.KeyProtectorId',
     (L, h, a) => {
-      if (!/^c:\\?$/i.test(a('MountPoint', 0)))
-        throw new Error('Volume not found. Specify -MountPoint C:');
+      if (!/^c:\\?$/i.test(a('MountPoint', 0))) throw new Error('Volume not found. Specify -MountPoint C:');
+      const id = a('KeyProtectorId', 1);
+      if (id == null || id === '') throw new Error("Cannot process command because of one or more missing mandatory parameters: KeyProtectorId.");
+      const kp = PW.volume(h).KeyProtector.find((k) => k.KeyProtectorId.toLowerCase() === String(id).toLowerCase());
+      if (!kp) throw new Error('The key protector ' + id + ' was not found on volume C:.');
+      if (kp.KeyProtectorType !== 'RecoveryPassword') throw new Error('Only a RecoveryPassword key protector can be backed up.');
       PW.set(L, h, 'escrow', 'Vérifié');
-      return { MountPoint: 'C:', EscrowStatus: 'Vérifié', ComputerName: h.name };
+      return PW.volume(h);
     },
     true,
   );
@@ -4337,7 +4387,7 @@
           PW.set(L, h, 'guard', 'Actif');
           return ['The operation completed successfully.'];
         }
-        if (/\\desktop$/i.test(key) && /^ScreenSaveTimeOut$/i.test(vname) && Number(vdata) <= 600) {
+        if (/\\policies\\system$/i.test(key) && /^InactivityTimeoutSecs$/i.test(vname) && Number(vdata) > 0 && Number(vdata) <= 600) {
           PW.set(L, h, 'screen', '10 min');
           return ['The operation completed successfully.'];
         }
@@ -4413,104 +4463,317 @@
     },
   );
   ALIASES['manage-bde.exe'] = 'manage-bde';
+
+  // ===================================================================== Microsoft Graph Security (Microsoft.Graph.Security)
+  ['asSecureString', 'acceptall', 'ignorereboot', 'autoreboot', 'report', 'skipmachineinformation', 'merge', 'usedeviceauthentication'].forEach((sw) => SWITCHES.add(sw.toLowerCase()));
+  const needGraph = (L, scope) => {
+    if (!L.graph) throw new Error('Authentication needed. Please call Connect-MgGraph.');
+    if (scope && !L.graph.some((x) => x.toLowerCase() === scope.toLowerCase()))
+      throw new Error('Status: 403 (Forbidden)\nErrorCode: Forbidden\nThe caller does not have the required permission: ' + scope + '. Reconnect with Connect-MgGraph -Scopes ' + scope + '.');
+  };
+  const alertObj = (L, a) => {
+    const d = PW.defender[a.id];
+    return {
+      Id: a.id,
+      Title: d.name,
+      Severity: PW.sevToGraph(a.severity),
+      Status: PW.statusToGraph(a),
+      Classification: PW.verdictToGraph[a.classification],
+      Determination: a.classification === 'Incident' ? 'malware' : a.classification === 'Activité autorisée' ? 'lineOfBusinessApplication' : a.classification === 'Faux positif' ? 'other' : 'unknown',
+      AssignedTo: a.owner === 'Non attribuée' ? '' : PW.people[a.owner],
+      IncidentId: String(d.incident),
+      Category: d.categories[0],
+      MitreTechniques: [L.rules[a.rule].technique],
+      ServiceSource: 'microsoftDefenderForEndpoint',
+      DetectionSource: 'customDetection',
+      DeviceDnsName: PW.fqdn(a.host),
+    };
+  };
+  def(
+    'Connect-MgGraph',
+    { syn: 'Connect-MgGraph [-Scopes <String[]>] [-NoWelcome]', d: 'Se connecte à Microsoft Graph avec les étendues demandées (consentement délégué).' },
+    (S, b) => {
+      const L = S.L;
+      const sc = [].concat(pget(b, 'Scopes', 'Scope') || []).flatMap((x) => String(x).split(',')).map((x) => x.trim()).filter(Boolean);
+      L.graph = [...new Set([...(L.graph || []), ...sc])];
+      if (pget(b, 'NoWelcome')) return [];
+      return ['Welcome to Microsoft Graph!', '', 'Connected via delegated access using 14d82eec-204b-4c2f-b7e8-296a70dab67e', 'Readme: https://aka.ms/graph/sdk/powershell', 'SDK Docs: https://aka.ms/graph/sdk/powershell/docs', 'API Docs: https://aka.ms/graph/docs', '', 'NOTE: You can use the -NoWelcome parameter to suppress this message.'];
+    },
+  );
+  register(
+    'Get-MgSecurityAlertV2 [-AlertId <String>] [-Filter <String>]',
+    'Lit les alertes Microsoft Defender XDR (API alerts_v2).',
+    'Get-MgSecurityAlertV2 -AlertId A17 | Format-List Title,Status,Classification,AssignedTo',
+    (L, h, a) => {
+      needGraph(L, null);
+      if (!L.graph.some((x) => /^SecurityAlert\.(Read|ReadWrite)\.All$/i.test(x))) needGraph(L, 'SecurityAlert.Read.All');
+      const id = a('AlertId', 0);
+      const f = String(a('Filter', 1, '') || '');
+      let list = Object.values(L.alerts);
+      if (id) {
+        list = list.filter((x) => x.id.toLowerCase() === String(id).toLowerCase());
+        if (!list.length) throw new Error("Status: 404 (NotFound)\nErrorCode: NotFound\nAlert '" + id + "' was not found.");
+      }
+      const m = f.match(/^\s*(status|severity)\s+eq\s+'(\w+)'\s*$/i);
+      if (f && !m) throw new Error("Status: 400 (BadRequest)\nErrorCode: BadRequest\nInvalid filter clause: " + f);
+      return list.map((x) => alertObj(L, x)).filter((o) => !m || String(o[m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()]).toLowerCase() === m[2].toLowerCase());
+    },
+  );
+  register(
+    'Update-MgSecurityAlertV2 -AlertId <String> [-AssignedTo <String>] [-Status <String>] [-Classification <String>] [-Determination <String>]',
+    'Met à jour une alerte : affectation, état (new, inProgress, resolved), classification et détermination.',
+    'Update-MgSecurityAlertV2 -AlertId A17 -AssignedTo quentin@aurora-sport.fr -Status inProgress',
+    (L, h, a) => {
+      needGraph(L, 'SecurityAlert.ReadWrite.All');
+      const id = String(a('AlertId', 0) || '').toUpperCase();
+      const al = L.alerts[id];
+      if (!al) throw new Error("Status: 404 (NotFound)\nErrorCode: NotFound\nAlert '" + id + "' was not found.");
+      const to = a('AssignedTo', 1);
+      const st = a('Status', 2);
+      const cl = a('Classification', 3);
+      const de = a('Determination', 4);
+      if (st != null && !/^(new|inProgress|resolved)$/i.test(String(st))) throw new Error("Status: 400 (BadRequest)\nErrorCode: BadRequest\nInvalid value '" + st + "' for property 'status'.");
+      const CL = { truepositive: 'Incident', informationalexpectedactivity: 'Activité autorisée', falsepositive: 'Faux positif', unknown: 'À vérifier' };
+      if (cl != null && !CL[String(cl).toLowerCase()]) throw new Error("Status: 400 (BadRequest)\nErrorCode: BadRequest\nInvalid value '" + cl + "' for property 'classification'.");
+      const DET = ['unknown', 'apt', 'malware', 'securityPersonnel', 'securityTesting', 'unwantedSoftware', 'other', 'multiStagedAttack', 'compromisedAccount', 'phishing', 'maliciousUserActivity', 'notMalicious', 'notEnoughDataToValidate', 'confirmedActivity', 'lineOfBusinessApplication'];
+      if (de != null && !DET.some((x) => x.toLowerCase() === String(de).toLowerCase())) throw new Error("Status: 400 (BadRequest)\nErrorCode: BadRequest\nInvalid value '" + de + "' for property 'determination'.");
+      if (to != null) {
+        const who = PW.ownerFromUpn(to);
+        if (!who) throw new Error("Status: 400 (BadRequest)\nErrorCode: BadRequest\nThe user '" + to + "' cannot be assigned: not an analyst of the Aurora SOC.");
+        PW.assign(L, id, who);
+      }
+      if (cl != null) {
+        const v = CL[String(cl).toLowerCase()];
+        if (v === 'Incident' && de != null && /^(notMalicious|lineOfBusinessApplication|confirmedActivity)$/i.test(String(de))) throw new Error('Status: 400 (BadRequest)\nErrorCode: BadRequest\nDetermination ' + de + ' is not valid for classification truePositive.');
+        PW.classify(L, id, v, L.rules[al.rule].technique);
+      }
+      if (st != null && /^resolved$/i.test(String(st))) PW.close(L, id);
+      else if (st != null && /^inProgress$/i.test(String(st)) && al.status === 'Nouvelle') throw new Error('Status: 400 (BadRequest)\nErrorCode: BadRequest\nAssign the alert before setting its status to inProgress.');
+      return alertObj(L, al);
+    },
+    true,
+  );
+  function postComment(L, id, text) {
+    needGraph(L, 'SecurityAlert.ReadWrite.All');
+    const al = L.alerts[String(id || '').toUpperCase()];
+    if (!al) throw new Error("Status: 404 (NotFound)\nErrorCode: NotFound\nAlert '" + id + "' was not found.");
+    PW.comment(L, al.id, String(text || ''));
+    return al.notes.slice().reverse().map((n) => ({ '@odata.type': '#microsoft.graph.security.alertComment', comment: n.text, createdByDisplayName: PW.people[n.author] || n.author, createdDateTime: new Date(n.time) }));
+  }
+  const bodyOf = (v) => {
+    if (v == null) return {};
+    if (typeof v === 'string') { try { return JSON.parse(v); } catch (e) { throw new Error('Invalid JSON primitive in request body.'); } }
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x]));
+  };
+  register(
+    'Set-MgSecurityAlert -AlertId <String> -BodyParameter <Hashtable>',
+    'Ajoute un commentaire à une alerte (corps de type microsoft.graph.security.alertComment).',
+    "Set-MgSecurityAlert -AlertId A17 -BodyParameter @{ '@odata.type' = 'microsoft.graph.security.alertComment'; comment = 'Pièce jointe malveillante confirmée.' }",
+    (L, h, a) => {
+      const body = bodyOf(a('BodyParameter', 1));
+      if (!/alertComment$/i.test(String(body['@odata.type'] || ''))) throw new Error("Status: 400 (BadRequest)\nErrorCode: BadRequest\nThe body must be of type 'microsoft.graph.security.alertComment'.");
+      return postComment(L, a('AlertId', 0), body.comment);
+    },
+    true,
+  );
+  register(
+    'Invoke-MgGraphRequest -Method <String> -Uri <String> [-Body <Object>]',
+    'Appelle directement l’API Microsoft Graph (ex. POST security/alerts_v2/{id}/comments).',
+    "Invoke-MgGraphRequest -Method POST -Uri 'v1.0/security/alerts_v2/A17/comments' -Body @{ '@odata.type' = 'microsoft.graph.security.alertComment'; comment = '...' }",
+    (L, h, a) => {
+      if (!L.graph) throw new Error('Authentication needed. Please call Connect-MgGraph.');
+      const method = String(a('Method', 0) || 'GET').toUpperCase();
+      const uri = String(a('Uri', 1) || '').replace(/^https:\/\/graph\.microsoft\.com\//i, '');
+      const m = uri.match(/^(v1\.0|beta)\/security\/alerts_v2(?:\/([^/?]+))?(?:\/(comments))?$/i);
+      if (!m) throw new Error('Status: 400 (BadRequest)\nErrorCode: BadRequest\nResource not found for the segment in this lab: ' + uri);
+      if (method === 'GET') { needGraph(L, null); return m[2] ? alertObj(L, PW.inspect(L, m[2].toUpperCase())) : { value: Object.values(L.alerts).map((x) => alertObj(L, x)) }; }
+      if (method === 'POST' && m[3]) { const body = bodyOf(a('Body', 2)); if (!/alertComment$/i.test(String(body['@odata.type'] || ''))) throw new Error("Status: 400 (BadRequest)\nErrorCode: BadRequest\nThe body must be of type 'microsoft.graph.security.alertComment'."); return postComment(L, m[2], body.comment); }
+      throw new Error('Status: 405 (MethodNotAllowed)\nErrorCode: BadRequest\nUse Update-MgSecurityAlertV2 to update alert properties.');
+    },
+    true,
+  );
+  register(
+    'Start-MgSecurityHuntingQuery -Query <String>',
+    'Exécute une requête KQL de repérage avancé (tables Device*) et renvoie Schema et Results.',
+    '(Start-MgSecurityHuntingQuery -Query "DeviceProcessEvents | where DeviceName =~ \'com-th01.aurora.local\' and ProcessId == 4312").Results',
+    (L, h, a) => {
+      needGraph(L, 'ThreatHunting.Read.All');
+      let res;
+      try { res = PW.hunt(L, a('Query', 0)); } catch (e) { throw new Error('Status: 400 (BadRequest)\nErrorCode: BadRequest\n' + e.message); }
+      const rows = res.rows.map((r) => T('PSCustomObject', Object.fromEntries(res.cols.map((c) => [c, r[c]]))));
+      const linked = PW.linkEvidence(L, res.hits);
+      const out = [];
+      if (linked.length) out.push('[Simulation] ' + linked.length + ' enregistrement(s) lié(s) aux preuves : ' + linked.map((x) => x.alert + ' ← ' + x.uid).join(', ') + ' (équivalent de « Lier à l’incident »).');
+      out.push({ Schema: res.cols.map((c) => T('PSCustomObject', { Name: c, Type: /Id$|Port$|Count$/.test(c) ? 'Int64' : c === 'Timestamp' ? 'DateTime' : 'String' })), Results: rows });
+      return out;
+    },
+  );
+
+  // ===================================================================== Az.Accounts + API Microsoft Defender for Endpoint (Invoke-RestMethod)
+  def(
+    'Connect-AzAccount',
+    { syn: 'Connect-AzAccount [-Tenant <String>] [-UseDeviceAuthentication]', d: 'Ouvre une session Azure (Az.Accounts) pour obtenir des jetons d’accès.' },
+    (S, b) => {
+      const L = S.L;
+      const t = String(pget(b, 'Tenant', 'TenantId') || 'aurora-sport.fr');
+      L.az = { tenant: t, account: PW.people.Quentin };
+      return [T('PSCustomObject', { Account: PW.people.Quentin, SubscriptionName: 'Aurora-Production', TenantId: '6f1c2a3e-9b4d-4c8e-a1f7-2d5e8b3c9a10', Environment: 'AzureCloud' })];
+    },
+  );
+  register(
+    'Get-AzAccessToken -ResourceUrl <String> [-AsSecureString]',
+    'Obtient un jeton d’accès pour une ressource (ex. https://api.securitycenter.microsoft.com).',
+    '$tok = (Get-AzAccessToken -ResourceUrl https://api.securitycenter.microsoft.com -AsSecureString).Token',
+    (L, h, a) => {
+      if (!L.az) throw new Error('Run Connect-AzAccount to login.');
+      const r = String(a('ResourceUrl', 0) || '');
+      if (!/^https:\/\/api\.(securitycenter|security)\.microsoft\.com\/?$/i.test(r)) throw new Error('In this lab only the Microsoft Defender for Endpoint API resource is allowed (https://api.securitycenter.microsoft.com).');
+      L.mdeToken = true;
+      return { Token: T('SecureString', { __mde: true }), ExpiresOn: new Date(L.now + 3600000), Type: 'Bearer', TenantId: '6f1c2a3e-9b4d-4c8e-a1f7-2d5e8b3c9a10', UserId: PW.people.Quentin };
+    },
+  );
+  const machineId = (n) => PW.util.hash(n + ':mde').toString(16).padStart(8, '0').repeat(5).slice(0, 40);
+  const machineObj = (L, x) => ({ id: machineId(x.name), computerDnsName: PW.fqdn(x.name), osPlatform: 'Windows11', version: '24H2', healthStatus: PW.observed(L, x) ? 'Active' : 'ImpairedCommunication', riskScore: (Object.values(L.alerts).find((y) => y.host === x.name && y.status !== 'Clôturée') || {}).severity ? 'High' : 'None', exposureLevel: 'Medium', lastIpAddress: x.ip, rbacGroupName: x.ring, isolationState: x.isolated ? 'Isolated' : 'NotIsolated' });
+  function machineAction(L, x, type, comment) {
+    const id = PW.util.gid('ma' + (L.rev + 1));
+    const act = { id, type, requestor: PW.people.Quentin, requestorComment: comment, status: 'Succeeded', machineId: machineId(x.name), computerDnsName: PW.fqdn(x.name), creationDateTimeUtc: new Date(L.now), lastUpdateDateTimeUtc: new Date(L.now + 2000) };
+    L.machineActions = L.machineActions || [];
+    L.machineActions.unshift(act);
+    return act;
+  }
+  register(
+    'Invoke-RestMethod -Uri <String> [-Method <String>] [-Headers <Hashtable>] [-Body <Object>] [-ContentType <String>] [-Authentication <String>] [-Token <SecureString>]',
+    'Appelle une API REST ; ici l’API Microsoft Defender for Endpoint (machines, machineactions).',
+    'Invoke-RestMethod -Method Post -Uri "$api/machines/$($m.id)/isolate" -Authentication Bearer -Token $tok -ContentType application/json -Body \'{"Comment":"INC-417 isolement","IsolationType":"Full"}\'',
+    (L, h, a) => {
+      const uri = String(a('Uri', 0) || '');
+      const method = String(a('Method', 1, 'Get')).toUpperCase();
+      const hd = a('Headers', 2);
+      const tok = a('Token', 6);
+      const bearer = (hd && Object.entries(hd).some(([k, v]) => /^authorization$/i.test(k) && /^Bearer\s+\S+/.test(String(v)))) || (tok && /^bearer$/i.test(String(a('Authentication', 5, ''))) && L.mdeToken);
+      const m = uri.match(/^https:\/\/api\.(?:securitycenter|security)\.microsoft\.com\/api\/(machines|machineactions)(?:\/([^/?]+))?(?:\/([A-Za-z]+))?\/?$/i);
+      if (!m) throw new Error('Response status code does not indicate success: 404 (Not Found). Unknown endpoint in this lab: ' + uri);
+      if (!bearer) throw new Error('Response status code does not indicate success: 401 (Unauthorized).');
+      if (m[1].toLowerCase() === 'machineactions') return { value: (L.machineActions || []).map((x) => T('PSCustomObject', { ...x })) };
+      const list = PW.hosts.map((n) => L.hosts[n]);
+      if (!m[2]) {
+        if (method !== 'GET') throw new Error('Response status code does not indicate success: 405 (Method Not Allowed).');
+        return { value: list.map((x) => T('PSCustomObject', machineObj(L, x))) };
+      }
+      const x = list.find((y) => machineId(y.name) === String(m[2]).toLowerCase());
+      if (!x) throw new Error('Response status code does not indicate success: 404 (Not Found). {"error":{"code":"ResourceNotFound","message":"Machine ' + m[2] + ' was not found"}}');
+      if (!m[3]) return machineObj(L, x);
+      if (method !== 'POST') throw new Error('Response status code does not indicate success: 405 (Method Not Allowed).');
+      const body = bodyOf(a('Body', 3));
+      const comment = String(body.Comment || '');
+      if (!comment) throw new Error('Response status code does not indicate success: 400 (Bad Request). {"error":{"code":"InvalidRequestBody","message":"Comment is required"}}');
+      const ticket = ((comment.match(/\b(?:INC|CHG)-\d{3}\b/i) || [])[0] || comment).toUpperCase();
+      const op = m[3].toLowerCase();
+      const fail = (e) => { throw new Error('Response status code does not indicate success: 400 (Bad Request). {"error":{"code":"ActionNotAllowed","message":"' + String(e.message || e).replace(/"/g, "'") + '"}}'); };
+      try {
+        if (op === 'isolate') { if (body.IsolationType && !/^(Full|Selective)$/i.test(body.IsolationType)) throw new Error('IsolationType must be Full or Selective'); PW.respond(L, x, 'Isoler', ticket); return machineAction(L, x, 'Isolate', comment); }
+        if (op === 'unisolate') { PW.respond(L, x, 'Reconnecter', ticket); return machineAction(L, x, 'Unisolate', comment); }
+        if (op === 'collectinvestigationpackage') { PW.investigationPackage(L, x, ticket); return machineAction(L, x, 'CollectInvestigationPackage', comment); }
+        if (op === 'runantivirusscan') { const type = /^full$/i.test(String(body.ScanType || 'Quick')) ? 'Complète' : 'Rapide'; PW.scan(L, x, type, type === 'Complète' ? ticket : ''); return machineAction(L, x, 'RunAntiVirusScan', comment); }
+        if (op === 'restrictcodeexecution') { PW.restrictApps(L, x, true, comment); return machineAction(L, x, 'RestrictCodeExecution', comment); }
+        if (op === 'unrestrictcodeexecution') { PW.restrictApps(L, x, false, comment); return machineAction(L, x, 'UnrestrictCodeExecution', comment); }
+      } catch (e) { fail(e); }
+      throw new Error('Response status code does not indicate success: 404 (Not Found). Unknown machine action: ' + m[3]);
+    },
+    true,
+  );
+
+  // ===================================================================== HardeningKitty (audit d'un poste contre une liste de contrôles)
+  register(
+    'Invoke-HardeningKitty [-Mode <String>] [-FileFindingList <String>] [-Report] [-ReportFile <String>] [-SkipMachineInformation]',
+    'Audite le poste contre une liste de contrôles (finding list) dérivée des benchmarks CIS et fige une mesure datée.',
+    'Invoke-HardeningKitty -Mode Audit -FileFindingList C:\\\\Tools\\\\HardeningKitty\\\\lists\\\\finding_list_aurora_socle.csv -Report',
+    (L, h, a) => {
+      const mode = String(a('Mode', 0, 'Audit'));
+      if (/^hailmary$/i.test(mode)) throw new Error('HailMary mode is disabled by the Aurora hardening role: changes go through the console or the approved cmdlets.');
+      if (!/^(audit|config)$/i.test(mode)) throw new Error("Cannot validate argument on parameter 'Mode'. The argument \"" + mode + '" does not belong to the set "Audit,Config,HailMary".');
+      const list = String(a('FileFindingList', 1, '') || '');
+      const prof = /socle/i.test(list) ? 'Socle' : /renforce/i.test(list) ? 'Renforcé' : null;
+      if (!prof) throw new Error("The finding list '" + list + "' was not found. Lists : C:\\Tools\\HardeningKitty\\lists\\finding_list_aurora_socle.csv, finding_list_aurora_renforce.csv");
+      const ts = PW.util.fmtFr(L.now).replace(' ', ' ') + ':' + String(new Date(L.now).getUTCSeconds()).padStart(2, '0');
+      const FAM = ['Visibilité', 'Prévention', 'Applications', 'Identité', 'Données', 'Réseau', 'Maintenance'];
+      const rows = PW.findings(L, h, prof).sort((x, y) => FAM.indexOf(x.family) - FAM.indexOf(y.family));
+      const sev = (r) => (r.status === 'Conforme' ? 'Passed' : r.status === 'Inconnu' ? 'Low' : ['sensor', 'av', 'tamper', 'bitlocker', 'lsa', 'paths'].includes(r.id) ? 'High' : 'Medium');
+      const out = ['', '         =^._.^=', '        _(      )/  HardeningKitty 0.9.3', '', `[*] ${ts} - Starting HardeningKitty`];
+      if (!a('SkipMachineInformation', 4)) out.push(`[*] Hostname: ${h.name}`, '[*] Domain: AURORA', '[*] Windows edition: Windows 11 Enterprise 24H2', `[*] ${ts} - Mode: ${/^config$/i.test(mode) ? 'Config' : 'Audit'} · Finding list: ${list}`);
+      if (/^config$/i.test(mode)) {
+        out.push(`[*] ${ts} - Config mode exports the current values only.`);
+        rows.forEach((r) => out.push(`[*] ID ${r.id}, ${r.name}, Value=${r.value}`));
+        return out;
+      }
+      const rep = PW.audit(L, h, prof);
+      let fam = '';
+      rows.forEach((r) => {
+        if (r.family !== fam) { fam = r.family; out.push(`[*] ${ts} - Starting Category ${fam}`); }
+        const s = sev(r);
+        out.push(`${s === 'Passed' ? '[*]' : '[!]'} ID ${r.id}, ${r.name}, Result=${r.value}${s === 'Passed' ? '' : ', Recommended=' + r.target}, Severity=${s}`);
+      });
+      const n = { Passed: 0, Low: 0, Medium: 0, High: 0 };
+      rows.forEach((r) => n[sev(r)]++);
+      const score = ((n.Passed * 4 + n.Low * 2 + n.Medium) / rows.length + 1).toFixed(2);
+      out.push('', `[*] ${ts} - HardeningKitty is done`, `[*] ${ts} - Your HardeningKitty score is: ${score}. HardeningKitty Statistics: Total checks: ${rows.length} - Passed: ${n.Passed}, Low: ${n.Low}, Medium: ${n.Medium}, High: ${n.High}.`, `[*] Mesure ${rep.id} (${prof}) enregistrée : ${rep.pass}/${rep.total} conformes (${rep.rate} %).`);
+      const rf = a('ReportFile', 3);
+      if (a('Report', 2) || rf) {
+        const file = rf ? String(rf) : `C:\\Scripts\\hardeningkitty_report_${h.name}_${prof === 'Socle' ? 'socle' : 'renforce'}.csv`;
+        try { PW.fs.fsWrite(L, h.name, file, '"ID","Name","Result","Recommended","Severity"\n' + rows.map((r) => `"${r.id}","${r.name}","${r.value}","${r.target}","${sev(r)}"`).join('\n'), 'C:\\Scripts'); out.push(`[*] Report saved to ${file}`); } catch (e) { out.push('[!] Report not saved: ' + e.message); }
+      }
+      return out;
+    },
+    true,
+  );
   def(
     'edrctl',
     {
-      syn: 'edrctl <alert|response|exception|rule|ring|audit|test|repair|recovery> ...',
-      d: 'CLI unique de la console EDR Vigie (alertes, confinement, exceptions, règles, anneaux, audits).',
+      syn: 'edrctl <ring|rule|exception|repair|recovery> ...',
+      d: 'Outil d’exploitation interne d’Aurora : déploiement d’une stratégie par groupe d’appareils, publication des règles personnalisées, ajustement des alertes, correction métier après recette et exercice de restauration. Pour le reste, utilise les vraies commandes (Graph, API Defender, Defender, BitLocker, HardeningKitty).',
     },
     (S, b) => {
       const h = hostOf(S),
         L = S.L;
       const area = String(b.pos[0] || '').toLowerCase();
       const sub = String(b.pos[1] || '').toLowerCase();
-      if (area === 'alert') {
-        if (sub === 'list' || sub === 'get') {
-          const id = b.pos[2] ? String(b.pos[2]).toUpperCase() : '*';
-          return Object.values(L.alerts)
-            .filter((x) => compare('like', x.id, id))
-            .map((x) => T('PSCustomObject', { Id: x.id, Host: x.host, Title: x.title, Status: x.status, Owner: x.owner }));
-        }
-        if (sub === 'set') {
-          const id = String(b.pos[2] || pget(b, 'Id') || '').toUpperCase();
-          if (!L.alerts[id]) throw new PSError('Alert not found: ' + id, { cmd: 'edrctl', id: 'InvalidArgument' });
-          const owner = pget(b, 'Owner');
-          if (owner) PW.assign(L, id, String(owner));
-          const cls = pget(b, 'Classification');
-          const map = pget(b, 'Mapping');
-          if (cls) PW.classify(L, id, String(cls), String(map || L.alerts[id].mapping || 'T1059.001'));
-          const note = pget(b, 'Note');
-          if (note) PW.comment(L, id, String(note));
-          if (pget(b, 'Close')) PW.close(L, id);
-          const al = L.alerts[id];
-          return [T('PSCustomObject', { Id: al.id, Owner: al.owner, Classification: al.classification, Mapping: al.mapping, Status: al.status })];
-        }
-        if (sub === 'pin') {
-          const id = String(b.pos[2] || pget(b, 'AlertId') || '').toUpperCase();
-          const pid = Number(pget(b, 'ProcessId', 'Pid') ?? b.pos[3]);
-          const code = Number(pget(b, 'EventId', 'Code') ?? b.pos[4] ?? 1);
-          if (!L.alerts[id]) throw new PSError('Alert not found: ' + id, { cmd: 'edrctl', id: 'InvalidArgument' });
-          const row = PW.trace(L, L.alerts[id]).find((r) => r.pid === pid && r.code === code);
-          if (!row) throw new PSError('No matching event found for PID ' + pid + ' and EventId ' + code, { cmd: 'edrctl', id: 'InvalidArgument' });
-          PW.pin(L, id, row.uid);
-          return [T('PSCustomObject', { AlertId: id, Record: row.uid, ProcessId: pid, EventId: code, Pinned: true })];
-        }
-      }
-      if (area === 'response') {
-        const hostName = String(b.pos[1] || pget(b, 'ComputerName') || '');
-        const ticket = String(pget(b, 'Ticket') || b.pos[3] || '');
-        const target = PW.machine(L, hostName);
-        if (!target) throw new PSError('Host not found: ' + hostName, { cmd: 'edrctl', id: 'InvalidArgument' });
-        const stepsRaw = pget(b, 'Steps');
-        const actions = stepsRaw
-          ? (Array.isArray(stepsRaw) ? stepsRaw : String(stepsRaw).split(',')).map((s) => String(s).trim()).filter(Boolean)
-          : [String(b.pos[2] || pget(b, 'Action') || '')];
-        for (const action of actions) PW.respond(L, target, action, ticket);
-        return [T('PSCustomObject', { ComputerName: target.name, Actions: actions.join(' -> '), Ticket: ticket, Isolated: !!target.isolated })];
-      }
+      const steps = (raw, fallback) => (raw ? (Array.isArray(raw) ? raw : String(raw).split(',')).map((x) => String(x).trim()).filter(Boolean) : [fallback]);
+      if (area === 'alert' || area === 'response' || area === 'audit' || area === 'test')
+        throw new PSError('edrctl ' + area + ' a été retiré : ' + ({ alert: 'utilise Update-MgSecurityAlertV2, Invoke-MgGraphRequest et Start-MgSecurityHuntingQuery (Microsoft Graph).', response: 'utilise l’API Defender for Endpoint (Invoke-RestMethod …/machines/{id}/isolate, collectInvestigationPackage, runAntiVirusScan, unisolate).', audit: 'utilise Invoke-HardeningKitty -Mode Audit -FileFindingList <liste>.', test: 'lis les événements d’audit avec Get-WinEvent (1122, 8003, 3076).' })[area], { cmd: 'edrctl', id: 'InvalidArgument' });
       if (area === 'exception') {
+        if (sub !== 'add') throw new PSError('Usage: edrctl exception add <AlertId> -Reference <CHG-xxx> -Days <1-7>', { cmd: 'edrctl', id: 'InvalidArgument' });
         const id = String(b.pos[2] || pget(b, 'AlertId') || '').toUpperCase();
         const ref = String(pget(b, 'Reference', 'Ref') || b.pos[3] || '');
         const days = Number(pget(b, 'Days') ?? b.pos[4] ?? 7);
         PW.exception(L, id, days, ref);
-        return [T('PSCustomObject', { AlertId: id, Reference: ref, Days: days, Status: 'Active' })];
+        return [T('PSCustomObject', { AlertId: id, Reference: ref, ReviewInDays: days, Status: 'Active' })];
       }
       if (area === 'rule') {
         const id = String(b.pos[2] || pget(b, 'Id') || '').toUpperCase();
         const win = Number(pget(b, 'Window') ?? b.pos[3] ?? 60);
-        PW.publish(L, id, win);
-        return [T('PSCustomObject', { RuleId: id, WindowSec: win, Published: true })];
+        if (sub === 'replay') return PW.replay(L, id, win).map((x) => T('PSCustomObject', { Device: x.host, ReportId: x.uid, Parent: x.parent, Process: x.image, NetworkDelay: x.elapsed == null ? '—' : x.elapsed + ' s', Decision: x.decision === 'Alerte' ? 'Alert' : 'Suppressed', Reference: x.ref }));
+        if (sub === 'publish') {
+          PW.publish(L, id, win);
+          return [T('PSCustomObject', { RuleId: id, WindowSec: win, Published: true, Results: L.rules[id].result.length })];
+        }
+        throw new PSError('Usage: edrctl rule <replay|publish> <RuleId> -Window <1-300>', { cmd: 'edrctl', id: 'InvalidArgument' });
       }
       if (area === 'ring') {
         const ctrl = String(b.pos[1] || pget(b, 'Control') || '').toLowerCase();
         const ring = String(b.pos[2] || pget(b, 'Ring') || '');
-        const stepsRaw = pget(b, 'Steps');
-        const actions = stepsRaw
-          ? (Array.isArray(stepsRaw) ? stepsRaw : String(stepsRaw).split(',')).map((s) => String(s).trim()).filter(Boolean)
-          : [String(b.pos[3] || pget(b, 'Action') || '')];
+        const actions = steps(pget(b, 'Steps'), String(b.pos[3] || pget(b, 'Action') || ''));
         for (const action of actions) PW.rollout(L, ctrl, ring, action);
-        return [T('PSCustomObject', { Control: ctrl, Ring: ring, Actions: actions.join(' -> '), Status: 'Done' })];
-      }
-      if (area === 'audit') {
-        const prof = String(pget(b, 'Profile') || b.pos[1] || 'Socle');
-        const { rows, ...r } = PW.audit(L, h, prof);
-        return [T('PSCustomObject', r)];
-      }
-      if (area === 'test') {
-        const id = String(b.pos[1] || pget(b, 'Id') || '');
-        PW.test(L, h, id);
-        return [T('PSCustomObject', { Control: id, Test: 'Done' })];
+        return [T('PSCustomObject', { Policy: ctrl, DeviceGroup: ring, Actions: actions.join(' -> '), Status: 'Done' })];
       }
       if (area === 'repair') {
-        const id = String(b.pos[1] || pget(b, 'Id') || '');
-        PW.repair(L, h, id);
-        return [T('PSCustomObject', { Control: id, Repair: 'Done' })];
+        PW.repair(L, h, String(b.pos[1] || pget(b, 'Id') || ''));
+        return [T('PSCustomObject', { Control: String(b.pos[1] || ''), Repair: 'Deployed', Next: 'Relance la recette (Get-WinEvent)' })];
       }
       if (area === 'recovery') {
         PW.set(L, h, 'recovery', 'Validé');
         return [T('PSCustomObject', { ComputerName: h.name, RecoveryDrill: 'Validé' })];
       }
-      throw new PSError('Usage: edrctl <alert|response|exception|rule|ring|audit|test|repair|recovery> ...', { cmd: 'edrctl', id: 'InvalidArgument' });
+      throw new PSError('Usage: edrctl <ring|rule|exception|repair|recovery> ...', { cmd: 'edrctl', id: 'InvalidArgument' });
     },
   );
   register(
@@ -4650,13 +4913,13 @@
       label: 'PowerShell 7 · ADM-QL01',
     }),
     termBanner:
-      'PowerShell 7 simulé sur ADM-QL01. Get-Command -Module Aurora liste les fonctions pédagogiques. Get-Help <commande> -Examples, Tab pour compléter.',
+      'PowerShell 7 simulé sur ADM-QL01 (Defender, BitLocker, Microsoft.Graph.Security, Az.Accounts, HardeningKitty). Get-Help <commande> -Examples, Tab pour compléter.',
     consoles: (L) => [
       {
         id: 'edr',
-        label: 'Vigie • postes',
+        label: 'Microsoft Defender',
         icon: 'shield',
-        url: 'postes.aurora.local/accueil',
+        url: 'security.microsoft.com/homepage',
         mount: (el, ctx) => PW.mount(el, { ...ctx, L }),
       },
     ],

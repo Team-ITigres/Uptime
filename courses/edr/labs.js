@@ -20,9 +20,9 @@
         '<p>Karim te confie la reprise en main du poste d’administration pilote <code>ADM-QL01</code>. Depuis 95 minutes, son capteur EDR ne remonte plus de pulsations, ses signatures antivirus ont 3 jours de retard, la protection anti-falsification (Tamper Protection) est inactive et deux exclusions héritées (<code>C:\\Users</code> et <code>C:\\Temp</code>) créent des angles morts majeurs.</p>' +
         '<ul>' +
         '<li>Rétablis d’abord le capteur EDR pour retrouver la visibilité sur le poste.</li>' +
-        '<li>Mets à jour les renseignements de sécurité et active la protection anti-falsification.</li>' +
+        '<li>Mets à jour les renseignements de sécurité et active la protection contre la falsification (elle se règle dans le portail Defender, pas en PowerShell).</li>' +
         '<li>Supprime les deux exclusions antivirus dangereuses.</li>' +
-        '<li>Fige une première mesure de conformité (profil <b>Socle</b>) dans la console ou via PowerShell.</li>' +
+        '<li>Fige une première évaluation de conformité (profil <b>Aurora · Socle</b>) dans le portail ou avec HardeningKitty.</li>' +
         '</ul>',
       objectives: [
         {
@@ -34,7 +34,7 @@
           c: (L) => adm(L).settings.signatures === 'À jour',
         },
         {
-          t: 'Protection anti-falsification (Tamper Protection) activée sur ADM-QL01',
+          t: 'Protection contre la falsification (Tamper Protection) activée sur ADM-QL01',
           c: (L) => adm(L).settings.tamper === 'Actif',
         },
         {
@@ -42,34 +42,33 @@
           c: (L) => adm(L).exclusions.length === 0,
         },
         {
-          t: 'Première mesure de conformité enregistrée sur ADM-QL01',
+          t: 'Première évaluation de conformité enregistrée pour ADM-QL01',
           c: (L) => L.reports.some((r) => r.host === 'ADM-QL01'),
         },
       ],
       hints: [
-        'Ouvre la console <b>Vigie · postes</b> → <b>Postes</b> → <b>ADM-QL01</b>. Tant que le capteur est en retard, les autres contrôles apparaissent en statut <i>Inconnu</i>.',
-        'Clique sur <b>Appliquer cible</b> sur la ligne <b>Capteur EDR</b> (ou en PowerShell : <code>Start-Service -Name Sense</code>).',
-        'Applique ensuite <code>signatures</code> et <code>tamper</code>, puis bascule dans l’onglet <b>Exclusions</b> pour supprimer <code>C:\\Users</code> et <code>C:\\Temp</code> (ou <code>Remove-MpPreference -ExclusionPath C:\\Users</code>).',
-        'Termine en cliquant sur <b>Mesurer Socle</b> en haut de la fiche d’ADM-QL01 (ou <code>edrctl audit -Profile Socle</code>).',
+        "Dans le portail <b>Microsoft Defender</b>, ouvre <b>Ressources → Appareils → ADM-QL01</b>. Le bandeau « Communication altérée » explique pourquoi la conformité affiche « Données manquantes » : tant que le capteur se tait, tu ne mesures rien.",
+        "Rétablis le capteur avec <b>Resynchroniser le capteur</b> dans le bandeau, ou au terminal <code>Get-Service -Name Sense</code> puis <code>Start-Service -Name Sense</code>.",
+        "Signatures : <code>Update-MpSignature</code> (ou <b>Corriger</b> dans l’onglet <b>Recommandations de sécurité</b>). Exclusions : onglet <b>Configuration de sécurité</b> → <b>Supprimer</b>, ou <code>Remove-MpPreference -ExclusionPath C:\\Users</code>. La protection contre la falsification n’a <b>pas</b> de paramètre <code>Set-MpPreference</code> : active-la avec <b>Corriger</b> ou dans <b>Paramètres → Fonctionnalités avancées</b>.",
+        "Fige la mesure : onglet <b>Conformité aux bases de référence</b> → <b>Lancer l’évaluation</b>, ou <code>Invoke-HardeningKitty -Mode Audit -FileFindingList C:\\Tools\\HardeningKitty\\lists\\finding_list_aurora_socle.csv</code>.",
       ],
       solutionSteps: [
-        'Dans Vigie → Postes → ADM-QL01, appliquer la cible sur le contrôle « Capteur EDR » (sensor).',
-        'Appliquer la cible sur « Renseignements de sécurité » (signatures) et « Protection anti-falsification » (tamper).',
-        'Dans l’onglet Exclusions d’ADM-QL01, supprimer C:\\Users et C:\\Temp.',
-        'Cliquer sur « Mesurer Socle » pour figer le premier rapport de conformité.',
+        "Appareils → ADM-QL01 : cliquer sur « Resynchroniser le capteur » dans le bandeau « Communication altérée ».",
+        "Onglet Recommandations de sécurité : « Corriger » sur « Mettre à jour les renseignements de sécurité » et sur « Activer la protection contre la falsification ».",
+        "Onglet Configuration de sécurité : supprimer les exclusions C:\\Users et C:\\Temp.",
+        "Onglet Conformité aux bases de référence, profil Aurora · Socle : « Lancer l’évaluation ». (Au terminal, tout se fait sauf la protection contre la falsification, qui se règle dans le portail.)",
       ],
       solution: {
         'ADM-QL01': [
-          'Get-Service -Name Sense',
-          'Start-Service -Name Sense',
-          'Get-MpComputerStatus | Select-Object IsTamperProtected,AntivirusSignatureAge',
-          'Get-MpPreference | Select-Object ExclusionPath',
-          'Update-MpSignature',
-          'Set-MpPreference -DisableTamperProtection $false',
-          'Remove-MpPreference -ExclusionPath C:\\Users',
-          'Remove-MpPreference -ExclusionPath C:\\Temp',
-          'Start-MpScan -ScanType QuickScan',
-          'edrctl audit -Profile Socle',
+          "Get-Service -Name Sense",
+          "Start-Service -Name Sense",
+          "Get-MpComputerStatus | Select-Object AntivirusSignatureAge,IsTamperProtected,RealTimeProtectionEnabled",
+          "Get-MpPreference | Select-Object ExclusionPath",
+          "Update-MpSignature",
+          "Remove-MpPreference -ExclusionPath C:\\Users",
+          "Remove-MpPreference -ExclusionPath C:\\Temp",
+          "Start-MpScan -ScanType QuickScan",
+          "Invoke-HardeningKitty -Mode Audit -FileFindingList C:\\Tools\\HardeningKitty\\lists\\finding_list_aurora_socle.csv -Report",
         ].join('\n'),
       },
       solve(L) {
@@ -100,7 +99,7 @@
         '<li>Passe le profil Sysmon en mode <b>Ciblé</b> (événements 1, 3 et 13).</li>' +
         '<li>Active l’audit de création de processus (Security <b>4688</b>) en <b>Succès</b>.</li>' +
         '<li>Configure le transfert des journaux vers le collecteur <b>Central</b> (<code>mon01</code>).</li>' +
-        '<li>Vérifie la remontée des événements de test dans la chronologie ou avec <code>Get-WinEvent</code>.</li>' +
+        '<li>Vérifie la remontée des événements de test dans la chronologie de l’appareil ou avec <code>Get-WinEvent</code>.</li>' +
         '</ul>',
       objectives: [
         {
@@ -134,9 +133,9 @@
         'Contrôle les journaux avec <code>Get-WinEvent -LogName Microsoft-Windows-Sysmon/Operational -MaxEvents 5</code>.',
       ],
       solutionSteps: [
-        'Rétablir le capteur EDR sur ADM-QL01 (sensor → Actif).',
-        'Appliquer la cible sur « Profil Sysmon » (Ciblé), « Création de processus » (Succès) et « Transfert des journaux » (Central).',
-        'Vérifier dans l’onglet Chasse ou avec Get-WinEvent que les événements 1, 3, 13 et 4688 sont présents.',
+        "Appareils → ADM-QL01 : « Resynchroniser le capteur ».",
+        "Recommandations de sécurité : « Corriger » sur « Déployer la configuration Sysmon ciblée », « Auditer la création de processus (4688) » et « Transférer les journaux vers le collecteur central ».",
+        "Vérifier dans l’onglet Chronologie (ou avec Get-WinEvent) que les événements de test 1, 3, 13 et 4688 sont arrivés.",
       ],
       solution: {
         'ADM-QL01': [
@@ -177,60 +176,62 @@
       consoles: ['edr'],
       firstWindow: 'c:edr',
       brief:
-        '<p>L’alerte haute <code>A17</code> vient de tomber sur le poste commercial <code>COM-TH01</code> (Thomas). Un document Word (<code>Invitation.docm</code>) a lancé un interpréteur PowerShell avec des arguments masqués, suivi d’une tentative de connexion sortante bloquée par le proxy.</p>' +
+        '<p>L’alerte de gravité élevée <code>A17</code> (incident 1417) vient de tomber sur le poste commercial <code>COM-TH01</code> (Thomas). Un document Word (<code>Invitation.docm</code>) a lancé un interpréteur PowerShell avec des arguments masqués, suivi d’une tentative de connexion sortante bloquée par le proxy.</p>' +
         '<ul>' +
-        '<li>Attribue l’alerte <code>A17</code> à <b>Quentin</b>.</li>' +
-        '<li>Inspecte l’arbre de processus de <code>COM-TH01</code> et épingle la création de <code>powershell.exe</code> (PID 4312) ainsi que sa connexion réseau vers <code>192.0.2.44:443</code>.</li>' +
-        '<li>Qualifie l’alerte en <b>Incident</b> avec la technique MITRE ATT&amp;CK <code>T1059.001</code>.</li>' +
-        '<li>Rédige une note d’enquête synthétique (au moins 12 caractères) pour le dossier <code>INC-417</code>.</li>' +
+        '<li>Affecte l’alerte <code>A17</code> à <b>Quentin</b> (<code>quentin@aurora-sport.fr</code>).</li>' +
+        '<li>Inspecte l’histoire de l’alerte (arbre de processus) et marque comme preuves la création de <code>powershell.exe</code> (PID 4312) et sa connexion réseau vers <code>192.0.2.44:443</code>.</li>' +
+        '<li>Classe l’alerte en <b>Vrai positif</b> avec la technique MITRE ATT&amp;CK <code>T1059.001</code>.</li>' +
+        '<li>Rédige un commentaire d’enquête synthétique (au moins 12 caractères) pour le dossier <code>INC-417</code>.</li>' +
         '</ul>',
       objectives: [
         {
-          t: 'Alerte A17 attribuée à Quentin',
+          t: 'Alerte A17 affectée à Quentin',
           c: (L) => L.alerts.A17.owner === 'Quentin',
         },
         {
-          t: 'Preuve de création du processus powershell.exe (PID 4312) épinglée sur A17',
+          t: 'Création du processus powershell.exe (PID 4312) marquée comme preuve sur A17',
           c: (L) => PW.has(L, 'A17', 1, 4312),
         },
         {
-          t: 'Preuve de connexion réseau (ID 3, PID 4312) vers 192.0.2.44 épinglée sur A17',
+          t: 'Connexion réseau de PID 4312 vers 192.0.2.44 marquée comme preuve sur A17',
           c: (L) => PW.has(L, 'A17', 3, 4312),
         },
         {
-          t: 'Alerte A17 qualifiée en Incident avec la technique MITRE T1059.001',
+          t: 'Alerte A17 classée Vrai positif avec la technique MITRE T1059.001',
           c: (L) =>
             L.alerts.A17.classification === 'Incident' &&
             L.alerts.A17.mapping === 'T1059.001' &&
             (L.alerts.A17.status === 'Qualifiée' || L.alerts.A17.status === 'Clôturée'),
         },
         {
-          t: 'Note d’enquête documentée sur l’alerte A17',
+          t: 'Commentaire d’enquête ajouté à l’alerte A17',
           c: (L) => L.alerts.A17.notes.length > 0,
         },
       ],
       hints: [
-        'Va dans <b>Alertes</b> → <b>A17</b>. L’onglet <b>Arbre de processus</b> montre la chaîne <code>explorer.exe → WINWORD.EXE → powershell.exe (PID 4312)</code>.',
-        'Clique sur <b>Épingler</b> sur le nœud <code>powershell.exe</code> (PID 4312) et sur son événement enfant <b>Réseau (3)</b> <code>192.0.2.44:443</code>.',
-        'Passe dans l’onglet <b>Qualification &amp; Notes</b> : attribue l’alerte à <b>Quentin</b> avant de cliquer sur <b>Enregistrer la qualification</b>.',
-        'Choisis le verdict <b>Incident</b>, la technique <code>T1059.001</code>, enregistre, puis ajoute une note d’enquête d’au moins 12 caractères.',
+        "Ouvre <b>Incidents et alertes → Alertes</b> puis « Une application Office a lancé un processus PowerShell suspect » (A17). L’<b>histoire de l’alerte</b> montre <code>explorer.exe → WINWORD.EXE → powershell.exe (4312)</code>.",
+        "Clique sur le drapeau <b>Marquer l’événement</b> du nœud <code>powershell.exe</code> (4312) et de son événement <b>Connexion réseau</b> vers <code>192.0.2.44:443</code>. Au terminal, une requête <code>Start-MgSecurityHuntingQuery</code> sur <code>DeviceProcessEvents</code> (<code>ProcessId == 4312</code>) puis <code>DeviceNetworkEvents</code> (<code>InitiatingProcessId == 4312</code>) rattache ces lignes à l’incident.",
+        "<b>Gérer l’alerte</b> : affecte-la à <code>quentin@aurora-sport.fr</code>, classification <b>Vrai positif — Logiciel malveillant</b>, balise <code>T1059.001</code>. Au terminal : <code>Connect-MgGraph -Scopes SecurityAlert.ReadWrite.All,ThreatHunting.Read.All</code>, puis <code>Update-MgSecurityAlertV2 -AlertId A17 -AssignedTo quentin@aurora-sport.fr -Status inProgress</code> et <code>-Classification truePositive -Determination malware</code>.",
+        "Ajoute un commentaire d’au moins 12 caractères dans le même volet, ou <code>Invoke-MgGraphRequest -Method POST -Uri 'v1.0/security/alerts_v2/A17/comments'</code>. La classification exige un responsable et au moins un événement marqué.",
       ],
       solutionSteps: [
-        'Ouvrir Vigie → Alertes → A17.',
-        'Dans l’arbre de processus, épingler le processus powershell.exe (PID 4312) et son événement réseau (ID 3, 192.0.2.44:443).',
-        'Dans l’onglet Qualification & Notes, attribuer A17 à Quentin.',
-        'Qualifier A17 en « Incident » avec la technique MITRE « T1059.001 ».',
-        'Ajouter une note d’enquête résumant le vecteur (Invitation.docm → PowerShell → 192.0.2.44).',
+        "Incidents et alertes → Alertes → A17 (« Une application Office a lancé un processus PowerShell suspect »).",
+        "Dans l’histoire de l’alerte, « Marquer l’événement » sur powershell.exe (4312) et sur sa connexion réseau vers 192.0.2.44:443.",
+        "Gérer l’alerte : affecter à quentin@aurora-sport.fr.",
+        "Classification « Vrai positif — Logiciel malveillant », balise MITRE T1059.001.",
+        "Commentaire : Invitation.docm → powershell.exe (4312) → 192.0.2.44:443, puis Enregistrer.",
       ],
       solution: {
         'ADM-QL01': [
-          'Get-Process',
-          'Get-CimInstance -ClassName Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine',
-          'Get-NetTCPConnection -State Established -RemoteAddress 192.0.2.44',
-          'Get-FileHash -Path C:\\Users\\thomas\\Downloads\\Invitation.docm -Algorithm SHA256',
-          'edrctl alert pin A17 -ProcessId 4312 -EventId 1',
-          'edrctl alert pin A17 -ProcessId 4312 -EventId 3',
-          'edrctl alert set A17 -Owner Quentin -Classification Incident -Mapping T1059.001 -Note "Invitation.docm malveillante : WINWORD lance powershell.exe (PID 4312) vers 192.0.2.44:443."',
+          "Connect-MgGraph -Scopes SecurityAlert.ReadWrite.All,ThreatHunting.Read.All",
+          "Get-MgSecurityAlertV2 -AlertId A17",
+          "Update-MgSecurityAlertV2 -AlertId A17 -AssignedTo quentin@aurora-sport.fr -Status inProgress",
+          "$q = 'DeviceProcessEvents | where DeviceName =~ \"com-th01.aurora.local\" and ProcessId == 4312'",
+          "(Start-MgSecurityHuntingQuery -Query $q).Results | Format-Table Timestamp,FileName,ProcessId,InitiatingProcessFileName",
+          "$q = 'DeviceNetworkEvents | where DeviceName =~ \"com-th01.aurora.local\" and InitiatingProcessId == 4312'",
+          "(Start-MgSecurityHuntingQuery -Query $q).Results | Format-Table Timestamp,ActionType,RemoteIP,RemotePort",
+          "Update-MgSecurityAlertV2 -AlertId A17 -Classification truePositive -Determination malware",
+          "Invoke-MgGraphRequest -Method POST -Uri 'v1.0/security/alerts_v2/A17/comments' -Body @{ '@odata.type' = 'microsoft.graph.security.alertComment'; comment = 'Invitation.docm : WINWORD lance powershell.exe (PID 4312) vers 192.0.2.44:443, refusé par le proxy.' }",
         ].join('\n'),
       },
       solve(L) {
@@ -260,15 +261,15 @@
       consoles: ['edr'],
       firstWindow: 'c:edr',
       brief:
-        '<p>L’incident <code>INC-417</code> sur <code>COM-TH01</code> est avéré. Tu dois maintenant exécuter le cycle complet de confinement et de réponse en direct sans détruire les preuves : isoler le poste du réseau métier, ouvrir une session Live Response, collecter les traces, fermer la session, valider la remédiation, reconnecter le poste, puis clôturer <code>A17</code>.</p>' +
+        '<p>L’incident <code>INC-417</code> sur <code>COM-TH01</code> est avéré. Tu dois maintenant dérouler les actions de réponse de Defender for Endpoint sans détruire les preuves : isoler l’appareil, collecter le package d’examen (ou une session de réponse en direct), valider la correction par une analyse complète, libérer l’appareil, puis résoudre <code>A17</code>.</p>' +
         '<ul>' +
-        '<li>Assure-toi que <code>A17</code> est attribuée, étayée par au moins une preuve, qualifiée en <b>Incident</b> (<code>T1059.001</code>) et documentée par une note.</li>' +
-        '<li>Dans l’onglet <b>Réponse en direct &amp; Isolement</b>, renseigne le mandat <code>INC-417</code> et déroule les 6 étapes dans l’ordre.</li>' +
-        '<li>Clôture l’alerte <code>A17</code> une fois la remédiation validée.</li>' +
+        '<li>Assure-toi que <code>A17</code> est affectée, étayée par au moins un événement marqué, classée <b>Vrai positif</b> (<code>T1059.001</code>) et commentée.</li>' +
+        '<li>Depuis la page de l’appareil <code>COM-TH01</code> (ou l’API Defender for Endpoint), mentionne <code>INC-417</code> dans le commentaire de chaque action.</li>' +
+        '<li>Passe l’alerte <code>A17</code> à l’état <b>Résolu</b> une fois la correction validée.</li>' +
         '</ul>',
       objectives: [
         {
-          t: 'Alerte A17 qualifiée en Incident (T1059.001) avec preuve et note d’enquête',
+          t: 'Alerte A17 classée Vrai positif (T1059.001), avec preuve marquée et commentaire',
           c: (L) =>
             L.alerts.A17.classification === 'Incident' &&
             L.alerts.A17.mapping === 'T1059.001' &&
@@ -276,49 +277,58 @@
             L.alerts.A17.notes.length > 0,
         },
         {
-          t: 'Isolement réseau exécuté sur COM-TH01 sous le ticket INC-417',
+          t: 'COM-TH01 isolé avec le ticket INC-417 en commentaire',
           c: (L) => host(L, 'COM-TH01').response.some((r) => r.action === 'Isoler' && r.detail === 'INC-417'),
         },
         {
-          t: 'Paquet de traces collecté en session de réponse en direct sur COM-TH01',
+          t: 'Package d’examen collecté sur COM-TH01 sous INC-417',
           c: (L) => !!host(L, 'COM-TH01').capture && host(L, 'COM-TH01').capture.ticket === 'INC-417',
         },
         {
-          t: 'Session de réponse en direct refermée proprement',
+          t: 'Canal de réponse refermé (aucune session de réponse en direct ouverte)',
           c: (L) =>
             !host(L, 'COM-TH01').session &&
             host(L, 'COM-TH01').response.some((r) => r.action === 'Fermer'),
         },
         {
-          t: 'Remédiation validée par le SOC et poste COM-TH01 reconnecté au réseau',
+          t: 'Correction validée par une analyse complète et COM-TH01 libéré de l’isolement',
           c: (L) => host(L, 'COM-TH01').cleared && !host(L, 'COM-TH01').isolated,
         },
         {
-          t: 'Alerte A17 clôturée',
+          t: 'Alerte A17 résolue',
           c: (L) => L.alerts.A17.status === 'Clôturée',
         },
       ],
       hints: [
-        'La validation SOC (étape 5) exige que l’alerte <code>A17</code> soit déjà qualifiée en <b>Incident</b> et comporte au moins une note d’enquête.',
-        'Dans <b>Alertes → A17 → Réponse en direct &amp; Isolement</b>, vérifie que le champ ticket contient bien <code>INC-417</code>.',
-        'Enchaîne les boutons de 1 à 6 : <b>Isoler</b> → <b>Ouvrir session Live</b> → <b>Collecter les traces</b> → <b>Fermer la session</b> → <b>Valider la remédiation</b> → <b>Reconnecter</b>.',
-        'Retourne enfin dans l’onglet <b>Qualification &amp; Notes</b> et clique sur <b>Clôturer l’alerte</b>.',
+        "La validation exige que A17 soit classée <b>Vrai positif</b>, avec au moins un événement marqué et un commentaire : fais-le d’abord dans <b>Gérer l’alerte</b> (ou avec <code>Update-MgSecurityAlertV2</code>).",
+        "Page de l’appareil <b>COM-TH01</b> : <b>Isoler l’appareil</b> avec un commentaire qui contient <code>INC-417</code>, puis <b>Collecter le package d’examen</b> (ou une <b>session de réponse en direct</b> : <code>collect</code> puis <code>exit</code>).",
+        "<b>Lancer une analyse antivirus</b> en <b>analyse complète</b> (commentaire <code>INC-417</code>) valide la correction ; ensuite seulement <b>Libérer de l’isolement</b>. Au terminal : <code>Connect-AzAccount</code>, <code>Get-AzAccessToken -ResourceUrl https://api.securitycenter.microsoft.com -AsSecureString</code>, puis <code>Invoke-RestMethod</code> sur <code>…/machines/{id}/isolate</code>, <code>collectInvestigationPackage</code>, <code>runAntiVirusScan</code> et <code>unisolate</code>.",
+        "Termine par <b>Gérer l’alerte → État : Résolu</b>, ou <code>Update-MgSecurityAlertV2 -AlertId A17 -Status resolved</code>.",
       ],
       solutionSteps: [
-        'Attribuer A17 à Quentin, épingler une preuve, qualifier en Incident (T1059.001) et ajouter une note.',
-        'Dans l’onglet Réponse en direct & Isolement (ticket INC-417) : Isoler → Ouvrir → Collecter → Fermer → Valider → Reconnecter.',
-        'Dans l’onglet Qualification & Notes : cliquer sur Clôturer l’alerte.',
+        "A17 : « Marquer l’événement » sur powershell.exe (4312), puis Gérer l’alerte → affecter à quentin@aurora-sport.fr, Vrai positif, balise T1059.001, commentaire.",
+        "Appareils → COM-TH01 : « Isoler l’appareil » (commentaire « INC-417 … »), puis « Collecter le package d’examen » (INC-417).",
+        "« Lancer une analyse antivirus » → Analyse complète (INC-417), puis « Libérer de l’isolement » (INC-417).",
+        "Gérer l’alerte A17 → État : Résolu.",
       ],
       solution: {
         'ADM-QL01': [
-          'Get-Process -Name explorer',
-          'Get-NetTCPConnection -State Established',
-          'Get-MpThreatDetection',
-          'New-NetFirewallRule -DisplayName "Isolation-INC-417" -Direction Outbound -Action Block',
-          'edrctl alert pin A17 -ProcessId 4312 -EventId 1',
-          'edrctl alert set A17 -Owner Quentin -Classification Incident -Mapping T1059.001 -Note "Incident INC-417 confiné, traces collectées et remédiation validée."',
-          'edrctl response COM-TH01 -Ticket INC-417 -Steps Isoler,Ouvrir,Collecter,Fermer,Valider,Reconnecter',
-          'edrctl alert set A17 -Close',
+          "Connect-MgGraph -Scopes SecurityAlert.ReadWrite.All,ThreatHunting.Read.All",
+          "Update-MgSecurityAlertV2 -AlertId A17 -AssignedTo quentin@aurora-sport.fr -Status inProgress",
+          "$q = 'DeviceProcessEvents | where DeviceName =~ \"com-th01.aurora.local\" and ProcessId == 4312'",
+          "(Start-MgSecurityHuntingQuery -Query $q).Results | Format-Table Timestamp,FileName,ProcessId,InitiatingProcessFileName",
+          "Update-MgSecurityAlertV2 -AlertId A17 -Classification truePositive -Determination malware",
+          "Invoke-MgGraphRequest -Method POST -Uri 'v1.0/security/alerts_v2/A17/comments' -Body @{ '@odata.type' = 'microsoft.graph.security.alertComment'; comment = 'INC-417 : poste isolé, package d’examen collecté, analyse complète sans menace active.' }",
+          "Connect-AzAccount -Tenant aurora-sport.fr",
+          "$tok = (Get-AzAccessToken -ResourceUrl https://api.securitycenter.microsoft.com -AsSecureString).Token",
+          "$api = 'https://api.securitycenter.microsoft.com/api'",
+          "$m = (Invoke-RestMethod -Uri \"$api/machines\" -Authentication Bearer -Token $tok).value | Where-Object computerDnsName -eq 'com-th01.aurora.local'",
+          "Invoke-RestMethod -Method Post -Uri \"$api/machines/$($m.id)/isolate\" -Authentication Bearer -Token $tok -ContentType application/json -Body '{\"Comment\":\"INC-417 isolement complet\",\"IsolationType\":\"Full\"}'",
+          "Invoke-RestMethod -Method Post -Uri \"$api/machines/$($m.id)/collectInvestigationPackage\" -Authentication Bearer -Token $tok -ContentType application/json -Body '{\"Comment\":\"INC-417 collecte du package d examen\"}'",
+          "Invoke-RestMethod -Method Post -Uri \"$api/machines/$($m.id)/runAntiVirusScan\" -Authentication Bearer -Token $tok -ContentType application/json -Body '{\"Comment\":\"INC-417 controle apres nettoyage\",\"ScanType\":\"Full\"}'",
+          "Invoke-RestMethod -Method Post -Uri \"$api/machines/$($m.id)/unisolate\" -Authentication Bearer -Token $tok -ContentType application/json -Body '{\"Comment\":\"INC-417 correction validee, fin d isolement\"}'",
+          "(Invoke-RestMethod -Uri \"$api/machineactions\" -Authentication Bearer -Token $tok).value | Format-Table type,status,requestorComment",
+          "Update-MgSecurityAlertV2 -AlertId A17 -Status resolved",
         ].join('\n'),
       },
       solve(L) {
@@ -350,39 +360,39 @@
       consoles: ['edr'],
       firstWindow: 'c:edr',
       brief:
-        '<p>La règle <code>R17</code> (Office → PowerShell) a aussi déclenché l’alerte <code>A21</code> sur <code>BIL-07</code>. Léa confirme que le classeur <code>Ventes.xlsm</code> est un export quotidien autorisé par le changement <code>CHG-221</code> et signé par <code>Aurora BI</code>. Plutôt que de désactiver <code>R17</code>, tu vas qualifier <code>A21</code> en activité autorisée, créer une exception strictement bornée (≤ 7 jours) puis rejouer et publier <code>R17</code>.</p>' +
+        '<p>La règle <code>R17</code> (Office → PowerShell) a aussi déclenché l’alerte <code>A21</code> sur <code>BIL-07</code>. Léa confirme que le classeur <code>Ventes.xlsm</code> est un export quotidien autorisé par le changement <code>CHG-221</code> et signé par <code>Aurora BI</code>. Plutôt que de désactiver <code>R17</code>, tu vas classer <code>A21</code> en activité attendue, créer une règle d’ajustement strictement bornée (révision ≤ 7 jours) puis réexécuter et enregistrer <code>R17</code>.</p>' +
         '<ul>' +
-        '<li>Attribue <code>A21</code>, épingle le processus <code>powershell.exe</code> (PID 6312), qualifie-la en <b>Activité autorisée</b> (<code>T1059.001</code>), documente <code>CHG-221</code> et clôture <code>A21</code>.</li>' +
-        '<li>Dans <b>Règles &amp; Exceptions</b>, crée l’exception ciblée sur <code>A21</code> avec la référence <code>CHG-221</code> (durée ≤ 7 jours).</li>' +
-        '<li>Rejoue puis publie la règle <code>R17</code> en vérifiant que <code>BIL-07</code> passe en <i>Journal seul</i> tandis que <code>COM-TH01</code> et <code>BIL-08</code> restent en <i>Alerte</i>.</li>' +
+        '<li>Affecte <code>A21</code>, marque le processus <code>powershell.exe</code> (PID 6312), classe-la <b>Informatif, activité attendue</b> (<code>T1059.001</code>), commente avec <code>CHG-221</code> et résous <code>A21</code>.</li>' +
+        '<li>Dans <b>Paramètres → Ajustement des alertes</b>, crée la règle ciblée sur <code>A21</code> avec la référence <code>CHG-221</code> (révision ≤ 7 jours).</li>' +
+        '<li>Réexécute puis enregistre la règle personnalisée <code>R17</code> en vérifiant que <code>BIL-07</code> est supprimé par l’ajustement tandis que <code>COM-TH01</code> et <code>BIL-08</code> génèrent toujours une alerte.</li>' +
         '</ul>',
       objectives: [
         {
-          t: 'Alerte A21 attribuée et preuve powershell.exe (PID 6312) épinglée',
+          t: 'Alerte A21 affectée et powershell.exe (PID 6312) marqué comme preuve',
           c: (L) => L.alerts.A21.owner !== 'Non attribuée' && PW.has(L, 'A21', 1, 6312),
         },
         {
-          t: 'Alerte A21 qualifiée en Activité autorisée avec note CHG-221 et clôturée',
+          t: 'Alerte A21 classée « Informatif, activité attendue », commentée (CHG-221) et résolue',
           c: (L) =>
             L.alerts.A21.classification === 'Activité autorisée' &&
             L.alerts.A21.notes.length > 0 &&
             L.alerts.A21.status === 'Clôturée',
         },
         {
-          t: 'Exception ciblée active créée sur A21 / BIL-07 pour CHG-221 (≤ 7 jours)',
+          t: 'Règle d’ajustement active sur A21 / BIL-07 pour CHG-221 (révision ≤ 7 jours)',
           c: (L) =>
             L.exceptions.some(
               (e) => e.alert === 'A21' && e.host === 'BIL-07' && e.ref === 'CHG-221' && e.expires > L.now,
             ),
         },
         {
-          t: 'Règle R17 publiée après rejeu avec BIL-07 en Journal seul',
+          t: 'Règle R17 enregistrée après exécution, BIL-07 supprimé par l’ajustement',
           c: (L) =>
             Array.isArray(L.rules.R17.result) &&
             L.rules.R17.result.some((h) => h.host === 'BIL-07' && h.decision === 'Journal seul'),
         },
         {
-          t: 'Témoins positifs (COM-TH01 et BIL-08) conservés en Alerte sur R17',
+          t: 'Vrais positifs (COM-TH01 et BIL-08) toujours en alerte sur R17',
           c: (L) =>
             Array.isArray(L.rules.R17.result) &&
             L.rules.R17.result.some((h) => h.host === 'COM-TH01' && h.decision === 'Alerte') &&
@@ -390,24 +400,28 @@
         },
       ],
       hints: [
-        'Ouvre <b>Alertes → A21</b> : vérifie dans l’arbre que <code>powershell.exe</code> (PID 6312) porte le badge <code>Script : Aurora BI</code> et épingle-le.',
-        'Dans <b>Qualification &amp; Notes</b>, attribue <code>A21</code> à Quentin, qualifie en <b>Activité autorisée</b> (<code>T1059.001</code>), ajoute une note mentionnant <code>CHG-221</code> et clôture l’alerte.',
-        'Va dans l’onglet <b>Règles</b> : dans le bloc <i>Exceptions de bruit</i>, renseigne <code>A21</code>, <code>CHG-221</code> et une durée de <code>7</code> jours (max autorisé).',
-        'Sélectionne la règle <code>R17</code>, clique sur <b>Rejouer</b> pour contrôler les décisions, puis clique sur <b>Publier la règle</b>.',
+        "Ouvre l’alerte A21 (BIL-07) : dans l’histoire de l’alerte, <code>powershell.exe</code> (6312) est lancé par <code>EXCEL.EXE</code> avec un script signé <code>Aurora BI</code>. Marque l’événement.",
+        "<b>Gérer l’alerte</b> : affecte-la, classification <b>Informatif, activité attendue</b>, balise <code>T1059.001</code>, commentaire citant <code>CHG-221</code>, état <b>Résolu</b>. Au terminal : <code>-Classification informationalExpectedActivity -Determination lineOfBusinessApplication</code>.",
+        "<b>Paramètres → Ajustement des alertes</b> : alerte <code>A21</code>, référence <code>CHG-221</code>, révision sous <code>7</code> jours. Au terminal : <code>edrctl exception add A21 -Reference CHG-221 -Days 7</code>.",
+        "<b>Repérage → Règles de détection personnalisées → R17</b> : <b>Exécuter la requête</b> (BIL-07 doit apparaître « Supprimée par ajustement »), puis <b>Enregistrer</b>. Au terminal : <code>edrctl rule replay R17 -Window 60</code> puis <code>edrctl rule publish R17 -Window 60</code>.",
       ],
       solutionSteps: [
-        'Ouvrir A21, épingler le processus PID 6312, attribuer à Quentin, qualifier en Activité autorisée (T1059.001), ajouter une note CHG-221 et clôturer.',
-        'Dans Règles, créer l’exception ciblée pour A21 / CHG-221 / 7 jours.',
-        'Sélectionner R17, cliquer sur Rejouer puis sur Publier la règle.',
+        "Alerte A21 : « Marquer l’événement » sur powershell.exe (6312), puis Gérer l’alerte → affecter, « Informatif, activité attendue », balise T1059.001, commentaire CHG-221, État : Résolu.",
+        "Paramètres → Ajustement des alertes : A21, CHG-221, 7 jours → Enregistrer la règle.",
+        "Règles de détection personnalisées → R17 : « Exécuter la requête » puis « Enregistrer ».",
       ],
       solution: {
         'ADM-QL01': [
-          'Get-Process',
-          'Get-FileHash -Path C:\\Users\\lea\\Documents\\Ventes.xlsm -Algorithm SHA256',
-          'edrctl alert pin A21 -ProcessId 6312 -EventId 1',
-          'edrctl alert set A21 -Owner Quentin -Classification "Activité autorisée" -Mapping T1059.001 -Note "Export Ventes.xlsm signé Aurora BI autorisé sous CHG-221 sur BIL-07." -Close',
-          'edrctl exception add A21 -Reference CHG-221 -Days 7',
-          'edrctl rule publish R17 -Window 60',
+          "Connect-MgGraph -Scopes SecurityAlert.ReadWrite.All,ThreatHunting.Read.All",
+          "$q = 'DeviceProcessEvents | where DeviceName =~ \"bil-07.aurora.local\" and ProcessId == 6312'",
+          "(Start-MgSecurityHuntingQuery -Query $q).Results | Format-Table Timestamp,FileName,ProcessId,InitiatingProcessFileName",
+          "Update-MgSecurityAlertV2 -AlertId A21 -AssignedTo quentin@aurora-sport.fr -Status inProgress",
+          "Update-MgSecurityAlertV2 -AlertId A21 -Classification informationalExpectedActivity -Determination lineOfBusinessApplication",
+          "Invoke-MgGraphRequest -Method POST -Uri 'v1.0/security/alerts_v2/A21/comments' -Body @{ '@odata.type' = 'microsoft.graph.security.alertComment'; comment = 'Export Ventes.xlsm signé Aurora BI, autorisé par CHG-221 sur BIL-07 uniquement.' }",
+          "Update-MgSecurityAlertV2 -AlertId A21 -Status resolved",
+          "edrctl exception add A21 -Reference CHG-221 -Days 7",
+          "edrctl rule replay R17 -Window 60",
+          "edrctl rule publish R17 -Window 60",
         ].join('\n'),
       },
       solve(L) {
@@ -434,16 +448,16 @@
       consoles: ['edr'],
       firstWindow: 'c:edr',
       brief:
-        '<p>Avant d’étendre le durcissement au reste du parc, <code>ADM-QL01</code> doit atteindre 100 % de conformité sur le profil <b>Socle</b> (référentiel CIS / ANSSI). Attention aux dépendances : BitLocker exige d’abord la vérification du séquestre externe, et certains réglages (Protection LSA, correctifs) ne prennent effet qu’après un redémarrage en fenêtre de maintenance.</p>' +
+        '<p>Avant d’étendre le durcissement au reste du parc, <code>ADM-QL01</code> doit atteindre 100 % de conformité sur le profil <b>Aurora · Socle</b> (CIS Level 1 + guide ANSSI). Attention aux dépendances : BitLocker exige d’abord la vérification du séquestre externe, et certains réglages (Protection LSA, correctifs) ne prennent effet qu’après un redémarrage en fenêtre de maintenance.</p>' +
         '<ul>' +
-        '<li>Rétablis la visibilité et la prévention (<code>sensor</code>, <code>signatures</code>, <code>tamper</code>, <code>sysmon</code>, <code>audit</code>, <code>forward</code>, purge des exclusions).</li>' +
-        '<li>Vérifie le séquestre (<code>escrow</code>) puis reprends la protection <b>BitLocker</b> (<code>bitlocker</code>).</li>' +
-        '<li>Active le <b>Pare-feu Windows</b> (<code>firewall</code>), le verrouillage à 10 min (<code>screen</code>), la <b>Protection LSA</b> (<code>lsa</code>) et les <b>Correctifs</b> (<code>updates</code>).</li>' +
-        '<li>Redémarre <code>ADM-QL01</code>, vérifie l’événement <code>WinInit 12</code> et fige une mesure <b>Socle</b> à 100 %.</li>' +
+        '<li>Rétablis la visibilité et la prévention : capteur, renseignements de sécurité, protection contre la falsification, Sysmon, audit 4688, transfert des journaux, purge des exclusions.</li>' +
+        '<li>Sauvegarde la clé de récupération dans Microsoft Entra ID puis reprends la protection <b>BitLocker</b>.</li>' +
+        '<li>Active le <b>pare-feu Windows</b> sur le profil Public, le verrouillage après 10 min d’inactivité (<code>InactivityTimeoutSecs</code>), la <b>protection LSA</b> et les <b>mises à jour</b>.</li>' +
+        '<li>Redémarre <code>ADM-QL01</code>, vérifie l’événement <code>Wininit 12</code> et fige une évaluation <b>Socle</b> à 100 %.</li>' +
         '</ul>',
       objectives: [
         {
-          t: 'Visibilité et prévention conformes (capteur, signatures, anti-falsification, Sysmon, 4688, transfert, 0 exclusion)',
+          t: 'Visibilité et prévention conformes (capteur, signatures, protection contre la falsification, Sysmon, 4688, transfert, 0 exclusion)',
           c: (L) => {
             const h = adm(L);
             return (
@@ -458,15 +472,15 @@
           },
         },
         {
-          t: 'Séquestre externe vérifié et volume système BitLocker protégé',
+          t: 'Clé de récupération sauvegardée et volume système BitLocker protégé',
           c: (L) => adm(L).settings.escrow === 'Vérifié' && adm(L).settings.bitlocker === 'Protégé',
         },
         {
-          t: 'Pare-feu Windows actif sur tous les profils et verrouillage de session à 10 min',
+          t: 'Pare-feu Windows actif sur tous les profils et verrouillage après 10 min d’inactivité',
           c: (L) => adm(L).settings.firewall === 'Actif' && adm(L).settings.screen === '10 min',
         },
         {
-          t: 'Protection LSA et correctifs appliqués après redémarrage (aucun changement en attente)',
+          t: 'Protection LSA et mises à jour appliquées après redémarrage (aucun changement en attente)',
           c: (L) =>
             adm(L).settings.lsa === 'Actif' &&
             adm(L).settings.updates === 'Installés' &&
@@ -474,49 +488,48 @@
             Object.keys(adm(L).pending).length === 0,
         },
         {
-          t: 'Événement WinInit 12 (démarrage protégé de LSASS) présent dans la chronologie',
+          t: 'Événement Wininit 12 (LSASS démarré en processus protégé) présent dans la chronologie',
           c: (L) => L.timeline.some((x) => x.name === 'ADM-QL01' && x.origin === 'WinInit' && x.code === 12),
         },
         {
-          t: 'Mesure de conformité Socle validée à 100 % sur ADM-QL01',
+          t: 'Évaluation Socle à 100 % enregistrée pour ADM-QL01',
           c: (L) => PW.measureValid(L, adm(L), 'Socle'),
         },
       ],
       hints: [
-        'Filtre l’onglet <b>Contrôles CIS / ANSSI</b> d’<code>ADM-QL01</code> sur le profil <b>Socle</b> pour voir uniquement les contrôles requis.',
-        'Applique <code>escrow</code> avant <code>bitlocker</code>, sinon la console refuse la reprise de BitLocker sans clé de récupération externe.',
-        '<code>lsa</code> et <code>updates</code> passent en statut <i>En attente</i> : clique sur <b>Redémarrer</b> en haut de la fiche (ou <code>Restart-Computer -Force</code>).',
-        'Après le redémarrage, clique sur <b>Mesurer Socle</b> (ou <code>edrctl audit -Profile Socle</code>) pour figer le score à 100 %.',
+        "Onglet <b>Conformité aux bases de référence</b> d’ADM-QL01, profil <b>Aurora · Socle</b> : la liste des configurations non conformes est ta feuille de route (l’onglet <b>Recommandations de sécurité</b> propose <b>Corriger</b>).",
+        "Sauvegarde la clé avant de reprendre BitLocker : <code>BackupToAAD-BitLockerKeyProtector</code> exige le <code>-KeyProtectorId</code> du protecteur <code>RecoveryPassword</code>, lu avec <code>Get-BitLockerVolume</code>.",
+        "Protection LSA et mises à jour passent en <i>Redémarrage en attente</i> : bouton <b>Redémarrer</b> de la page de l’appareil, ou <code>Restart-Computer -Force</code>. La protection contre la falsification se règle dans le portail (<b>Corriger</b> ou <b>Paramètres → Fonctionnalités avancées</b>).",
+        "Après le redémarrage, <b>Lancer l’évaluation</b> (profil Socle), ou <code>Invoke-HardeningKitty -Mode Audit -FileFindingList C:\\Tools\\HardeningKitty\\lists\\finding_list_aurora_socle.csv -Report</code>.",
       ],
       solutionSteps: [
-        'Sur ADM-QL01, appliquer sensor, signatures, tamper, sysmon, audit, forward et supprimer les 2 exclusions.',
-        'Appliquer escrow puis bitlocker, firewall, screen, lsa et updates.',
-        'Redémarrer ADM-QL01 pour activer lsa et updates (génère WinInit 12).',
-        'Cliquer sur « Mesurer Socle » pour enregistrer le rapport à 100 %.',
+        "Appareils → ADM-QL01 : « Resynchroniser le capteur », puis Recommandations de sécurité → « Corriger » : renseignements de sécurité, falsification, Sysmon, création de processus, transfert des journaux ; Configuration de sécurité : supprimer les 2 exclusions.",
+        "« Corriger » dans cet ordre : sauvegarde de la clé BitLocker, BitLocker, pare-feu, verrouillage de session, protection LSA, mises à jour.",
+        "Bouton « Redémarrer » de la page de l’appareil (l’événement Wininit 12 apparaît dans la chronologie).",
+        "Conformité aux bases de référence → profil Aurora · Socle → « Lancer l’évaluation » (100 %).",
       ],
       solution: {
         'ADM-QL01': [
-          'Start-Service -Name Sense',
-          'Update-MpSignature',
-          'Set-MpPreference -DisableTamperProtection $false',
-          'sysmon64 -c C:\\Sysmon\\sysmon-cible.xml',
-          'auditpol /set /subcategory:"Process Creation" /success:enable',
-          'reg add HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f',
-          'wecutil cs C:\\WEF\\aurora-central.xml',
-          'Remove-MpPreference -ExclusionPath C:\\Users',
-          'Remove-MpPreference -ExclusionPath C:\\Temp',
-          'manage-bde -status C:',
-          'Get-BitLockerVolume -MountPoint C:',
-          'BackupToAAD-BitLockerKeyProtector -MountPoint C:',
-          'Resume-BitLocker -MountPoint C:',
-          'Get-NetFirewallProfile | Select-Object Name,Enabled',
-          'Set-NetFirewallProfile -Profile Public -Enabled True',
-          'reg add "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Control Panel\\Desktop" /v ScreenSaveTimeOut /t REG_SZ /d 600 /f',
-          'reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f',
-          'Install-WindowsUpdate',
-          'Restart-Computer -Force',
-          'Get-WinEvent -FilterHashtable @{LogName="System"; Id=12} -MaxEvents 3',
-          'edrctl audit -Profile Socle',
+          "Start-Service -Name Sense",
+          "Update-MpSignature",
+          "sysmon64 -c C:\\Sysmon\\sysmon-cible.xml",
+          "auditpol /set /subcategory:\"Process Creation\" /success:enable",
+          "reg add HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f",
+          "wecutil cs C:\\WEF\\aurora-central.xml",
+          "Remove-MpPreference -ExclusionPath C:\\Users",
+          "Remove-MpPreference -ExclusionPath C:\\Temp",
+          "manage-bde -status C:",
+          "$kp = (Get-BitLockerVolume -MountPoint C:).KeyProtector | Where-Object KeyProtectorType -eq RecoveryPassword",
+          "BackupToAAD-BitLockerKeyProtector -MountPoint C: -KeyProtectorId $kp.KeyProtectorId",
+          "Resume-BitLocker -MountPoint C:",
+          "Get-NetFirewallProfile | Select-Object Name,Enabled",
+          "Set-NetFirewallProfile -Profile Public -Enabled True",
+          "reg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System /v InactivityTimeoutSecs /t REG_DWORD /d 600 /f",
+          "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f",
+          "Install-WindowsUpdate -AcceptAll -IgnoreReboot",
+          "Restart-Computer -Force",
+          "Get-WinEvent -FilterHashtable @{LogName=\"System\"; Id=12} -MaxEvents 3",
+          "Invoke-HardeningKitty -Mode Audit -FileFindingList C:\\Tools\\HardeningKitty\\lists\\finding_list_aurora_socle.csv -Report",
         ].join('\n'),
       },
       solve(L) {
@@ -553,11 +566,11 @@
       consoles: ['edr'],
       firstWindow: 'c:edr',
       brief:
-        '<p>La règle ASR <b>Enfants Office</b> (<code>D4F940AB-401B-4EFC-AADC-AD5F3C50688A</code>) bloque les processus enfants lancés par Word ou Excel. Elle est actuellement en mode <b>Audit</b> sur les 6 postes. Un passage brutal en blocage casserait les exports métier : tu dois la déployer anneau par anneau (<b>Pilote</b> → <b>Siège</b> → <b>Stade</b>) en suivant le cycle <i>Tester → Corriger le conflit → Retester → Promouvoir</i>.</p>' +
+        '<p>La règle ASR <b>Enfants Office</b> (<code>D4F940AB-401B-4EFC-AADC-AD5F3C50688A</code>) bloque les processus enfants lancés par Word ou Excel. Elle est actuellement en mode <b>Audit</b> sur les 6 postes. Un passage brutal en blocage casserait les exports métier : tu dois la déployer groupe d’appareils par groupe (<b>Pilote</b> → <b>Siège</b> → <b>Stade</b>) en suivant le cycle <i>Tester → Corriger le conflit → Retester → Promouvoir</i>.</p>' +
         '<ul>' +
-        '<li>Rétablis d’abord le capteur EDR sur <code>ADM-QL01</code> pour rendre l’anneau <b>Pilote</b> joignable.</li>' +
-        '<li>Dans l’onglet <b>Anneaux</b>, teste l’anneau <b>Pilote</b> pour ASR : un conflit d’export Office remonte. Déploie la correction métier, relance le test puis promeus <b>Pilote</b> en <b>Blocage</b>.</li>' +
-        '<li>Répète la démarche rigoureuse sur l’anneau <b>Siège</b>, puis sur l’anneau <b>Stade</b>.</li>' +
+        '<li>Rétablis d’abord le capteur EDR sur <code>ADM-QL01</code> pour rendre le groupe <b>Pilote</b> joignable.</li>' +
+        '<li>Dans <b>Stratégies de sécurité des points de terminaison</b>, teste le groupe <b>Pilote</b> pour l’ASR : un conflit d’export Office remonte. Déploie la correction métier, relance le test puis promeus <b>Pilote</b> en blocage.</li>' +
+        '<li>Répète la démarche sur le groupe <b>Siège</b>, puis sur le groupe <b>Stade</b>.</li>' +
         '</ul>',
       objectives: [
         {
@@ -585,24 +598,26 @@
         },
       ],
       hints: [
-        'Tant que le capteur d’<code>ADM-QL01</code> est en retard, l’anneau <b>Pilote</b> refuse le déploiement. Rétablis <code>sensor</code> d’abord.',
-        'Dans <b>Anneaux</b>, sur la carte <b>ASR · enfants Office</b>, clique sur <b>Tester</b> sur l’anneau <b>Pilote</b> : un conflit apparaît.',
-        'Clique sur <b>Corriger</b>, puis à nouveau sur <b>Tester</b> (la correction efface l’ancien résultat de test), puis sur <b>Promouvoir</b>.',
-        'Applique exactement la même séquence (Tester → Corriger → Tester → Promouvoir) sur <b>Siège</b> puis sur <b>Stade</b>.',
+        "Tant que le capteur d’<code>ADM-QL01</code> se tait, le groupe <b>Pilote</b> refuse tout déploiement : rétablis-le d’abord (<code>Start-Service -Name Sense</code>).",
+        "Ouvre <b>Points de terminaison → Gestion de la configuration → Stratégies de sécurité des points de terminaison</b>. Sur la carte <b>Règles de réduction de la surface d’attaque</b>, clique sur <b>Tester</b> pour le groupe <b>Pilote</b> : un conflit apparaît. Au terminal, la lecture des audits <code>Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; Id=1122}</code> fait la même recette sur ADM-QL01.",
+        "Clique sur <b>Corriger</b>, puis de nouveau sur <b>Tester</b> (la correction efface l’ancien résultat), puis sur <b>Promouvoir</b>.",
+        "Même séquence pour <b>Siège</b> puis <b>Stade</b>. Au terminal : <code>edrctl ring asr Siège -Steps Tester,Corriger,Tester,Promouvoir</code>.",
       ],
       solutionSteps: [
-        'Rétablir le capteur EDR sur ADM-QL01 (sensor → Actif).',
-        'Dans Anneaux → ASR : sur Pilote, cliquer Tester → Corriger → Tester → Promouvoir.',
-        'Sur Siège : cliquer Tester → Corriger → Tester → Promouvoir.',
-        'Sur Stade : cliquer Tester → Corriger → Tester → Promouvoir.',
+        "Appareils → ADM-QL01 : « Resynchroniser le capteur ».",
+        "Stratégies de sécurité des points de terminaison → Règles de réduction de la surface d’attaque → groupe Pilote : Tester → Corriger → Tester → Promouvoir.",
+        "Groupe Siège : Tester → Corriger → Tester → Promouvoir.",
+        "Groupe Stade : Tester → Corriger → Tester → Promouvoir.",
       ],
       solution: {
         'ADM-QL01': [
-          'Start-Service -Name Sense',
-          'Get-MpPreference | Select-Object AttackSurfaceReductionRules_Ids,AttackSurfaceReductionRules_Actions',
-          'edrctl ring asr Pilote -Steps Tester,Corriger,Tester,Promouvoir',
-          'edrctl ring asr Siège -Steps Tester,Corriger,Tester,Promouvoir',
-          'edrctl ring asr Stade -Steps Tester,Corriger,Tester,Promouvoir',
+          "Start-Service -Name Sense",
+          "Get-MpPreference | Select-Object AttackSurfaceReductionRules_Ids,AttackSurfaceReductionRules_Actions",
+          "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; Id=1122}",
+          "edrctl ring asr Pilote -Steps Corriger,Tester,Promouvoir",
+          "Get-MpPreference | Select-Object AttackSurfaceReductionRules_Actions",
+          "edrctl ring asr Siège -Steps Tester,Corriger,Tester,Promouvoir",
+          "edrctl ring asr Stade -Steps Tester,Corriger,Tester,Promouvoir",
         ].join('\n'),
       },
       solve(L) {
@@ -629,14 +644,14 @@
       brief:
         '<p>Jour de match au stade Aurora. L’alerte critique <code>A31</code> éclate sur la billetterie <code>BIL-08</code> (Sofiane) : une invitation factice a lancé <code>powershell.exe</code> puis tenté de joindre <code>192.0.2.44:443</code> en moins de 10 secondes. Karim te demande de mener l’opération complète de bout en bout :</p>' +
         '<ul>' +
-        '<li><b>Incident critique A31 (INC-431)</b> : trie, épingle les preuves (processus + réseau), qualifie en <b>Incident</b> (<code>T1059.001</code>), documente, confine <code>BIL-08</code> (Isoler → Ouvrir → Collecter → Fermer → Valider → Reconnecter) et clôture <code>A31</code>.</li>' +
-        '<li><b>Détection</b> : publie la règle <code>R31</code> avec une fenêtre resserrée (≤ 30 s) après rejeu.</li>' +
-        '<li><b>Durcissement Renforcé d’ADM-QL01</b> : atteins 100 % sur le profil <b>Renforcé</b> (incluant Credential Guard, signature SMB, exercice de restauration, ASR, AppLocker, WDAC et redémarrage) et fige la mesure.</li>' +
-        '<li><b>Déploiement WDAC</b> : promeus <b>App Control for Business (WDAC)</b> en mode <b>Appliqué</b> sur les 3 anneaux (<b>Pilote</b> → <b>Siège</b> → <b>Stade</b>, en corrigeant le conflit de pilote d’impression sur <b>Stade</b>).</li>' +
+        '<li><b>Incident 1431 · alerte A31 (INC-431)</b> : trie, marque les preuves (processus + réseau), classe en <b>Vrai positif</b> (<code>T1059.001</code>), commente, confine <code>BIL-08</code> (isoler → collecter le package d’examen → analyse complète → libérer) et résous <code>A31</code>.</li>' +
+        '<li><b>Détection</b> : enregistre la règle personnalisée <code>R31</code> avec une fenêtre resserrée (≤ 30 s) après l’avoir exécutée.</li>' +
+        '<li><b>Durcissement Renforcé d’ADM-QL01</b> : atteins 100 % sur le profil <b>Aurora · Renforcé</b> (Credential Guard, signature SMB, exercice de restauration, ASR, AppLocker, WDAC et redémarrage compris) et fige l’évaluation.</li>' +
+        '<li><b>Déploiement WDAC</b> : promeus <b>App Control for Business</b> en mode <b>Appliqué</b> sur les 3 groupes (<b>Pilote</b> → <b>Siège</b> → <b>Stade</b>, en corrigeant le conflit de pilote d’impression sur <b>Stade</b>).</li>' +
         '</ul>',
       objectives: [
         {
-          t: 'Alerte critique A31 (BIL-08) attribuée, preuves (PID 7312 proc + réseau) épinglées, qualifiée Incident (T1059.001)',
+          t: 'Alerte A31 (BIL-08) affectée, preuves PID 7312 (processus + réseau) marquées, classée Vrai positif (T1059.001)',
           c: (L) =>
             L.alerts.A31.owner !== 'Non attribuée' &&
             PW.has(L, 'A31', 1, 7312) &&
@@ -645,7 +660,7 @@
             L.alerts.A31.mapping === 'T1059.001',
         },
         {
-          t: 'Confinement complet de BIL-08 (collecte INC-431, validation SOC, reconnexion) et clôture d’A31',
+          t: 'Réponse complète sur BIL-08 (package d’examen INC-431, correction validée, libération) et A31 résolue',
           c: (L) =>
             !!host(L, 'BIL-08').capture &&
             host(L, 'BIL-08').cleared &&
@@ -653,7 +668,7 @@
             L.alerts.A31.status === 'Clôturée',
         },
         {
-          t: 'Règle R31 publiée avec une fenêtre de corrélation ≤ 30 s après rejeu',
+          t: 'Règle R31 enregistrée avec une fenêtre de corrélation ≤ 30 s',
           c: (L) =>
             L.rules.R31.window <= 30 &&
             Array.isArray(L.rules.R31.result) &&
@@ -665,70 +680,85 @@
             PW.findings(L, adm(L), 'Renforcé').every((f) => f.status === 'Conforme'),
         },
         {
-          t: 'Mesure de conformité Renforcé validée à 100 % sur ADM-QL01',
+          t: 'Évaluation Renforcé à 100 % enregistrée pour ADM-QL01',
           c: (L) => PW.measureValid(L, adm(L), 'Renforcé'),
         },
         {
-          t: 'App Control for Business (WDAC) déployé en mode Appliqué sur les 3 anneaux (6/6 postes)',
+          t: 'App Control for Business (WDAC) en mode Appliqué sur les 3 groupes (6/6 postes)',
           c: (L) => PW.hosts.every((n) => host(L, n).settings.wdac === 'Appliqué'),
         },
       ],
       hints: [
-        'Commence par l’urgence : <b>Alertes → A31</b>. Épingle PID 7312 (code 1 et code 3), attribue, qualifie en <b>Incident</b> (<code>T1059.001</code>), note, puis déroule les 6 actions de réponse avec <code>INC-431</code> et clôture.',
-        'Dans <b>Règles → R31</b>, règle la fenêtre à <code>20</code> ou <code>30</code> secondes, clique sur <b>Rejouer</b> puis sur <b>Publier la règle</b>.',
-        'Sur <b>ADM-QL01</b>, applique tous les contrôles Socle + Renforcé (<code>guard</code>, <code>smb</code>, <code>recovery</code>), fais la recette de <code>asr</code> (avec correction), <code>applocker</code> et <code>wdac</code>, redémarre le poste puis clique sur <b>Mesurer Renforcé</b>.',
-        'Enfin, dans <b>Anneaux → WDAC</b>, promeus <b>Siège</b> (Tester → Promouvoir) puis <b>Stade</b> (Tester → Corriger le conflit de pilote d’impression → Tester → Promouvoir).',
+        "L’urgence d’abord : alerte <b>A31</b> (BIL-08). Marque <code>powershell.exe</code> (7312) et sa connexion réseau, affecte, classe <b>Vrai positif</b> (<code>T1059.001</code>), commente, puis sur l’appareil <b>BIL-08</b> : isoler, collecter le package d’examen, analyse complète, libérer (commentaire <code>INC-431</code>) et résous l’alerte.",
+        "<b>Règles de détection personnalisées → R31</b> : fenêtre de <code>20</code> ou <code>30</code> secondes, <b>Exécuter la requête</b>, puis <b>Enregistrer</b> (ou <code>edrctl rule publish R31 -Window 30</code>).",
+        "Sur <b>ADM-QL01</b>, profil <b>Aurora · Renforcé</b> : tous les contrôles Socle plus Credential Guard, signature SMB et exercice de restauration ; recette de l’ASR (avec correction), d’AppLocker et de WDAC dans l’onglet <b>Contrôle des applications</b> (ou <code>Get-WinEvent</code> sur 1122, 8003 et 3076), redémarrage, puis évaluation Renforcé.",
+        "<b>Stratégies de sécurité des points de terminaison → App Control for Business</b> : promeus <b>Siège</b> (Tester → Promouvoir), puis <b>Stade</b> (Tester → Corriger le pilote d’impression → Tester → Promouvoir).",
       ],
       solutionSteps: [
-        'Traiter A31 (BIL-08) : attribuer, épingler PID 7312 (proc + réseau), qualifier Incident T1059.001, ajouter une note, exécuter les 6 étapes Live Response (INC-431) et clôturer A31.',
-        'Dans Règles → R31 : définir la fenêtre à 30 s, Rejouer puis Publier.',
-        'Sur ADM-QL01 : activer sensor, tous les contrôles Socle + Renforcé (escrow avant bitlocker, guard, lsa, updates, smb, recovery), purger les exclusions, tester/corriger asr, tester applocker et wdac, les activer, redémarrer ADM-QL01 puis Mesurer Renforcé.',
-        'Dans Anneaux → WDAC : Tester et Promouvoir Siège, puis Tester → Corriger → Tester → Promouvoir Stade.',
+        "A31 (BIL-08) : marquer powershell.exe (7312) et sa connexion réseau, Gérer l’alerte → affecter, Vrai positif, T1059.001, commentaire ; appareil BIL-08 : Isoler, Collecter le package d’examen, Analyse complète, Libérer (INC-431) ; A31 → Résolu.",
+        "Règles de détection personnalisées → R31 : fenêtre 30 s, « Exécuter la requête » puis « Enregistrer ».",
+        "ADM-QL01 : Resynchroniser le capteur, « Corriger » toutes les recommandations (clé BitLocker avant BitLocker), supprimer les exclusions, Contrôle des applications : ASR Tester → Corriger → Tester → Passer en mode bloc, AppLocker et WDAC Tester → Appliquer, Redémarrer, puis évaluation Renforcé.",
+        "Stratégies de sécurité → App Control for Business : Siège Tester → Promouvoir, puis Stade Tester → Corriger → Tester → Promouvoir.",
       ],
       solution: {
         'ADM-QL01': [
-          'Get-NetTCPConnection -State Established -RemoteAddress 192.0.2.44',
-          'edrctl alert pin A31 -ProcessId 7312 -EventId 1',
-          'edrctl alert pin A31 -ProcessId 7312 -EventId 3',
-          'edrctl alert set A31 -Owner Quentin -Classification Incident -Mapping T1059.001 -Note "Incident critique INC-431 sur BIL-08 confiné, traces collectées et remédiation validée."',
-          'edrctl response BIL-08 -Ticket INC-431 -Steps Isoler,Ouvrir,Collecter,Fermer,Valider,Reconnecter',
-          'edrctl alert set A31 -Close',
-          'edrctl rule publish R31 -Window 30',
-          'Start-Service -Name Sense',
-          'Update-MpSignature',
-          'Set-MpPreference -DisableTamperProtection $false',
-          'sysmon64 -c C:\\Sysmon\\sysmon-cible.xml',
-          'auditpol /set /subcategory:"Process Creation" /success:enable',
-          'reg add HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f',
-          'wecutil cs C:\\WEF\\aurora-central.xml',
-          'Remove-MpPreference -ExclusionPath C:\\Users',
-          'Remove-MpPreference -ExclusionPath C:\\Temp',
-          'BackupToAAD-BitLockerKeyProtector -MountPoint C:',
-          'Resume-BitLocker -MountPoint C:',
-          'Set-NetFirewallProfile -Profile Public -Enabled True',
-          'Get-SmbClientConfiguration | Select-Object RequireSecuritySignature',
-          'Set-SmbClientConfiguration -RequireSecuritySignature $true',
-          'reg add "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Control Panel\\Desktop" /v ScreenSaveTimeOut /t REG_SZ /d 600 /f',
-          'Get-CimInstance -Namespace root\\Microsoft\\Windows\\DeviceGuard -ClassName Win32_DeviceGuard',
-          'reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard /v EnableVirtualizationBasedSecurity /t REG_DWORD /d 1 /f',
-          'reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f',
-          'Install-WindowsUpdate',
-          'edrctl recovery',
-          'edrctl test asr',
-          'edrctl repair asr',
-          'edrctl test asr',
-          'Add-MpPreference -AttackSurfaceReductionRules_Ids D4F940AB-401B-4EFC-AADC-AD5F3C50688A -AttackSurfaceReductionRules_Actions Enabled',
-          'Get-AppLockerPolicy -Effective',
-          'edrctl test applocker',
-          'Set-AppLockerPolicy -EnforcementMode Enabled',
-          'New-CIPolicy -Level Publisher -FilePath C:\\Policies\\Aurora-WDAC.xml -UserPEs',
-          'Set-RuleOption -FilePath C:\\Policies\\Aurora-WDAC.xml -Option 3 -Delete',
-          'edrctl test wdac',
-          'ConvertFrom-CIPolicy -XmlFilePath C:\\Policies\\Aurora-WDAC.xml -BinaryFilePath C:\\Windows\\System32\\CodeIntegrity\\SIPolicy.p7b',
-          'Restart-Computer -Force',
-          'edrctl audit -Profile Renforcé',
-          'edrctl ring wdac Siège -Steps Tester,Promouvoir',
-          'edrctl ring wdac Stade -Steps Tester,Corriger,Tester,Promouvoir',
+          "Connect-MgGraph -Scopes SecurityAlert.ReadWrite.All,ThreatHunting.Read.All",
+          "Update-MgSecurityAlertV2 -AlertId A31 -AssignedTo quentin@aurora-sport.fr -Status inProgress",
+          "$q = 'DeviceProcessEvents | where DeviceName =~ \"bil-08.aurora.local\" and ProcessId == 7312'",
+          "$r = Start-MgSecurityHuntingQuery -Query $q",
+          "$q = 'DeviceNetworkEvents | where DeviceName =~ \"bil-08.aurora.local\" and InitiatingProcessId == 7312'",
+          "$r = Start-MgSecurityHuntingQuery -Query $q",
+          "Update-MgSecurityAlertV2 -AlertId A31 -Classification truePositive -Determination malware",
+          "Invoke-MgGraphRequest -Method POST -Uri 'v1.0/security/alerts_v2/A31/comments' -Body @{ '@odata.type' = 'microsoft.graph.security.alertComment'; comment = 'INC-431 : invitation factice, powershell.exe (7312) vers 192.0.2.44:443 ; BIL-08 isolé, package collecté, analyse complète propre.' }",
+          "Connect-AzAccount -Tenant aurora-sport.fr",
+          "$tok = (Get-AzAccessToken -ResourceUrl https://api.securitycenter.microsoft.com -AsSecureString).Token",
+          "$api = 'https://api.securitycenter.microsoft.com/api'",
+          "$m = (Invoke-RestMethod -Uri \"$api/machines\" -Authentication Bearer -Token $tok).value | Where-Object computerDnsName -eq 'bil-08.aurora.local'",
+          "Invoke-RestMethod -Method Post -Uri \"$api/machines/$($m.id)/isolate\" -Authentication Bearer -Token $tok -ContentType application/json -Body '{\"Comment\":\"INC-431 isolement complet\",\"IsolationType\":\"Full\"}'",
+          "Invoke-RestMethod -Method Post -Uri \"$api/machines/$($m.id)/collectInvestigationPackage\" -Authentication Bearer -Token $tok -ContentType application/json -Body '{\"Comment\":\"INC-431 collecte du package d examen\"}'",
+          "Invoke-RestMethod -Method Post -Uri \"$api/machines/$($m.id)/runAntiVirusScan\" -Authentication Bearer -Token $tok -ContentType application/json -Body '{\"Comment\":\"INC-431 controle apres nettoyage\",\"ScanType\":\"Full\"}'",
+          "Invoke-RestMethod -Method Post -Uri \"$api/machines/$($m.id)/unisolate\" -Authentication Bearer -Token $tok -ContentType application/json -Body '{\"Comment\":\"INC-431 correction validee, fin d isolement\"}'",
+          "(Invoke-RestMethod -Uri \"$api/machineactions\" -Authentication Bearer -Token $tok).value | Format-Table type,status,requestorComment",
+          "Update-MgSecurityAlertV2 -AlertId A31 -Status resolved",
+          "edrctl rule replay R31 -Window 30",
+          "edrctl rule publish R31 -Window 30",
+          "Start-Service -Name Sense",
+          "Update-MpSignature",
+          "sysmon64 -c C:\\Sysmon\\sysmon-cible.xml",
+          "auditpol /set /subcategory:\"Process Creation\" /success:enable",
+          "reg add HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f",
+          "wecutil cs C:\\WEF\\aurora-central.xml",
+          "Remove-MpPreference -ExclusionPath C:\\Users",
+          "Remove-MpPreference -ExclusionPath C:\\Temp",
+          "manage-bde -status C:",
+          "$kp = (Get-BitLockerVolume -MountPoint C:).KeyProtector | Where-Object KeyProtectorType -eq RecoveryPassword",
+          "BackupToAAD-BitLockerKeyProtector -MountPoint C: -KeyProtectorId $kp.KeyProtectorId",
+          "Resume-BitLocker -MountPoint C:",
+          "Get-NetFirewallProfile | Select-Object Name,Enabled",
+          "Set-NetFirewallProfile -Profile Public -Enabled True",
+          "reg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System /v InactivityTimeoutSecs /t REG_DWORD /d 600 /f",
+          "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f",
+          "Install-WindowsUpdate -AcceptAll -IgnoreReboot",
+          "Get-SmbClientConfiguration | Select-Object RequireSecuritySignature",
+          "Set-SmbClientConfiguration -RequireSecuritySignature $true -Force",
+          "Get-CimInstance -Namespace root\\Microsoft\\Windows\\DeviceGuard -ClassName Win32_DeviceGuard",
+          "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard /v EnableVirtualizationBasedSecurity /t REG_DWORD /d 1 /f",
+          "edrctl recovery",
+          "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; Id=1122}",
+          "edrctl repair asr",
+          "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; Id=1122}",
+          "Set-MpPreference -AttackSurfaceReductionRules_Ids D4F940AB-401B-4EFC-AADC-AD5F3C50688A -AttackSurfaceReductionRules_Actions Enabled",
+          "Get-AppLockerPolicy -Effective",
+          "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-AppLocker/EXE and DLL'; Id=8003}",
+          "Set-AppLockerPolicy -XmlPolicy C:\\Policies\\AppLocker-Aurora-Enforce.xml",
+          "New-CIPolicy -Level Publisher -FilePath C:\\Policies\\Aurora-WDAC.xml -UserPEs",
+          "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-CodeIntegrity/Operational'; Id=3076}",
+          "Set-RuleOption -FilePath C:\\Policies\\Aurora-WDAC.xml -Option 3 -Delete",
+          "ConvertFrom-CIPolicy -XmlFilePath C:\\Policies\\Aurora-WDAC.xml -BinaryFilePath C:\\Windows\\System32\\CodeIntegrity\\SIPolicy.p7b",
+          "Restart-Computer -Force",
+          "Invoke-HardeningKitty -Mode Audit -FileFindingList C:\\Tools\\HardeningKitty\\lists\\finding_list_aurora_renforce.csv -Report",
+          "edrctl ring wdac Siège -Steps Tester,Promouvoir",
+          "edrctl ring wdac Stade -Steps Tester,Corriger,Tester,Promouvoir",
         ].join('\n'),
       },
       solve(L) {

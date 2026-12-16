@@ -1763,7 +1763,7 @@
   );
   policy(
     'tamper',
-    'Protection anti-falsification',
+    'Protection contre la falsification',
     'Prévention',
     'Inactif/Actif',
     'Actif',
@@ -2256,6 +2256,9 @@
     for (const id of Object.keys(rules))
       L.rules[id] = { id, ...rules[id], window: 60, enabled: true };
     fsMkdir(L, hosts[0], 'C:\\Scripts');
+    fsMkdir(L, hosts[0], 'C:\\Policies');
+    fsWrite(L, hosts[0], 'C:\\Policies\\AppLocker-Aurora-Audit.xml', '<AppLockerPolicy Version="1"><RuleCollection Type="Exe" EnforcementMode="AuditOnly"><FilePublisherRule Id="a9e18c21-ff8f-43cf-b9fc-db40eed693ba" Name="Éditeurs signés approuvés" UserOrGroupSid="S-1-1-0" Action="Allow"/></RuleCollection></AppLockerPolicy>');
+    fsWrite(L, hosts[0], 'C:\\Policies\\AppLocker-Aurora-Enforce.xml', '<AppLockerPolicy Version="1"><RuleCollection Type="Exe" EnforcementMode="Enabled"><FilePublisherRule Id="a9e18c21-ff8f-43cf-b9fc-db40eed693ba" Name="Éditeurs signés approuvés" UserOrGroupSid="S-1-1-0" Action="Allow"/></RuleCollection></AppLockerPolicy>');
     fsWrite(
       L,
       hosts[0],
@@ -2475,6 +2478,14 @@
     const issue =
       (key === 'asr' || (h.ring === 'Stade' && key === 'wdac')) && !h.fixed[key];
     const e = record(L, h.name, 'Recette', key + (issue ? ' • conflit' : ' • réussie'));
+    if (issue)
+      L.timeline.push({
+        uid: 'AUD-' + e.id, name: h.name, time: e.time, received: e.time + 1000, test: true, pid: 6100 + e.id, parent: 3100,
+        origin: key === 'asr' ? 'Defender' : key === 'applocker' ? 'AppLocker' : 'CodeIntegrity',
+        code: key === 'asr' ? 1122 : key === 'applocker' ? 8003 : 3076,
+        label: 'Audit', image: key === 'asr' ? 'powershell.exe' : key === 'wdac' ? 'prnaurora.dll' : 'Export.exe',
+        detail: key === 'asr' ? 'EXCEL.EXE → powershell.exe • Export Office (aurait été bloqué)' : key === 'wdac' ? 'Pilote d’impression non signé (aurait été bloqué)' : 'Exécutable hors règle (aurait été bloqué)',
+      });
     h.tests[key] = {
       time: e.time,
       ok: !issue,
@@ -2817,14 +2828,18 @@
             Security: 'Microsoft-Windows-Security-Auditing',
             WinInit: 'Microsoft-Windows-Wininit',
             Defender: 'Microsoft-Windows-Windows Defender',
-          }[x.origin] || 'Aurora-EDR',
+            AppLocker: 'Microsoft-Windows-AppLocker',
+            CodeIntegrity: 'Microsoft-Windows-CodeIntegrity',
+          }[x.origin] || 'Microsoft-Windows-Sense',
         LogName:
           {
             Sysmon: 'Microsoft-Windows-Sysmon/Operational',
             Security: 'Security',
             WinInit: 'System',
             Defender: 'Microsoft-Windows-Windows Defender/Operational',
-          }[x.origin] || 'Aurora-EDR/Operational',
+            AppLocker: 'Microsoft-Windows-AppLocker/EXE and DLL',
+            CodeIntegrity: 'Microsoft-Windows-CodeIntegrity/Operational',
+          }[x.origin] || 'Microsoft-Windows-SENSE/Operational',
         Message: x.image + ' • ' + x.detail,
         MachineName: x.name,
         RecordId: x.uid,
@@ -2833,16 +2848,32 @@
       .sort((a, b) => b.TimeCreated - a.TimeCreated);
   }
   function deviceStatus(L, h) {
+    const fresh = h.settings.signatures === 'À jour';
+    const av = h.settings.av === 'Actif';
+    const upd = new Date(L.now - (fresh ? H : 72 * H));
+    // Propriétés dans l'ordre alphabétique, comme la sortie réelle de Get-MpComputerStatus (extrait)
     return {
+      AMEngineVersion: '1.1.25110.1',
+      AMProductVersion: '4.18.25110.5',
+      AMRunningMode: 'Normal',
       AMServiceEnabled: true,
-      AntivirusEnabled: h.settings.av === 'Actif',
-      RealTimeProtectionEnabled: h.settings.av === 'Actif',
-      IsTamperProtected: h.settings.tamper === 'Actif',
-      AntivirusSignatureLastUpdated: new Date(
-        L.now - (h.settings.signatures === 'À jour' ? H : 72 * H),
-      ),
-      AntivirusSignatureAge: h.settings.signatures === 'À jour' ? 0 : 3,
+      AntispywareEnabled: true,
+      AntispywareSignatureAge: fresh ? 0 : 3,
+      AntivirusEnabled: av,
+      AntivirusSignatureAge: fresh ? 0 : 3,
+      AntivirusSignatureLastUpdated: upd,
+      AntivirusSignatureVersion: fresh ? '1.441.512.0' : '1.441.287.0',
+      BehaviorMonitorEnabled: true,
       ComputerID: gid(h.name),
+      ComputerState: 0,
+      DefenderSignaturesOutOfDate: !fresh,
+      IoavProtectionEnabled: true,
+      IsTamperProtected: h.settings.tamper === 'Actif',
+      NISEnabled: true,
+      OnAccessProtectionEnabled: av,
+      QuickScanAge: 1,
+      RealTimeProtectionEnabled: av,
+      TamperProtectionSource: h.settings.tamper === 'Actif' ? 'ATP' : 'N/A',
     };
   }
   function preference(h) {
@@ -2863,7 +2894,10 @@
       EncryptionPercentage: 100,
       ProtectionStatus: h.settings.bitlocker === 'Protégé' ? 'On' : 'Off',
       EncryptionMethod: 'XtsAes256',
-      KeyProtector: ['Tpm', 'RecoveryPassword'],
+      KeyProtector: [
+        { KeyProtectorId: '{3F0C1E62-55A1-4C1B-9E7D-0A41B7C2D9E1}', KeyProtectorType: 'Tpm' },
+        { KeyProtectorId: '{8A41D2F7-6C3B-4E85-B1F0-2D9C7E5A4B13}', KeyProtectorType: 'RecoveryPassword' },
+      ],
     };
   }
   function guard(h) {
@@ -2886,6 +2920,221 @@
         ProcessGuid: x.guid,
       }));
   }
+  // ===================================================================== vocabulaire Microsoft Defender (portail localisé en français)
+  const people = {
+    Quentin: 'quentin@aurora-sport.fr',
+    Léa: 'lea@aurora-sport.fr',
+    Hugo: 'hugo@aurora-sport.fr',
+    Sofiane: 'sofiane@aurora-sport.fr',
+  };
+  const defender = {
+    A17: { incident: 1417, incidentName: 'Exécution multi-étapes impliquant un point de terminaison', name: 'Une application Office a lancé un processus PowerShell suspect', categories: ['Exécution', 'Commande et contrôle'], priority: 78 },
+    A21: { incident: 1421, incidentName: 'Exécution impliquant un point de terminaison', name: 'Une application Office a lancé un processus PowerShell', categories: ['Exécution'], priority: 41 },
+    A24: { incident: 1424, incidentName: 'Persistance impliquant un point de terminaison', name: 'Ajout d’une valeur d’exécution automatique dans le registre', categories: ['Persistance'], priority: 22 },
+    A31: { incident: 1431, incidentName: 'Exécution multi-étapes impliquant un point de terminaison', name: 'Connexion réseau suspecte après le lancement de PowerShell par Office', categories: ['Exécution', 'Commande et contrôle'], priority: 92 },
+  };
+  const ruleNames = {
+    R17: 'Aurora · Application Office lançant un interpréteur',
+    R24: 'Aurora · Modification d’une clé d’exécution automatique',
+    R31: 'Aurora · Connexion réseau après PowerShell lancé par Office',
+  };
+  // Correspondances entre le vocabulaire du modèle et celui de Microsoft Defender / Microsoft Graph
+  const verdictToGraph = { Incident: 'truePositive', 'Activité autorisée': 'informationalExpectedActivity', 'Faux positif': 'falsePositive', 'À vérifier': 'unknown' };
+  const verdictToFr = { Incident: 'Vrai positif', 'Activité autorisée': 'Informatif, activité attendue', 'Faux positif': 'Faux positif', 'À vérifier': 'Non défini' };
+  const statusToGraph = (a) => (a.status === 'Clôturée' ? 'resolved' : a.status === 'Nouvelle' ? 'new' : 'inProgress');
+  const statusToFr = (a) => (a.status === 'Clôturée' ? 'Résolu' : a.status === 'Nouvelle' ? 'Nouveau' : 'En cours');
+  const sevToFr = (s) => (s === 'Critique' || s === 'Haute' ? 'Élevé' : s === 'Moyenne' ? 'Moyen' : 'Faible');
+  const sevToGraph = (s) => (s === 'Critique' || s === 'Haute' ? 'high' : s === 'Moyenne' ? 'medium' : 'low');
+  function fqdn(name) {
+    return String(name).toLowerCase() + '.' + PW.DOMAIN_DNS;
+  }
+  function hostFromDns(v) {
+    const n = String(v || '').toUpperCase().replace(/\.AURORA\.LOCAL$/, '');
+    return hosts.includes(n) ? n : null;
+  }
+  function ownerFromUpn(v) {
+    const s = String(v || '').trim().toLowerCase();
+    return Object.keys(people).find((k) => people[k] === s || norm(k) === norm(s)) || null;
+  }
+
+  // ===================================================================== repérage avancé (sous-ensemble KQL)
+  const huntTables = {
+    DeviceProcessEvents: ['Timestamp', 'DeviceName', 'ActionType', 'FileName', 'ProcessId', 'ProcessCommandLine', 'InitiatingProcessFileName', 'InitiatingProcessId', 'AccountName', 'ReportId'],
+    DeviceNetworkEvents: ['Timestamp', 'DeviceName', 'ActionType', 'RemoteIP', 'RemotePort', 'RemoteUrl', 'Protocol', 'InitiatingProcessFileName', 'InitiatingProcessId', 'ReportId'],
+    DeviceRegistryEvents: ['Timestamp', 'DeviceName', 'ActionType', 'RegistryKey', 'RegistryValueName', 'RegistryValueData', 'InitiatingProcessFileName', 'InitiatingProcessId', 'ReportId'],
+    DeviceFileEvents: ['Timestamp', 'DeviceName', 'ActionType', 'FileName', 'FolderPath', 'InitiatingProcessFileName', 'InitiatingProcessId', 'ReportId'],
+    DeviceEvents: ['Timestamp', 'DeviceName', 'ActionType', 'FileName', 'InitiatingProcessFileName', 'InitiatingProcessId', 'AdditionalFields', 'ReportId'],
+  };
+  const userOf = { 'ADM-QL01': 'quentin', 'COM-TH01': 'thomas', 'SD-LEA01': 'hugo', 'BIL-07': 'lea', 'BIL-08': 'sofiane', 'CAISSE-02': 'hugo' };
+  function cmdline(r) {
+    const u = userOf[r.name] || 'public';
+    if (r.image === 'powershell.exe' && /CHG-221/.test(r.detail)) return 'powershell.exe -ExecutionPolicy AllSigned -File "\\\\srv-fic01\\BI\\Export-Ventes.ps1"';
+    if (r.image === 'powershell.exe') return 'powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA…';
+    if (r.image === 'WINWORD.EXE') return '"WINWORD.EXE" /n "C:\\Users\\' + u + '\\Downloads\\' + r.detail + '"';
+    if (r.image === 'EXCEL.EXE') return '"EXCEL.EXE" "\\\\srv-fic01\\BI\\' + r.detail + '"';
+    if (r.image === 'SupportUpdate.exe') return '"C:\\Program Files\\Ondalis\\Support\\SupportUpdate.exe" /silent /tray';
+    if (r.image === 'msedge.exe') return '"msedge.exe" https://portail.aurora-sport.fr/';
+    return r.image;
+  }
+  function huntRow(L, r) {
+    const base = { Timestamp: fmtIso(r.time), DeviceName: fqdn(r.name), ReportId: r.uid, _uid: r.uid, _host: r.name, _code: r.code };
+    if (r.code === 1 || r.code === 4688)
+      return ['DeviceProcessEvents', { ...base, ActionType: 'ProcessCreated', FileName: r.image, ProcessId: r.pid, ProcessCommandLine: cmdline(r), InitiatingProcessFileName: r.parentImage || (L.timeline.find((p) => p.name === r.name && p.pid === r.parent && p.code === 1) || {}).image || '', InitiatingProcessId: r.parent, AccountName: userOf[r.name] || 'system' }];
+    if (r.code === 3) {
+      const refused = /refus/.test(r.detail);
+      return ['DeviceNetworkEvents', { ...base, ActionType: refused ? 'ConnectionFailed' : 'ConnectionSuccess', RemoteIP: r.ip || '', RemotePort: r.port || 443, RemoteUrl: r.ip === '192.0.2.44' ? 'invitation.example' : r.ip === '10.26.4.20' ? 'intranet.aurora.local' : '', Protocol: 'Tcp', InitiatingProcessFileName: r.image, InitiatingProcessId: r.pid }];
+    }
+    if (r.code === 13)
+      return ['DeviceRegistryEvents', { ...base, ActionType: 'RegistryValueSet', RegistryKey: 'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', RegistryValueName: /SupportTray/.test(r.detail) ? 'SupportTray' : r.test ? 'PortalPrefs' : 'Updater', RegistryValueData: r.detail, InitiatingProcessFileName: r.image, InitiatingProcessId: r.pid }];
+    if (r.code === 11)
+      return ['DeviceFileEvents', { ...base, ActionType: 'FileCreated', FileName: /Rapport/.test(r.detail) ? 'Rapport.pdf' : 'cache.tmp', FolderPath: 'C:\\Users\\' + (userOf[r.name] || 'public') + '\\AppData\\Local\\Temp', InitiatingProcessFileName: r.image, InitiatingProcessId: r.pid }];
+    if (r.code === 1122 || r.code === 22)
+      return ['DeviceEvents', { ...base, ActionType: r.code === 1122 ? 'AsrOfficeChildProcessAudited' : 'DnsQueryResponse', FileName: r.image, InitiatingProcessFileName: r.code === 1122 ? r.parentImage || (L.timeline.find((p) => p.name === r.name && p.pid === r.parent && p.code === 1) || {}).image || '' : r.image, InitiatingProcessId: r.code === 1122 ? r.parent : r.pid, AdditionalFields: r.code === 22 ? '{"DnsQueryString":"' + r.detail + '"}' : '{"IsAudit":true}' }];
+    return [null, null];
+  }
+  function kqlErr(msg) {
+    const e = new Error(msg);
+    e.kql = true;
+    return e;
+  }
+  function splitTop(s, sep) {
+    const out = [];
+    let cur = '', q = null;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (q) { cur += c; if (c === q) q = null; continue; }
+      if (c === '"' || c === "'") { q = c; cur += c; continue; }
+      if (s.startsWith(sep, i) && (sep !== ' and ' || true)) { out.push(cur); cur = ''; i += sep.length - 1; continue; }
+      cur += c;
+    }
+    out.push(cur);
+    return out.map((x) => x.trim()).filter((x) => x !== '');
+  }
+  function kqlValue(raw) {
+    const t = raw.trim();
+    if (/^(["']).*\1$/.test(t)) return t.slice(1, -1).replace(/\\\\/g, '\\');
+    if (/^-?\d+(\.\d+)?$/.test(t)) return Number(t);
+    if (/^(true|false)$/i.test(t)) return /^true$/i.test(t);
+    throw kqlErr("Failed to resolve scalar expression named '" + t + "'");
+  }
+  function kqlCond(cols, cond) {
+    const m = cond.match(/^([A-Za-z_]\w*)\s+(==|!=|=~|!~|has_any|has|!has|contains|!contains|startswith|endswith|in~|in|>=|<=|>|<)\s+(.+)$/);
+    if (!m) throw kqlErr("Syntax error: unable to parse the condition '" + cond + "'");
+    const [, col, op, rhs] = m;
+    if (!cols.includes(col)) throw kqlErr("Failed to resolve scalar expression named '" + col + "'");
+    let vals;
+    if (op === 'in' || op === 'in~' || op === 'has_any') {
+      const inner = rhs.trim().replace(/^\(/, '').replace(/\)$/, '');
+      vals = splitTop(inner, ',').map(kqlValue);
+    } else vals = [kqlValue(rhs)];
+    const low = (x) => String(x).toLowerCase();
+    return (row) => {
+      const v = row[col];
+      const sv = String(v == null ? '' : v);
+      switch (op) {
+        case '==': return vals.some((x) => (typeof x === 'number' ? Number(v) === x : sv === String(x)));
+        case '!=': return !vals.some((x) => (typeof x === 'number' ? Number(v) === x : sv === String(x)));
+        case '=~': return low(sv) === low(vals[0]);
+        case '!~': return low(sv) !== low(vals[0]);
+        case 'in': return vals.some((x) => sv === String(x));
+        case 'in~': return vals.some((x) => low(sv) === low(x));
+        case 'has': case 'contains': return low(sv).includes(low(vals[0]));
+        case 'has_any': return vals.some((x) => low(sv).includes(low(x)));
+        case '!has': case '!contains': return !low(sv).includes(low(vals[0]));
+        case 'startswith': return low(sv).startsWith(low(vals[0]));
+        case 'endswith': return low(sv).endsWith(low(vals[0]));
+        case '>': return Number(v) > Number(vals[0]);
+        case '<': return Number(v) < Number(vals[0]);
+        case '>=': return Number(v) >= Number(vals[0]);
+        case '<=': return Number(v) <= Number(vals[0]);
+      }
+      return false;
+    };
+  }
+  function hunt(L, text) {
+    const src = String(text || '').replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' ').trim();
+    if (!src) throw kqlErr('Query could not be parsed: the query is empty.');
+    const stages = splitTop(src, '|');
+    const table = stages.shift();
+    if (!huntTables[table]) throw kqlErr("Failed to resolve table or column expression named '" + table + "'");
+    let cols = huntTables[table].slice();
+    let rows = L.timeline
+      .map((r) => huntRow(L, r))
+      .filter(([t]) => t === table)
+      .map(([, row]) => row)
+      .sort((a, b) => (a.Timestamp < b.Timestamp ? 1 : -1));
+    let count = null;
+    for (const st of stages) {
+      const m = st.match(/^(\w+)\s*(.*)$/);
+      const op = m ? m[1].toLowerCase() : '';
+      const arg = m ? m[2].trim() : '';
+      if (op === 'where') {
+        const tests = splitTop(arg, ' and ').map((c) => kqlCond(cols, c));
+        rows = rows.filter((r) => tests.every((t) => t(r)));
+      } else if (op === 'project') {
+        const want = arg.split(',').map((x) => x.trim()).filter(Boolean);
+        want.forEach((c) => { if (!cols.includes(c)) throw kqlErr("Failed to resolve scalar expression named '" + c + "'"); });
+        cols = want;
+      } else if (op === 'take' || op === 'limit') {
+        const n = Number(arg);
+        if (!Number.isInteger(n) || n < 0) throw kqlErr("Syntax error: '" + op + "' expects a positive integer");
+        rows = rows.slice(0, n);
+      } else if (op === 'order' || op === 'sort') {
+        const mm = arg.match(/^by\s+(\w+)(?:\s+(asc|desc))?$/i);
+        if (!mm || !cols.includes(mm[1])) throw kqlErr("Syntax error: unable to parse '" + st + "'");
+        const k = mm[1], dir = /asc/i.test(mm[2] || '') ? 1 : -1;
+        rows = rows.slice().sort((a, b) => (a[k] > b[k] ? dir : a[k] < b[k] ? -dir : 0));
+      } else if (op === 'count') {
+        count = rows.length;
+      } else throw kqlErr("Syntax error: the operator '" + op + "' is not supported in this lab (where, project, take, order by, count).");
+    }
+    ev(L, 'chasse', { table, n: rows.length });
+    if (count != null) return { table, cols: ['Count'], rows: [{ Count: count }], hits: rows };
+    return { table, cols, rows, hits: rows };
+  }
+  // « Lier à l'incident » : rattache comme preuves les lignes qui portent le processus de l'alerte ouverte du poste
+  function linkEvidence(L, rows) {
+    const linked = [];
+    for (const a of Object.values(L.alerts)) {
+      if (a.status === 'Clôturée') continue;
+      for (const r of rows) {
+        if (r._host !== a.host) continue;
+        const pid = r._code === 1 ? r.ProcessId : r.InitiatingProcessId;
+        if (pid !== a.pid || !trace(L, a).some((x) => x.uid === r._uid)) continue;
+        if (!a.evidence.includes(r._uid)) {
+          pin(L, a.id, r._uid);
+          linked.push({ alert: a.id, uid: r._uid });
+        }
+      }
+    }
+    return linked;
+  }
+  function restrictApps(L, h, on, reason) {
+    ensure(observed(L, h), 'Canal de gestion indisponible.');
+    ensure(typeof reason === 'string' && reason.trim().length >= 3, 'Un commentaire est obligatoire.');
+    ensure(!!h.restricted !== !!on, on ? 'L’exécution est déjà restreinte.' : 'Aucune restriction en cours.');
+    h.restricted = !!on;
+    h.response.unshift(record(L, h.name, on ? 'Restreindre' : 'Lever la restriction', reason.trim()));
+  }
+  function scan(L, h, type, reason) {
+    ensure(observed(L, h), 'Canal de gestion indisponible.');
+    const a = Object.values(L.alerts).find((x) => x.host === h.name);
+    if (a && h.isolated && h.capture && !h.session && !h.cleared && reason === a.ticket) {
+      respond(L, h, 'Valider', reason);
+      return 'validation';
+    }
+    record(L, h.name, 'Analyse antivirus', (type || 'Rapide') + ' • aucune menace active');
+    return 'scan';
+  }
+  // Collecte du package d'examen : ouverture, collecte et fermeture du canal en une seule action
+  function investigationPackage(L, h, reason) {
+    ensure(h.isolated, 'Le mandat de réponse en direct exige ici un isolement confirmé.');
+    ensure(!h.session, 'Une session de réponse en direct est déjà ouverte : utilise-la ou ferme-la.');
+    respond(L, h, 'Ouvrir', reason);
+    respond(L, h, 'Collecter', reason);
+    respond(L, h, 'Fermer', reason);
+  }
+
   function snapshot(L) {
     return JSON.stringify(L);
   }
@@ -2941,5 +3190,23 @@
     sample,
     snapshot,
     restore,
+    people,
+    defender,
+    ruleNames,
+    verdictToGraph,
+    verdictToFr,
+    statusToGraph,
+    statusToFr,
+    sevToFr,
+    sevToGraph,
+    fqdn,
+    hostFromDns,
+    ownerFromUpn,
+    huntTables,
+    hunt,
+    linkEvidence,
+    restrictApps,
+    scan,
+    investigationPackage,
   });
 })(typeof window !== 'undefined' ? window : globalThis);

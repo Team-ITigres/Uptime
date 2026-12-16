@@ -10,13 +10,13 @@
 
   G.COURSE = {
     termBanner:
-      'PowerShell 7 simulé sur ADM-QL01. Get-Command -Module Aurora pour les fonctions pédagogiques, Tab pour compléter.',
+      'PowerShell 7 simulé sur ADM-QL01 : Defender, BitLocker, Microsoft Graph, Az.Accounts et HardeningKitty. Get-Help <commande> -Examples, Tab pour compléter.',
     ach: [
-      ['edr-capteur', 'Capteur rétabli', 'Rétablir la télémétrie EDR, l’anti-falsification et purger les exclusions dangereuses.'],
+      ['edr-capteur', 'Capteur rétabli', 'Rétablir la télémétrie EDR, la protection contre la falsification et purger les exclusions dangereuses.'],
       ['edr-sysmon', 'Télémétrie fine', 'Activer Sysmon ciblé, l’audit 4688 et le transfert centralisé vers mon01.'],
-      ['edr-triage', 'Œil du SOC', 'Analyser un arbre de processus, épingler les preuves et qualifier A17 en Incident.'],
+      ['edr-triage', 'Œil du SOC', 'Analyser un arbre de processus, marquer les preuves et classer A17 en vrai positif.'],
       ['edr-live', 'Confinement propre', 'Isoler COM-TH01, collecter les traces en réponse en direct et clôturer INC-417.'],
-      ['edr-bruit', 'Zéro angle mort', 'Traiter le faux positif A21 par exception bornée et publier R17 après rejeu.'],
+      ['edr-bruit', 'Zéro angle mort', 'Traiter l’activité attendue A21 par un ajustement borné et réenregistrer R17 après exécution.'],
       ['edr-socle', 'Socle CIS 100 %', 'Durcir BitLocker, pare-feu, LSA Protection et valider la mesure Socle sur ADM-QL01.'],
       ['edr-asr', 'Maître des anneaux', 'Déployer la règle ASR Enfants Office en blocage sur Pilote, Siège et Stade.'],
       ['edr-boss', 'Gardien d’Aurora', 'Contenir la crise critique BIL-08, valider le profil Renforcé et déployer WDAC.'],
@@ -40,11 +40,11 @@
       name: 'Prologue',
       title: 'Pourquoi l’antivirus ne suffit plus',
       mins: 15,
-      pitch: 'Comprendre la différence entre AV, EDR et XDR, et découvrir la console Vigie du parc Aurora.',
+      pitch: 'Comprendre la différence entre AV, EDR et XDR, et découvrir le portail Microsoft Defender du parc Aurora.',
       learn: [
         'Distinguer antivirus traditionnel (AV), EDR et XDR par leurs sources de données et capacités',
         'Identifier les limites de la détection par signatures face aux techniques sans fichier',
-        'Prendre en main la console EDR Vigie et son lien avec le parc Aurora',
+        'Prendre en main le portail Microsoft Defender et son lien avec le parc Aurora',
       ],
       scenes: [
         say(
@@ -54,14 +54,14 @@
             '<div class="tip">Ce cours adopte une posture strictement défensive : détecter, trier, contenir, puis durcir les postes selon les référentiels CIS Benchmarks et les guides de l’ANSSI.</div>',
         ),
         quiz(
-          'À ton avis, pourquoi un antivirus classique laisse-t-il souvent passer un document Word qui exécute une commande PowerShell ?',
+          "À ton avis, pourquoi un antivirus classique laisse-t-il souvent passer un document Word qui exécute une commande PowerShell ?",
           [
-            'Parce que WINWORD.EXE et powershell.exe sont tous deux des binaires légitimes signés par Microsoft',
-            'Parce que l’antivirus ne fonctionne pas sur Windows 11',
-            'Parce que PowerShell contourne toujours le noyau Windows',
+            "Parce que la macro du document est chiffrée et qu’un antivirus ne peut pas lire le contenu d’un fichier .docm protégé",
+            "Parce que WINWORD.EXE et powershell.exe sont des binaires légitimes signés par Microsoft : il n’y a rien à reconnaître comme malveillant",
+            "Parce que l’analyse à l’accès ne porte que sur les exécutables téléchargés, pas sur les documents Office ouverts depuis Outlook",
           ],
-          0,
-          'C’est le principe du <i>Living off the Land</i> (LotL) : l’attaquant détourne des outils déjà présents et légitimes. Sans analyse comportementale des relations parent → enfant, un antivirus par signature ne voit rien d’anormal.',
+          1,
+          "C’est le principe du <i>Living off the Land</i> : l’attaquant détourne des outils présents et signés. Sans analyse comportementale de la relation parent → enfant, rien ne semble anormal. Le chiffrement de la macro n’est pas la raison : AMSI inspecte le code VBA au moment de son exécution. Et les documents sont bien analysés à l’ouverture ; c’est l’enchaînement de processus qui échappe à une signature.",
           { try: true },
         ),
         say(
@@ -72,7 +72,7 @@
             '<div><b>EDR (Poste de travail)</b><span>Enregistreur de vol continu : processus, réseau, registre, fichiers, arbre d’exécution, isolement réseau et réponse en direct (<i>Live Response</i>).</span></div>' +
             '<div><b>XDR (Corrélation étendue)</b><span>Corrèle l’EDR avec d’autres domaines : messagerie, identité (Entra ID / AD), pare-feu et cloud pour relier un courriel malveillant à une connexion poste.</span></div>' +
             '</div>' +
-            '<p>Chez Aurora, la console <b>Vigie · postes</b> centralise la télémétrie EDR et la conformité CIS des 6 postes représentatifs : <code>ADM-QL01</code> (Pilote), <code>COM-TH01</code> et <code>SD-LEA01</code> (Siège), <code>BIL-07</code>, <code>BIL-08</code> et <code>CAISSE-02</code> (Stade).</p>',
+            '<p>Chez Aurora, le portail <b>Microsoft Defender</b> (<code>security.microsoft.com</code>) centralise la télémétrie de Defender for Endpoint, les incidents et la conformité aux bases de référence CIS de 6 postes représentatifs, répartis en trois groupes d’appareils : <code>ADM-QL01</code> (Pilote), <code>COM-TH01</code> et <code>SD-LEA01</code> (Siège), <code>BIL-07</code>, <code>BIL-08</code> et <code>CAISSE-02</code> (Stade).</p>',
         ),
         game(
           'match',
@@ -90,27 +90,27 @@
         explore(
           'edr-1',
           'edr',
-          'Première visite de la console Vigie',
-          'Ouvre la fiche du poste pilote <code>ADM-QL01</code> dans la console Vigie pour constater l’état de son capteur et de ses contrôles.',
+          'Première visite du portail Microsoft Defender',
+          'Ouvre <b>Ressources → Appareils → ADM-QL01</b> dans le portail pour constater l’état de son capteur et de sa configuration.',
           {
-            t: 'Inspecter la fiche du poste ADM-QL01 dans Vigie',
+            t: 'Ouvrir la page de l’appareil ADM-QL01 dans le portail Defender',
             c: (L) => !!(L.seen && L.seen['posteADM-QL01']),
           },
         ),
         say(
           'Deux outils, un même état partagé',
-          '<p>Dans ce cours, la console web <b>Vigie · postes</b> et le terminal <b>PowerShell 7</b> sur <code>ADM-QL01</code> partagent exactement le même modèle d’état. Une stratégie activée en PowerShell (<code>Set-AuroraControl</code>) apparaît immédiatement dans Vigie, et inversement.</p>' +
-            '<p>Cela reflète le quotidien d’un responsable d’infrastructure : la console sert à piloter le parc et mener les enquêtes, tandis que PowerShell permet d’auditer localement (<code>Get-MpComputerStatus</code>, <code>Get-BitLockerVolume</code>, <code>Get-WinEvent</code>) et d’automatiser.</p>',
+          '<p>Dans ce cours, le portail <b>Microsoft Defender</b> et le terminal <b>PowerShell 7</b> sur <code>ADM-QL01</code> partagent exactement le même modèle d’état. Une exclusion retirée avec <code>Remove-MpPreference</code> disparaît aussitôt de la page de l’appareil, et une alerte résolue dans le portail l’est aussi pour <code>Get-MgSecurityAlertV2</code>.</p>' +
+            '<p>Cela reflète le quotidien d’un responsable d’infrastructure : le portail sert à piloter le parc et mener les enquêtes, tandis que PowerShell permet d’auditer localement (<code>Get-MpComputerStatus</code>, <code>Get-BitLockerVolume</code>, <code>Get-WinEvent</code>) et d’automatiser par les API (Microsoft Graph, API Defender for Endpoint). Dans la réalité, le portail ne voit l’état d’un poste qu’à travers ce que son capteur lui transmet.</p>',
         ),
         quiz(
-          'Si tu modifies une stratégie de sécurité sur ADM-QL01 via PowerShell, que se passe-t-il dans la console Vigie ?',
+          "Tu modifies un réglage Microsoft Defender en PowerShell sur ADM-QL01. Comment la page de l’appareil dans le portail Defender en a-t-elle connaissance ?",
           [
-            'L’état est partagé : le changement est immédiatement reflété dans la conformité du poste',
-            'Rien, le terminal et la console sont indépendants',
-            'La console efface la modification PowerShell',
+            "Par la stratégie Intune affectée au poste : le portail affiche la valeur configurée, pas l’état réel de l’appareil",
+            "Par une requête WMI que le portail lance à distance sur le poste chaque fois que tu ouvres la page de l’appareil",
+            "Par la télémétrie du capteur (service Sense) : le portail reflète l’état effectif que le poste lui a transmis",
           ],
-          0,
-          'Le terminal et la console opèrent sur la même machine simulée : chaque commande met à jour les contrôles, les journaux et le score CIS.',
+          2,
+          "Le portail lit ce que le capteur remonte : si le service <code>Sense</code> se tait, la page affiche « Données manquantes ». Intune connaît la valeur <i>configurée</i> ; l’écart entre configuré et effectif est justement ce qu’on cherche en audit. Le portail n’interroge pas le poste en direct par WMI. Dans ce labo, terminal et console partagent le même état : le changement apparaît aussitôt.",
         ),
         recap([
           'L’antivirus (EPP) bloque les menaces connues à l’accès ; l’EDR enregistre le comportement continu et permet l’enquête et l’isolement.',
@@ -131,12 +131,12 @@
     {
       id: 'c1',
       name: 'Chapitre 1',
-      title: 'Capteur EDR, anti-falsification et exclusions dangereuses',
+      title: 'Capteur EDR, contre la falsification et exclusions dangereuses',
       mins: 25,
       pitch: 'Maintenir un capteur sain, verrouiller les réglages contre la désactivation et purger les exclusions qui aveuglent la protection.',
       learn: [
         'Vérifier la santé réelle d’un capteur EDR et du moteur antivirus en temps réel',
-        'Expliquer le rôle de la protection anti-falsification (Tamper Protection)',
+        'Expliquer le rôle de la protection contre la falsification (Tamper Protection)',
         'Identifier et supprimer les exclusions antivirus dangereuses',
       ],
       scenes: [
@@ -145,7 +145,7 @@
           '<p>Avant de déployer un rançongiciel, les attaquants cherchent presque toujours à neutraliser la prévention locale : désactiver la protection temps réel, ajouter <code>C:\\</code> ou <code>C:\\Users</code> en exclusion antivirus, ou arrêter le service de collecte.</p>' +
             '<p>Deux contrôles sont donc non négociables dès le premier jour :</p>' +
             '<ol class="must"><li><b>La santé du capteur</b> : un poste qui ne transmet plus depuis 90 minutes passe en statut <i>Inconnu</i>. Aucune décision de conformité n’est fiable tant que la télémétrie n’est pas rétablie.</li>' +
-            '<li><b>La protection anti-falsification (Tamper Protection)</b> : elle empêche toute modification locale (même administrateur) des paramètres critiques de Defender. Seule la console centrale peut les modifier.</li></ol>',
+            '<li><b>La protection contre la falsification (Tamper Protection)</b> : elle empêche toute modification locale (même administrateur) des paramètres critiques de Defender. Elle se règle depuis le portail Defender (fonctionnalités avancées) ou Intune, jamais par <code>Set-MpPreference</code>.</li></ol>',
         ),
         say(
           'Les exclusions : l’angle mort le plus fréquent en audit',
@@ -154,14 +154,14 @@
             '<div><h4>Exclusion acceptable</h4><p>Fichier ou processus précis, dans un répertoire protégé par ACL administrateur, documenté par un ticket de changement et revu périodiquement.</p></div></div>',
         ),
         quiz(
-          'Pourquoi une commande PowerShell locale qui tente de désactiver la protection temps réel peut-elle se terminer sans erreur alors que la protection reste active ?',
+          "Pourquoi une commande PowerShell locale qui tente de désactiver la protection en temps réel peut-elle se terminer sans erreur alors que la protection reste active ?",
           [
-            'Parce que la protection anti-falsification (Tamper Protection) ignore silencieusement les modifications locales non autorisées',
-            'Parce que PowerShell ne peut jamais modifier Defender',
-            'Parce que le poste n’est pas connecté à Internet',
+            "Parce que la protection contre la falsification annule silencieusement les modifications locales des paramètres protégés",
+            "Parce que Set-MpPreference n’applique ses changements qu’au prochain redémarrage du service WinDefend",
+            "Parce que la stratégie de groupe du domaine réécrit la valeur dans la seconde, avant que tu ne la relises",
           ],
           0,
-          'Avec Tamper Protection active, les modifications locales de paramètres protégés sont rejetées ou annulées. Il faut toujours relire l’état effectif avec <code>Get-MpComputerStatus</code>.',
+          "Avec la protection contre la falsification, les changements locaux des paramètres protégés sont ignorés sans message d’erreur : il faut toujours relire l’état effectif avec <code>Get-MpComputerStatus</code>. <code>Set-MpPreference</code> s’applique immédiatement, sans redémarrage de service. Une GPO se réapplique toutes les 90 minutes environ, pas dans la seconde.",
         ),
         game(
           'edrExcl',
@@ -174,14 +174,14 @@
           '<p>Un moteur local seul ne suffit pas face aux variantes inédites (<i>polymorphisme</i>). La <b>protection fournie par le cloud</b> (<code>MAPSReporting = 2</code>) interroge la réputation en temps réel, tandis que le contrôle de l’âge des signatures (<code>AntivirusSignatureAge ≤ 1 jour</code>) évite qu’un poste isolé ou mal synchronisé ne reste vulnérable.</p>',
         ),
         quiz(
-          'Sur ADM-QL01, Get-MpComputerStatus indique AntivirusSignatureAge = 3. Que dois-tu en conclure ?',
+          "Sur ADM-QL01, Get-MpComputerStatus indique AntivirusSignatureAge = 3. Que dois-tu en conclure ?",
           [
-            'Les renseignements de sécurité sont périmés (seuil Aurora : 24 h) et doivent être mis à jour',
-            'Le poste est protégé pendant encore 3 semaines',
-            'Il faut désactiver l’antivirus pour forcer la mise à jour',
+            "Rien d’urgent : les renseignements restent valables sept jours et la protection cloud compense le retard",
+            "Que la mise à jour automatique est désactivée : il faut d’abord redémarrer le service wuauserv du poste",
+            "Que les renseignements de sécurité sont périmés au regard du seuil Aurora (24 h) : mets-les à jour puis cherche la cause",
           ],
-          0,
-          'Un retard de 3 jours expose le poste aux campagnes récentes. La cible Aurora impose des signatures de moins de 24 heures.',
+          2,
+          "Trois jours de retard exposent le poste aux campagnes récentes ; la cible Aurora est de moins de 24 heures. La protection cloud complète les signatures locales mais ne les remplace pas. Et l’âge ne prouve pas que <code>wuauserv</code> est en cause : les renseignements peuvent venir de WSUS, d’un partage ou du canal Microsoft. Ici, c’est l’appareil qui ne communiquait plus.",
         ),
         mission(
           'edr-1',
@@ -190,12 +190,12 @@
         ),
         recap([
           'Un capteur en retard rend la conformité d’un poste « Inconnue » : rétablis la télémétrie avant toute autre action.',
-          'La protection anti-falsification (Tamper Protection) bloque la désactivation locale des défenses, même par un compte administrateur.',
+          'La protection contre la falsification (Tamper Protection) bloque la désactivation locale des défenses, même par un compte administrateur.',
           'Toute exclusion sur un dossier accessible en écriture par un utilisateur standard (C:\\Users, C:\\Temp) doit être purgée.',
         ]),
       ],
       cards: [
-        ['Quel est le rôle de la protection anti-falsification (Tamper Protection) ?', 'Empêcher la modification ou la désactivation locale (registre, PowerShell, GPO locale) des réglages critiques de l’antivirus et de l’EDR.'],
+        ['Quel est le rôle de la protection contre la falsification (Tamper Protection) ?', 'Empêcher la modification ou la désactivation locale (registre, PowerShell, GPO locale) des réglages critiques de l’antivirus et de l’EDR.'],
         ['Pourquoi exclure C:\\Users ou C:\\Temp de l’antivirus est-il critique ?', 'Parce que tout utilisateur standard peut y écrire et y exécuter des charges utiles sans déclencher l’analyse en temps réel.'],
         ['Quelle cmdlet PowerShell permet de vérifier l’état de Defender et de Tamper Protection ?', 'Get-MpComputerStatus (propriétés AntivirusEnabled, RealTimeProtectionEnabled, IsTamperProtected, AntivirusSignatureAge).'],
         ['Quelle cmdlet PowerShell liste les exclusions antivirus configurées ?', 'Get-MpPreference (propriété ExclusionPath) ; Remove-MpPreference -ExclusionPath permet d’en supprimer une.'],
@@ -248,22 +248,22 @@
           },
         ),
         quiz(
-          'Quel avantage décisif apporte le champ ProcessGuid de Sysmon par rapport au simple PID Windows ?',
+          "Quel avantage décisif apporte le champ ProcessGuid de Sysmon par rapport au simple PID Windows ?",
           [
-            'Le PID est réutilisé par Windows après la fin d’un processus, alors que le ProcessGuid est unique dans le temps',
-            'Le ProcessGuid chiffre automatiquement la ligne de commande',
-            'Le PID n’existe pas sur Windows 11',
+            "Le ProcessGuid est identique sur tous les postes pour un même exécutable, ce qui permet de comparer le parc",
+            "Le PID est recyclé par Windows après la fin d’un processus, alors que le ProcessGuid reste unique dans le temps",
+            "Le ProcessGuid est dérivé du hachage SHA-256 du binaire, ce qui remplace la vérification de sa signature",
           ],
-          0,
-          'Windows recycle les PID rapidement. Le <code>ProcessGuid</code> de Sysmon permet de relier sans ambiguïté un processus (ID 1) à ses connexions réseau (ID 3) et ses écritures registre (ID 13).',
+          1,
+          "Windows réutilise vite les PID ; le <code>ProcessGuid</code> désigne une seule instance de processus et relie sans ambiguïté sa création (ID 1), ses connexions (ID 3) et ses écritures de registre (ID 13). Il change à chaque exécution et sur chaque poste : il ne sert pas à comparer un binaire entre machines. Ce n’est pas un hachage du fichier : pour cela, Sysmon a le champ <code>Hashes</code>.",
         ),
         explore(
           'edr-2',
           'edr',
-          'Explorer la vue Chasse aux menaces',
-          'Ouvre l’onglet <b>Chasse</b> de la console Vigie et clique sur un événement de la chronologie pour inspecter son <code>ProcessGuid</code> et son arbre ascendant.',
+          'Explorer la chronologie d’un appareil',
+          'Ouvre un appareil (par exemple <code>COM-TH01</code>), onglet <b>Chronologie</b>, et clique sur un événement pour inspecter ses détails et l’arborescence de son processus. Le <b>Repérage avancé</b> permet la même inspection en KQL.',
           {
-            t: 'Sélectionner un événement dans la chronologie de Vigie',
+            t: 'Sélectionner un événement dans une chronologie ou un résultat de repérage avancé',
             c: (L) => Object.keys(L.seen || {}).some((k) => k.startsWith('ligne')),
           },
         ),
@@ -272,14 +272,14 @@
           '<p>L’activation de la sous-catégorie <i>Audit Process Creation</i> (4688) journalise le nom de l’exécutable, mais pas ses arguments par défaut. L’inclusion de la ligne de commande est indispensable pour repérer un PowerShell encodé, tout en imposant une restriction stricte des accès au collecteur car des arguments peuvent contenir des secrets saisis par erreur.</p>',
         ),
         quiz(
-          'Pour chercher les événements Security 4688 en PowerShell sans saturer la mémoire du poste, quelle approche privilégier ?',
+          "Pour chercher les événements Security 4688 en PowerShell sans saturer la mémoire du poste, quelle approche privilégier ?",
           [
-            'Utiliser Get-WinEvent -FilterHashtable @{LogName="Security"; Id=4688} pour filtrer côté moteur d’événements',
-            'Charger tout le journal Security avec Get-WinEvent puis filtrer avec Where-Object {$_.Id -eq 4688}',
-            'Désactiver la rotation du journal Security pour lire le fichier .evtx brut dans Notepad',
+            "Get-WinEvent -FilterHashtable @{LogName=\"Security\"; Id=4688}, qui filtre dans le moteur du journal des événements",
+            "Get-WinEvent -LogName Security, puis Where-Object {$_.Id -eq 4688} pour garder la main sur le filtrage",
+            "wevtutil epl Security pour exporter le journal, puis un filtre dans Excel afin de ne pas solliciter le poste",
           ],
           0,
-          '<code>-FilterHashtable</code> pousse le filtre directement dans l’API Windows Event Log (beaucoup plus rapide et sobre en RAM). Le pipe vers <code>Where-Object</code> oblige à désérialiser des dizaines de milliers d’événements inutiles, et lire un fichier <code>.evtx</code> binaire dans Notepad est impossible et dangereux pour la rotation.',
+          "<code>-FilterHashtable</code> pousse le filtre dans l’API Windows Event Log : seuls les 4688 sont lus. Le pipe vers <code>Where-Object</code> oblige à charger et désérialiser des dizaines de milliers d’événements inutiles. L’export complet du journal pour Excel est lent, volumineux et perd la structure XML des champs.",
         ),
         mission(
           'edr-2',
@@ -324,19 +324,19 @@
             '</div>',
         ),
         quiz(
-          'Une règle détecte « Office lance PowerShell » (R17) et une autre détecte « Office lance PowerShell suivi d’une connexion réseau en moins de 60 s » (R31). Quelle différence attends-tu en production ?',
+          "Une règle détecte « Office lance PowerShell » (R17) et une autre « Office lance PowerShell suivi d’une connexion réseau en moins de 60 s » (R31). Quelle différence attends-tu en production ?",
           [
-            'R31 génère moins de faux positifs car elle corrèle deux signaux dans une fenêtre courte, mais peut rater une exécution purement locale',
-            'R31 détecte toujours plus d’événements que R17',
-            'R17 et R31 sont strictement identiques',
+            "R31 remonte davantage d’alertes que R17, car la condition réseau s’ajoute aux cas déjà couverts",
+            "Aucune différence en pratique : la fenêtre de 60 s est si large que les deux règles se recouvrent",
+            "R31 produit moins de faux positifs car elle corrèle deux signaux, mais elle rate une exécution purement locale",
           ],
-          0,
-          'C’est le compromis fondamental de l’ingénierie de détection : une règle corrélée (R31) a une meilleure précision (moins de bruit), tandis qu’une règle plus large (R17) a un meilleur rappel mais demande plus de triage.',
+          2,
+          "C’est le compromis de l’ingénierie de détection : ajouter une condition restreint la règle. Tout ce que voit R31 est aussi vu par R17, jamais l’inverse : elle ne peut pas remonter davantage. La fenêtre ne rend pas les règles équivalentes : un PowerShell lancé par Office sans aucune connexion réseau déclenche R17 mais pas R31.",
           { try: true },
         ),
         say(
           'Anatomie d’une règle EDR chez Aurora',
-          '<p>Dans Vigie, chaque règle repose sur trois éléments :</p>' +
+          '<p>Dans Defender, une <b>règle de détection personnalisée</b> est une requête KQL planifiée. Chez Aurora, chacune repose sur trois éléments :</p>' +
             '<ol class="must"><li><b>Le motif comportemental</b> : par exemple un parent Office (<code>WINWORD.EXE</code> ou <code>EXCEL.EXE</code>) créant un enfant <code>powershell.exe</code>.</li>' +
             '<li><b>La fenêtre de corrélation</b> : pour <code>R31</code>, le délai maximal (en secondes) entre la création du processus et sa connexion réseau sortante (ID 3) portant le même <code>ProcessGuid</code>.</li>' +
             '<li><b>Le rejeu historique (backtesting)</b> : avant de publier une modification de règle, on la rejoue sur la télémétrie passée pour vérifier qu’elle continue de déclencher sur les vrais incidents (témoins positifs) sans noyer le SOC.</li></ol>',
@@ -374,7 +374,7 @@
                 p: 'Avant de publier une règle modifiée en production, quelle vérification est indispensable ?',
                 o: [
                   'Désactiver les autres règles pendant 24 heures',
-                  'Rejouer la règle sur la télémétrie historique et vérifier qu’au moins un témoin positif reste en Alerte',
+                  'Exécuter la règle sur la télémétrie historique et vérifier qu’au moins un vrai positif reste en alerte',
                   'Redémarrer tous les postes du parc',
                 ],
                 a: 1,
@@ -408,11 +408,11 @@
       name: 'Chapitre 4',
       title: 'Triage d’alertes et arbre de processus',
       mins: 25,
-      pitch: 'Lire un arbre de processus de bout en bout, épingler les preuves matérielles et qualifier rigoureusement une alerte.',
+      pitch: 'Lire un arbre de processus de bout en bout, marquer les preuves matérielles et classer rigoureusement une alerte.',
       learn: [
         'Reconstituer la chaîne de filiation complète d’un processus suspect',
         'Recouper signatures, contexte métier et chronologie réseau/registre',
-        'Épingler des preuves et qualifier une alerte sans précipitation',
+        'Marquer des preuves et classer une alerte sans précipitation',
       ],
       scenes: [
         say(
@@ -424,7 +424,7 @@
         say(
           'Les 4 règles d’or du triage SOC',
           '<ol class="must"><li><b>Attribuer avant d’agir</b> : deux analystes ne doivent pas modifier la même alerte en parallèle.</li>' +
-            '<li><b>Épingler les preuves</b> : une qualification sans événements épinglés (processus, réseau, registre) n’est pas auditable.</li>' +
+            '<li><b>Marquer les preuves</b> : une classification sans événements marqués (processus, réseau, registre) n’est pas auditable.</li>' +
             '<li><b>Recouper le métier</b> : un même couple <code>EXCEL.EXE → powershell.exe</code> peut être un incident sur un poste et un export signé autorisé sur un autre (<code>CHG-221</code> sur <code>BIL-07</code>).</li>' +
             '<li><b>Ne jamais forcer une clôture</b> : si une vérification est encore en cours (comme <code>A24</code> sur <code>SD-LEA01</code>), le statut reste <i>À vérifier</i>.</li></ol>',
         ),
@@ -435,22 +435,22 @@
           {},
         ),
         quiz(
-          'Sur BIL-07, EXCEL.EXE lance powershell.exe (alerte A21). Quel élément te permet de distinguer cette activité de l’incident A17 sur COM-TH01 ?',
+          "Sur BIL-07, EXCEL.EXE lance powershell.exe (alerte A21). Quel élément te permet de distinguer cette activité de l’incident A17 sur COM-TH01 ?",
           [
-            'Le script est signé par Aurora BI, correspond au changement CHG-221 confirmé par Léa et contacte uniquement intranet.aurora.local',
-            'Parce que EXCEL.EXE ne peut jamais être exploité par un attaquant',
-            'Parce que l’alerte A21 est de gravité Moyenne',
+            "La gravité Moyenne d’A21 : la détection a déjà jugé cette activité moins dangereuse que celle d’A17",
+            "La convergence des preuves : script signé Aurora BI, changement CHG-221 confirmé par Léa, destination limitée à l’intranet",
+            "Le parent EXCEL.EXE : une macro Excel signée ne peut pas lancer de processus enfant sans déclencher un blocage",
           ],
-          0,
-          'Excel est tout aussi ciblé que Word. C’est la convergence des preuves (signature interne <code>Aurora BI</code>, destination interne autorisée, changement <code>CHG-221</code> confirmé) qui permet de qualifier <code>A21</code> en activité autorisée.',
+          1,
+          "C’est la convergence de preuves indépendantes qui permet de classer A21 en activité attendue. La gravité est fixée par la règle, pas par l’analyse du cas : ce n’est pas un verdict. Et Excel lance des processus enfants aussi facilement que Word ; les macros Excel sont un vecteur courant.",
         ),
         explore(
           'edr-3',
           'edr',
-          'Ouvrir l’alerte A17 dans Vigie',
-          'Va dans <b>Alertes → A17</b> dans la console Vigie pour examiner son arbre de processus et le contexte métier de Thomas.',
+          'Ouvrir l’alerte A17 dans le portail',
+          'Va dans <b>Incidents et alertes → Alertes</b> et ouvre A17 pour examiner l’histoire de l’alerte (arbre de processus) et le contexte métier de Thomas.',
           {
-            t: 'Consulter l’alerte A17 dans la console Vigie',
+            t: 'Consulter l’alerte A17 dans le portail Defender',
             c: (L) => !!(L.seen && L.seen['alerteA17']),
           },
         ),
@@ -461,18 +461,18 @@
         mission(
           'edr-3',
           'Mission 3 — Triage et qualification de l’alerte A17',
-          'Attribue A17 à Quentin, épingle les preuves processus et réseau de PID 4312, qualifie-la en Incident (T1059.001) et documente ton analyse.',
+          'Affecte A17 à Quentin, marque les preuves processus et réseau de PID 4312, classe-la en vrai positif (T1059.001) et commente ton analyse.',
         ),
         recap([
           'L’arbre de processus relie l’origine (document, navigateur, service) aux actions suivantes (script, réseau, registre).',
-          'Un triage rigoureux suit toujours l’ordre : Attribuer → Épingler les preuves → Qualifier (verdict + MITRE) → Documenter.',
+          'Un triage rigoureux suit toujours l’ordre : Affecter → Marquer les preuves → Classer (classification + MITRE) → Commenter.',
           'La gravité initiale d’une alerte ne suffit jamais : le contexte métier et les signatures font la différence entre incident et activité autorisée.',
         ]),
       ],
       cards: [
         ['Pourquoi attribuer une alerte avant de la qualifier ?', 'Pour éviter les actions concurrentes entre analystes et assurer la responsabilité de l’enquête.'],
-        ['Que faut-il épingler dans un dossier d’alerte EDR ?', 'Les événements matériels qui fondent le verdict : création du processus suspect, connexion réseau associée, modification de registre ou signature.'],
-        ['Quels sont les quatre verdicts de triage possibles dans Vigie ?', 'Incident, Activité autorisée, À vérifier et Faux positif.'],
+        ['Que faut-il marquer comme preuve dans un dossier d’alerte EDR ?', 'Les événements matériels qui fondent le verdict : création du processus suspect, connexion réseau associée, modification de registre ou signature.'],
+        ['Quelles classifications Defender propose-t-il pour une alerte ?', 'Vrai positif, Informatif, activité attendue, Faux positif (ou Non défini tant que l’enquête n’est pas conclue), complétées d’une détermination (logiciel malveillant, activité métier…).'],
         ['Pourquoi un processus parent légitime (WINWORD.EXE, w3wp.exe) peut-il être au cœur d’un incident ?', 'Parce qu’il peut lancer un enfant anormal (powershell.exe, cmd.exe) suite à une macro, une vulnérabilité ou un webshell.'],
         ['Pourquoi ne faut-il pas clôturer une alerte tant que le contexte métier n’est pas confirmé ?', 'Pour éviter de fermer un vrai incident déguisé en mise à jour ; on laisse l’alerte en statut « À vérifier » jusqu’à confirmation.'],
       ],
@@ -487,7 +487,7 @@
       pitch: 'Contenir un poste compromis sans détruire les preuves volatiles, collecter les traces et valider la remise en réseau.',
       learn: [
         'Expliquer comment fonctionne l’isolement réseau EDR (canal de gestion préservé)',
-        'Respecter la séquence de réponse en direct : Isoler → Ouvrir → Collecter → Fermer → Valider → Reconnecter',
+        'Respecter la séquence de réponse : Isoler → Ouvrir la session → Collecter → Fermer → Valider → Libérer',
         'Éviter l’erreur classique du redémarrage prématuré avant collecte',
       ],
       scenes: [
@@ -496,7 +496,7 @@
           '<p>Quand un incident est avéré sur <code>COM-TH01</code>, le premier réflexe d’un administrateur non formé est souvent de débrancher le câble ou de redémarrer le poste. Deux pièges :</p>' +
             '<div class="duo"><div><h4>Redémarrer trop tôt</h4><p>Détruit la mémoire vive, les connexions actives et parfois la preuve de l’injection en cours, sans supprimer une persistance écrite au registre.</p></div>' +
             '<div><h4>Isoler via l’EDR</h4><p>Le pilote réseau de l’agent bloque tout trafic métier et latéral (SMB, RDP, Internet) mais <b>maintient le canal chiffré vers la console EDR</b>.</p></div></div>' +
-            '<p>Une fois le poste isolé, l’analyste ouvre une session de <b>réponse en direct</b> (<i>Live Response</i>) sous mandat (référence du ticket <code>INC-417</code>), collecte le paquet de traces, ferme la session, puis attend la validation SOC avant de reconnecter le poste.</p>',
+            '<p>Dans Defender for Endpoint, tout se lance depuis la page de l’appareil : <b>Isoler l’appareil</b>, puis <b>Lancer une session de réponse en direct</b> (<i>Live Response</i>) ou <b>Collecter le package d’examen</b>, ensuite <b>Lancer une analyse antivirus</b> complète pour valider la correction, et enfin <b>Libérer de l’isolement</b>. Chez Aurora, chaque commentaire d’action cite le ticket (<code>INC-417</code>) ; tout est tracé dans le <b>Centre de notifications</b>.</p>',
         ),
         game(
           'order',
@@ -505,11 +505,11 @@
           {
             items: [
               '1. Isoler le poste du réseau métier (sous référence du ticket d’incident)',
-              '2. Ouvrir une session de réponse en direct (Live Response)',
+              '2. Ouvrir une session de réponse en direct (Live Response) sur l’appareil isolé',
               '3. Collecter le paquet de traces et d’artefacts forensiques',
               '4. Fermer proprement la session de réponse en direct',
-              '5. Valider la remédiation (contrôle SOC + documentation de l’incident)',
-              '6. Reconnecter le poste au réseau et clôturer l’alerte',
+              '5. Valider la correction (analyse antivirus complète, alerte classée et commentée)',
+              '6. Libérer l’appareil de l’isolement et résoudre l’alerte',
             ],
           },
         ),
@@ -520,14 +520,14 @@
           {},
         ),
         quiz(
-          'Pourquoi la console Vigie exige-t-elle la référence du ticket (ex. INC-417) pour chaque action de réponse en direct ?',
+          "Pourquoi Aurora exige-t-elle la référence du ticket (ex. INC-417) dans le commentaire de chaque action de réponse (isolement, réponse en direct) ?",
           [
-            'Pour assurer la traçabilité juridique et opérationnelle : chaque isolement ou accès distant est rattaché à un mandat d’incident',
-            'Pour chiffrer le disque dur du poste',
-            'Parce que l’agent EDR ne connaît pas le nom du poste',
+            "Pour la traçabilité : chaque isolement ou accès distant est rattaché à un mandat d’incident, visible dans le Centre de notifications",
+            "Parce que Defender for Endpoint refuse toute action dont le commentaire ne contient pas un numéro de ticket valide",
+            "Pour que l’action soit annulée automatiquement quand le ticket est clôturé dans l’outil de gestion des incidents",
           ],
           0,
-          'Une session Live Response donne un accès privilégié à un poste utilisateur. Le rattachement systématique au ticket garantit l’auditabilité et limite les abus.',
+          "Une session de réponse en direct donne un accès privilégié au poste d’un collègue : le rattachement au ticket rend chaque action auditable. Defender exige un commentaire mais pas son format : la référence est une règle d’Aurora, que le simulateur applique. Aucune action n’est annulée par l’outil de tickets : il faut libérer l’appareil explicitement.",
         ),
         say(
           'Préserver la chaîne de preuve lors d’un incident',
@@ -536,19 +536,19 @@
         mission(
           'edr-4',
           'Mission 4 — Confiner COM-TH01 et clôturer INC-417',
-          'Exécute le cycle complet d’isolement, de collecte Live Response, de validation SOC, de reconnexion et de clôture sur COM-TH01.',
+          'Exécute le cycle complet sur COM-TH01 : isolement, collecte du package d’examen, analyse complète, libération et résolution de l’alerte.',
         ),
         recap([
           'L’isolement EDR coupe les mouvements latéraux et l’exfiltration tout en conservant le canal de gestion EDR.',
           'Ne redémarre jamais un poste compromis avant d’avoir collecté les traces volatiles.',
-          'Une intervention complète suit 6 étapes tracées sous ticket : Isoler → Ouvrir → Collecter → Fermer → Valider → Reconnecter.',
+          'Une intervention complète suit 6 étapes tracées sous ticket : Isoler → Ouvrir la session → Collecter → Fermer → Valider par analyse complète → Libérer.',
         ]),
       ],
       cards: [
         ['Que laisse passer l’isolement réseau EDR ?', 'Uniquement le canal chiffré entre l’agent EDR et la console de gestion ; tout autre trafic réseau est bloqué.'],
         ['Pourquoi ne faut-il pas redémarrer immédiatement un poste compromis ?', 'Parce que le redémarrage détruit les traces volatiles en mémoire et ne supprime pas les mécanismes de persistance sur disque ou dans le registre.'],
         ['Quel est le rôle d’une session Live Response (réponse en direct) ?', 'Permettre à l’analyste d’inspecter un poste isolé, de collecter des artefacts forensiques et d’exécuter des actions de remédiation tracées.'],
-        ['Quelles conditions doivent être réunies avant de reconnecter un poste isolé ?', 'Traces collectées, session Live Response fermée, incident documenté et remédiation validée par le SOC.'],
+        ['Quelles conditions doivent être réunies avant de reconnecter un poste isolé ?', 'Package d’examen collecté, session de réponse en direct fermée, alerte classée et commentée, correction validée par une analyse antivirus complète.'],
         ['Pourquoi chaque action de réponse en direct doit-elle référencer un ticket d’incident ?', 'Pour garantir la traçabilité, le contrôle des habilitations et la conformité en cas d’audit ou de procédure judiciaire.'],
       ],
     },
@@ -572,7 +572,7 @@
             '<p>La bonne ingénierie de détection repose sur des <b>exceptions chirurgicales</b> :</p>' +
             '<ol class="must"><li><b>Périmètre minimal</b> : un poste précis (<code>BIL-07</code>), un parent précis (<code>EXCEL.EXE</code>), un document précis (<code>Ventes.xlsm</code>) et un signataire vérifié (<code>Aurora BI</code>).</li>' +
             '<li><b>Durée bornée</b> : une date d’expiration obligatoire (7 jours max chez Aurora) qui force une revue ou une correction définitive côté métier.</li>' +
-            '<li><b>Journalisation maintenue</b> : l’événement passe en <i>Journal seul</i> au lieu de disparaître complètement.</li></ol>',
+            '<li><b>Journalisation maintenue</b> : l’alerte est supprimée par l’ajustement, mais l’événement reste dans la télémétrie (<i>Journal seul</i>) au lieu de disparaître.</li></ol>',
         ),
         game(
           'diff',
@@ -607,22 +607,22 @@
           },
         ),
         quiz(
-          'Après avoir posé une exception sur BIL-07 pour A21, tu rejoues la règle R17. Quel résultat attend-on ?',
+          "Après avoir créé la règle d’ajustement sur BIL-07 pour A21, tu réexécutes la règle R17. Quel résultat attends-tu ?",
           [
-            'BIL-07 passe en « Journal seul » tandis que COM-TH01 et BIL-08 restent en « Alerte »',
-            'Tous les postes passent en « Journal seul »',
-            'La règle R17 est automatiquement supprimée',
+            "Plus aucun résultat sur les trois postes : l’ajustement neutralise la règle R17 pour tout le parc",
+            "Les trois postes toujours en alerte : un ajustement ne s’applique qu’après 24 heures de propagation",
+            "BIL-07 supprimé par l’ajustement, COM-TH01 et BIL-08 toujours en alerte",
           ],
-          0,
-          'Le rejeu confirme que l’exception cible uniquement le cas autorisé (<code>BIL-07</code>) et conserve intacte la détection sur les vrais incidents (<code>COM-TH01</code> et <code>BIL-08</code>).',
+          2,
+          "L’exécution vérifie que l’ajustement ne vise que le cas autorisé (poste, parent, enfant, document signé) et laisse intacte la détection des vrais incidents. Si plus rien ne remonte, l’ajustement est trop large : c’est un angle mort, pas un succès. Aucun délai de propagation n’est attendu ici : le résultat se lit immédiatement.",
         ),
         explore(
           'edr-5',
           'edr',
           'Inspecter l’alerte A21 sur BIL-07',
-          'Ouvre <b>Alertes → A21</b> dans Vigie pour vérifier le signataire <code>Aurora BI</code> et le ticket <code>CHG-221</code>.',
+          'Ouvre l’alerte <b>A21</b> dans le portail pour vérifier le signataire <code>Aurora BI</code> et le ticket <code>CHG-221</code>.',
           {
-            t: 'Consulter l’alerte A21 dans la console Vigie',
+            t: 'Consulter l’alerte A21 dans le portail Defender',
             c: (L) => !!(L.seen && L.seen['alerteA21']),
           },
         ),
@@ -631,19 +631,19 @@
           '<p>Une exception de 7 jours est un répit opérationnel, pas une architecture pérenne. Dès que possible, on corrige la cause racine côté métier (déplacer l’export Excel dans un service dédié) afin de supprimer l’exception et d’activer ASR en blocage.</p>',
         ),
         quiz(
-          'Face à un faux positif récurrent comme Ventes.xlsm sur BIL-07, pourquoi ne pas ajouter une exclusion antivirus sur C:\\Users ou désactiver la règle R17 ?',
+          "Face à un faux positif récurrent comme Ventes.xlsm sur BIL-07, pourquoi ne pas ajouter une exclusion antivirus sur C:\\Users ou désactiver la règle R17 ?",
           [
-            'Parce que cela crée un angle mort global exploitable par n’importe quel malware, alors qu’une exception ciblée et bornée ne couvre que le couple poste + script signé',
-            'Parce que Windows interdit techniquement de désactiver une règle EDR ou d’exclure C:\\Users',
-            'Parce que les exclusions antivirus augmentent la charge CPU du poste',
+            "Parce que Windows interdit d’exclure C:\\Users et que Defender for Endpoint bloque la désactivation d’une règle",
+            "Parce que cela aveugle tout le parc face aux vrais vecteurs Office → PowerShell, alors qu’un ajustement ciblé ne couvre que le cas autorisé",
+            "Parce qu’une exclusion de dossier dégrade fortement les performances du poste à chaque ouverture de fichier",
           ],
-          0,
-          'Une exclusion large (<code>C:\\Users</code>) ou la désactivation de <code>R17</code> aveugle tout le parc face aux vrais vecteurs Office → PowerShell. Windows autorise techniquement ces mauvais réglages (c’est justement le piège), et une exclusion réduit plutôt qu’elle n’augmente la charge CPU — au prix d’une faille critique.',
+          1,
+          "Exclure <code>C:\\Users</code> ou couper R17 crée un angle mort global, exploitable par n’importe quelle pièce jointe. Rien n’empêche techniquement ces mauvais réglages : c’est justement le piège. Une exclusion allège plutôt l’analyse ; elle ne ralentit pas le poste, elle l’expose.",
         ),
         mission(
           'edr-5',
-          'Mission 5 — Traiter A21, créer l’exception CHG-221 et publier R17',
-          'Qualifie A21 en Activité autorisée, clôture-la, pose l’exception ciblée (≤ 7 j) puis rejoue et publie R17.',
+          'Mission 5 — Traiter A21, ajuster l’alerte (CHG-221) et réenregistrer R17',
+          'Classe A21 en activité attendue, résous-la, crée la règle d’ajustement ciblée (≤ 7 j) puis exécute et enregistre R17.',
         ),
         recap([
           'Ne désactive jamais une règle critique pour faire taire un faux positif métier.',
@@ -656,7 +656,7 @@
         ['Que signifie la décision « Journal seul » lors d’un rejeu de règle ?', 'L’événement reste enregistré dans la télémétrie pour les enquêtes futures mais ne déclenche plus d’alerte SOC.'],
         ['Quels critères rendent une exception sur R17 chirurgicale ?', 'Le poste cible, le processus parent, le processus enfant, le document précis, le signataire du script et la référence de changement.'],
         ['Quel est le risque principal de la fatigue d’alerte ?', 'Amener les analystes à fermer des alertes par automatisme et manquer un incident réel noyé dans le bruit.'],
-        ['Que vérifie la console Vigie avant d’autoriser la publication d’une règle ?', 'Qu’au moins un témoin positif reste en décision « Alerte » lors du rejeu.'],
+        ['Que vérifie Aurora avant d’enregistrer une règle de détection modifiée ?', 'Qu’au moins un vrai positif génère toujours une alerte lors de l’exécution sur la télémétrie historique.'],
       ],
     },
 
@@ -693,7 +693,7 @@
           {
             cats: ['Profil Socle (hygiène de base)', 'Profil Renforcé (défense avancée)'],
             items: [
-              ['Protection anti-falsification (Tamper Protection) et purge des exclusions', 0, 'Indispensable sur chaque poste dès le profil Socle.'],
+              ['Protection contre la falsification (Tamper Protection) et purge des exclusions', 0, 'Indispensable sur chaque poste dès le profil Socle.'],
               ['BitLocker protégé avec séquestre de récupération vérifié', 0, 'Protège les données en cas de vol ou perte du poste (Socle).'],
               ['Pare-feu Windows actif sur Domain, Private et Public', 0, 'Empêche les mouvements latéraux et l’exposition sur réseaux publics (Socle).'],
               ['App Control for Business (WDAC) en mode Appliqué', 1, 'Contrôle d’intégrité strict exigeant recette par anneaux (Renforcé).'],
@@ -708,28 +708,28 @@
           {},
         ),
         quiz(
-          'Get-BitLockerVolume affiche VolumeStatus = FullyEncrypted, EncryptionPercentage = 100 et ProtectionStatus = Off. Le poste est-il protégé en cas de vol ?',
+          "Get-BitLockerVolume affiche VolumeStatus = FullyEncrypted, EncryptionPercentage = 100 et ProtectionStatus = Off. Le poste est-il protégé en cas de vol ?",
           [
-            'Non : la protection est suspendue, la clé de chiffrement est accessible en clair tant que les protecteurs ne sont pas repris',
-            'Oui, puisque le chiffrement est à 100 %',
-            'Oui, à condition que le pare-feu Windows soit actif',
+            "Non : la protection est suspendue, la clé est stockée en clair sur le disque tant que les protecteurs ne sont pas repris",
+            "Oui : le chiffrement complet suffit, ProtectionStatus indique seulement si la clé est sauvegardée dans Entra ID",
+            "Oui, tant que le TPM est présent : il exige le code PIN au démarrage même quand la protection est suspendue",
           ],
           0,
-          'En mode suspendu, BitLocker laisse une clé en clair sur le disque pour faciliter une maintenance. Un voleur peut lire le volume sans authentification TPM ni clé de récupération.',
+          "Suspendre BitLocker laisse une clé en clair sur le volume pour une maintenance : un voleur lit le disque sans TPM ni clé de récupération. <code>ProtectionStatus</code> ne dit rien de la sauvegarde de la clé, qui se vérifie à part. Et quand la protection est suspendue, le TPM ne demande plus rien : c’est tout l’intérêt de la suspension.",
         ),
         say(
           'Mesurer et comparer dans le temps : la dérive de configuration',
-          '<p>Un poste durci aujourd’hui peut dériver dans trois mois après une intervention de dépannage. C’est pourquoi Vigie permet de figer des <b>mesures datées</b> (<code>Invoke-AuroraAudit</code>) et de calculer un <b>Delta CIS</b> entre deux dates pour repérer immédiatement toute régression.</p>',
+          '<p>Un poste durci aujourd’hui peut dériver dans trois mois après une intervention de dépannage. C’est pourquoi on fige des <b>évaluations datées</b> (onglet <b>Conformité aux bases de référence</b> du portail, ou <code>Invoke-HardeningKitty -Mode Audit</code> au terminal) et on les compare dans l’<b>historique des évaluations</b> pour repérer immédiatement toute régression.</p>',
         ),
         quiz(
-          'Quelle est la différence entre la signature SMB cliente requise et le chiffrement SMB ?',
+          "Quelle est la différence entre la signature SMB cliente requise et le chiffrement SMB ?",
           [
-            'La signature garantit l’intégrité et l’authenticité des échanges (anti-relais), tandis que le chiffrement protège la confidentialité du contenu',
-            'La signature chiffre automatiquement tout le disque',
-            'Les deux mécanismes sont identiques',
+            "Aucune différence pratique : exiger la signature active automatiquement le chiffrement SMB 3 sur la session",
+            "La signature protège la confidentialité des fichiers échangés, le chiffrement garantit l’identité du serveur",
+            "La signature garantit l’intégrité et l’authenticité des échanges (anti-relais NTLM), le chiffrement protège la confidentialité",
           ],
-          0,
-          'Exiger la signature SMB (<code>RequireSecuritySignature</code>) bloque les attaques par relais NTLM et la falsification de paquets, indépendamment du chiffrement des données.',
+          2,
+          "Exiger la signature (<code>RequireSecuritySignature</code>) bloque le relais NTLM et la falsification de paquets. Elle n’active pas le chiffrement, qui se règle à part (<code>EncryptData</code> côté serveur). Inverser les rôles est une erreur fréquente : la signature, c’est l’intégrité ; le chiffrement, c’est la confidentialité.",
         ),
         recap([
           'Le profil Socle (CIS L1) couvre l’hygiène de base sur tout le parc ; le profil Renforcé (CIS L2) ajoute les contrôles à forte exigence de recette.',
@@ -741,7 +741,7 @@
         ['Quelle est la différence entre VolumeStatus = FullyEncrypted et ProtectionStatus = On dans BitLocker ?', 'FullyEncrypted indique que les données sont chiffrées, mais seul ProtectionStatus = On garantit que les protecteurs (TPM / clé) sont actifs et que la clé n’est pas suspendue en clair.'],
         ['Pourquoi vérifier le séquestre de récupération avant de protéger un volume BitLocker ?', 'Pour garantir qu’une personne habilitée pourra déverrouiller le poste en cas de panne TPM, de mise à jour micrologicielle ou d’incident.'],
         ['Que protège la signature SMB cliente requise (RequireSecuritySignature) ?', 'L’intégrité et l’authenticité des échanges SMB contre les attaques par relais (NTLM relay) ou altération en transit ; elle ne chiffre pas le contenu.'],
-        ['Quelle commande PowerShell permet de comparer deux mesures de conformité dans Vigie ?', 'Invoke-AuroraAudit fige une mesure datée, et le comparateur Delta de l’onglet Journal calcule les contrôles Corrigés, Stables ou en Régression.'],
+        ['Comment comparer deux mesures de conformité d’un poste ?', 'On fige une évaluation datée (portail ou Invoke-HardeningKitty -Mode Audit), puis on compare deux évaluations dans l’historique : chaque contrôle apparaît Corrigé, Stable ou en Régression.'],
         ['Pourquoi distinguer profil Socle et profil Renforcé dans un programme de durcissement ?', 'Pour déployer rapidement les mesures à faible risque sur 100 % du parc (Socle) tout en menant des recettes par anneaux pour les mesures plus contraignantes (Renforcé).'],
       ],
     },
@@ -766,14 +766,14 @@
             '<div><h4>Credential Guard (VBS)</h4><p>Isole les secrets de domaine dans un conteneur virtualisé sécurisé par l’hyperviseur (VBS). Même un code noyau compromis ne peut plus lire directement les secrets NTLM/Kerberos. Preuve : <code>SecurityServicesRunning</code> contient <b>1</b> dans <code>Win32_DeviceGuard</code>.</p></div></div>',
         ),
         quiz(
-          'Tu viens d’activer la Protection LSA et Credential Guard sur ADM-QL01. Pourquoi la console les affiche-t-elle encore en statut « En attente » ?',
+          "Tu viens d’activer la protection LSA et Credential Guard sur ADM-QL01. Pourquoi le portail les affiche-t-il encore en « Redémarrage en attente » ?",
           [
-            'Parce que ces protections noyau/VBS ne peuvent être initialisées qu’au démarrage du système : un redémarrage en fenêtre de maintenance est requis',
-            'Parce que la stratégie a échoué',
-            'Parce que BitLocker doit être désactivé',
+            "Parce que la stratégie a échoué et sera retentée au prochain cycle d’application des stratégies de groupe",
+            "Parce que LSASS et l’environnement VBS ne s’initialisent qu’au démarrage : un redémarrage en fenêtre de maintenance est requis",
+            "Parce que le portail attend la sauvegarde de la clé BitLocker avant d’activer toute protection d’identité",
           ],
-          0,
-          'LSASS et l’environnement VBS sont démarrés dès l’amorçage de Windows. Le réglage est enregistré mais ne devient effectif qu’après redémarrage.',
+          1,
+          "LSASS et la sécurité basée sur la virtualisation démarrent avec Windows : le réglage est enregistré, il ne devient effectif qu’après redémarrage (l’événement Wininit 12 le confirme). Un échec apparaîtrait comme « Non conforme », pas « en attente ». Et la clé BitLocker ne conditionne que la reprise de BitLocker, pas la protection LSA.",
           { try: true },
         ),
         game(
@@ -810,14 +810,14 @@
           '<p>Avant d’activer la Protection LSA sur un parc complet, recense les agents d’authentification tiers (filtres de mots de passe, SSO anciens, lecteurs de badges) : tout module non signé selon les exigences Microsoft sera refusé au chargement de LSASS.</p>',
         ),
         quiz(
-          'Credential Guard est actif sur un poste. Protège-t-il un utilisateur qui saisit son mot de passe sur un site de hameçonnage ?',
+          "Credential Guard est actif sur un poste. Protège-t-il un utilisateur qui saisit son mot de passe sur un site de hameçonnage ?",
           [
-            'Non : Credential Guard protège les secrets d’authentification Windows en mémoire, pas les saisies navigateur',
-            'Oui, il bloque automatiquement tous les sites web malveillants',
-            'Oui, il remplace l’authentification multifacteur (MFA)',
+            "Non : Credential Guard isole en mémoire les secrets Windows (NTLM, Kerberos), pas ce que l’utilisateur tape dans un navigateur",
+            "Oui : Credential Guard chiffre le mot de passe saisi, et le site ne reçoit qu’une empreinte inutilisable",
+            "Oui, sur un poste joint à Entra ID : Credential Guard refuse d’envoyer le mot de passe à un domaine inconnu",
           ],
           0,
-          'Credential Guard défend contre le vol de secrets NTLM/Kerberos en mémoire (post-exploitation), mais ne remplace ni le MFA (FIDO2) ni la sensibilisation au hameçonnage.',
+          "Credential Guard protège contre le vol de secrets en mémoire après compromission du poste. Un mot de passe saisi dans une page piégée part en clair vers l’attaquant. Ce qui résiste au hameçonnage, ce sont les méthodes liées à l’origine (clés FIDO2, passkeys) et la protection anti-hameçonnage de Windows, pas Credential Guard.",
         ),
         mission(
           'edr-6',
@@ -880,22 +880,22 @@
           },
         ),
         quiz(
-          'Quelle différence majeure distingue App Control for Business (WDAC) d’AppLocker ?',
+          "Quelle différence majeure distingue App Control for Business (WDAC) d’AppLocker ?",
           [
-            'WDAC s’applique à l’ensemble de l’appareil et peut contrôler les pilotes noyau, alors qu’AppLocker opère par règles utilisateur/groupe en mode utilisateur',
-            'WDAC ne fonctionne que sur Linux',
-            'AppLocker remplace complètement l’antivirus',
+            "AppLocker contrôle aussi les pilotes noyau, alors que WDAC se limite aux applications installées par l’utilisateur",
+            "WDAC s’applique à tout l’appareil, pilotes noyau compris, alors qu’AppLocker filtre en mode utilisateur, par utilisateur ou groupe",
+            "WDAC fait partie de Defender for Endpoint et ne fonctionne qu’avec une licence Plan 2 active sur le poste",
           ],
-          0,
-          'WDAC (App Control for Business) est intégré à l’intégrité de code Windows (CI) et couvre aussi les pilotes noyau, ce qui explique qu’un pilote d’impression non signé puisse déclencher un conflit en recette.',
+          1,
+          "WDAC repose sur l’intégrité du code de Windows et couvre aussi les pilotes : c’est pourquoi un pilote d’impression non signé crée un conflit en recette sur le groupe Stade. C’est AppLocker qui se limite au mode utilisateur. WDAC est intégré à Windows et ne dépend d’aucune licence Defender.",
         ),
         explore(
           'edr-7',
           'edr',
-          'Consulter la matrice du Référentiel CIS dans Vigie',
-          'Ouvre l’onglet <b>Référentiel CIS</b> dans Vigie et clique sur <b>Lire</b> sur la fiche <code>asr</code> pour examiner sa justification, sa vérification et son impact.',
+          'Consulter les configurations de la base de référence',
+          'Ouvre <b>Gestion des vulnérabilités → Évaluation des bases de référence</b>, onglet <b>Configurations</b>, et clique sur <b>Lire</b> sur la ligne <code>asr</code> pour examiner sa justification, sa vérification et son impact.',
           {
-            t: 'Consulter la fiche détaillée du contrôle ASR dans le Référentiel CIS',
+            t: 'Consulter la fiche détaillée de la configuration ASR',
             c: (L) => !!(L.seen && L.seen['contrôleasr']),
           },
         ),
@@ -904,14 +904,14 @@
           '<p>Chaque verrou d’exécution a son propre prérequis système : les règles ASR exigent que le moteur Microsoft Defender soit actif en temps réel ; AppLocker exige le démarrage du service <code>AppIDSvc</code> ; WDAC exige un inventaire propre des politiques de base et des politiques supplémentaires.</p>',
         ),
         quiz(
-          'Dans Get-MpPreference, les tableaux AttackSurfaceReductionRules_Ids et AttackSurfaceReductionRules_Actions contiennent respectivement le GUID Enfants Office et la valeur 2. Quel est le mode actif ?',
+          "Dans Get-MpPreference, AttackSurfaceReductionRules_Ids contient le GUID de la règle « enfants Office » et AttackSurfaceReductionRules_Actions la valeur 2. Quel est le mode actif ?",
           [
-            'Mode Audit (2) : la règle journalise l’événement 1122 sans bloquer',
-            'Mode Blocage (1) : la règle bloque et journalise 1121',
-            'Mode Désactivé (0)',
+            "Bloquer : la règle bloque le processus enfant et journalise l’événement 1121",
+            "Avertir : l’utilisateur peut débloquer l’action après un avertissement (événement 1129)",
+            "Audit : la règle journalise l’événement 1122 sans bloquer",
           ],
-          0,
-          'Pour ASR : <code>0</code> = Désactivé, <code>1</code> = Blocage (ID 1121), <code>2</code> = Audit (ID 1122).',
+          2,
+          "Les deux tableaux sont parallèles : l’action d’indice <i>n</i> s’applique au GUID d’indice <i>n</i>. Codes : <code>0</code> désactivé, <code>1</code> bloquer (1121), <code>2</code> audit (1122), <code>6</code> avertir. Le mode bloquer correspond à 1, et le mode avertir à 6 : la valeur 2 ne laisse rien bloquer.",
         ),
         recap([
           'Les règles ASR bloquent des vecteurs d’attaque précis (ex. processus enfants Office) ; elles exigent Defender actif.',
@@ -970,14 +970,14 @@
           {},
         ),
         quiz(
-          'Pourquoi Vigie refuse-t-il de promouvoir l’anneau Siège en ASR Blocage si l’anneau Pilote est encore en Audit ?',
+          "Pourquoi la procédure d’Aurora interdit-elle de promouvoir le groupe Siège en blocage ASR tant que le groupe Pilote est encore en audit ?",
           [
-            'Pour garantir le principe de déploiement progressif : chaque anneau doit valider le blocage avant d’exposer l’anneau suivant',
-            'Parce que l’anneau Siège n’a pas d’antivirus',
-            'Parce qu’on ne peut promouvoir qu’un seul poste par semaine',
+            "Pour respecter le déploiement progressif : chaque groupe valide le blocage avant d’exposer le suivant",
+            "Parce que Defender for Endpoint limite une stratégie ASR en mode bloc à un seul groupe d’appareils",
+            "Parce que les postes du Siège n’ont pas encore reçu les renseignements nécessaires au mode bloc",
           ],
           0,
-          'L’ordre strict Pilote → Siège → Stade empêche de propager une régression non détectée vers des postes métier critiques.',
+          "L’ordre Pilote → Siège → Stade évite de propager une régression non détectée vers des postes métier critiques. Defender ne l’impose pas : c’est une discipline d’exploitation, appliquée ici par le simulateur. Une stratégie ASR peut viser autant de groupes qu’on veut, et le mode bloc ne dépend pas des renseignements de sécurité.",
         ),
         say(
           'Prévoir un plan de retour arrière avant chaque promotion',
@@ -1013,7 +1013,7 @@
       pitch: 'Mobiliser l’ensemble de la chaîne EDR et durcissement : contenir l’alerte critique A31, ajuster R31, valider le profil Renforcé et déployer WDAC.',
       learn: [
         'Conduire de bout en bout une réponse à incident critique (triage, confinement, collecte, clôture)',
-        'Ajuster et publier une règle de corrélation temporelle (R31) après rejeu',
+        'Ajuster et réenregistrer une règle de corrélation temporelle (R31) après exécution sur l’historique',
         'Atteindre 100 % sur le profil Renforcé CIS/ANSSI et déployer WDAC sur tout le parc',
       ],
       scenes: [
@@ -1022,19 +1022,19 @@
           '<p>14 h 10. Les portes du stade Aurora ouvrent dans deux heures. L’alerte critique <code>A31</code> éclate sur <code>BIL-08</code> (Sofiane) : une invitation factice a lancé <code>powershell.exe</code> puis tenté de contacter <code>192.0.2.44:443</code> en 9 secondes — la même destination que sur <code>COM-TH01</code> ce matin.</p>' +
             '<p>Un guichet de secours est prêt. Karim te donne carte blanche pour :</p>' +
             '<ol class="must"><li>Contenir et clôturer proprement l’incident critique <code>INC-431</code> sur <code>BIL-08</code>.</li>' +
-            '<li>Resserrer et publier la règle <code>R31</code> (≤ 30 s) après rejeu.</li>' +
+            '<li>Resserrer et réenregistrer la règle personnalisée <code>R31</code> (≤ 30 s) après l’avoir exécutée sur l’historique.</li>' +
             '<li>Valider 100 % du profil <b>Renforcé</b> sur <code>ADM-QL01</code> (Credential Guard, SMB, ASR, AppLocker, WDAC, redémarrage et mesure).</li>' +
             '<li>Déployer <b>WDAC</b> en mode <b>Appliqué</b> sur les 3 anneaux (en réglant le conflit de pilote d’impression sur <code>Stade</code>).</li></ol>',
         ),
         quiz(
-          'Sur BIL-08, pourquoi faut-il traiter l’alerte critique A31 et reconnecter BIL-08 AVANT de promouvoir WDAC sur l’anneau Stade ?',
+          "Pourquoi faut-il traiter l’alerte A31 et libérer BIL-08 de l’isolement AVANT de promouvoir WDAC sur le groupe Stade ?",
           [
-            'Parce qu’un anneau contenant un poste isolé refuse la promotion, et qu’un incident actif est toujours prioritaire sur un changement planifié',
-            'Parce que WDAC supprime les alertes ouvertes',
-            'Parce que BIL-08 appartient à l’anneau Pilote',
+            "Parce que l’application d’une stratégie WDAC efface les alertes encore ouvertes sur les appareils visés",
+            "Parce qu’un groupe contenant un appareil isolé ne peut pas être promu, et qu’un incident actif passe avant un changement planifié",
+            "Parce que BIL-08 appartient au groupe Pilote, qui doit toujours être promu en premier",
           ],
-          0,
-          'En exploitation réelle comme dans Vigie, on contient d’abord l’incident actif (<code>BIL-08</code>), on valide la remédiation et on reconnecte le poste avant de lancer la recette et la promotion de l’anneau <code>Stade</code>.',
+          1,
+          "On contient d’abord l’incident, on valide la correction, on libère l’appareil, puis on reprend les changements planifiés. Appliquer WDAC n’efface aucune alerte : les deux mondes sont indépendants. BIL-08 est un poste de billetterie du groupe Stade, pas du groupe Pilote (ADM-QL01).",
         ),
         say(
           'Synthèse avant l’épreuve finale',
@@ -1071,7 +1071,7 @@
       cards: [
         ['Dans quel ordre gérer un incident actif et un déploiement de durcissement sur le même anneau ?', 'Toujours contenir, collecter, remédier et reconnecter le poste en incident avant de lancer la recette et la promotion de l’anneau.'],
         ['Quels sont les 4 piliers d’un poste Windows durci selon le profil Renforcé Aurora ?', 'Visibilité (EDR, Sysmon, 4688, collecteur), Prévention & Exécution (Defender, Tamper, ASR, AppLocker, WDAC), Identité (LSA Protection, Credential Guard) et Données/Réseau (BitLocker + séquestre, pare-feu, SMB signé).'],
-        ['Pourquoi une mesure de conformité datée (Invoke-AuroraAudit) est-elle nécessaire après le durcissement ?', 'Pour disposer d’une preuve horodatée opposable en audit et pouvoir calculer des deltas en cas de dérive ultérieure.'],
+        ['Pourquoi une évaluation de conformité datée est-elle nécessaire après le durcissement ?', 'Pour disposer d’une preuve horodatée opposable en audit et pouvoir calculer des deltas en cas de dérive ultérieure.'],
         ['Quel rôle joue le rejeu historique dans l’amélioration continue après un incident ?', 'Vérifier qu’une règle resserrée ou ajustée détecte bien l’incident passé tout en maintenant un bruit maîtrisé.'],
         ['Pourquoi l’exercice de restauration fait-il partie du profil Renforcé ?', 'Parce qu’une sauvegarde ou une image maître non testée n’offre aucune garantie de reprise ; le test valide aussi la remontée des journaux après reconstruction.'],
         ['Comment résumer la complémentarité entre EDR et durcissement ?', 'Le durcissement empêche la majorité des intrusions (prévention), tandis que l’EDR détecte, explique et contient rapidement ce qui passe malgré tout.'],
