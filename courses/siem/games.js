@@ -105,7 +105,7 @@ G.GAMES.kqlbuild = (el, opts = {}, solve = () => {}) => {
     },
     {
       goal: 'Lister les demandes de tickets Kerberos RC4 (4769 + 0x17) et n\'afficher que l\'horodatage, l\'utilisateur et le service ciblé.',
-      answer: ['SecurityEvent', '| where EventID == 4769 and TicketEncryption == "0x17"', '| project timestamp, User, ServiceName', '| take 20'],
+      answer: ['SecurityEvent', '| where EventID == 4769 and TicketEncryption == "0x17"', '| project TimeGenerated, User, ServiceName', '| take 20'],
       distractors: ['| summarize avg(BytesOut)', 'Proxy'],
       why: 'On filtre d\'abord exactement sur <code>EventID == 4769</code> et <code>0x17</code>, puis <code>project</code> ne conserve que les colonnes utiles à l\'analyste.',
     },

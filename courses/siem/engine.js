@@ -1,6 +1,6 @@
 /* Uptime · Journaux et SIEM — Terminal collecteur Linux (log01.aurora.local : rsyslog, journalctl,
-   systemctl, chronyc, timedatectl, openssl, siem-cli) et adaptateur G.ENGINE.
-   Partage l'état L avec la console web Sentinelle SIEM. */
+   systemctl, chronyc, timedatectl, openssl, Azure CLI « az ») et adaptateur G.ENGINE.
+   Partage l'état L avec la console Microsoft Sentinel (portail Microsoft Defender). */
 (function (G) {
 'use strict';
 const SM = G.SM;
@@ -59,11 +59,425 @@ function resolvePath(cwd, p) {
 
 // ===================================================================== Commandes Linux du collecteur log01
 const CMDS = [
-  'auditctl', 'ausearch', 'cat', 'cd', 'chronyc', 'clear', 'date', 'df', 'echo', 'free',
+  'auditctl', 'ausearch', 'az', 'cat', 'cd', 'chronyc', 'clear', 'date', 'df', 'echo', 'free',
   'grep', 'head', 'help', 'hostname', 'journalctl', 'logger', 'logrotate', 'ls', 'man',
-  'openssl', 'ps', 'pwd', 'rsyslogd', 'sed', 'siem', 'siem-cli', 'ss', 'stat', 'systemctl',
+  'openssl', 'ps', 'pwd', 'rsyslogd', 'sed', 'ss', 'stat', 'systemctl',
   'tail', 'tcpdump', 'tee', 'timedatectl', 'uptime', 'wc', 'whoami',
 ];
+
+// ===================================================================== Azure CLI (az) : Log Analytics, Microsoft Sentinel, DCR, Graph
+const AZ = SM.AZ;
+const SEV_AZ = { 'Élevée': 'High', 'Moyenne': 'Medium', 'Faible': 'Low', 'Informative': 'Informational' };
+const SEV_FR = { high: 'Élevée', medium: 'Moyenne', low: 'Faible', informational: 'Informative' };
+const INC_ST = { new: 'New', investigating: 'Active', contained: 'Active', closed: 'Closed' };
+const AL_ST = { open: 'new', ack: 'inProgress', fp: 'resolved', closed: 'resolved' };
+const PB_LA = { 'PB-01': 'pb-enrichissement-ti', 'PB-02': 'pb-revoquer-sessions-entra', 'PB-03': 'pb-bloquer-ip-fw01', 'PB-04': 'pb-isoler-poste-edr' };
+const SHORT = { '-g': '--resource-group', '-n': '--name', '-o': '--output', '-t': '--timespan', '-h': '--help' };
+const wsPath = () => `/subscriptions/${AZ.subId}/resourceGroups/${AZ.rg}/providers/Microsoft.OperationalInsights/workspaces/${AZ.ws}`;
+const siPath = () => `${wsPath()}/providers/Microsoft.SecurityInsights`;
+const azErr = m => `ERROR: ${m}`;
+
+// Commandes connues (chemin le plus long d'abord) -> utilisé aussi pour la complétion
+const AZ_CMDS = [
+  'login', 'account show', 'account list', 'configure', 'version', 'rest',
+  'monitor log-analytics query', 'monitor log-analytics workspace show', 'monitor log-analytics workspace list',
+  'monitor log-analytics workspace table list', 'monitor log-analytics workspace table show', 'monitor log-analytics workspace table update',
+  'monitor log-analytics workspace saved-search create', 'monitor log-analytics workspace saved-search list', 'monitor log-analytics workspace saved-search show',
+  'monitor data-collection rule list', 'monitor data-collection rule show', 'monitor data-collection rule update',
+  'sentinel alert-rule list', 'sentinel alert-rule show', 'sentinel alert-rule create', 'sentinel alert-rule update',
+  'sentinel incident list', 'sentinel incident show', 'sentinel incident create', 'sentinel incident update', 'sentinel incident run-playbook',
+  'sentinel incident relation create', 'sentinel incident relation list',
+  'sentinel data-connector list', 'sentinel watchlist list', 'logic workflow list', 'logic workflow show',
+];
+const AZ_GROUPS = {
+  '': ['account', 'configure', 'login', 'logic', 'monitor', 'rest', 'sentinel', 'version'],
+  monitor: ['data-collection', 'log-analytics'], 'monitor log-analytics': ['query', 'workspace'],
+  'monitor log-analytics workspace': ['list', 'saved-search', 'show', 'table'], 'monitor log-analytics workspace table': ['list', 'show', 'update'],
+  'monitor log-analytics workspace saved-search': ['create', 'list', 'show'], 'monitor data-collection': ['rule'], 'monitor data-collection rule': ['list', 'show', 'update'],
+  sentinel: ['alert-rule', 'data-connector', 'incident', 'watchlist'], 'sentinel alert-rule': ['create', 'list', 'show', 'update'],
+  'sentinel incident': ['create', 'list', 'relation', 'run-playbook', 'show', 'update'], 'sentinel incident relation': ['create', 'list'],
+  'sentinel data-connector': ['list'], 'sentinel watchlist': ['list'], logic: ['workflow'], 'logic workflow': ['list', 'show'], account: ['list', 'show'],
+};
+const AZ_DESC = {
+  account: 'Manage Azure subscription information.', configure: 'Manage Azure CLI configuration.', login: 'Log in to Azure.',
+  logic: 'Manage Logic Apps (playbooks Microsoft Sentinel).', monitor: 'Manage the Azure Monitor Service.', rest: 'Invoke a custom request.',
+  sentinel: 'Manage Security Insight (Microsoft Sentinel).', version: 'Show the versions of Azure CLI modules and extensions.',
+  'data-collection': 'Manage data collection rules.', 'log-analytics': 'Manage Azure log analytics.', query: 'Query a Log Analytics workspace.',
+  workspace: 'Manage Azure log analytics workspace.', table: 'Manage tables for log analytics workspace.', 'saved-search': 'Manage saved search for log analytics workspace.',
+  rule: 'Manage data collection rules.', 'alert-rule': 'Manage alert rule with Microsoft Sentinel.', incident: 'Manage incident with Microsoft Sentinel.',
+  'data-connector': 'Manage data connector with Microsoft Sentinel.', watchlist: 'Manage watchlist with Microsoft Sentinel.', relation: 'Manage incident relation.',
+  'run-playbook': 'Run a playbook on an incident.', workflow: 'Manage workflow.', list: 'List resources.', show: 'Show a resource.', create: 'Create a resource.', update: 'Update a resource.',
+};
+
+function parseAzArgs(toks) {
+  const path = []; let i = 0;
+  while (i < toks.length && !toks[i].startsWith('-')) path.push(toks[i++]);
+  const o = {};
+  while (i < toks.length) {
+    let k = toks[i];
+    if (k.startsWith('--') && k.includes('=')) { const j = k.indexOf('='); o[k.slice(0, j)] = k.slice(j + 1); i++; continue; }
+    if (SHORT[k]) k = SHORT[k];
+    const nx = toks[i + 1];
+    if (nx != null && !/^--?[a-zA-Z]/.test(nx)) { o[k] = o[k] != null && k === '--defaults' ? o[k] + ' ' + nx : nx; i += 2; while (k === '--defaults' && toks[i] && !toks[i].startsWith('-')) { o[k] += ' ' + toks[i]; i++; } }
+    else { o[k] = true; i++; }
+  }
+  return { path, o };
+}
+
+// Syntaxe abrégée Azure CLI ({clé:valeur,...}, [..]) ou JSON -> objet
+function parseShorthand(str) {
+  const s = String(str || '').trim();
+  try { return JSON.parse(s); } catch (e) { /* abrégé */ }
+  let i = 0;
+  const ws = () => { while (i < s.length && /\s/.test(s[i])) i++; };
+  const val = () => {
+    ws();
+    if (s[i] === '{') { i++; const ob = {}; ws(); if (s[i] === '}') { i++; return ob; } for (;;) { ws(); let k = ''; while (i < s.length && s[i] !== ':' && s[i] !== '=') k += s[i++]; i++; ob[k.trim()] = val(); ws(); if (s[i] === ',') { i++; continue; } if (s[i] === '}') { i++; break; } if (i >= s.length) break; } return ob; }
+    if (s[i] === '[') { i++; const arr = []; ws(); if (s[i] === ']') { i++; return arr; } for (;;) { arr.push(val()); ws(); if (s[i] === ',') { i++; continue; } if (s[i] === ']') { i++; break; } if (i >= s.length) break; } return arr; }
+    if (s[i] === '"' || s[i] === '\'') { const q = s[i++]; let v = ''; while (i < s.length && s[i] !== q) { if (s[i] === '\\' && s[i + 1] === q) { v += q; i += 2; continue; } v += s[i++]; } i++; return v; }
+    let v = ''; while (i < s.length && !/[,}\]]/.test(s[i])) v += s[i++];
+    v = v.trim(); if (v === 'true') return true; if (v === 'false') return false; if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v); return v;
+  };
+  const out = val();
+  if (out == null || typeof out !== 'object') throw new Error('invalid shorthand syntax');
+  return out;
+}
+const pick = (ob, ...keys) => { for (const k of keys) if (ob && ob[k] != null) return ob[k]; return undefined; };
+const capFirst = k => k ? k[0].toUpperCase() + k.slice(1) : k;
+
+function jmes(v, q) {
+  if (!q || q === true) return v;
+  const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+  const om = /^\{(.+)\}$/.exec(q);
+  if (om && v && !Array.isArray(v)) { const r = {}; for (const [a, b] of om[1].split(',').map(x => x.split(':').map(y => y.trim()))) r[a] = get(v, b || a); return r; }
+  const m = /^([\w.]*)\[\](?:\.(.+))?$/.exec(q);
+  if (m) {
+    const arr = m[1] ? get(v, m[1]) : v;
+    if (!Array.isArray(arr)) return null;
+    const proj = m[2] || '';
+    const pm = /^\{(.+)\}$/.exec(proj);
+    if (pm) { const fs = pm[1].split(',').map(x => x.split(':').map(y => y.trim())); return arr.map(o => { const r = {}; for (const [a, b] of fs) r[a] = get(o, b || a); return r; }); }
+    return proj ? arr.map(o => get(o, proj)) : arr;
+  }
+  return get(v, q);
+}
+function fmtAz(v, o) {
+  if (o['--query']) v = jmes(v, o['--query']);
+  const out = String(o['--output'] || 'json').toLowerCase();
+  if (out === 'none') return '';
+  if (v === undefined || v === null) return out === 'json' || out === 'jsonc' ? 'null' : '';
+  if (out === 'tsv') {
+    const line = x => (x && typeof x === 'object') ? Object.values(x).filter(y => y == null || typeof y !== 'object').map(y => y == null ? '' : String(y)).join('\t') : String(x);
+    return Array.isArray(v) ? v.map(line).join('\n') : line(v);
+  }
+  if (out === 'table') {
+    const rows = (Array.isArray(v) ? v : [v]).filter(x => x != null);
+    if (!rows.length) return '';
+    if (typeof rows[0] !== 'object') return ['Result', '--------', ...rows.map(String)].join('\n');
+    const cols = []; for (const r of rows) for (const k of Object.keys(r)) if (!cols.includes(k) && (r[k] == null || typeof r[k] !== 'object')) cols.push(k);
+    const cell = (r, c) => r[c] == null ? '' : String(r[c]);
+    const w = cols.map(c => Math.min(60, Math.max(capFirst(c).length, ...rows.map(r => cell(r, c).length))));
+    const fit = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t).padEnd(n);
+    return [cols.map((c, i) => fit(capFirst(c), w[i])).join('  ').trimEnd(), w.map(n => '-'.repeat(n)).join('  '), ...rows.map(r => cols.map((c, i) => fit(cell(r, c), w[i])).join('  ').trimEnd())].join('\n');
+  }
+  return JSON.stringify(v, null, 2);
+}
+
+const findRule = (L, k) => L.rules.find(r => r.id === k || r.armName === k);
+const findInc = (L, k) => L.incidents.find(i => i.id === k || i.armName === k || String(i.number) === String(k));
+const ruleJson = r => ({
+  id: `${siPath()}/alertRules/${r.armName || r.id}`, name: r.armName || r.id, kind: 'Scheduled',
+  displayName: r.name, enabled: r.enabled, severity: SEV_AZ[r.severity] || 'Medium', query: r.kql,
+  queryFrequency: 'PT1H', queryPeriod: `PT${Math.max(1, Math.round((r.windowMin || 60) / 60))}H`, triggerOperator: 'GreaterThan', triggerThreshold: 0,
+  suppressionDuration: 'PT5H', suppressionEnabled: false,
+  tactics: [((SM.MITRE[r.tactic] || {}).name || 'CredentialAccess').replace(/\s/g, '')], techniques: [String(r.technique || '').split('.')[0]],
+  type: 'Microsoft.SecurityInsights/alertRules',
+});
+const incJson = (L, i) => ({
+  id: `${siPath()}/incidents/${i.armName || i.id}`, name: i.armName || i.id, incidentNumber: Number(i.id.replace(/\D/g, '')),
+  title: i.title, severity: SEV_AZ[i.severity] || 'Medium', status: INC_ST[i.status] || 'Active',
+  classification: i.classification || null, owner: { assignedTo: i.assignee, userPrincipalName: `${i.assignee}@aurora-sport.fr` },
+  labels: (i.tags || []).map(t => ({ labelName: t, labelType: 'User' })), relatedAnalyticRuleIds: i.alerts.map(aid => { const a = L.alerts.find(x => x.id === aid); return a ? `${siPath()}/alertRules/${a.ruleId}` : null; }).filter(Boolean),
+  additionalData: { alertsCount: i.alerts.length, tactics: [] }, createdTimeUtc: i.created, type: 'Microsoft.SecurityInsights/Incidents',
+});
+const alertJson = a => ({
+  id: a.id, providerAlertId: a.id, title: a.title, severity: (SEV_AZ[a.severity] || 'medium').toLowerCase(), status: AL_ST[a.status] || 'new',
+  classification: a.status === 'fp' ? 'falsePositive' : (a.classification || null), determination: a.status === 'fp' ? 'other' : null,
+  serviceSource: 'microsoftSentinel', detectionSource: 'scheduledAlerts', incidentId: a.incidentId, mitreTechniques: [a.technique],
+  createdDateTime: a.created, comments: (a.notes || a.fpReason) ? [{ comment: a.fpReason || a.notes, createdByDisplayName: 'adm-quentin@aurora-sport.fr' }] : [],
+  evidence: [{ '@odata.type': /\d+\.\d+\.\d+\.\d+/.test(a.entity) ? '#microsoft.graph.security.ipEvidence' : '#microsoft.graph.security.userEvidence', value: a.entity }],
+});
+const tableJson = (L, t, srcs) => {
+  const s = srcs[0];
+  return { name: t, plan: 'Analytics', retentionInDays: s.hotDays, totalRetentionInDays: s.coldDays, archiveRetentionInDays: Math.max(0, s.coldDays - s.hotDays), retentionInDaysAsDefault: false, totalRetentionInDaysAsDefault: false, provisioningState: 'Succeeded', resourceGroup: AZ.rg, id: `${wsPath()}/tables/${t}` };
+};
+const tableSources = (L, t) => L.sources.filter(s => (SM.SRC_META[s.id] || {}).table.toLowerCase() === String(t).toLowerCase());
+const dcrList = L => {
+  const by = {};
+  for (const s of L.sources) { const m = SM.SRC_META[s.id] || {}; if (!m.dcr) continue; (by[m.dcr] = by[m.dcr] || []).push(s); }
+  return Object.keys(by).map(n => {
+    const srcs = by[n]; const m = SM.SRC_META[srcs[0].id];
+    const tf = srcs.some(s => s.noisyFilter) ? (srcs[0].id === 'src-proxy' ? 'source | where Url !has "/healthz" and Category != "cdn"' : 'source | where DestinationPort != 5353 and Activity !has "healthcheck"') : 'source';
+    return { name: n, location: AZ.region, kind: n.includes('windows') ? 'Windows' : 'Linux', provisioningState: 'Succeeded', resourceGroup: AZ.rg,
+      dataFlows: [{ streams: [m.table === 'SquidProxy_CL' ? 'Custom-SquidProxy_CL' : 'Microsoft-' + m.table], destinations: [AZ.ws], transformKql: tf }] };
+  });
+};
+
+function needs(o, list) {
+  const miss = list.filter(([k]) => o[k] == null || o[k] === true);
+  return miss.length ? azErr(`the following arguments are required: ${miss.map(([k, s]) => k + (s ? '/' + s : '')).join(', ')}`) : null;
+}
+
+function runAz(S, args) {
+  const L = S.L;
+  const { path, o } = parseAzArgs(args);
+  L.az = L.az || { logged: false, defaults: {} };
+  const def = L.az.defaults;
+  if (o['--resource-group'] == null && def.group) o['--resource-group'] = def.group;
+  let cmd = '';
+  for (let n = path.length; n > 0; n--) { const c = path.slice(0, n).join(' '); if (AZ_CMDS.includes(c)) { cmd = c; break; } }
+  const grpKey = path.join(' ');
+  if (o['-w'] != null) { if (cmd === 'monitor log-analytics query') o['--workspace'] = o['-w']; else o['--workspace-name'] = o['-w']; }
+  if (cmd.startsWith('sentinel incident relation')) { if (o['--name'] == null) o['--name'] = o['--relation-name']; }
+  else if (cmd.startsWith('sentinel incident')) { if (o['--name'] == null) o['--name'] = o['--incident-id']; }
+  if (cmd.startsWith('sentinel alert-rule') && o['--name'] == null) o['--name'] = o['--rule-name'];
+  if (cmd === 'monitor log-analytics workspace show' && o['--name'] == null) o['--name'] = o['--workspace-name'];
+  if (o['--name'] === undefined) delete o['--name'];
+  if (!cmd || o['--help']) {
+    if (!path.length && !o['--help']) return 'Welcome to Azure CLI!\n---------------------\nUse `az -h` to see available commands or go to https://aka.ms/cli.';
+    const g = AZ_GROUPS[cmd && o['--help'] ? '__' : grpKey];
+    if (g) return `\nGroup\n    az${grpKey ? ' ' + grpKey : ''}${grpKey ? ' : ' + (AZ_DESC[path[path.length - 1]] || '') : ''}\n\n${g.length ? 'Subgroups and commands:\n' + g.map(x => `    ${x.padEnd(16)}: ${AZ_DESC[x] || ''}`).join('\n') : ''}\n\nFor more specific examples, use: az find "az ${grpKey}"`;
+    if (cmd && o['--help']) return `\nCommand\n    az ${cmd} : ${AZ_DESC[path[path.length - 1]] || ''}\n\nGlobal Arguments\n    --output -o : Output format.  Allowed values: json, jsonc, none, table, tsv, yaml, yamlc.\n    --query     : JMESPath query string.`;
+    let pn = 0; while (pn < path.length && AZ_GROUPS[path.slice(0, pn + 1).join(' ')]) pn++;
+    const parent = path.slice(0, pn).join(' '); const bad = path[pn] || path[path.length - 1];
+    const near = (AZ_GROUPS[parent] || []).find(x => x.startsWith(bad.slice(0, 2)));
+    return `az${parent ? ' ' + parent : ''}: '${bad}' is not in the 'az${parent ? ' ' + parent : ''}' command group. See 'az${parent ? ' ' + parent : ''} --help'.${near ? `\n\nThe most similar choice to '${bad}' is:\n    ${near}` : ''}`;
+  }
+  const out = v => fmtAz(v, o);
+  SM.logEv(L, 'az', { cmd });
+  const rg = o['--resource-group'];
+  const wsName = o['--workspace-name'];
+  const checkWs = () => {
+    if (rg && rg !== AZ.rg) return azErr(`(ResourceGroupNotFound) Resource group '${rg}' could not be found.\nCode: ResourceGroupNotFound`);
+    if (wsName && wsName !== AZ.ws) return azErr(`(ResourceNotFound) The Resource 'Microsoft.OperationalInsights/workspaces/${wsName}' under resource group '${AZ.rg}' was not found.\nCode: ResourceNotFound`);
+    return null;
+  };
+  const sentNeeds = () => needs({ '--resource-group': rg, '--workspace-name': wsName }, [['--resource-group', '-g'], ['--workspace-name', '-w']]) || checkWs();
+
+  if (cmd === 'login') {
+    if (!o['--identity']) return 'To sign in, use a web browser to open the page https://microsoft.com/devicelogin and enter the code to authenticate.\n(log01 est un serveur sans navigateur : utilise « az login --identity » avec son identité managée.)';
+    L.az.logged = true;
+    return out([{ cloudName: 'AzureCloud', id: AZ.subId, isDefault: true, name: AZ.sub, state: 'Enabled', tenantId: AZ.tenantId, user: { assignedIdentityInfo: 'MSI', name: 'systemAssignedIdentity', type: 'servicePrincipal' } }]);
+  }
+  if (cmd === 'version') return out({ 'azure-cli': '2.67.0', 'azure-cli-core': '2.67.0', extensions: { 'log-analytics': '0.2.2', sentinel: '0.2.0' } });
+  if (cmd === 'configure') {
+    const d = String(o['--defaults'] || '');
+    if (!d) return 'Azure CLI configuration: run « az configure --defaults group=<rg> » to set defaults.';
+    for (const kv of d.split(/\s+/)) { const [k, v] = kv.split('='); if (k && v != null) def[k] = v; }
+    return '';
+  }
+  if (!L.az.logged && cmd !== 'login') return azErr("Please run 'az login' to setup account.");
+  if (cmd === 'account show') return out({ environmentName: 'AzureCloud', id: AZ.subId, isDefault: true, name: AZ.sub, state: 'Enabled', tenantId: AZ.tenantId, tenantDefaultDomain: AZ.tenant, user: { assignedIdentityInfo: 'MSI', name: 'systemAssignedIdentity', type: 'servicePrincipal' } });
+  if (cmd === 'account list') return out([{ cloudName: 'AzureCloud', id: AZ.subId, isDefault: true, name: AZ.sub, state: 'Enabled', tenantId: AZ.tenantId }]);
+
+  // ---- Log Analytics
+  if (cmd === 'monitor log-analytics query') {
+    const e = needs(o, [['--workspace', '-w'], ['--analytics-query']]); if (e) return e;
+    const w = o['--workspace'] || o['-w'];
+    if (w !== AZ.wsId) return azErr(/^[0-9a-f-]{36}$/i.test(w) ? '(PathNotFoundError) The requested path does not exist\nCode: PathNotFoundError' : `(BadArgumentError) The request had some invalid properties\nCode: BadArgumentError\nMessage: '${w}' n'est pas un ID d'espace de travail (GUID). Récupère-le avec : az monitor log-analytics workspace show -g ${AZ.rg} -n ${AZ.ws} --query customerId -o tsv`);
+    let res;
+    try { res = SM.act(L, 'kql', { query: o['--analytics-query'] }); } catch (err) { return azErr(`(BadArgumentError) The request had some invalid properties\nCode: BadArgumentError\nMessage: ${err.message}`); }
+    return out(res.rows.slice(0, 60).map(r => { const x = {}; for (const c of res.cols) x[c] = r[c] == null ? '' : String(r[c]); x.TableName = 'PrimaryResult'; return x; }));
+  }
+  if (cmd === 'monitor log-analytics workspace show' || cmd === 'monitor log-analytics workspace list') {
+    if (cmd.endsWith('show')) { const e = needs(o, [['--resource-group', '-g'], ['--name', '-n']]); if (e) return e.replace('--name/-n', '--workspace-name/-n'); if (o['--name'] !== AZ.ws) return azErr(`(ResourceNotFound) The Resource 'Microsoft.OperationalInsights/workspaces/${o['--name']}' under resource group '${rg}' was not found.\nCode: ResourceNotFound`); }
+    const w = { customerId: AZ.wsId, id: wsPath(), location: AZ.region, name: AZ.ws, provisioningState: 'Succeeded', publicNetworkAccessForIngestion: 'Enabled', resourceGroup: AZ.rg, retentionInDays: 90, sku: { name: 'PerGB2018' }, workspaceCapping: { dailyQuotaGb: -1.0 } };
+    return out(cmd.endsWith('show') ? w : [w]);
+  }
+  if (cmd.startsWith('monitor log-analytics workspace table')) {
+    const e = needs(o, [['--resource-group', '-g'], ['--workspace-name']]) || checkWs(); if (e) return e;
+    const tabs = [...new Set(L.sources.map(s => SM.SRC_META[s.id].table))];
+    if (cmd.endsWith('list')) return out(tabs.map(t => tableJson(L, t, tableSources(L, t))));
+    const e2 = needs(o, [['--name', '-n']]); if (e2) return e2;
+    const srcs = tableSources(L, o['--name']);
+    if (!srcs.length) return azErr(`(ResourceNotFound) The table '${o['--name']}' was not found in workspace '${AZ.ws}'.\nCode: ResourceNotFound`);
+    const t = SM.SRC_META[srcs[0].id].table;
+    if (cmd.endsWith('show')) return out(tableJson(L, t, srcs));
+    const rt = o['--retention-time'] != null ? Number(o['--retention-time']) : null, tot = o['--total-retention-time'] != null ? Number(o['--total-retention-time']) : null;
+    if (rt == null && tot == null) return azErr('Please specify at least one of --retention-time, --total-retention-time, --plan.');
+    if (rt != null && (!(rt >= 4) || rt > 730)) return azErr(`(InvalidParameter) RetentionInDays must be between 4 and 730. Value: ${o['--retention-time']}\nCode: InvalidParameter`);
+    if (tot != null && (!(tot >= 4) || tot > 4383)) return azErr(`(InvalidParameter) TotalRetentionInDays must be between 4 and 4383. Value: ${o['--total-retention-time']}\nCode: InvalidParameter`);
+    for (const s of srcs) {
+      const hot = rt != null ? rt : s.hotDays; const cold = Math.max(hot, tot != null ? tot : s.coldDays);
+      SM.act(L, 'source.update', { id: s.id, hotDays: hot, warmDays: hot, coldDays: cold });
+    }
+    return out(tableJson(L, t, tableSources(L, t)));
+  }
+  if (cmd.startsWith('monitor log-analytics workspace saved-search')) {
+    const e = needs(o, [['--resource-group', '-g'], ['--workspace-name']]) || checkWs(); if (e) return e;
+    L.savedSearches = L.savedSearches || [];
+    if (cmd.endsWith('list')) return out(L.savedSearches);
+    const e2 = needs(o, [['--name', '-n']]); if (e2) return e2;
+    if (cmd.endsWith('show')) { const f = L.savedSearches.find(x => x.name === o['--name']); return f ? out(f) : azErr(`(ResourceNotFound) Saved search '${o['--name']}' was not found.`); }
+    const e3 = needs(o, [['--category'], ['--display-name'], ['--saved-query', '-q']]); if (e3) return e3;
+    try { SM.kql(L, o['--saved-query']); } catch (err) { return azErr(`(BadRequest) Query is invalid. ${err.message}\nCode: BadRequest`); }
+    const ss = { category: o['--category'], displayName: o['--display-name'], functionAlias: o['--func-alias'] || null, name: o['--name'], query: o['--saved-query'], etag: 'W/"datetime\'2026-11-18T20%3A00%3A00Z\'"', id: `${wsPath()}/savedSearches/${o['--name']}`, resourceGroup: AZ.rg, version: 2 };
+    L.savedSearches = L.savedSearches.filter(x => x.name !== ss.name).concat([ss]);
+    // Un analyseur (fonction) qui normalise le flux PAN-OS de fw01 vers ECS active la normalisation de la source
+    if (ss.functionAlias && /fw01|PAN-OS|CommonSecurityLog|Firewall/i.test(ss.name + ' ' + ss.query + ' ' + ss.displayName) && /source\.ip|event\.|ECS/i.test(ss.query + ' ' + ss.category + ' ' + ss.displayName)) SM.act(L, 'source.update', { id: 'src-fw', ecs: true });
+    SM.logEv(L, 'az.savedsearch', { name: ss.name, alias: ss.functionAlias });
+    return out(ss);
+  }
+  if (cmd.startsWith('monitor data-collection rule')) {
+    const e = needs(o, [['--resource-group', '-g']]) || checkWs(); if (e) return e;
+    const list = dcrList(L);
+    if (cmd.endsWith('list')) return out(list);
+    const e2 = needs(o, [['--name', '-n']]); if (e2) return e2;
+    const d = list.find(x => x.name === o['--name']);
+    if (!d) return azErr(`(ResourceNotFound) The Resource 'Microsoft.Insights/dataCollectionRules/${o['--name']}' under resource group '${rg}' was not found.\nCode: ResourceNotFound`);
+    if (cmd.endsWith('show')) return out(d);
+    if (!o['--data-flows']) return azErr('the following arguments are required: --data-flows (or another property to update)');
+    let flows; try { flows = parseShorthand(o['--data-flows']); } catch (err) { return azErr(`argument --data-flows: invalid shorthand syntax: ${err.message}`); }
+    const f0 = Array.isArray(flows) ? flows[0] : flows;
+    const tk = String(pick(f0 || {}, 'transformKql', 'transform-kql', 'transform_kql') || '');
+    if (tk && !/^\s*source\b/.test(tk)) return azErr('(InvalidPayload) Data flow transformation KQL must start with the virtual table \'source\'.\nCode: InvalidPayload');
+    const filt = /\|\s*where\b/i.test(tk);
+    for (const s of L.sources) if (SM.SRC_META[s.id].dcr === d.name && s.id !== 'src-ad' && s.id !== 'src-sysmon') SM.act(L, 'source.update', { id: s.id, noisyFilter: filt });
+    return out(dcrList(L).find(x => x.name === d.name));
+  }
+
+  // ---- Microsoft Sentinel
+  if (cmd.startsWith('sentinel')) { const e = sentNeeds(); if (e) return e; }
+  if (cmd === 'sentinel data-connector list') return out(L.sources.map(s => ({ name: s.id, kind: s.id === 'src-entra' ? 'AzureActiveDirectory' : s.id === 'src-aws' ? 'AmazonWebServicesCloudTrail' : 'GenericUI', displayName: SM.SRC_META[s.id].connector, dataTypes: SM.SRC_META[s.id].table, state: s.status === 'ok' ? 'Connected' : 'Disconnected' })));
+  if (cmd === 'sentinel watchlist list') return out([{ name: 'ComptesDeService', displayName: 'Comptes de service Aurora', itemsSearchKey: 'Compte', provider: 'Aurora SOC' }, { name: 'ActifsCritiques', displayName: 'Actifs critiques (Tier 0/1)', itemsSearchKey: 'Hote', provider: 'Aurora SOC' }]);
+  if (cmd === 'sentinel alert-rule list') return out(L.rules.map(ruleJson));
+  if (cmd === 'sentinel alert-rule show' || cmd === 'sentinel alert-rule update') {
+    const e = needs(o, [['--name', '-n']]); if (e) return e.replace('--name/-n', '--rule-name/-n');
+    const r = findRule(L, o['--name']);
+    if (!r) return azErr(`(NotFound) Alert rule '${o['--name']}' was not found.\nCode: NotFound`);
+    if (cmd.endsWith('show')) return out(ruleJson(r));
+    if (!o['--scheduled']) return azErr('the following arguments are required: --scheduled (propriétés de la règle planifiée à modifier)');
+    let p; try { p = parseShorthand(o['--scheduled']); } catch (err) { return azErr(`argument --scheduled: invalid shorthand syntax: ${err.message}`); }
+    const upd = { id: r.id };
+    const q = pick(p, 'query'); if (q != null) upd.kql = String(q);
+    const en = pick(p, 'enabled'); if (en != null) upd.enabled = en === true || en === 'true';
+    const sv = pick(p, 'severity'); if (sv) { if (!SEV_FR[String(sv).toLowerCase()]) return azErr(`argument severity: invalid choice: '${sv}' (choose from 'High', 'Informational', 'Low', 'Medium')`); upd.severity = SEV_FR[String(sv).toLowerCase()]; }
+    const dn = pick(p, 'display-name', 'displayName'); if (dn) upd.name = dn;
+    try { SM.act(L, 'rule.update', upd); } catch (err) { return azErr(`(BadRequest) Invalid query: ${err.message}\nCode: BadRequest`); }
+    return out(ruleJson(r));
+  }
+  if (cmd === 'sentinel alert-rule create') {
+    const e = needs(o, [['--name', '-n']]); if (e) return e.replace('--name/-n', '--rule-name/-n');
+    if (!o['--scheduled']) return azErr('the following arguments are required: one of --scheduled, --fusion, --ms-security-incident, --nrt');
+    if (findRule(L, o['--name'])) return azErr(`(Conflict) Alert rule '${o['--name']}' already exists.\nCode: Conflict`);
+    let p; try { p = parseShorthand(o['--scheduled']); } catch (err) { return azErr(`argument --scheduled: invalid shorthand syntax: ${err.message}`); }
+    const dn = pick(p, 'display-name', 'displayName'), q = pick(p, 'query'), sv = pick(p, 'severity');
+    const miss = [['display-name', dn], ['query', q], ['severity', sv]].filter(x => x[1] == null).map(x => x[0]);
+    if (miss.length) return azErr(`(BadRequest) Missing required property: ${miss.join(', ')}\nCode: BadRequest`);
+    if (!SEV_FR[String(sv).toLowerCase()]) return azErr(`argument severity: invalid choice: '${sv}' (choose from 'High', 'Informational', 'Low', 'Medium')`);
+    const techs = [].concat(pick(p, 'techniques') || []).map(String);
+    const tech = techs[0] ? (Object.keys(SM.TECHNIQUES).find(t => t === techs[0] || t.split('.')[0] === techs[0]) || techs[0]) : (/4769/.test(q) ? 'T1558.003' : /EncodedCommand/i.test(q) ? 'T1059.001' : 'T1078.004');
+    let r; try { r = SM.act(L, 'rule.create', { name: dn, kql: String(q), severity: SEV_FR[String(sv).toLowerCase()], technique: tech, tactic: (SM.TECHNIQUES[tech] || {}).tactic, enabled: pick(p, 'enabled') !== false }); } catch (err) { return azErr(`(BadRequest) Invalid query: ${err.message}\nCode: BadRequest`); }
+    r.armName = o['--name'];
+    return out(ruleJson(r));
+  }
+  if (cmd === 'sentinel incident list') return out(L.incidents.map(i => incJson(L, i)));
+  if (cmd === 'sentinel incident show') { const e = needs(o, [['--name', '-n']]); if (e) return e.replace('--name/-n', '--incident-id/-n'); const i = findInc(L, o['--name']); return i ? out(incJson(L, i)) : azErr(`(NotFound) Incident '${o['--name']}' was not found.\nCode: NotFound`); }
+  if (cmd === 'sentinel incident create') {
+    const e = needs(o, [['--name', '-n'], ['--title'], ['--severity'], ['--status']]); if (e) return e.replace('--name/-n', '--incident-id/-n');
+    if (!SEV_FR[String(o['--severity']).toLowerCase()]) return azErr(`argument --severity: invalid choice: '${o['--severity']}' (choose from 'High', 'Informational', 'Low', 'Medium')`);
+    if (!/^(new|active|closed)$/i.test(o['--status'])) return azErr(`argument --status: invalid choice: '${o['--status']}' (choose from 'Active', 'Closed', 'New')`);
+    if (findInc(L, o['--name'])) return azErr(`(Conflict) Incident '${o['--name']}' already exists.\nCode: Conflict`);
+    const inc = SM.act(L, 'incident.create', { title: o['--title'], severity: SEV_FR[String(o['--severity']).toLowerCase()], alertIds: [], entities: [], armName: o['--name'], desc: o['--description'] || '' });
+    if (/^new$/i.test(o['--status'])) inc.status = 'new';
+    return out(incJson(L, inc));
+  }
+  if (cmd === 'sentinel incident update') {
+    const e = needs(o, [['--name', '-n']]); if (e) return e.replace('--name/-n', '--incident-id/-n');
+    const i = findInc(L, o['--name']); if (!i) return azErr(`(NotFound) Incident '${o['--name']}' was not found.\nCode: NotFound`);
+    const st = o['--status'];
+    if (st && !/^(new|active|closed)$/i.test(st)) return azErr(`argument --status: invalid choice: '${st}' (choose from 'Active', 'Closed', 'New')`);
+    if (st && /^closed$/i.test(st) && !o['--classification']) return azErr('(BadRequest) Classification is required when closing an incident.\nCode: BadRequest');
+    let labels = null;
+    if (o['--labels']) { try { labels = [].concat(parseShorthand(o['--labels'])).map(x => String(pick(x, 'label-name', 'labelName') || '')).filter(Boolean); } catch (err) { return azErr(`argument --labels: invalid shorthand syntax: ${err.message}`); } }
+    const upd = { id: i.id };
+    if (o['--severity']) upd.severity = SEV_FR[String(o['--severity']).toLowerCase()];
+    if (o['--title']) upd.title = o['--title'];
+    if (o['--classification']) upd.classification = o['--classification'];
+    if (labels) upd.tags = labels;
+    SM.act(L, 'incident.update', upd);
+    const note = o['--classification-comment'] || '';
+    if (st && /^closed$/i.test(st)) SM.act(L, 'incident.status', { id: i.id, status: 'closed', note, classification: o['--classification'] });
+    else if (labels && labels.some(t => /^contenu$/i.test(t))) SM.act(L, 'incident.status', { id: i.id, status: 'contained', note: note || 'Étiquette « Contenu » posée après confinement.' });
+    else if (st) SM.act(L, 'incident.status', { id: i.id, status: /^new$/i.test(st) ? 'new' : 'investigating', note });
+    return out(incJson(L, i));
+  }
+  if (cmd.startsWith('sentinel incident relation')) {
+    const e = needs(o, [['--incident-id']]); if (e) return e;
+    const i = findInc(L, o['--incident-id']); if (!i) return azErr(`(NotFound) Incident '${o['--incident-id']}' was not found.\nCode: NotFound`);
+    if (cmd.endsWith('list')) return out(i.alerts.map((aid, n) => ({ name: `rel-${n + 1}`, relatedResourceId: aid, relatedResourceKind: 'SecurityAlert', relatedResourceType: 'Microsoft.SecurityInsights/entities' })));
+    const e2 = needs(o, [['--name', '-n'], ['--related-resource-id']]); if (e2) return e2.replace('--name/-n', '--relation-name/-n');
+    const rid = String(o['--related-resource-id']).split('/').pop();
+    const al = L.alerts.find(a => a.id === rid);
+    if (!al) return azErr(`(BadRequest) Related resource '${o['--related-resource-id']}' was not found.\nCode: BadRequest`);
+    SM.act(L, 'incident.link', { id: i.id, alertId: al.id });
+    return out({ name: o['--name'], relatedResourceId: al.id, relatedResourceKind: 'SecurityAlert', relatedResourceName: al.title, type: 'Microsoft.SecurityInsights/Incidents/relations' });
+  }
+  if (cmd === 'sentinel incident run-playbook') {
+    const e = needs(o, [['--incident-identifier'], ['--logic-apps-resource-id']]); if (e) return e;
+    const i = findInc(L, o['--incident-identifier']); if (!i) return azErr(`(NotFound) Incident '${o['--incident-identifier']}' was not found.\nCode: NotFound`);
+    const la = String(o['--logic-apps-resource-id']).split('/').pop();
+    const pbId = Object.keys(PB_LA).find(k => PB_LA[k] === la || k === la);
+    if (!pbId) return azErr(`(NotFound) Logic App '${la}' was not found or has no Microsoft Sentinel incident trigger.\nCode: NotFound`);
+    const ents = i.entities || [];
+    const target = pbId === 'PB-03' ? (ents.find(x => /^\d+\.\d+\.\d+\.\d+$/.test(x) && !/^10\./.test(x)) || (L.scenario === 'spray' ? '185.220.101.47' : '91.214.124.88'))
+      : pbId === 'PB-04' ? (ents.find(x => /^(PC|SRV)-/.test(x)) || 'PC-TDURAND') : pbId === 'PB-02' ? (ents.find(x => /^[a-z]+[.-][a-z]+$/.test(x)) || 't.durand') : (ents[0] || i.title);
+    SM.act(L, 'playbook.run', { incidentId: i.id, playbookId: pbId, target });
+    return '';
+  }
+  if (cmd.startsWith('logic workflow')) {
+    const e = needs(o, [['--resource-group', '-g']]) || checkWs(); if (e) return e;
+    const list = L.playbooks.map(p => ({ name: PB_LA[p.id], location: AZ.region, state: 'Enabled', resourceGroup: AZ.rg, id: `/subscriptions/${AZ.subId}/resourceGroups/${AZ.rg}/providers/Microsoft.Logic/workflows/${PB_LA[p.id]}`, tags: { 'hidden-SentinelTemplateName': p.name } }));
+    if (cmd.endsWith('list')) return out(list);
+    const e2 = needs(o, [['--name', '-n']]); if (e2) return e2;
+    const w = list.find(x => x.name === o['--name']); return w ? out(w) : azErr(`(ResourceNotFound) The Resource 'Microsoft.Logic/workflows/${o['--name']}' under resource group '${rg}' was not found.`);
+  }
+
+  // ---- az rest : API Microsoft Graph Security (alertes unifiées Defender XDR / Sentinel)
+  if (cmd === 'rest') {
+    if (!o['--url'] && !o['--uri']) return azErr('the following arguments are required: --url/--uri/-u');
+    const url = String(o['--url'] || o['--uri']);
+    const method = String(o['--method'] || o['-m'] || 'get').toLowerCase();
+    const m = /^https:\/\/graph\.microsoft\.com\/(v1\.0|beta)\/security\/alerts_v2(?:\/([^/?]+))?(\/comments)?(?:\?.*)?$/.exec(url);
+    if (!m) return azErr(`Not Found({"error":{"code":"ResourceNotFound","message":"Resource not found for the segment '${url.split('/').pop()}'."}})`);
+    const id = m[2];
+    if (!id) { if (method !== 'get') return azErr('Method Not Allowed({"error":{"code":"BadRequest","message":"Unsupported request."}})'); return out({ '@odata.context': 'https://graph.microsoft.com/v1.0/$metadata#security/alerts_v2', value: L.alerts.map(alertJson) }); }
+    const al = L.alerts.find(a => a.id === id);
+    if (!al) return azErr(`Not Found({"error":{"code":"NotFound","message":"Alert '${id}' not found."}})`);
+    let body = {};
+    if (o['--body']) { try { body = JSON.parse(o['--body']); } catch (err) { return azErr('Bad Request({"error":{"code":"BadRequest","message":"Invalid JSON body."}})'); } }
+    if (method === 'get') return out(Object.assign({ '@odata.context': 'https://graph.microsoft.com/v1.0/$metadata#security/alerts_v2/$entity' }, alertJson(al)));
+    if (m[3]) {
+      if (method !== 'post') return azErr('Method Not Allowed');
+      const c = String(body.comment || '').trim();
+      if (!c) return azErr('Bad Request({"error":{"code":"BadRequest","message":"The comment property is required."}})');
+      al.notes = c; if (al.status === 'fp') al.fpReason = c;
+      SM.logEv(L, 'alert.comment', { id: al.id });
+      return out([{ '@odata.type': '#microsoft.graph.security.alertComment', comment: c, createdByDisplayName: 'log01 (identité managée)', createdDateTime: SM.util.fmtISO(L.now) }]);
+    }
+    if (method !== 'patch') return azErr('Method Not Allowed({"error":{"code":"BadRequest","message":"Unsupported request."}})');
+    const st = body.status, cl = body.classification;
+    if (st && !['new', 'inProgress', 'resolved'].includes(st)) return azErr(`Bad Request({"error":{"code":"BadRequest","message":"Invalid value '${st}' for status."}})`);
+    if (cl && !['falsePositive', 'truePositive', 'informationalExpectedActivity', 'unknown'].includes(cl)) return azErr(`Bad Request({"error":{"code":"BadRequest","message":"Invalid value '${cl}' for classification."}})`);
+    if (cl === 'falsePositive') SM.act(L, 'alert.status', { id: al.id, status: 'fp' });
+    else if (st === 'resolved') SM.act(L, 'alert.status', { id: al.id, status: 'closed' });
+    else if (st === 'inProgress') SM.act(L, 'alert.status', { id: al.id, status: 'ack' });
+    else if (st === 'new') SM.act(L, 'alert.status', { id: al.id, status: 'open' });
+    if (cl && cl !== 'falsePositive') al.classification = cl;
+    return '';
+  }
+  return azErr(`'${cmd}' n'est pas disponible dans cette simulation.`);
+}
 
 function runSingle(S, seg, stdinText) {
   const L = S.L, C = L.collector;
@@ -352,166 +766,8 @@ function runSingle(S, seg, stdinText) {
     return { out: 'Usage: openssl s_client -connect siem.aurora-sport.fr:6514 -CAfile /etc/ssl/certs/aurora-siem-ca.crt' };
   }
 
-  // ---- siem / siem-cli (CLI complète Sentinelle SIEM : KQL, règles, alertes, incidents, playbooks, sources, rétention)
-  if (cmd === 'siem' || cmd === 'siem-cli') {
-    const sub = args[0] || '';
-    const rest = args.slice(1);
-    if (sub === 'status') {
-      const m = SM.socMetrics(L);
-      return { out: `Sentinelle SIEM · Collecteur ${C.fqdn}\n  rsyslog : ${C.services.rsyslog} | TLS 6514 : ${C.tlsEnabled ? 'OUI' : 'NON'} | Transfert : ${C.forwardingOk ? 'OK' : 'KO'}\n  chronyd : ${C.services.chronyd} | NTP sync : ${C.ntpSynced ? 'OUI' : 'NON'} (dérive ${(C.ntpOffsetMs / 1000).toFixed(3)}s)\n  Sources actives : ${m.healthySources}/${m.totalSources} | ECS : ${m.ecsSources}/${m.totalSources} | Alertes ouvertes : ${m.openCount}` };
-    }
-    if (sub === 'query' || sub === 'kql') {
-      const q = rest.join(' ');
-      if (!q) return { out: 'Usage: siem query "<requête KQL>"' };
-      try {
-        const res = SM.act(L, 'kql', { query: q });
-        return { out: `Résultats (${res.total} ligne(s), ${res.elapsedMs} ms) :\n` + res.rows.slice(0, 12).map(r => JSON.stringify(r)).join('\n') };
-      } catch (e) { return { out: `Erreur KQL : ${e.message}` }; }
-    }
-    if (sub === 'rules' || (sub === 'rule' && (!rest[0] || rest[0] === 'list'))) {
-      return { out: L.rules.map(r => `${r.id} [${r.enabled ? 'ON ' : 'OFF'}] ${r.severity.padEnd(7)} ${r.technique.padEnd(9)} hits=${String(r.hits).padEnd(3)} fp=${r.fpRate}%  ${r.name}`).join('\n') };
-    }
-    if (sub === 'rule') {
-      const act = rest[0];
-      if (act === 'create') {
-        const name = rest[1], kql = rest[2];
-        if (!name || !kql) return { out: 'Usage: siem rule create "<nom>" "<requête KQL>" [--severity Élevée] [--technique T1558.003]' };
-        const sevI = rest.indexOf('--severity');
-        const techI = rest.indexOf('--technique');
-        try {
-          const r = SM.act(L, 'rule.create', {
-            name, kql,
-            severity: sevI >= 0 ? rest[sevI + 1] : 'Élevée',
-            technique: techI >= 0 ? rest[techI + 1] : 'T1558.003',
-          });
-          return { out: `[OK] Règle ${r.id} créée et activée (${r.hits} hit(s)) : ${r.name}` };
-        } catch (e) { return { out: `Erreur : ${e.message}` }; }
-      }
-      if (act === 'enable' || act === 'disable') {
-        const id = rest[1];
-        if (!id) return { out: `Usage: siem rule ${act} <R-XXX>` };
-        try {
-          const r = SM.act(L, 'rule.update', { id, enabled: act === 'enable' });
-          return { out: `[OK] Règle ${r.id} ${r.enabled ? 'activée' : 'désactivée'}.` };
-        } catch (e) { return { out: `Erreur : ${e.message}` }; }
-      }
-      if (act === 'tune') {
-        const id = rest[1];
-        const exI = rest.indexOf('--exclude');
-        const excl = exI >= 0 ? rest[exI + 1] : rest[2];
-        if (!id || !excl) return { out: 'Usage: siem rule tune <R-XXX> --exclude <compte_ou_IP>' };
-        try {
-          const r = SM.act(L, 'rule.update', { id, exclusion: excl });
-          return { out: `[OK] Règle ${r.id} affinée (exclusion "${excl}", taux FP = ${r.fpRate} %).` };
-        } catch (e) { return { out: `Erreur : ${e.message}` }; }
-      }
-      return { out: 'Usage: siem rule {list|create|enable|disable|tune}' };
-    }
-    if (sub === 'alerts' || (sub === 'alert' && (!rest[0] || rest[0] === 'list'))) {
-      return { out: L.alerts.map(a => `${a.id} [${a.status.toUpperCase().padEnd(4)}] ${a.severity.padEnd(7)} ${a.ruleId.padEnd(6)} ${a.entity.padEnd(16)} (${a.count}x) ${a.title}`).join('\n') || '(aucune alerte)' };
-    }
-    if (sub === 'alert') {
-      const act = rest[0], target = rest[1];
-      const findAlert = key => L.alerts.find(a => a.id === key) || L.alerts.find(a => a.ruleId === key);
-      if (act === 'ack') {
-        const al = findAlert(target);
-        if (!al) return { out: `Alerte introuvable : ${target || '(vide)'}` };
-        SM.act(L, 'alert.status', { id: al.id, status: 'ack' });
-        return { out: `[OK] Alerte ${al.id} (${al.ruleId}) acquittée.` };
-      }
-      if (act === 'fp') {
-        const al = findAlert(target);
-        const reason = rest.slice(2).join(' ') || 'Faux positif documenté';
-        if (!al) return { out: `Alerte introuvable : ${target || '(vide)'}` };
-        SM.act(L, 'alert.status', { id: al.id, status: 'fp', fpReason: reason });
-        return { out: `[OK] Alerte ${al.id} (${al.ruleId}) qualifiée en Faux positif : ${reason}` };
-      }
-      if (act === 'promote') {
-        const al = findAlert(target);
-        if (!al) return { out: `Alerte introuvable : ${target || '(vide)'}` };
-        const title = rest.slice(2).join(' ') || `Incident — ${al.title}`;
-        const inc = SM.act(L, 'incident.create', { title, severity: al.severity, alertIds: [al.id], entities: [al.entity] });
-        return { out: `[OK] Alerte ${al.id} promue en incident ${inc.id} : ${inc.title}` };
-      }
-      return { out: 'Usage: siem alert {list|ack <id|R-XXX>|fp <id|R-XXX> "<motif>"|promote <id|R-XXX> ["<titre>"]}' };
-    }
-    if (sub === 'incidents' || (sub === 'incident' && (!rest[0] || rest[0] === 'list'))) {
-      return { out: L.incidents.map(i => `${i.id} [${i.status.toUpperCase().padEnd(13)}] ${i.severity.padEnd(7)} playbooks=[${i.playbookRun.join(',')}]  ${i.title}`).join('\n') || '(aucun incident)' };
-    }
-    if (sub === 'incident') {
-      const act = rest[0];
-      if (act === 'create') {
-        const title = rest[1];
-        if (!title) return { out: 'Usage: siem incident create "<titre>" [--alert <AL-XXX|R-XXX>] [--severity Élevée]' };
-        const alI = rest.indexOf('--alert');
-        const sevI = rest.indexOf('--severity');
-        const alertIds = [];
-        if (alI >= 0 && rest[alI + 1]) {
-          const found = L.alerts.find(a => a.id === rest[alI + 1] || a.ruleId === rest[alI + 1]);
-          if (found) alertIds.push(found.id);
-        }
-        const inc = SM.act(L, 'incident.create', { title, severity: sevI >= 0 ? rest[sevI + 1] : 'Élevée', alertIds });
-        return { out: `[OK] Incident ${inc.id} créé : ${inc.title}` };
-      }
-      if (act === 'status') {
-        const id = rest[1], st = rest[2], note = rest.slice(3).join(' ');
-        if (!id || !st) return { out: 'Usage: siem incident status <INC-XXX> <investigating|contained|closed> ["<note>"]' };
-        try {
-          const inc = SM.act(L, 'incident.status', { id, status: st, note });
-          return { out: `[OK] Incident ${inc.id} passé à l'état « ${inc.status} ».` };
-        } catch (e) { return { out: `Erreur : ${e.message}` }; }
-      }
-      return { out: 'Usage: siem incident {list|create|status}' };
-    }
-    if (sub === 'playbooks' || (sub === 'playbook' && (!rest[0] || rest[0] === 'list'))) {
-      return { out: L.playbooks.map(p => `${p.id}  ${p.name} — ${p.desc || ''}`).join('\n') };
-    }
-    if (sub === 'playbook' && rest[0] === 'run') {
-      const pbId = rest[1], incId = rest[2], target = rest[3];
-      if (!pbId) return { out: 'Usage: siem playbook run <PB-XX> <INC-XXX> [cible]' };
-      try {
-        const entry = SM.act(L, 'playbook.run', { playbookId: pbId, incidentId: incId, target });
-        return { out: `[OK] Playbook ${entry.playbookId} (${entry.name}) exécuté sur ${entry.incidentId || entry.target}.` };
-      } catch (e) { return { out: `Erreur : ${e.message}` }; }
-    }
-    if (sub === 'sources' || (sub === 'source' && (!rest[0] || rest[0] === 'list'))) {
-      return { out: L.sources.map(s => `${s.id.padEnd(10)} ${s.status.toUpperCase().padEnd(5)} ${String(s.eps).padStart(4)} EPS  ECS=${s.ecs ? 'ON ' : 'OFF'}  Filtre=${s.noisyFilter ? 'ON ' : 'OFF'}  Hot=${s.hotDays}j Cold=${s.coldDays}j  ${s.name}`).join('\n') };
-    }
-    if (sub === 'source') {
-      const act = rest[0], id = rest[1], val = rest[2];
-      if (act === 'ecs' && id) {
-        const on = val !== 'off' && val !== 'false' && val !== '0';
-        try {
-          const s = SM.act(L, 'source.update', { id, ecs: on });
-          return { out: `[OK] Parseur ECS ${s.ecs ? 'activé' : 'désactivé'} sur ${s.id} (${s.name}).` };
-        } catch (e) { return { out: `Erreur : ${e.message}` }; }
-      }
-      if (act === 'filter' && id) {
-        const on = val !== 'off' && val !== 'false' && val !== '0';
-        try {
-          const s = SM.act(L, 'source.update', { id, noisyFilter: on });
-          return { out: `[OK] Filtre bruit (-42 %) ${s.noisyFilter ? 'activé' : 'désactivé'} sur ${s.id} (${s.name}).` };
-        } catch (e) { return { out: `Erreur : ${e.message}` }; }
-      }
-      if (act === 'retention' && id) {
-        const hot = Number(rest[2]), warm = Number(rest[3]), cold = Number(rest[4]);
-        if (!hot || !warm || !cold) return { out: 'Usage: siem source retention <src-id|all> <hotDays> <warmDays> <coldDays>' };
-        try {
-          const targets = id === 'all' ? L.sources.map(s => s.id) : [id];
-          for (const tid of targets) SM.act(L, 'source.update', { id: tid, hotDays: hot, warmDays: warm, coldDays: cold });
-          const st = SM.calcRetentionStats(L);
-          return { out: `[OK] Rétention mise à jour (Hot=${hot}j, Warm=${warm}j, Cold=${cold}j) · NIS2=${st.nis2Ok ? 'CONFORME' : 'NON CONFORME'} · Coût=${st.monthlyCost} € / ${st.budgetMax} €` };
-        } catch (e) { return { out: `Erreur : ${e.message}` }; }
-      }
-      return { out: 'Usage: siem source {list|ecs <id> on|filter <id> on|retention <id|all> <hot> <warm> <cold>}' };
-    }
-    if (sub === 'retention') {
-      const st = SM.calcRetentionStats(L);
-      return { out: `Rétention & NIS2 : ${st.nis2Ok ? 'CONFORME' : 'NON CONFORME'} | Coût mensuel : ${st.monthlyCost} € (plafond ${st.budgetMax} €)\n` +
-        L.sources.map(s => `  ${s.id.padEnd(10)} Hot=${String(s.hotDays).padStart(3)}j  Warm=${String(s.warmDays).padStart(3)}j  Cold=${String(s.coldDays).padStart(3)}j  Filtre=${s.noisyFilter ? 'ON ' : 'OFF'}`).join('\n') };
-    }
-    return { out: 'Usage: siem {status|query "<KQL>"|source|rule|alert|incident|playbook|retention}' };
-  }
+  // ---- az : Azure CLI 2.x (extensions sentinel et log-analytics) connectée par identité managée de log01
+  if (cmd === 'az') return { out: writeOut(runAz(S, args)) };
 
   // ---- Commandes système et diagnostic réseau/audit du collecteur log01
   if (cmd === 'uptime') {
@@ -558,18 +814,17 @@ function runSingle(S, seg, stdinText) {
       rsyslogd: 'RSYSLOGD(8) — Démon de transfert Syslog Aurora\n  -N1 : valide la syntaxe de /etc/rsyslog.conf et /etc/rsyslog.d/*.conf sans démarrer le service.\n  Politique Aurora : TCP 6514 + driver gtls + CA /etc/ssl/certs/aurora-siem-ca.crt.\n  File tampon : queue.type="LinkedList" queue.filename="siem_fwd" action.resumeRetryCount="-1".',
       journalctl: 'JOURNALCTL(1) — Interrogation du journal systemd-journald\n  -u <unit> : filtre sur un service (ex. rsyslog, chronyd, systemd-journald).\n  -p <prio> : filtre par sévérité (err, warning, info).\n  -n <N>    : limite aux N dernières lignes.\n  --disk-usage : affiche l\'espace disque occupé par le journal binaire.',
       chronyc: 'CHRONYC(1) — Client de contrôle NTP chrony\n  tracking : affiche la dérive horloge (System time) et le stratum.\n  sources  : liste les serveurs NTP internes (ntp1.aurora.local, ntp2.aurora.local).\n  makestep : recale immédiatement l\'horloge système en cas de dérive importante.',
-      'siem-cli': 'SIEM-CLI(1) — Passerelle CLI vers Sentinelle SIEM\n  status        : état rsyslog, TLS 6514 et synchronisation NTP.\n  kql "<query>" : exécute une requête KQL directement depuis le collecteur.',
       systemctl: 'SYSTEMCTL(1) — Contrôle des services systemd sur log01\n  status <unit>   : affiche l\'état courant (active, failed, inactive).\n  restart <unit>  : recharge la configuration et redémarre le démon.\n  is-active <u>   : renvoie un code simple pour les scripts de supervision.',
-      openssl: 'OPENSSL(1) — Diagnostic TLS vers Sentinelle SIEM\n  openssl s_client -connect siem.aurora-sport.fr:6514 -CAfile /etc/ssl/certs/aurora-siem-ca.crt\n  Vérifie la chaîne de certification, le protocole TLS 1.3 et Verify return code: 0 (ok).',
+      openssl: 'OPENSSL(1) — Diagnostic TLS vers le point de collecte SIEM\n  openssl s_client -connect siem.aurora-sport.fr:6514 -CAfile /etc/ssl/certs/aurora-siem-ca.crt\n  Vérifie la chaîne de certification, le protocole TLS 1.3 et Verify return code: 0 (ok).',
       auditctl: 'AUDITCTL(8) — Règles d\'audit noyau Linux (auditd)\n  -l : liste les règles actives surveillant /etc/sudoers, /etc/rsyslog.d/ et execve.',
       tcpdump: 'TCPDUMP(8) — Vérification du flux Syslog sur eth0\n  Permet de confirmer que les paquets sortent bien chiffrés en TCP/6514 (et non en clair UDP/514).',
-      kql: 'KQL(7) — Langage d\'interrogation Sentinelle SIEM\n  Tables     : SecurityEvent, Sysmon, Syslog, Firewall, Proxy, SigninLogs, CloudAudit, AllEvents\n  Opérateurs : where, project, extend, summarize (count, dcount, sum, avg, min, max, make_set), bin, sort, top, take, distinct, join\n  Exemple    : SecurityEvent | where EventID == 4625 | summarize essais = count(), comptes = dcount(User) by SourceIP | sort by essais desc',
     };
-    return { out: pages[page] || `Aucune page de manuel détaillée pour « ${page || '(vide)'} ». Essayez : man rsyslogd | journalctl | chronyc | siem-cli.` };
+    if (!page) return { out: 'What manual page do you want?\nFor example, try \'man man\'.' };
+    return { out: pages[page] || `No manual entry for ${page}${page === 'az' ? '\n(Azure CLI : utilise « az --help » ou « az <groupe> --help »)' : ''}` };
   }
 
   if (cmd === 'help') {
-    return { out: 'Commandes disponibles sur log01 (collecteur SIEM Aurora) :\n  rsyslogd -N1                 Valider la configuration rsyslog\n  systemctl status|restart <u > Gérer rsyslog, chronyd, systemd-journald\n  journalctl [-u unit] [-p p]  Consulter le journal systemd\n  chronyc tracking|sources|makestep  Vérifier / forcer la synchro NTP\n  timedatectl                  Afficher l\'état de l\'horloge système\n  logger "message"             Envoyer un événement syslog de test\n  openssl s_client ...         Tester la chaîne TLS 6514 du SIEM\n  siem-cli status | kql "..."  Vérifier l\'état SIEM ou lancer un KQL\n  cat, ls, grep, sed, tee, echo, head, tail, wc, ss, date, clear' };
+    return { out: 'Commandes disponibles sur log01 (redirecteur de journaux Aurora) :\n  rsyslogd -N1                       Valider la configuration rsyslog\n  systemctl status|restart <unité>   Gérer rsyslog, chronyd, systemd-journald\n  journalctl [-u unité] [-p prio] [-n N]  Consulter le journal systemd\n  chronyc tracking|sources|makestep  Vérifier / forcer la synchro NTP\n  timedatectl                        État de l\'horloge système\n  logger -t <tag> "message"          Envoyer un événement syslog de test\n  openssl s_client / ss / tcpdump    Contrôler la chaîne TLS 6514\n  az login --identity                Ouvrir la session Azure CLI (identité managée de log01)\n  az monitor log-analytics query     Requête KQL sur l\'espace law-aurora-soc\n  az sentinel …                      Règles d\'analyse, incidents, playbooks\n  az monitor data-collection rule …  Règles de collecte (DCR) et transformations\n  az rest …                          API Microsoft Graph (alertes)\n  cat, ls, grep, sed, tee, echo, head, tail, wc, df, ps, date, clear' };
   }
 
   return { out: `bash: ${cmd}: command not found` };
@@ -614,7 +869,7 @@ function drawTopo(svgEl, lab, L, selectedRouter, ROUTER_SVG, esc) {
     ${node(20, 120, 'fw', 'fw01 + proxy01', 'PAN-OS / Squid', '#2563eb', false)}
     ${node(20, 210, 'ntp', 'ntp1.aurora.local', L.collector && L.collector.ntpSynced ? 'NTP sync (+1 ms)' : 'Dérive +47.2 s !', ntpCol, false)}
     ${node(300, 120, 'log01', 'log01 (Collecteur)', 'rsyslog · journald · chrony', okCol, true)}
-    ${node(590, 120, 'siem', 'Sentinelle SIEM', 'KQL · Sigma · SOAR', '#7c3aed', false)}
+    ${node(590, 120, 'siem', 'Microsoft Sentinel', 'law-aurora-soc · KQL', '#7c3aed', false)}
   `;
 }
 
@@ -637,6 +892,7 @@ G.ENGINE = {
       sources: L.sources, collector: L.collector, playbookLog: L.playbookLog,
       ueba: L.ueba, budgetMax: L.budgetMax, mttdTargetMin: L.mttdTargetMin,
       kqlHistory: L.kqlHistory, ev: L.ev, ui: L.ui, ops: L.ops,
+      az: L.az, savedSearches: L.savedSearches,
     });
   },
   restore(labSpec, snap) {
@@ -668,6 +924,13 @@ G.ENGINE = {
       const hit = CMDS.find(c => c.startsWith(last));
       return hit ? hit + ' ' : null;
     }
+    if (parts[0] === 'az' && !last.startsWith('-')) {
+      const grp = parts.slice(1, -1).join(' ');
+      const opts = AZ_GROUPS[grp] || [];
+      const hits = opts.filter(x => x.startsWith(last));
+      if (hits.length === 1) { parts[parts.length - 1] = hits[0]; return parts.join(' ') + ' '; }
+      return null;
+    }
     const files = Object.keys(S.L.collector.files || {});
     const fhit = files.find(f => f.startsWith(last));
     if (fhit) { parts[parts.length - 1] = fhit; return parts.join(' '); }
@@ -678,8 +941,8 @@ G.ENGINE = {
   },
   classify(line) {
     if (/^\[OK\]|Verify return code: 0|active \(running\)/i.test(line)) return 'okk';
-    if (/erreur|error|failed|refused|bloqué|dérive|warning|not found/i.test(line)) return 'err';
-    if (/^●|^Reference ID|^Sentinelle SIEM/i.test(line)) return 'sys';
+    if (/^ERROR:|^az[ :][^\n]*is not in the|erreur|error|failed|refused|bloqué|dérive|warning|not found/i.test(line)) return 'err';
+    if (/^●|^Reference ID|^Group$|^Command$|^Welcome to Azure CLI/i.test(line)) return 'sys';
     return null;
   },
   tabInfo(L, routerName) {
@@ -689,8 +952,8 @@ G.ENGINE = {
   consoles(L) {
     return [{
       id: 'siem',
-      label: 'Sentinelle SIEM',
-      url: 'https://siem.aurora-sport.fr/',
+      label: 'Microsoft Defender',
+      url: 'https://security.microsoft.com/homepage',
       mount: (el, ctx) => SM.mountSIEM(el, ctx),
     }];
   },

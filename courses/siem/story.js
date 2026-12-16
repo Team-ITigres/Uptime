@@ -3,7 +3,7 @@
 'use strict';
 
 G.COURSE = {
-  termBanner: 'Collecteur Linux log01.aurora.local — rsyslog, journalctl, chrony et siem-cli',
+  termBanner: 'Redirecteur de journaux log01.aurora.local — rsyslog, journalctl, chrony et Azure CLI (az)',
   ach: [
     ['siem-kql1', 'Premier triage KQL', 'Démasquer un password spray sur AD et Entra ID'],
     ['siem-tls', 'Collecte blindée', 'Rétablir le transfert rsyslog TLS 6514 sur log01'],
@@ -44,14 +44,13 @@ G.CHAPTERS = [
         <p>Avec un <b>SIEM</b> (<em>Security Information and Event Management</em>), toutes ces traces convergent en temps réel vers un puits unique, normalisé, corrélé et protégé contre l'effacement.</p>
         <div class="idgrid">
           <div><b>Avant le SIEM</b><span>Journaux dispersés sur 15 serveurs, horloges décalées, recherche manuelle en SSH/RDP, preuves effaçables localement (Event ID 1102).</span></div>
-          <div><b>Avec Sentinelle SIEM</b><span>Collecte chiffrée TLS/WEF en temps réel, schéma commun ECS/OCSF, corrélation KQL en quelques millisecondes et archive immuable 365 jours (NIS2).</span></div>
+          <div><b>Avec Microsoft Sentinel</b><span>Collecte chiffrée TLS/WEF en temps réel, schéma commun ECS/OCSF, corrélation KQL en quelques millisecondes et archive immuable 365 jours (NIS2).</span></div>
         </div>
       `),
       quiz('À ton avis, quelle est la toute première raison pour laquelle un attaquant cherche à effacer le journal Windows local (Event ID 1102) ?',
-        ['Libérer de l\'espace disque sur le serveur', 'Supprimer ses traces avant qu\'un administrateur ne les lise — ce qui échoue si les journaux sont déjà envoyés en temps réel au SIEM', 'Redémarrer le service Active Directory'],
-        1,
-        'Un journal conservé uniquement sur la machine compromise est à la merci de l\'attaquant. La <b>centralisation en temps réel</b> (en écriture seule vers un collecteur externe) préserve la preuve même si le serveur est effacé ou chiffré.',
-        { try: true }),
+        ["Faire repartir l'audit de zéro : un journal Security vierge désactive l'enregistrement des événements jusqu'au prochain redémarrage", "Déclencher une rotation du journal pour que l'outil de sauvegarde n'archive plus que les événements postérieurs à l'intrusion", "Supprimer ses traces avant qu'un administrateur ne les lise, ce qui échoue si les événements partent déjà en temps réel vers le SIEM"],
+        2,
+        "Un journal conservé uniquement sur la machine compromise est à la merci de l'attaquant : il l'efface pour faire disparaître ses traces. La centralisation en temps réel vers un collecteur externe préserve la preuve. L'effacement ne désactive pas l'audit : la stratégie reste active et l'effacement génère lui-même l'événement 1102, ce qui le rend très visible. La rotation n'est pas le but : l'attaquant ne cherche pas à piloter la sauvegarde, il veut que personne ne relise ce qui s'est passé.", { try: true }),
       say('SIEM vs EDR : deux métiers complémentaires', `
         <p>Chez Aurora, le cours <b>EDR</b> couvre la détection comportementale et l'isolement sur le poste de travail. Ici, nous restons centrés sur les <b>journaux et le SIEM</b> : l'orchestre qui réunit l'ensemble du système d'information.</p>
         <div class="duo">
@@ -60,14 +59,14 @@ G.CHAPTERS = [
         </div>
         <div class="tip">Un pare-feu seul voit un flux chiffré vers une IP ; Entra ID seul voit une connexion réussie ; le SIEM rapproche les deux sur la même seconde et le même utilisateur.</div>
       `),
-      explore('siem-1', 'siem', 'Découvrir Sentinelle SIEM', 'Ouvre la console <b>Sentinelle SIEM</b> d\'Aurora et accède à l\'onglet <b>Recherche KQL</b> pour lancer ta première requête.', {
-        t: 'Ouvrir Recherche KQL et exécuter une requête sur n\'importe quelle table',
+      explore('siem-1', 'siem', 'Découvrir Microsoft Sentinel', 'Dans le portail <b>Microsoft Defender</b> d\'Aurora, ouvre <b>Chasse &gt; Repérage avancé</b> et lance ta première requête avec <b>Exécuter la requête</b>.', {
+        t: 'Ouvrir le Repérage avancé et exécuter une requête sur n\'importe quelle table',
         c: (L, api) => api.ev(L, 'kql'),
       }),
       say('Ce que tu vas piloter chez Aurora', `
         <p>Tout au long de ce cours, tu travailleras sur deux environnements synchronisés en temps réel :</p>
         <div class="duo">
-          <div><h4>Sentinelle SIEM (console web)</h4><p>Recherche KQL sur 7 tables Aurora, normalisation ECS/OCSF, éditeur de règles Sigma, triage d'alertes, incidents SOAR, UEBA/MITRE et simulateur de coûts NIS2.</p></div>
+          <div><h4>Microsoft Sentinel (portail Microsoft Defender)</h4><p>Repérage avancé en KQL, connecteurs de données et analyseurs ECS, règles d'analyse (traduites de Sigma), files d'alertes et d'incidents, playbooks, comportement des entités, MITRE ATT&amp;CK et rétention des tables.</p></div>
           <div><h4>Collecteur Linux (log01)</h4><p>Un vrai terminal d'administration (<code>rsyslogd</code>, <code>journalctl</code>, <code>systemctl</code>, <code>chronyc</code>, <code>siem-cli</code>) dont chaque changement se reflète immédiatement dans le SIEM.</p></div>
         </div>
       `),
@@ -80,10 +79,10 @@ G.CHAPTERS = [
           '5. Alerte triée par le SOC, enrichie (SOAR) et archivée (Cold / NIS2)',
         ],
       }),
-      quiz('Parmi ces affirmions sur le rôle du SIEM, laquelle est exacte ?',
-        ['Le SIEM remplace le pare-feu périmétrique et bloque les paquets réseau', 'Le SIEM centralise, normalise et corrèle les journaux de tout le SI pour détecter les attaques multi-sources', 'Le SIEM ne collecte que les journaux Windows'],
-        1,
-        'Un SIEM observe, corrèle et alerte (et peut déclencher des playbooks SOAR), mais il ne remplace ni le pare-feu ni l\'EDR.'),
+      quiz("Parmi ces affirmations sur le rôle du SIEM, laquelle est exacte ?",
+        ["Il centralise, normalise et corrèle les journaux de tout le SI pour détecter des attaques qui traversent plusieurs sources", "Il bloque en ligne les flux malveillants dès qu'une règle de corrélation se déclenche, comme un IPS placé en coupure", "Il remplace l'EDR sur les postes en collectant les processus et en isolant lui-même les machines compromises"],
+        0,
+        "Le SIEM centralise, normalise et corrèle : c'est ce qui permet de relier un échec Entra ID, un ticket Kerberos et un envoi proxy. Il n'est pas en coupure du trafic : il travaille sur des journaux déjà émis, donc il alerte ou déclenche un playbook, mais ne bloque pas un paquet comme un IPS. Il ne remplace pas l'EDR : l'agent EDR observe finement le poste et l'isole ; le SIEM peut lui demander d'agir via un playbook, sans faire le travail à sa place."),
       recap([
         'Un SIEM centralise, normalise, corrèle et conserve les journaux de tout le SI hors de portée des machines compromises.',
         'Le SIEM complète l\'EDR : l\'EDR observe finement le poste, le SIEM relie identité, réseau, serveurs et cloud.',
@@ -137,9 +136,9 @@ G.CHAPTERS = [
 &lt;/RuleGroup&gt;</pre>
       `),
       quiz('Sur SRV-FICHIERS01, tu observes un Event ID 4624 avec LogonType = 3 pour le compte t.durand depuis 10.10.30.42. De quel type de connexion s\'agit-il ?',
-        ['Une ouverture de session interactive au clavier sur le serveur', 'Une connexion réseau (ex. accès à un partage SMB / WinRM / WMI)', 'Une ouverture de session Bureau à distance (RDP)'],
+        ["Une session Bureau à distance (RDP) ouverte depuis le poste de t.durand", "Une connexion réseau : accès à un partage SMB, à WinRM ou à WMI depuis 10.10.30.42", "Une session ouverte par une tâche planifiée ou un service exécuté sous son compte"],
         1,
-        '<b>LogonType 3</b> désigne une connexion réseau (SMB, partage de fichiers, WMI, PSExec). Le clavier local est le type <code>2</code> et le RDP est le type <code>10</code>.'),
+        "LogonType 3 désigne une connexion réseau (partage SMB, WinRM, WMI, PsExec) : c'est le type attendu pour un accès au serveur de fichiers. Une session RDP apparaît avec le LogonType 10 (RemoteInteractive). Une tâche planifiée utilise le LogonType 4 (Batch) et un service le LogonType 5 : confondre ces types fausse toute l'analyse de mouvement latéral."),
       say('L\'importance du journal de la ligne de commande (4688 & PowerShell 4104)', `
         <p>Sur Windows, activer l'Event ID <code>4688</code> ne suffit pas : par défaut, la <b>ligne de commande</b> n'est pas incluse. Il faut activer la GPO <em>Include command line in process creation events</em> — et activer le <b>Script Block Logging</b> (Event ID <code>4104</code>) pour désobfusquer les scripts PowerShell exécutés en mémoire.</p>
         <pre class="cfgx"><span class="cm"># GPO Active Directory recommandées par l'ANSSI pour SRV-AD01 et les serveurs</span>
@@ -156,7 +155,7 @@ PowerShell Script Block Logging     : Enabled  (Event ID 4104 dans Operational)<
           { p: '<code>EventID 4625</code> · <code>Status: 0xc000006a</code> répété sur 8 comptes différents depuis <code>185.220.101.47</code> en 4 min', o: ['Erreur de réplication AD', 'Password spraying (mot de passe incorrect testé sur plusieurs comptes)', 'Exécution d\'une tâche planifiée'], a: 1, w: '<code>0xc000006a</code> signifie « mot de passe incorrect ». Répété sur plusieurs comptes depuis une même IP, c\'est un password spray.' },
         ],
       }),
-      mission('siem-1', 'Mission 1 — Premier triage KQL', 'Enquête dans Sentinelle SIEM sur le password spray en cours, identifie le compte compromis dans Entra ID et ouvre l\'incident.'),
+      mission('siem-1', 'Mission 1 — Premier triage KQL', 'Enquête dans Microsoft Sentinel sur le password spray en cours, identifie le compte compromis dans Entra ID et ouvre l\'incident.'),
       recap([
         '4624/4625 (LogonType 3 réseau, 10 RDP), 4769 (Kerberoasting RC4 0x17), 7045 (service) et 1102 (effacement) sont les piliers Windows.',
         'Sysmon complète Windows avec le processus parent + hash (ID 1), le réseau par processus (ID 3), l\'accès LSASS (ID 10) et le DNS (ID 22).',
@@ -203,9 +202,9 @@ rsyslogd -N1                            <span class="cm"># valide la syntaxe ava
         <div class="tip"><b>Astuce d'enquête multi-sources :</b> sur Aurora, une attaque cloud commence souvent dans <code>SigninLogs</code>, se confirme dans <code>Proxy</code> (exfiltration HTTP POST vers un domaine récent), puis rebondit en interne dans <code>SecurityEvent</code> et <code>Sysmon</code>.</div>
       `),
       quiz('Pourquoi les journaux du proxy HTTP/HTTPS sont-ils indispensables en complément du pare-feu périmétrique ?',
-        ['Parce que le pare-feu ne journalise jamais les adresses IP', 'Parce que le proxy voit le domaine, l\'URL, la méthode HTTP, le User-Agent et l\'utilisateur authentifié', 'Parce que le proxy remplace entièrement Active Directory'],
-        1,
-        'Le pare-feu voit une IP et un port (443) ; le proxy ajoute la visibilité applicative (URL, méthode <code>POST</code>, User-Agent <code>curl</code>, catégorie de domaine nouvellement créé).'),
+        ["Parce que le pare-feu ne journalise que les flux refusés, jamais les connexions autorisées vers Internet", "Parce que le proxy déchiffre toujours TLS et conserve le contenu complet des fichiers envoyés", "Parce que le proxy apporte domaine, URL, méthode, User-Agent et utilisateur, là où le pare-feu ne voit qu'IP et port"],
+        2,
+        "Le pare-feu voit une IP et un port (443) ; le proxy ajoute la visibilité applicative : domaine nouvellement créé, méthode POST, User-Agent curl et compte authentifié. Un pare-feu bien configuré journalise aussi les flux autorisés : c'est un réglage, pas une limite. Le proxy ne déchiffre pas tout (exceptions santé, banque, épinglage de certificat) et ne stocke pas le contenu des fichiers, seulement des métadonnées."),
       say('Structurer ses journaux Linux avec RFC 5424 et imjournal', `
         <p>Sous Ubuntu 24.04 et Debian 12, le module <code>imjournal</code> de rsyslog lit directement le journal structuré de systemd (avec conservation de la position via <code>StateFile</code>) pour éviter de perdre des lignes lors d'un redémarrage du collecteur.</p>
         <pre class="cfgx"><span class="cm"># Exemple de configuration TLS 6514 avec file tampon disque sur log01</span>
@@ -217,12 +216,12 @@ global(
            protocol="tcp" StreamDriver="gtls" StreamDriverMode="1"
            queue.type="LinkedList" queue.filename="siem_fwd"
            action.resumeRetryCount="-1")</pre>
-        <p>La combinaison <code>queue.type="LinkedList"</code> + <code>action.resumeRetryCount="-1"</code> garantit qu'en cas de maintenance ou de coupure réseau vers Sentinelle SIEM, <code>log01</code> met les événements en attente sur disque et les rejoue automatiquement sans en perdre un seul.</p>
+        <p>La combinaison <code>queue.type="LinkedList"</code> + <code>action.resumeRetryCount="-1"</code> garantit qu'en cas de maintenance ou de coupure réseau vers le point de collecte <code>siem.aurora-sport.fr</code>, <code>log01</code> met les événements en attente sur disque et les rejoue automatiquement sans en perdre un seul.</p>
       `),
       quiz('Avant de redémarrer rsyslog sur log01 après modification de /etc/rsyslog.d/10-tls-forward.conf, quelle commande évite de casser la collecte en production ?',
-        ['rsyslogd -N1 pour valider la syntaxe et les modules sans interrompre le service', 'systemctl stop rsyslog puis redémarrer le serveur', 'rm /var/log/syslog pour purger le cache avant de recharger'],
+        ["rsyslogd -N1, qui valide la syntaxe et le chargement des modules sans toucher au service en cours", "systemctl reload rsyslog, qui relit la configuration et revient seul à l'ancienne en cas d'erreur", "journalctl -u rsyslog -f pendant le redémarrage, pour corriger l'erreur dès qu'elle apparaît"],
         0,
-        '<code>rsyslogd -N1</code> exécute une validation complète (niveau 1) de la configuration avant tout redémarrage. Arrêter le service sans tester ou supprimer <code>/var/log/syslog</code> fait perdre des journaux et ne corrige aucune erreur de syntaxe.'),
+        "rsyslogd -N1 contrôle toute la configuration (niveau 1) sans arrêter le démon : on redémarre seulement quand elle est valide. systemctl reload ne fait aucun retour arrière automatique : une configuration invalide peut laisser rsyslog sans action de transfert. Suivre le journal pendant le redémarrage ne fait que constater la panne une fois la collecte coupée."),
       game('sort', 'Quelle source répond à quelle question ?', 'Classe chaque besoin d\'investigation dans la source de journaux la plus pertinente.', {
         cats: ['Linux (Syslog/journald)', 'Réseau (Pare-feu / Proxy)', 'Cloud (Entra ID / CloudTrail)'],
         items: [
@@ -234,7 +233,7 @@ global(
           ['Repérer un flux sortant bloqué vers une IP C2 sur le port 443', 1, 'Le pare-feu fw01 journalise les sessions autorisées et bloquées avec octets et ports.'],
         ],
       }),
-      game('diff', 'Repérer la directive rsyslog défaillante', 'Compare la configuration attendue par Sentinelle SIEM et celle déployée sur log01, puis clique sur la ligne qui bloque la collecte.', {
+      game('diff', 'Repérer la directive rsyslog défaillante', 'Compare la configuration attendue par le point de collecte SIEM et celle déployée sur log01, puis clique sur la ligne qui bloque la collecte.', {
         heads: ['Attendu (Politique SIEM)', 'Actuel sur log01'],
         rounds: [
           {
@@ -246,7 +245,7 @@ global(
               ['File tampon', 'queue.type="LinkedList"', 'queue.type="LinkedList"'],
             ],
             a: 2,
-            w: 'Le préfixe <code>@</code> et le port <code>514</code> envoient en UDP non chiffré, refusé par Sentinelle SIEM qui exige <code>TCP 6514 + gtls</code>.',
+            w: 'Le préfixe <code>@</code> et le port <code>514</code> envoient en UDP non chiffré, refusé par le point de collecte SIEM qui exige <code>TCP 6514 + gtls</code>.',
           },
         ],
       }),
@@ -284,17 +283,16 @@ global(
           <li><b>Syslog TLS (TCP 6514)</b> : indispensable pour les équipements réseau (<code>fw01</code>), proxies et serveurs Linux. On bannit UDP 514 (paquets perdus silencieusement et données en clair).</li>
         </ol>
         <div class="idgrid">
-          <div><b>TCP 6514 (Syslog TLS)</b><span>Flux chiffré RFC 5425 entre <code>log01</code>, <code>fw01</code>, <code>proxy01</code> et Sentinelle SIEM.</span></div>
+          <div><b>TCP 6514 (Syslog TLS)</b><span>Flux chiffré RFC 5425 entre <code>log01</code>, <code>fw01</code>, <code>proxy01</code> et le point de collecte SIEM.</span></div>
           <div><b>TCP 5986 (WinRM HTTPS)</b><span>Transport authentifié Kerberos des abonnements WEF Windows (AD et Sysmon).</span></div>
           <div><b>UDP 123 (NTP)</b><span>Synchronisation horaire chrony/w32tm vers <code>ntp1.aurora.local</code> et <code>ntp2.aurora.local</code>.</span></div>
           <div><b>TCP 443 (API HTTPS)</b><span>Collecte cloud Entra ID (Graph / Event Hub) et AWS CloudTrail (S3 + SQS).</span></div>
         </div>
       `),
       quiz('Pourquoi une dérive d\'horloge de +47 secondes sur le collecteur log01 est-elle critique pour un SOC ?',
-        ['Parce que le serveur consomme plus de CPU', 'Parce que la corrélation multi-sources et la chronologie d\'incident deviennent fausses (un effet apparaît avant sa cause)', 'Parce que TLS 1.3 n\'accepte que les secondes paires'],
+        ["Parce que la session TLS 6514 est refusée dès que les horloges des deux extrémités divergent de plus de 30 secondes", "Parce que la corrélation multi-sources et la chronologie d'incident deviennent fausses : un effet peut apparaître avant sa cause", "Parce que Kerberos rejette tous les journaux transférés par un serveur dont l'horloge a dérivé"],
         1,
-        'Si <code>log01</code> a 47 secondes d\'avance sur <code>SRV-AD01</code>, les règles de corrélation à fenêtre temporelle (ex. 30 s) ratent l\'attaque et la frise chronologique d\'enquête est inversée.',
-        { try: true }),
+        "Si log01 a 47 secondes d'avance sur SRV-AD01, une règle à fenêtre courte rate l'enchaînement et la frise d'enquête s'inverse. TLS ne compare pas les horloges à la seconde : il vérifie surtout les dates de validité du certificat, ce qu'une dérive de 47 s ne remet pas en cause. La tolérance Kerberos (5 minutes) concerne l'authentification des comptes, pas l'acceptation de journaux Syslog.", { try: true }),
       say('NTP et UTC : la discipline du temps en SIEM', `
         <p>Deux règles d'or régissent le temps dans tout SIEM professionnel :</p>
         <ul>
@@ -313,7 +311,7 @@ chronyc makestep      <span class="cm"># force le recalage immédiat si la déri
       say('Architecture à étages : collecteurs de proximité et haute disponibilité', `
         <p>Au-delà de quelques centaines de serveurs, on ne fait pas pointer chaque machine directement vers le cœur SIEM : on place des <b>collecteurs intermédiaires</b> (comme <code>log01</code> et un pair <code>log02</code>) qui agrègent, chiffrent, tamponnent sur disque et soulagent le lien WAN.</p>
         <div class="idgrid">
-          <div><b>Collecteur primaire (log01)</b><span>Reçoit Syslog interne, vérifie la synchro NTP et ouvre un tunnel TLS 6514 unique vers Sentinelle SIEM.</span></div>
+          <div><b>Collecteur primaire (log01)</b><span>Reçoit Syslog interne, vérifie la synchro NTP et ouvre un tunnel TLS 6514 unique vers le point de collecte SIEM.</span></div>
           <div><b>Collecteur secondaire (log02)</b><span>Prend le relais automatiquement (VIP / DNS round-robin) si <code>log01</code> redémarre pour maintenance noyau.</span></div>
           <div><b>WEC Windows</b><span>Agrège les abonnements WEF (WinRM HTTPS 5986) de <code>SRV-AD01</code>, <code>SRV-FICHIERS01</code> et des postes.</span></div>
         </div>
@@ -326,8 +324,8 @@ chronyc makestep      <span class="cm"># force le recalage immédiat si la déri
           ['Maintenir un écart d\'horloge < 5 ms sur log01', 'Démon chronyd pointant vers ntp1.aurora.local'],
         ],
       }),
-      game('exchange', 'Cheminement d\'un événement Syslog TLS (RFC 5425)', 'Suis étape par étape l\'établissement de la session chiffrée entre log01 et Sentinelle SIEM.', {
-        names: ['log01 (rsyslog)', 'Sentinelle SIEM (:6514)'],
+      game('exchange', 'Cheminement d\'un événement Syslog TLS (RFC 5425)', 'Suis étape par étape l\'établissement de la session chiffrée entre log01 et le point de collecte SIEM.', {
+        names: ['log01 (rsyslog)', 'siem.aurora-sport.fr (:6514)'],
         steps: [
           { from: 0, label: 'TCP SYN → :6514', detail: 'Connexion TCP fiable', text: 'Contrairement à UDP 514, TCP garantit l\'acquittement de chaque segment.' },
           { from: 1, label: 'ServerHello + Certificat SIEM', detail: 'TLS 1.3', text: 'Le SIEM présente son certificat signé par la CA interne Aurora.' },
@@ -335,11 +333,11 @@ chronyc makestep      <span class="cm"># force le recalage immédiat si la déri
           { from: 0, label: 'Flux RFC 5424 chiffré', detail: 'File LinkedList active', text: 'Les événements partent chiffrés ; en cas de coupure, ils sont mis en file tampon sur disque.' },
         ],
       }),
-      quiz('Depuis le terminal de log01, comment vérifier que la chaîne TLS 6514 vers Sentinelle SIEM est valide et que la session TCP est bien établie ?',
-        ['ping siem.aurora-sport.fr suffit à prouver que TLS 6514 fonctionne', 'openssl s_client -connect siem.aurora-sport.fr:6514 -CAfile ... et ss -tlnp (ou tcpdump sur le port 6514)', 'cat /etc/hosts pour vérifier la résolution locale'],
-        1,
-        '<code>openssl s_client</code> valide la poignée de main TLS 1.3 et le certificat CA (<code>Verify return code: 0</code>), tandis que <code>ss</code> et <code>tcpdump</code> confirment le flux TCP 6514 chiffré. <code>ping</code> (ICMP) et <code>/etc/hosts</code> ne testent ni le port 6514 ni le certificat.'),
-      mission('siem-3', 'Mission 3 — Synchronisation NTP et normalisation ECS', 'Corrige la dérive NTP sur log01 avec chrony, puis active le parseur ECS sur le pare-feu fw01 dans Sentinelle SIEM.'),
+      quiz('Depuis le terminal de log01, comment vérifier que la chaîne TLS 6514 vers le point de collecte SIEM est valide et que la session TCP est bien établie ?',
+        ["ping siem.aurora-sport.fr, puis telnet sur le port 514 pour vérifier que le flux passe", "nc -zv siem.aurora-sport.fr 6514, qui prouve à la fois l'ouverture du port et la validité du certificat", "openssl s_client -connect siem.aurora-sport.fr:6514 -CAfile …, puis ss (ou tcpdump sur le port 6514)"],
+        2,
+        "openssl s_client mène la vraie poignée de main TLS et vérifie la chaîne de certification (Verify return code: 0), puis ss ou tcpdump confirment la session TCP 6514 établie. ping teste ICMP et le port 514 est justement celui qu'on abandonne. nc -zv prouve qu'un port TCP répond, mais il ne négocie pas TLS et ne valide aucun certificat."),
+      mission('siem-3', 'Mission 3 — Synchronisation NTP et normalisation ECS', 'Corrige la dérive NTP sur log01 avec chrony, puis déploie l\'analyseur ECS du pare-feu fw01 dans Microsoft Sentinel.'),
       recap([
         'WEF (Windows natif), agents (buffer + filtrage) et Syslog TLS 6514 (réseau/Linux) couvrent l\'ensemble du parc.',
         'Éviter Syslog UDP 514 : ni chiffré, ni fiable en cas de pic de trafic.',
@@ -363,7 +361,7 @@ chronyc makestep      <span class="cm"># force le recalage immédiat si la déri
     learn: [
       'Expliquer pourquoi la normalisation est indispensable avant la corrélation multi-sources',
       'Connaître les champs clés d\'ECS (Elastic Common Schema) et la structure d\'OCSF',
-      'Inspecter la transformation d\'un événement brut en événement normalisé dans Sentinelle SIEM',
+      'Inspecter la transformation d\'un événement brut en événement normalisé dans Microsoft Sentinel',
     ],
     scenes: [
       say('La tour de Babel des journaux', `
@@ -381,21 +379,21 @@ chronyc makestep      <span class="cm"># force le recalage immédiat si la déri
             <p>Standard ouvert porté par AWS, Splunk, CrowdStrike et Palo Alto : classe les événements par <code>class_uid</code> (ex. <code>3002 Authentication</code>, <code>4001 Network Activity</code>) et objets imbriqués (<code>actor</code>, <code>src_endpoint</code>).</p>
           </div>
         </div>
-        <div class="tip">Dans Sentinelle SIEM, la table virtuelle <code>AllEvents</code> expose tous les journaux Aurora normalisés en ECS.</div>
+        <div class="tip">Chez Aurora, la fonction d'espace de travail <code>AllEvents</code> expose tous les journaux normalisés en ECS. Microsoft Sentinel fournit son propre schéma commun, <b>ASIM</b> (fonctions <code>_Im_Authentication</code>, <code>_Im_NetworkSession</code>…) : même principe, autre nomenclature.</div>
         <pre class="cfgx"><span class="cm"># Exemple : une même requête KQL sur AllEvents couvre AD, Entra ID, fw01 et proxy01</span>
 <span class="ok">AllEvents</span>
 | where source.ip == "185.220.101.47" or user.name == "t.durand"
 | project @timestamp, event.dataset, event.action, event.outcome, host.name</pre>
       `),
       game('ecsmap', 'Normaliser vers ECS', 'Associe chaque champ brut issu d\'une source Aurora au champ ECS correspondant.'),
-      explore('siem-3', 'siem', 'Comparer Brut vs ECS dans Sentinelle SIEM', 'Ouvre l\'onglet <b>Collecte &amp; ECS</b> et active le parseur ECS sur le pare-feu <code>fw01</code>.', {
-        t: 'Activer le parseur ECS sur fw01 dans Collecte & ECS',
+      explore('siem-3', 'siem', 'Normaliser le pare-feu en ECS', 'Ouvre <b>Microsoft Sentinel &gt; Configuration &gt; Connecteurs de données</b>, sélectionne <b>Common Event Format (CEF) via AMA</b> et clique sur <b>Déployer l\'analyseur ECS</b>.', {
+        t: 'Déployer l\'analyseur ECS du connecteur CEF (fw01)',
         c: L => !!(L.sources.find(s => s.id === 'src-fw') || {}).ecs,
       }),
       quiz('Quel est le principal bénéfice d\'une normalisation ECS/OCSF lors d\'un changement de pare-feu (ex. migration de constructeur) ?',
-        ['Le nouveau pare-feu n\'a plus besoin de règles de filtrage réseau', 'Les règles de détection, tableaux de bord et requêtes SIEM basés sur les champs normalisés continuent de fonctionner sans réécriture', 'Le volume de stockage est divisé par 10 automatiquement'],
-        1,
-        'En découplant la détection du format propriétaire du constructeur, seul le parseur d\'ingestion change lors d\'une migration d\'équipement ; les règles SIEM restent intactes.'),
+        ["Les règles, classeurs et requêtes écrits sur les champs normalisés continuent de fonctionner : seul l'analyseur change", "Le volume ingéré baisse fortement, car l'analyseur ne conserve que les champs prévus par le schéma commun", "Les journaux bruts du constructeur n'ont plus besoin d'être conservés pour les enquêtes et la conformité"],
+        0,
+        "La normalisation découple la détection du format du constructeur : lors d'une migration, on réécrit l'analyseur, pas les règles. Un analyseur de requête (comme AllEvents ou les fonctions ASIM) s'applique à la lecture : il ne réduit pas ce qui est ingéré et facturé. Les journaux bruts restent la preuve de référence : un analyseur peut perdre un champ utile, et l'enquête ou le juge demanderont l'original."),
       say('Parsing : Regex, Grok, JSON et CEF/LEEF', `
         <p>Comment le SIEM extrait-il les champs d'une ligne brute avant de la normaliser en ECS ou OCSF ? Selon le format de la source :</p>
         <ul>
@@ -447,7 +445,7 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
         <div class="idgrid">
           <div><b>Filtrer</b><span>KQL : <code>where EventID == 4625</code> · SPL : <code>search EventID=4625</code> · Lucene : <code>event.code:4625</code></span></div>
           <div><b>Agréger</b><span>KQL : <code>summarize count() by SourceIP</code> · SPL : <code>stats count by src_ip</code></span></div>
-          <div><b>Tranches de temps</b><span>KQL : <code>bin(timestamp, 1h)</code> · SPL : <code>timechart span=1h count</code></span></div>
+          <div><b>Tranches de temps</b><span>KQL : <code>bin(TimeGenerated, 1h)</code> · SPL : <code>timechart span=1h count</code></span></div>
           <div><b>Corréler</b><span>KQL : <code>join kind=inner (...) on User</code> · SPL : <code>join User [...]</code></span></div>
         </div>
       `),
@@ -455,33 +453,33 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
         <p>Trois erreurs reviennent souvent lors des premières chasses KQL : confondre <code>==</code> (sensible à la casse) et <code>=~</code> (insensible à la casse), oublier que <code>contains</code> est plus coûteux que <code>has</code> sur les mots entiers, et comparer une chaîne avec un entier sans conversion.</p>
         <pre class="cfgx"><span class="cm"># Bonnes pratiques de performance sur un grand volume de journaux</span>
 <span class="ok">SecurityEvent</span>
-| where timestamp > ago(24h)                  <span class="cm">// 1. Borne temporelle en premier</span>
+| where TimeGenerated > ago(24h)                  <span class="cm">// 1. Borne temporelle en premier</span>
 | where EventID in (4625, 4769, 7045, 1102)   <span class="cm">// 2. Filtre exact sur entier</span>
 | where CommandLine has "EncodedCommand"      <span class="cm">// 3. has (indexé) avant contains</span>
 | summarize total = count() by User, Host     <span class="cm">// 4. Agrégation en fin de pipeline</span></pre>
         <p>Sur un SIEM en production ingérant 150 Go par jour, placer le filtre temporel et les égalités exactes en tête divise le temps d'exécution d'une requête par dix.</p>
       `),
       game('kqlbuild', 'Construire un pipeline KQL', 'Assemble les opérateurs KQL dans le bon ordre pour répondre à chaque question d\'investigation.'),
-      explore('siem-1', 'siem', 'Tracer un histogramme avec bin()', 'Dans <b>Recherche KQL</b>, lance une requête utilisant <code>bin(@timestamp, 1h)</code> sur <code>AllEvents</code>.', {
+      explore('siem-1', 'siem', 'Tracer un histogramme avec bin()', 'Dans <b>Repérage avancé</b>, lance une requête utilisant <code>bin(@timestamp, 1h)</code> sur <code>AllEvents</code>, puis ouvre l\'onglet <b>Graphique</b> des résultats.', {
         t: 'Exécuter une requête KQL contenant summarize et bin()',
         c: (L, api) => api.ev(L, 'kql', e => /summarize/i.test(e.query) && /bin\(/i.test(e.query)),
       }),
       quiz('En KQL, quelle est la différence entre count() et dcount(User) dans un summarize by SourceIP ?',
-        ['count() compte le nombre total d\'événements, tandis que dcount(User) compte le nombre d\'utilisateurs distincts', 'dcount(User) supprime les utilisateurs de la table', 'Il n\'y a aucune différence'],
-        0,
-        '<code>count()</code> renvoie le volume brut de lignes (ex. 50 échecs sur un seul compte), alors que <code>dcount(User)</code> révèle combien de comptes différents ont été ciblés (signature d\'un password spray).'),
+        ["count() compte les utilisateurs différents, dcount(User) le nombre total d'échecs enregistrés pour chaque IP", "count() compte toutes les lignes du groupe, dcount(User) le nombre de comptes distincts visés par chaque IP", "dcount(User) donne un résultat exact, alors que count() n'est qu'une estimation par échantillonnage"],
+        1,
+        "count() renvoie le volume brut (50 échecs peuvent viser un seul compte) ; dcount(User) révèle combien de comptes différents ont été ciblés, signature d'un password spray. Inverser les deux fonctions fait conclure à l'envers. Et c'est dcount() qui est une estimation (algorithme HyperLogLog, très précis mais approché) ; count() est exact."),
       game('match', 'Traduire KQL vers Splunk SPL', 'Associe chaque opérateur KQL à son équivalent exact dans Splunk SPL.', {
         pairs: [
           ['where EventID == 4625', 'search EventID=4625'],
           ['summarize count() by SourceIP', 'stats count by SourceIP'],
-          ['project timestamp, User, Host', 'table timestamp, User, Host'],
+          ['project TimeGenerated, User, Host', 'table TimeGenerated, User, Host'],
           ['take 20', 'head 20'],
         ],
       }),
       quiz('Dans un pipeline KQL sur plusieurs millions d\'événements, quelle pratique évite d\'épuiser le moteur de requête ?',
-        ['Placer les filtres temporels et where sélectifs tout au début du pipeline, avant summarize ou join', 'Faire d\'abord un join complet de toutes les tables puis filtrer à la fin', 'Utiliser uniquement contains à la place de == ou has'],
-        0,
-        'Filtrer tôt avec <code>where</code> réduit drastiquement le nombre de lignes transmises à <code>summarize</code> ou <code>join</code>. Joindre avant de filtrer ou abuser de <code>contains</code> (scan sous-chaîne sans index de termes) provoque des timeouts sur un SIEM en production.'),
+        ["Faire d'abord le join entre toutes les tables concernées, puis filtrer le résultat une seule fois à la fin", "Remplacer les == et has par contains, plus tolérant aux variations de casse et donc plus rapide", "Placer le filtre de temps et les where les plus sélectifs au début, avant summarize et join"],
+        2,
+        "Filtrer tôt réduit le nombre de lignes transmises à summarize et join : c'est le premier réflexe de performance en KQL. Joindre avant de filtrer multiplie les lignes à traiter et provoque des dépassements de délai. contains cherche une sous-chaîne sans profiter de l'index de termes : has et == sont bien plus rapides ; la casse se gère avec =~ ou has, déjà insensible."),
       recap([
         'Un pipeline KQL suit l\'ordre optimal : Table → where (filtre tôt) → summarize / join → sort / project.',
         'dcount() compte les valeurs distinctes et bin() découpe le temps en intervalles réguliers.',
@@ -491,7 +489,7 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
     cards: [
       ['Quelle règle de performance s\'applique à tout pipeline KQL ou SPL ?', 'Filtrer le plus tôt possible (plage de temps + where sélectifs) avant d\'agréger (summarize) ou de joindre (join).'],
       ['À quoi sert la fonction dcount(colonne) dans summarize ?', 'Elle compte le nombre de valeurs distinctes d\'une colonne dans chaque groupe (ex. nombre d\'utilisateurs ciblés par une même IP).'],
-      ['À quoi sert la fonction bin(timestamp, 1h) en KQL ?', 'À arrondir chaque horodatage à la tranche d\'une heure pour agréger et tracer des courbes de volume temporelles.'],
+      ['À quoi sert la fonction bin(TimeGenerated, 1h) en KQL ?', 'À arrondir chaque horodatage à la tranche d\'une heure pour agréger et tracer des courbes de volume temporelles.'],
       ['Quel est l\'équivalent Splunk SPL de l\'opérateur KQL summarize count() by SourceIP ?', 'stats count by SourceIP'],
       ['Quel opérateur KQL sélectionne uniquement les colonnes utiles à afficher ?', 'project (équivalent de table en Splunk SPL).'],
       ['Pourquoi préférer l\'opérateur KQL has à contains lors d\'une recherche sur un mot entier ?', 'Parce que has exploite l\'index de termes entiers et s\'exécute beaucoup plus vite que contains qui scanne chaque sous-chaîne.'],
@@ -533,9 +531,9 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
         <p>Remarque le modificateur <code>|endswith</code> et la condition <code>selection and not filter_machine</code> : en deux lignes YAML, la règle exclut les comptes machines légitimes tout en restant 100 % portable entre Microsoft Sentinel, Splunk et Elastic.</p>
       `),
       quiz('Quel est l\'avantage majeur du format Sigma pour une équipe SOC ?',
-        ['Sigma remplace le stockage du SIEM', 'Sigma permet de partager et versionner (Git) des règles de détection indépendantes de l\'éditeur SIEM, puis de les compiler en KQL, SPL ou Lucene', 'Sigma chiffre automatiquement les journaux Syslog'],
-        1,
-        'Grâce à Sigma, la communauté sécurité publie des milliers de détections prêtes à l\'emploi (SigmaHQ) et une entreprise peut changer de SIEM sans perdre son patrimoine de détection.'),
+        ["Écrire des détections indépendantes de l'éditeur, versionnées dans Git, puis les convertir en KQL, SPL ou Lucene", "Exécuter les détections directement sur les postes, sans passer par la collecte ni par le SIEM", "Remplacer KQL : Microsoft Sentinel exécute nativement le YAML Sigma, sans étape de conversion"],
+        0,
+        "Sigma est un format pivot : la règle se versionne dans Git, se relit en revue de code, puis se convertit (pySigma, sigma convert) vers le langage du SIEM. Sigma ne s'exécute pas sur les postes : c'est le rôle des règles EDR ou YARA. Microsoft Sentinel n'exécute que du KQL : la règle Sigma doit être convertie avant de devenir une règle d'analyse."),
       say('Cycle de vie d\'une règle : Detection-as-Code', `
         <p>Les équipes SOC matures gèrent leurs règles Sigma et KQL dans un dépôt <b>Git</b> : revue par les pairs (pull request), tests automatisés sur des jeux d'événements rejoués (comme nos événements Aurora), déploiement continu et suivi du taux de faux positifs.</p>
         <div class="idgrid">
@@ -552,11 +550,11 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
           ['detection.condition', 'Combine selection et filter (ex. selection and not filter)'],
         ],
       }),
-      mission('siem-4', 'Mission 4 — Déployer une règle Sigma / KQL', 'Chasse le Kerberoasting (4769 RC4) et PowerShell encodé (Sysmon 1), puis déploie les deux règles Sigma dans Sentinelle SIEM.'),
+      mission('siem-4', 'Mission 4 — Déployer une règle Sigma / KQL', 'Chasse le Kerberoasting (4769 RC4) et PowerShell encodé (Sysmon 1), puis déploie les deux règles d\'analyse dans Microsoft Sentinel.'),
       quiz('Avant d\'activer une nouvelle règle Sigma en production, quelle étape évite de noyer le SOC d\'alertes ?',
-        ['La tester à blanc sur l\'historique des événements (backtesting) pour mesurer son volume de hits et ses faux positifs', 'La déployer directement en sévérité Critique sans test', 'Supprimer toutes les autres règles'],
-        0,
-        'Le test à blanc (backtesting) sur les journaux récents révèle immédiatement si un script ou un compte de service légitime déclenche la règle.'),
+        ["L'activer en gravité Informative pendant une semaine sans regarder les alertes, puis la passer en Élevée", "La rejouer sur l'historique (backtesting) pour mesurer son volume d'alertes et ses faux positifs", "La déployer avec une suppression de 24 heures pour limiter mécaniquement le nombre d'alertes"],
+        1,
+        "Le backtesting sur les journaux récents révèle tout de suite si un script ou un compte de service légitime déclenche la règle, avant qu'elle ne sonne en production. Une semaine en Informative sans lecture ne mesure rien : on découvre le bruit le jour du passage en Élevée. La suppression masque les alertes suivantes, y compris une vraie attaque dans la fenêtre : elle cache le bruit au lieu de le corriger."),
       recap([
         'On combine règles atomiques (signaux forts), règles à seuil (dcount sur fenêtre) et corrélations multi-sources.',
         'Sigma décrit une détection en YAML agnostique, convertible en KQL, SPL ou Lucene.',
@@ -618,9 +616,9 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
         ],
       }),
       quiz('Une règle PowerShell génère 300 faux positifs par jour à cause d\'un script planifié de sauvegarde. Quelle est la meilleure réaction ?',
-        ['Désactiver la règle PowerShell pour soulager les analystes', 'Exclure précisément le compte de service et le chemin du script légitime tout en gardant la règle active', 'Augmenter la rétention du SIEM à 2 ans'],
-        1,
-        'Désactiver la règle crée un angle mort majeur (faux négatif). Une exclusion étroite supprime le bruit tout en conservant la détection si le même compte lançait un script inhabituel.'),
+        ["Désactiver la règle le temps que l'équipe sauvegarde corrige son script, puis la réactiver", "Passer la règle en gravité Faible pour qu'elle descende en bas de la file des analystes", "Exclure précisément le compte de service et le chemin du script légitime, en gardant la règle active"],
+        2,
+        "Une exclusion étroite (compte et chemin) supprime le bruit tout en gardant la détection si ce même compte lançait un script inhabituel. Désactiver la règle, même « temporairement », ouvre un angle mort qui dure souvent des mois. Baisser la gravité ne réduit pas le volume : les 300 alertes restent, et une vraie détection noyée en bas de file est ignorée."),
       mission('siem-5', 'Mission 5 — Maîtriser les faux positifs', 'Affine les règles bruyantes R-002 et R-003 avec des exclusions ciblées et documente les faux positifs dans la file d\'alertes.'),
       recap([
         'MITRE ATT&CK permet de mesurer la couverture réelle du SIEM par tactique et technique, et d\'identifier les angles morts.',
@@ -653,10 +651,9 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
         <p>C'est le rôle de l'<b>UEBA</b> (<em>User and Entity Behavior Analytics</em>) : le SIEM apprend pendant plusieurs semaines le comportement normal de chaque utilisateur et machine (pays habituels, horaires, volume de téléchargement, serveurs accédés), puis attribue un <b>score de risque cumulatif</b> dès que plusieurs écarts s'additionnent.</p>
       `),
       quiz('Avant même d\'écrire une requête, quel indice te ferait soupçonner une compromission sur le compte commercial t.durand ?',
-        ['Une connexion réussie depuis Paris à 9 h 15 un mardi', 'Une connexion réussie depuis la Roumanie 12 minutes après Paris, suivie d\'un upload de 48 Mo via curl', 'Un accès à Microsoft Teams depuis son poste habituel'],
-        1,
-        'C\'est l\'accumulation de signaux anormaux (voyage impossible + outil inhabituel <code>curl</code> + gros upload) qui révèle l\'abus de compte légitime.',
-        { try: true }),
+        ["Une connexion réussie depuis la Roumanie 12 minutes après Paris, suivie d'un envoi de 48 Mo via curl", "Une dizaine d'échecs de mot de passe un lundi matin, suivis d'une connexion réussie depuis son poste", "Une connexion réussie à 23 h depuis son domicile en France, avec la MFA validée sur son téléphone"],
+        0,
+        "C'est l'accumulation d'écarts (voyage impossible, outil inhabituel curl, gros envoi) qui trahit l'abus d'un compte légitime. Des échecs suivis d'un succès sur le poste habituel ressemblent à un mot de passe expiré ou mal saisi après un week-end. Une connexion tardive depuis la France avec MFA validée est un horaire atypique, pas un indicateur de compromission à elle seule.", { try: true }),
       say('Corréler 3 sources en une histoire cohérente', `
         <p>Pris isolément, un upload de 48 Mo ou une connexion depuis un autre pays peut sembler ambigu. Croisés sur le même utilisateur dans une fenêtre de 20 minutes, ils forment une preuve irréfutable :</p>
         <pre class="cfgx"><span class="ok">SigninLogs</span>
@@ -677,14 +674,14 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
           <div><h4>Réflexe d'analyste</h4><p>Un score UEBA élevé n'est jamais une preuve isolée : il sert de <b>point de départ prioritaire</b> pour pivoter en KQL sur <code>SigninLogs</code>, <code>Proxy</code> et <code>SecurityEvent</code>.</p></div>
         </div>
       `),
-      explore('siem-6', 'siem', 'Inspecter le score UEBA de t.durand', 'Ouvre l\'onglet <b>UEBA &amp; MITRE</b> dans Sentinelle SIEM et identifie les 3 signaux qui portent le score de <code>t.durand</code> à 92/100.', {
-        t: 'Consulter la vue UEBA & MITRE dans Sentinelle SIEM',
+      explore('siem-6', 'siem', 'Inspecter le score UEBA de t.durand', 'Ouvre <b>Microsoft Sentinel &gt; Comportement des entités</b> et identifie les 3 signaux qui portent le score de <code>t.durand</code> à 92/100.', {
+        t: 'Consulter la page Comportement des entités',
         c: L => L.ui && L.ui.route === 'ueba',
       }),
       quiz('Pourquoi l\'UEBA additionne-t-il plusieurs signaux faibles en un score de risque plutôt que d\'alerter sur chaque petit écart ?',
-        ['Pour réduire le bruit : un seul écart (horaire tardif) est souvent bénin, mais 3 écarts simultanés sur la même entité deviennent hautement suspects', 'Parce que le SIEM ne sait pas afficher plus d\'une alerte', 'Pour économiser de la bande passante réseau'],
-        0,
-        'Le scoring cumulatif par entité (utilisateur ou hôte) fait émerger les compromissions silencieuses sans noyer le SOC sous des alertes isolées.'),
+        ["Parce qu'une anomalie isolée n'est jamais fiable et que seule une signature connue mérite une alerte", "Pour réduire le bruit : un écart isolé est souvent bénin, plusieurs écarts sur une même entité sont suspects", "Parce que le score remplace les règles d'analyse : une entité au-delà de 50 est bloquée automatiquement"],
+        1,
+        "Le score cumulé par entité fait émerger une compromission discrète sans noyer le SOC d'alertes isolées. Une anomalie seule peut compter (un ticket RC4 sur un compte à privilèges) : l'UEBA complète les signatures, il ne les remplace pas. Le score priorise l'enquête ; il ne bloque rien par lui-même, la réponse passe par l'incident et les playbooks."),
       mission('siem-6', 'Mission 6 — Corrélation multi-sources & UEBA', 'Croise SigninLogs et Proxy avec join, vérifie le service 7045 sur SRV-FICHIERS01, ouvre l\'incident t.durand et déclenche les playbooks de confinement.'),
       recap([
         'L\'UEBA établit une ligne de base comportementale par utilisateur et par hôte pour repérer l\'abus d\'identifiants légitimes.',
@@ -718,6 +715,7 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
           <div><b>Warm (90 à 180 j)</b><span>Indexé moins rapide : enquêtes rétrospectives trimestrielles. Coût modéré.</span></div>
           <div><b>Cold / Archive (365 j+)</b><span>Stockage objet compressé (S3/Blob) : conformité réglementaire et réhydratation ponctuelle. Coût très faible.</span></div>
         </div>
+        <div class="tip"><b>Dans Microsoft Sentinel</b>, le vocabulaire change mais le principe reste : le « Hot » s'appelle <b>rétention interactive</b> (plan Analytique) et l'archive va jusqu'à la <b>rétention totale</b> (rétention longue, interrogeable par un travail de recherche ou une restauration). On les règle table par table dans <b>Microsoft Sentinel &gt; Configuration &gt; Tables</b>, ou avec <code>az monitor log-analytics workspace table update --retention-time 30 --total-retention-time 365</code>. Le filtrage du bruit se fait à l'ingestion, par une <b>transformation KQL</b> dans la règle de collecte (DCR).</div>
       `),
       say('Exigences NIS2 et filtrage intelligent', `
         <p>En 2026, la directive européenne <b>NIS2</b> (et les recommandations ANSSI) impose aux entités essentielles et importantes une journalisation fiable, protégée contre l'altération et conservée suffisamment longtemps pour enquêter sur des intrusions lentes — typiquement <b>12 mois (365 jours)</b> d'historique disponible (dont au moins 30 à 90 jours en accès rapide).</p>
@@ -736,14 +734,14 @@ Paliers        : 30-60 j Hot + 90 j Warm + 365 j Cold WORM (100 % conforme NIS2)
       `),
       game('retentioncalc', 'Simuler le budget SIEM & NIS2', 'Arbitre les curseurs Hot/Cold et le filtrage réseau pour rendre Aurora conforme NIS2 dans son budget.'),
       quiz('Quelle combinaison permet de respecter une conservation de 365 jours (NIS2) sans faire exploser le budget SIEM ?',
-        ['Tout stocker en Hot pendant 365 jours', 'Filtrer le bruit technique à l\'ingestion, garder 30 à 90 jours en Hot et archiver jusqu\'à 365 jours en stockage Cold', 'Désactiver les journaux Active Directory et Entra ID'],
-        1,
-        'La combinaison filtrage du bruit + paliers Hot (30–90 j) / Cold (365 j) divise souvent la facture par 3 à 5 tout en préservant l\'intégralité des preuves réglementaires.'),
+        ["Tout garder 365 jours en rétention interactive pour que les enquêtes restent rapides toute l'année", "Garder 30 jours seulement, puis exporter chaque mois des fichiers CSV sur un partage de fichiers", "Filtrer le bruit à l'ingestion, garder 30 à 90 jours en interactif et porter la rétention totale à 365 jours"],
+        2,
+        "Le filtrage à l'ingestion réduit ce qui est facturé, l'interactif court couvre les enquêtes courantes et la rétention longue conserve la preuve un an à moindre coût. Tout garder en interactif est le palier le plus cher : c'est exactement ce qui fait exploser la facture d'Aurora. Des exports CSV sur un partage perdent l'intégrité, la traçabilité et la recherche : ils ne valent pas une conservation probante."),
       quiz('Dans le cadre de la directive NIS2, quels sont les jalons de notification d\'un incident significatif auprès de l\'ANSSI ?',
-        ['Alerte précoce sous 24 h, notification d\'incident sous 72 h, rapport final sous 1 mois', 'Un seul rapport annuel lors de l\'audit financier', 'Notification uniquement si une rançon a été payée'],
+        ["Alerte précoce sous 24 h, notification d'incident sous 72 h, rapport final sous un mois", "Une notification unique sous 72 h, comme pour une violation de données personnelles auprès de la CNIL", "Notification initiale sous 4 h, rapport intermédiaire sous 72 h et rapport final sous un mois"],
         0,
-        'NIS2 impose une alerte précoce sous 24 h, une évaluation initiale sous 72 h et un rapport final sous 1 mois. Un rapport annuel ou conditionné au paiement d\'une rançon est non conforme et expose l\'entité à des sanctions.'),
-      mission('siem-7', 'Mission 7 — Rétention NIS2 et maîtrise du budget SIEM', 'Optimise le filtrage et les paliers Hot/Warm/Cold dans Sentinelle SIEM pour atteindre 100 % de conformité NIS2 sous 3 200 € / mois.'),
+        "NIS2 impose une alerte précoce sous 24 h, une notification d'incident sous 72 h et un rapport final sous un mois. Le délai unique de 72 h est celui du RGPD (violation de données, auprès de la CNIL) : il s'ajoute à NIS2 sans le remplacer. Le premier délai de 4 h vient du règlement DORA, propre au secteur financier."),
+      mission('siem-7', 'Mission 7 — Rétention NIS2 et maîtrise du budget SIEM', 'Optimise le filtrage à l\'ingestion et la rétention des tables de Microsoft Sentinel pour atteindre 100 % de conformité NIS2 sous 3 200 € / mois.'),
       recap([
         'Le coût d\'un SIEM dépend surtout du volume ingéré (Go/j) et de la durée en stockage Hot.',
         'L\'architecture en paliers (Hot 30–90 j, Warm, Cold 365 j+) concilie réactivité SOC et conformité NIS2.',
@@ -799,8 +797,8 @@ Paliers        : 30-60 j Hot + 90 j Warm + 365 j Cold WORM (100 % conforme NIS2)
         </div>
         <div class="tip"><b>Clause contractuelle clé avec un MSSP :</b> exiger la propriété du tenant SIEM (ou une réversibilité complète des règles Sigma et archives Cold) et des SLA mesurés sur le MTTD par niveau de sévérité (P1 &le; 15 min).</div>
       `),
-      explore('siem-8', 'siem', 'Explorer la vue Incidents & SOAR', 'Ouvre l\'onglet <b>Incidents &amp; SOAR</b> dans Sentinelle SIEM pour découvrir les playbooks de confinement disponibles.', {
-        t: 'Ouvrir l\'onglet Incidents & SOAR dans Sentinelle SIEM',
+      explore('siem-8', 'siem', 'Explorer la file des incidents', 'Ouvre <b>Investigation et réponse &gt; Incidents et alertes &gt; Incidents</b> dans Microsoft Defender : c\'est depuis un incident qu\'on lance les playbooks de confinement.', {
+        t: 'Ouvrir la file des incidents',
         c: L => L.ui && L.ui.route === 'incidents',
       }),
       game('sort', 'SOC interne, MSSP ou SOAR ?', 'Classe chaque responsabilité ou action dans la bonne catégorie opérationnelle.', {
@@ -815,9 +813,9 @@ Paliers        : 30-60 j Hot + 90 j Warm + 365 j Cold WORM (100 % conforme NIS2)
         ],
       }),
       quiz('Que mesure précisément le MTTD (Mean Time To Detect) ?',
-        ['Le temps nécessaire pour sauvegarder le serveur SIEM', 'Le délai moyen entre le début réel d\'une activité malveillante et sa détection qualifiée par le SOC', 'Le nombre d\'événements par seconde ingérés par le pare-feu'],
+        ["Le délai moyen entre la création d'une alerte et sa prise en charge par un analyste", "Le délai moyen entre le début réel de l'activité malveillante et sa détection qualifiée par le SOC", "Le délai moyen entre la détection et le confinement complet de l'incident"],
         1,
-        'Réduire le MTTD (de plusieurs semaines à quelques minutes) est l\'objectif numéro un d\'un SIEM bien réglé : plus on détecte tôt, moins l\'attaquant a le temps de se propager.'),
+        "Le MTTD mesure le temps pendant lequel l'attaquant agit sans être vu : réduire ce délai limite sa propagation. Le délai entre alerte et prise en charge est le temps de réaction (MTTA) : utile, mais il ignore le temps passé avant la première alerte. Le délai entre détection et confinement relève du MTTR (ou temps de confinement), l'étape suivante du cycle."),
       recap([
         'Les KPIs utiles d\'un SOC sont la santé des collecteurs, le MTTD, le MTTR et le taux de faux positifs.',
         'Le SOAR automatise l\'enrichissement en lecture seule et accélère le confinement sous contrôle humain.',
@@ -852,16 +850,16 @@ Paliers        : 30-60 j Hot + 90 j Warm + 365 j Cold WORM (100 % conforme NIS2)
           <li><b>Contenir via SOAR</b> : ouvrir l'incident majeur, exécuter <code>PB-02</code> (Entra ID), <code>PB-03</code> (fw01) et <code>PB-04</code> (escalade EDR), puis marquer l'incident contenu.</li>
         </ol>
       `),
-      explore('siem-8', 'siem', 'Point de situation avant d\'agir', 'Ouvre le <b>Tableau de bord</b> de Sentinelle SIEM pour repérer les anomalies de collecte et les alertes ouvertes.', {
-        t: 'Ouvrir Sentinelle SIEM et consulter l\'état des sources (Collecte & ECS)',
+      explore('siem-8', 'siem', 'Point de situation avant d\'agir', 'Ouvre <b>Microsoft Sentinel &gt; Configuration &gt; Connecteurs de données</b> pour repérer les connecteurs en erreur avant de chasser.', {
+        t: 'Consulter l\'état des connecteurs de données',
         c: L => L.ui && L.ui.route === 'sources',
       }),
       quiz('Lors d\'un incident actif où un collecteur critique est en panne et une attaque est en cours, quel ordre d\'action est le plus rigoureux ?',
-        ['Ignorer la panne de collecte et tout faire à l\'instinct', 'Rétablir rapidement la collecte/NTP pour ne plus être aveugle, corréler les preuves multi-sources, couvrir l\'angle mort (Sigma) puis contenir via SOAR', 'Supprimer tous les journaux anciens pour aller plus vite'],
-        1,
-        'Rétablir la visibilité (collecte + horloge), prouver le périmètre exact en KQL, fermer l\'angle mort de détection et exécuter les playbooks de confinement garantit une réponse propre et complète.'),
+        ["Isoler tout de suite tous les serveurs, puis réparer la collecte une fois l'incident clos", "Réparer la collecte et l'horloge, puis attendre le rapport complet du MSSP avant toute action", "Rétablir collecte et NTP, corréler les preuves multi-sources, couvrir l'angle mort, puis contenir"],
+        2,
+        "Retrouver la visibilité (collecte et horloge), prouver le périmètre en KQL, fermer l'angle mort de détection puis contenir de façon ciblée donne une réponse propre et complète. Tout isoler à l'aveugle arrête la production et détruit le contexte nécessaire pour savoir ce qui a réellement été touché. Attendre le rapport du MSSP laisse l'attaquant exfiltrer : le pilotage de la réponse reste à Aurora."),
       say('Dernier briefing avant la mission Boss', `
-        <p>N'oublie pas que le terminal <code>log01</code> et la console <b>Sentinelle SIEM</b> partagent exactement le même état : dès que tu répares <code>rsyslog</code> et <code>chrony</code> sur <code>log01</code>, les voyants passent au vert dans la console web et les événements <code>Syslog</code> redeviennent interrogeables en KQL.</p>
+        <p>N'oublie pas que le terminal <code>log01</code> et le portail <b>Microsoft Defender</b> partagent exactement le même état : dès que tu répares <code>rsyslog</code> et <code>chrony</code> sur <code>log01</code>, les voyants passent au vert dans la console web et les événements <code>Syslog</code> redeviennent interrogeables en KQL.</p>
         <div class="idgrid">
           <div><b>Étape 1 — Collecte &amp; Temps</b><span>Terminal <code>log01</code> : <code>rsyslog</code> en TLS 6514 + CA Aurora, <code>chrony</code> sur <code>ntp1.aurora.local</code>.</span></div>
           <div><b>Étape 2 — Normalisation &amp; Chasse</b><span>Console SIEM : activer ECS sur <code>fw01</code>, puis exécuter le <code>join</code> entre <code>SigninLogs</code> et <code>Proxy</code>.</span></div>

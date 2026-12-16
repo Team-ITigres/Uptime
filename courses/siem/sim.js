@@ -2,7 +2,7 @@
    Univers Aurora : événements générés de façon déterministe (graine fixe) sur 7 sources
    (SecurityEvent, Sysmon, Syslog, Firewall, Proxy, SigninLogs, CloudAudit),
    interpréteur KQL complet (where, project, extend, summarize, bin, sort, top, take, distinct, join),
-   normalisation ECS/OCSF, collecteur Linux (rsyslog, journald, chrony), règles Sigma/KQL,
+   normalisation ECS, collecteur Linux (rsyslog, journald, chrony), règles Sigma/KQL,
    alertes, incidents, UEBA, playbooks SOAR, rétention/coûts NIS2, snapshot/restore. */
 (function (G) {
 'use strict';
@@ -64,28 +64,6 @@ const USERS = {
   'svc-centreon': { display: 'Service Supervision', dept: 'Infrastructure', role: 'Compte de service', upn: 'svc-centreon@aurora.local', riskBase: 5 },
   'svc-sql': { display: 'Service SQL', dept: 'Infrastructure', role: 'Compte de service (SPN)', upn: 'svc-sql@aurora.local', riskBase: 7 },
   'prest-ondalis': { display: 'Ondalis (Prestataire)', dept: 'Externe', role: 'Support applicatif', upn: 'prest-ondalis@aurora-sport.fr', riskBase: 18 },
-};
-
-const EVENT_IDS = {
-  4624: { src: 'SecurityEvent', label: 'Ouverture de session réussie', cat: 'authentication' },
-  4625: { src: 'SecurityEvent', label: 'Échec d\'ouverture de session', cat: 'authentication' },
-  4672: { src: 'SecurityEvent', label: 'Privilèges spéciaux attribués', cat: 'iam' },
-  4688: { src: 'SecurityEvent', label: 'Création de processus', cat: 'process' },
-  4720: { src: 'SecurityEvent', label: 'Création de compte utilisateur', cat: 'iam' },
-  4728: { src: 'SecurityEvent', label: 'Ajout à un groupe global de sécurité', cat: 'iam' },
-  4768: { src: 'SecurityEvent', label: 'Demande de TGT Kerberos', cat: 'authentication' },
-  4769: { src: 'SecurityEvent', label: 'Demande de ticket de service Kerberos (TGS)', cat: 'authentication' },
-  4771: { src: 'SecurityEvent', label: 'Échec de pré-authentification Kerberos', cat: 'authentication' },
-  4776: { src: 'SecurityEvent', label: 'Validation d\'identifiants NTLM', cat: 'authentication' },
-  1102: { src: 'SecurityEvent', label: 'Journal d\'audit de sécurité effacé', cat: 'defense-evasion' },
-  7045: { src: 'SecurityEvent', label: 'Nouveau service Windows installé', cat: 'persistence' },
-  1: { src: 'Sysmon', label: 'Sysmon 1 — Création de processus (avec hash et parent)', cat: 'process' },
-  3: { src: 'Sysmon', label: 'Sysmon 3 — Connexion réseau initiée par un processus', cat: 'network' },
-  7: { src: 'Sysmon', label: 'Sysmon 7 — Image / DLL chargée', cat: 'process' },
-  10: { src: 'Sysmon', label: 'Sysmon 10 — Accès inter-processus (ex. LSASS)', cat: 'credential-access' },
-  11: { src: 'Sysmon', label: 'Sysmon 11 — Création de fichier', cat: 'file' },
-  13: { src: 'Sysmon', label: 'Sysmon 13 — Modification de valeur de registre', cat: 'registry' },
-  22: { src: 'Sysmon', label: 'Sysmon 22 — Requête DNS par processus', cat: 'network' },
 };
 
 const MITRE = {
@@ -346,7 +324,7 @@ function generateEvents(scenario, seed) {
   return evs;
 }
 
-// ===================================================================== Normalisation ECS & OCSF
+// ===================================================================== Normalisation ECS (fonction AllEvents)
 function normalizeECS(ev) {
   const catMap = {
     SecurityEvent: ev.EventID === 4624 || ev.EventID === 4625 || ev.EventID === 4769 ? 'authentication' : 'process',
@@ -383,25 +361,6 @@ function normalizeECS(ev) {
   };
 }
 
-function normalizeOCSF(ev) {
-  const cls = ev._table === 'SecurityEvent' || ev._table === 'SigninLogs' ? { uid: 3002, name: 'Authentication' }
-    : ev._table === 'Firewall' || (ev._table === 'Sysmon' && ev.EventID === 3) ? { uid: 4001, name: 'Network Activity' }
-    : ev._table === 'Proxy' ? { uid: 4002, name: 'HTTP Activity' }
-    : ev._table === 'Sysmon' ? { uid: 1007, name: 'Process Activity' }
-    : { uid: 6003, name: 'API Activity' };
-  return {
-    time: ev._ts,
-    class_uid: cls.uid,
-    class_name: cls.name,
-    status: ev.Outcome === 'failure' ? 'Failure' : 'Success',
-    actor: { user: { name: ev.User || 'system' } },
-    device: { hostname: ev.Host || '' },
-    src_endpoint: { ip: ev.SourceIP || '' },
-    dst_endpoint: { ip: ev.DestinationIP || '', port: ev.DestinationPort || 0 },
-    metadata: { product: { name: ev._table }, version: '1.3.0' },
-  };
-}
-
 // ===================================================================== Interpréteur KQL complet
 function splitTopLevel(str, sep) {
   const out = [];
@@ -428,8 +387,9 @@ function parseDurationMs(tok) {
   return n * (u === 's' ? 1000 : u === 'm' ? MIN : u === 'h' ? H : D);
 }
 
+const unq = n => { const m = /^\[\s*(['"])(.+)\1\s*\]$/.exec(String(n).trim()); return m ? m[2] : String(n).trim(); };
 function evalAtom(row, raw, nowTs) {
-  const s = raw.trim();
+  const s = unq(raw);
   if (!s) return undefined;
   if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith('\'') && s.endsWith('\''))) return s.slice(1, -1);
   if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
@@ -453,8 +413,9 @@ function evalAtom(row, raw, nowTs) {
   if (lowM) return String(evalAtom(row, lowM[1], nowTs) ?? '').toLowerCase();
   const upM = /^toupper\(\s*([^)]+)\s*\)$/i.exec(s);
   if (upM) return String(evalAtom(row, upM[1], nowTs) ?? '').toUpperCase();
-  // Lookup insensible à la casse dans row
+  // Lookup insensible à la casse dans row (« timestamp » reste accepté comme alias de TimeGenerated)
   if (Object.prototype.hasOwnProperty.call(row, s)) return row[s];
+  if (/^timestamp$/i.test(s) && Object.prototype.hasOwnProperty.call(row, 'TimeGenerated')) return row.TimeGenerated;
   const low = s.toLowerCase();
   for (const k of Object.keys(row)) if (k.toLowerCase() === low) return row[k];
   return undefined;
@@ -576,16 +537,24 @@ function runKQL(L, rawQuery) {
   const nowTs = L.now || (BASE_T + 12 * H);
 
   const validTables = ['SecurityEvent', 'Sysmon', 'Syslog', 'Firewall', 'Proxy', 'SigninLogs', 'CloudAudit', 'AllEvents'];
-  const matchedTable = validTables.find(t => t.toLowerCase() === tableName.toLowerCase());
+  // Tables Log Analytics réelles derrière les fonctions d'analyse (parseurs) de l'espace de travail
+  const REAL = { commonsecuritylog: 'Firewall', squidproxy_cl: 'Proxy', event: 'Sysmon', awscloudtrail: 'CloudAudit' };
+  const matchedTable = validTables.find(t => t.toLowerCase() === tableName.toLowerCase()) || REAL[tableName.toLowerCase()];
   if (!matchedTable) {
-    throw new Error(`Table inconnue « ${tableName} ». Tables disponibles : ${validTables.join(', ')}.`);
+    throw new Error(`'${tableName}' : nom de table ou de fonction introuvable (SEM0100). Tables et fonctions de l'espace de travail : SecurityEvent, Syslog, SigninLogs, CommonSecurityLog, SquidProxy_CL, Event, AWSCloudTrail ; fonctions Sysmon, Firewall, Proxy, CloudAudit, AllEvents.`);
   }
 
   // Filtrage des événements visibles selon l'état du collecteur Linux (ex: si rsyslog est en panne ou non TLS en lab 2)
   let rows = L.events.filter(e => {
     if (e._table === 'Syslog' && L.collector && !L.collector.forwardingOk) return false;
     return matchedTable === 'AllEvents' || e._table === matchedTable;
-  }).map(e => matchedTable === 'AllEvents' ? normalizeECS(e) : Object.assign({}, e));
+  }).map(e => {
+    if (matchedTable === 'AllEvents') return normalizeECS(e);
+    const r = { TimeGenerated: e.timestamp };
+    for (const k of Object.keys(e)) if (k !== 'timestamp' && k !== 'id') r[k] = e[k];
+    r._id = e.id;
+    return r;
+  });
 
   for (let si = 1; si < stages.length; si++) {
     const st = stages[si].trim();
@@ -625,10 +594,10 @@ function runKQL(L, rawQuery) {
         for (const sp of specs) {
           const eq = sp.indexOf('=');
           if (eq > 0 && !sp.includes('==')) {
-            const alias = sp.slice(0, eq).trim(), expr = sp.slice(eq + 1).trim();
+            const alias = unq(sp.slice(0, eq)), expr = sp.slice(eq + 1).trim();
             out[alias] = evalAtom(r, expr, nowTs);
           } else {
-            out[sp.trim()] = evalAtom(r, sp.trim(), nowTs);
+            out[unq(sp)] = evalAtom(r, sp.trim(), nowTs);
           }
         }
         return out;
@@ -640,7 +609,7 @@ function runKQL(L, rawQuery) {
         for (const sp of specs) {
           const eq = sp.indexOf('=');
           if (eq <= 0) throw new Error(`extend attend « alias = expression » (reçu : ${sp})`);
-          out[sp.slice(0, eq).trim()] = evalAtom(r, sp.slice(eq + 1).trim(), nowTs);
+          out[unq(sp.slice(0, eq))] = evalAtom(r, sp.slice(eq + 1).trim(), nowTs);
         }
         return out;
       });
@@ -737,40 +706,6 @@ function runKQL(L, rawQuery) {
     elapsedMs: Math.max(4, Date.now() - t0 + 11),
     query: rawQuery,
   };
-}
-
-// ===================================================================== Convertisseur Sigma YAML -> KQL (simplifié réaliste)
-function sigmaToKQL(yaml) {
-  const lines = String(yaml || '').split('\n');
-  let title = 'Règle Sigma importée', product = 'windows', service = 'security', level = 'high';
-  const conds = [];
-  let inSel = false;
-  for (const raw of lines) {
-    const l = raw.trim();
-    if (!l || l.startsWith('#')) continue;
-    if (/^title:/i.test(l)) title = l.replace(/^title:\s*/i, '').trim();
-    else if (/^level:/i.test(l)) level = l.replace(/^level:\s*/i, '').trim().toLowerCase();
-    else if (/^product:/i.test(l)) product = l.replace(/^product:\s*/i, '').trim().toLowerCase();
-    else if (/^service:/i.test(l)) service = l.replace(/^service:\s*/i, '').trim().toLowerCase();
-    else if (/^selection:/i.test(l)) { inSel = true; continue; }
-    else if (/^(condition|filter|falsepositives|tags):/i.test(l)) { inSel = false; continue; }
-    else if (inSel) {
-      const m = /^([A-Za-z0-9_|]+):\s*(.+)$/.exec(l);
-      if (m) {
-        const keySpec = m[1], val = m[2].replace(/^['"]|['"]$/g, '').trim();
-        const [field, mod] = keySpec.split('|');
-        if (mod === 'contains') conds.push(`${field} contains "${val}"`);
-        else if (mod === 'endswith') conds.push(`${field} endswith "${val}"`);
-        else if (mod === 'startswith') conds.push(`${field} startswith "${val}"`);
-        else if (/^\d+$/.test(val)) conds.push(`${field} == ${val}`);
-        else conds.push(`${field} == "${val}"`);
-      }
-    }
-  }
-  const table = service === 'sysmon' ? 'Sysmon' : product === 'linux' ? 'Syslog' : service === 'signinlogs' ? 'SigninLogs' : 'SecurityEvent';
-  const sevMap = { critical: 'Élevée', high: 'Élevée', medium: 'Moyenne', low: 'Faible' };
-  const kql = conds.length ? `${table}\n| where ${conds.join(' and ')}` : `${table} | take 20`;
-  return { title, table, severity: sevMap[level] || 'Moyenne', kql };
 }
 
 // ===================================================================== État initial du monde SIEM Aurora
@@ -907,28 +842,31 @@ function evaluateRules(L) {
   }
 }
 
-// Calcul des coûts de rétention et conformité NIS2
+// Calcul des coûts (ingestion + rétention) et conformité NIS2
+// Modèle Aurora (tarif négocié, € HT) : ingestion analytique 0,60 €/Go, rétention interactive 0,10 €/Go/mois,
+// rétention longue (archive / data lake) 0,018 €/Go/mois. Le filtrage par transformation DCR réduit le volume ingéré.
+const PRICE = { ingest: 0.6, interactive: 0.1, archive: 0.018 };
 function calcRetentionStats(L) {
-  // Tarifs réalistes 2026 (€ / Go / mois) : Hot 0.42 €, Warm 0.14 €, Cold 0.03 €
   let totalGbDay = 0, monthlyCost = 0, nis2Ok = true;
   const details = L.sources.map(s => {
     const effGbDay = s.noisyFilter ? Math.round(s.gbDay * 0.58 * 10) / 10 : s.gbDay;
-    const hotGb = effGbDay * s.hotDays;
-    const warmGb = effGbDay * Math.max(0, s.warmDays - s.hotDays);
-    const coldGb = effGbDay * Math.max(0, s.coldDays - s.warmDays);
-    const cost = Math.round((hotGb * 0.014 + warmGb * 0.0045 + coldGb * 0.001) * 10) / 10;
+    const ingest = effGbDay * 30 * PRICE.ingest;
+    const hot = effGbDay * s.hotDays * PRICE.interactive;
+    const arch = effGbDay * Math.max(0, s.coldDays - s.hotDays) * PRICE.archive;
+    const cost = Math.round((ingest + hot + arch) * 10) / 10;
     const compliant = s.hotDays >= 30 && s.coldDays >= 365;
     if (!compliant) nis2Ok = false;
     totalGbDay += effGbDay;
     monthlyCost += cost;
-    return { id: s.id, name: s.name, effGbDay, cost, compliant };
+    return { id: s.id, name: s.name, effGbDay, cost, ingest: Math.round(ingest), retention: Math.round(hot + arch), compliant };
   });
   return {
     totalGbDay: Math.round(totalGbDay * 10) / 10,
     monthlyCost: Math.round(monthlyCost),
-    budgetMax: L.budgetMax || 4200,
+    budgetMax: L.budgetMax || 4500,
     nis2Ok,
     details,
+    price: PRICE,
   };
 }
 
@@ -949,7 +887,7 @@ function createState(labSpec) {
     playbooks: defaultPlaybooks(),
     playbookLog: [],
     ueba: defaultUEBA(scenario),
-    budgetMax: cfg.budgetMax || 4200,
+    budgetMax: cfg.budgetMax || 4500,
     mttdTargetMin: cfg.mttdTargetMin || 25,
     kqlHistory: [],
     ev: [], // journal d'actions utilisateur pour prédicats d'observation
@@ -1022,7 +960,21 @@ function act(L, op, a = {}) {
   if (op === 'rule.update') {
     const r = L.rules.find(x => x.id === a.id);
     if (!r) throw new Error(`Règle introuvable : ${a.id}`);
-    if (a.kql != null) { runKQL(L, a.kql); r.kql = a.kql.trim(); }
+    if (a.kql != null) {
+      const before = r.enabled ? runKQL(L, r.kql).total : r.hits;
+      const after = runKQL(L, a.kql).total;
+      const nk = a.kql.trim();
+      // Une exclusion ajoutée à la requête (!=, !in, !has, !contains, not(...)) qui réduit les résultats fait baisser le bruit
+      const added = [...nk.matchAll(/(?:!=|!in~?|!has|!contains|!~)\s*\(?\s*["']([^"']+)["']/g)].map(m => m[1]).filter(x => !r.kql.includes(x));
+      if (added.length && after < before) {
+        for (const x of added) if (!r.exclusions.includes(x)) r.exclusions.push(x);
+        r.fpRate = Math.max(2, Math.round(r.fpRate * 0.15));
+      }
+      r.kql = nk;
+    }
+    if (a.name) r.name = String(a.name).trim();
+    if (a.tactic) r.tactic = a.tactic;
+    if (a.technique) r.technique = a.technique;
     if (a.enabled != null) r.enabled = !!a.enabled;
     if (a.severity) r.severity = a.severity;
     if (a.exclusion) {
@@ -1041,6 +993,7 @@ function act(L, op, a = {}) {
     if (!al) throw new Error(`Alerte introuvable : ${a.id}`);
     al.status = a.status;
     if (a.fpReason) al.fpReason = a.fpReason;
+    if (a.status === 'fp' && !al.fpReason && al.notes) al.fpReason = al.notes;
     if (a.notes) al.notes = a.notes;
     logEv(L, 'alert.status', { id: al.id, status: al.status });
     return al;
@@ -1055,7 +1008,7 @@ function act(L, op, a = {}) {
       alerts: alertIds, entities: a.entities || [],
       mttdMin: a.mttdMin || 14, created: fmtISO(L.now),
       timeline: [{ at: fmtHMS(L.now), text: `Incident ouvert par adm-quentin (${alertIds.length} alerte(s) corrélée(s)).` }],
-      playbookRun: [],
+      playbookRun: [], tags: Array.isArray(a.tags) ? a.tags.slice() : [], classification: '', armName: a.armName || '', desc: a.desc || '',
     };
     L.incidents.push(inc);
     for (const aid of alertIds) {
@@ -1065,10 +1018,37 @@ function act(L, op, a = {}) {
     logEv(L, 'incident.create', { id, title: inc.title, alerts: alertIds });
     return inc;
   }
+  if (op === 'incident.link') {
+    const inc = L.incidents.find(x => x.id === a.id);
+    const al = L.alerts.find(x => x.id === a.alertId);
+    if (!inc) throw new Error(`Incident introuvable : ${a.id}`);
+    if (!al) throw new Error(`Alerte introuvable : ${a.alertId}`);
+    if (!inc.alerts.includes(al.id)) inc.alerts.push(al.id);
+    if (al.entity && !inc.entities.includes(al.entity)) inc.entities.push(al.entity);
+    al.incidentId = inc.id; if (al.status === 'open') al.status = 'ack';
+    inc.timeline.push({ at: fmtHMS(L.now), text: `Alerte ${al.id} (${al.title}) liée à l'incident.` });
+    logEv(L, 'incident.link', { id: inc.id, alertId: al.id });
+    return inc;
+  }
+  if (op === 'incident.update') {
+    const inc = L.incidents.find(x => x.id === a.id);
+    if (!inc) throw new Error(`Incident introuvable : ${a.id}`);
+    if (a.assignee) inc.assignee = a.assignee;
+    if (a.severity) inc.severity = a.severity;
+    if (a.title) inc.title = String(a.title).trim();
+    if (Array.isArray(a.tags)) inc.tags = a.tags.slice();
+    if (a.classification != null) inc.classification = a.classification;
+    logEv(L, 'incident.update', { id: inc.id });
+    return inc;
+  }
   if (op === 'incident.status') {
     const inc = L.incidents.find(x => x.id === a.id);
     if (!inc) throw new Error(`Incident introuvable : ${a.id}`);
+    if (!['new', 'investigating', 'contained', 'closed'].includes(a.status)) throw new Error(`État d'incident invalide : ${a.status}`);
     inc.status = a.status;
+    inc.tags = inc.tags || [];
+    if (a.status === 'contained' && !inc.tags.includes('Contenu')) inc.tags.push('Contenu');
+    if (a.classification != null) inc.classification = a.classification;
     inc.timeline.push({ at: fmtHMS(L.now), text: `Statut passé à « ${a.status} »${a.note ? ' — ' + a.note : ''}.` });
     logEv(L, 'incident.status', { id: inc.id, status: inc.status });
     return inc;
@@ -1123,70 +1103,6 @@ function act(L, op, a = {}) {
   throw new Error(`Action SIEM inconnue : ${op}`);
 }
 
-// ===================================================================== Traducteur KQL -> SPL / Lucene (pédagogie multi-SIEM)
-function kqlToSPL(kql) {
-  const lines = String(kql || '').split('\n').map(l => l.trim()).filter(Boolean);
-  if (!lines.length) return '';
-  const stages = splitTopLevel(lines.join(' '), '|');
-  const tbl = stages[0] || 'AllEvents';
-  const out = [`index=aurora sourcetype="${tbl.toLowerCase()}"`];
-  for (let i = 1; i < stages.length; i++) {
-    const st = stages[i].trim();
-    if (/^where\s+/i.test(st)) {
-      const expr = st.replace(/^where\s+/i, '').replace(/==/g, '=').replace(/\bcontains\b/gi, '=');
-      out.push(`search ${expr}`);
-    } else if (/^summarize\s+/i.test(st)) {
-      const expr = st.replace(/^summarize\s+/i, '').replace(/count\(\)/gi, 'count').replace(/dcount\(([^)]+)\)/gi, 'dc($1)');
-      out.push(`stats ${expr}`);
-    } else if (/^project\s+/i.test(st)) {
-      out.push(`table ${st.replace(/^project\s+/i, '')}`);
-    } else if (/^sort\s+by\s+/i.test(st)) {
-      const m = /^sort\s+by\s+([^\s]+)(?:\s+(asc|desc))?/i.exec(st);
-      if (m) out.push(`sort ${(m[2] || 'desc').toLowerCase() === 'desc' ? '-' : '+'}${m[1]}`);
-    } else if (/^(take|limit)\s+/i.test(st)) {
-      out.push(`head ${st.replace(/^(take|limit)\s+/i, '')}`);
-    } else if (/^join\s+/i.test(st)) {
-      out.push(st.replace(/kind=inner/i, 'type=inner').replace(/kind=leftouter/i, 'type=left'));
-    } else {
-      out.push(st);
-    }
-  }
-  return out.join('\n| ');
-}
-
-function kqlToLucene(kql) {
-  const stages = splitTopLevel(String(kql || ''), '|');
-  const tbl = stages[0] || 'AllEvents';
-  const clauses = [`event.dataset:"${tbl}"`];
-  for (let i = 1; i < stages.length; i++) {
-    const st = stages[i].trim();
-    if (/^where\s+/i.test(st)) {
-      const body = st.replace(/^where\s+/i, '')
-        .replace(/==\s*/g, ':')
-        .replace(/\bcontains\s+"([^"]+)"/gi, ':*$1*')
-        .replace(/\band\b/gi, 'AND')
-        .replace(/\bor\b/gi, 'OR');
-      clauses.push(`(${body})`);
-    }
-  }
-  return clauses.join(' AND ');
-}
-
-// ===================================================================== Référentiels WEF, Sysmon XML & Audit NIS2
-const WEF_SUBSCRIPTIONS = [
-  { id: 'WEF-AD-Sec', name: 'Aurora-DC-Security-Critical', targets: 'SRV-AD01, SRV-NPS01', events: '4624, 4625, 4672, 4720, 4728, 4768, 4769, 1102', mode: 'Source-Initiated (WinRM HTTPS 5986)', status: 'active' },
-  { id: 'WEF-Srv-Sysmon', name: 'Aurora-Servers-Sysmon', targets: 'SRV-FICHIERS01, SRV-AD01', events: 'Sysmon 1, 3, 7, 10, 11, 13, 22', mode: 'Source-Initiated (WinRM HTTPS 5986)', status: 'active' },
-  { id: 'WEF-Wks-Core', name: 'Aurora-Workstations-Core', targets: 'PC-TDURAND, PC-LBERNARD, PC-SMOREL, PAW-QUENTIN', events: '4624, 4625, 4688, 7045, Sysmon 1, 3, 22', mode: 'Source-Initiated (GPO)', status: 'active' },
-];
-
-const SYSMON_PROFILES = [
-  { id: 1, name: 'ProcessCreate', enabled: true, filter: 'Inclut PowerShell, cmd, certutil, mshta, wscript ; exclut télémétrie Windows et Defender.' },
-  { id: 3, name: 'NetworkConnect', enabled: true, filter: 'Inclut connexions initiées par powershell.exe, curl.exe, rundll32.exe, regsvr32.exe.' },
-  { id: 10, name: 'ProcessAccess', enabled: true, filter: 'Cible uniquement TargetImage = lsass.exe (détection dump d\'identifiants T1003.001).' },
-  { id: 11, name: 'FileCreate', enabled: true, filter: 'Surveille les dépôts .exe, .dll, .ps1, .vbs dans AppData, Temp et Startup.' },
-  { id: 13, name: 'RegistryEvent', enabled: true, filter: 'Surveille les clés de persistance Run / RunOnce / Services / Image File Execution Options.' },
-  { id: 22, name: 'DNSQuery', enabled: true, filter: 'Exclut les domaines internes aurora.local et CDN Microsoft pour limiter le volume.' },
-];
 
 function socMetrics(L) {
   const open = L.alerts.filter(a => a.status === 'open');
@@ -1213,46 +1129,6 @@ function socMetrics(L) {
       { label: 'Rétention Hot >= 30 j et Cold >= 365 j (NIS2)', ok: ret.nis2Ok },
       { label: 'Budget mensuel maîtrisé', ok: ret.monthlyCost <= ret.budgetMax },
     ],
-  };
-}
-
-// ===================================================================== Graphe de corrélation d'entités (Users <-> Hosts <-> IPs <-> Alerts)
-function correlateEntities(L) {
-  const nodes = new Map();
-  const edges = new Map();
-  const addNode = (id, kind, label, risk = 0) => {
-    if (!id) return;
-    const prev = nodes.get(id);
-    if (!prev) nodes.set(id, { id, kind, label: label || id, risk, count: 1 });
-    else { prev.count++; if (risk > prev.risk) prev.risk = risk; }
-  };
-  const addEdge = (a, b, rel) => {
-    if (!a || !b || a === b) return;
-    const k = `${a}::${b}::${rel}`;
-    const prev = edges.get(k);
-    if (!prev) edges.set(k, { from: a, to: b, rel, weight: 1 });
-    else prev.weight++;
-  };
-
-  for (const u of (L.ueba || [])) {
-    addNode(u.entity, u.kind, u.entity, u.score);
-  }
-  for (const al of (L.alerts || [])) {
-    const risk = al.severity === 'Élevée' ? 88 : al.severity === 'Moyenne' ? 55 : 25;
-    addNode(al.id, 'alert', `${al.id} (${al.technique})`, risk);
-    if (al.entity) { addNode(al.entity, /\d+\.\d+\.\d+\.\d+/.test(al.entity) ? 'ip' : 'user', al.entity, risk); addEdge(al.entity, al.id, 'déclenche'); }
-    if (al.host) { addNode(al.host, 'host', al.host, Math.round(risk * 0.8)); addEdge(al.id, al.host, 'cible'); }
-  }
-  for (const ev of (L.events || [])) {
-    if (ev.Outcome === 'failure' || ev.RiskLevel === 'high' || ev.EventID === 7045 || ev.EventID === 4769 || (ev._table === 'Proxy' && ev.BytesOut > 10000000)) {
-      if (ev.User && ev.SourceIP) { addNode(ev.User, 'user', ev.User, 40); addNode(ev.SourceIP, 'ip', ev.SourceIP, 50); addEdge(ev.SourceIP, ev.User, ev._table); }
-      if (ev.User && ev.Host) { addNode(ev.Host, 'host', ev.Host, 35); addEdge(ev.User, ev.Host, 'activité'); }
-      if (ev.Host && ev.DestinationIP) { addNode(ev.DestinationIP, 'ip', ev.DestinationIP, 60); addEdge(ev.Host, ev.DestinationIP, 'flux'); }
-    }
-  }
-  return {
-    nodes: Array.from(nodes.values()).sort((a, b) => b.risk - a.risk).slice(0, 18),
-    edges: Array.from(edges.values()).slice(0, 28),
   };
 }
 
@@ -1319,19 +1195,6 @@ const PLAYBOOK_SPECS = {
   'PB-04': { mode: 'Validation analyste requise', slaSec: 60, steps: ['Transmettre l\'identifiant de l\'hôte à l\'API EDR', 'Demander l\'isolement réseau (conservation du canal d\'administration)', 'Notifier le Service Desk et l\'équipe infra Aurora'] },
 };
 
-function fieldStats(rows, col) {
-  const map = new Map();
-  for (const r of (rows || [])) {
-    const v = r[col] == null || r[col] === '' ? '(vide)' : String(r[col]);
-    map.set(v, (map.get(v) || 0) + 1);
-  }
-  const total = Math.max(1, (rows || []).length);
-  return Array.from(map.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([val, count]) => ({ val, count, pct: Math.round((count / total) * 100) }));
-}
-
 // ===================================================================== Cahiers de chasse SOC (Hunting Notebooks)
 const HUNT_NOTEBOOKS = [
   {
@@ -1340,16 +1203,16 @@ const HUNT_NOTEBOOKS = [
     steps: [
       { title: '1. Repérer les IP avec >= 5 comptes distincts en échec 4625', kql: 'SecurityEvent | where EventID == 4625 | summarize tentatives = count(), comptes = dcount(User) by SourceIP | where comptes >= 5' },
       { title: '2. Vérifier les tentatives parallèles dans Entra ID', kql: 'SigninLogs | where Outcome == "failure" | summarize echecs = count(), comptes = dcount(User) by SourceIP, Country' },
-      { title: '3. Contrôler si un compte a fini par réussir sans MFA', kql: 'SigninLogs | where MFA == "none" and Outcome == "success" | project timestamp, User, SourceIP, Country, ClientApp' },
+      { title: '3. Contrôler si un compte a fini par réussir sans MFA', kql: 'SigninLogs | where MFA == "none" and Outcome == "success" | project TimeGenerated, User, SourceIP, Country, ClientApp' },
     ],
   },
   {
     id: 'NB-02', title: 'Chasse Kerberoasting & PowerShell obfusqué', tactic: 'TA0006', technique: 'T1558.003',
     summary: 'Détecter les demandes TGS Kerberos chiffrées en RC4-HMAC (0x17) et les lancements PowerShell encodés depuis Office.',
     steps: [
-      { title: '1. Lister les tickets 4769 en RC4 (0x17)', kql: 'SecurityEvent | where EventID == 4769 and TicketEncryption == "0x17" | project timestamp, Host, User, SourceIP, ServiceName' },
-      { title: '2. Repérer PowerShell EncodedCommand dans Sysmon ID 1', kql: 'Sysmon | where EventID == 1 and CommandLine contains "EncodedCommand" | project timestamp, Host, User, ParentImage, CommandLine' },
-      { title: '3. Vérifier les connexions sortantes associées (Sysmon ID 3)', kql: 'Sysmon | where EventID == 3 and Image contains "powershell" | project timestamp, Host, User, DestinationIP, DestinationPort' },
+      { title: '1. Lister les tickets 4769 en RC4 (0x17)', kql: 'SecurityEvent | where EventID == 4769 and TicketEncryption == "0x17" | project TimeGenerated, Host, User, SourceIP, ServiceName' },
+      { title: '2. Repérer PowerShell EncodedCommand dans Sysmon ID 1', kql: 'Sysmon | where EventID == 1 and CommandLine contains "EncodedCommand" | project TimeGenerated, Host, User, ParentImage, CommandLine' },
+      { title: '3. Vérifier les connexions sortantes associées (Sysmon ID 3)', kql: 'Sysmon | where EventID == 3 and Image contains "powershell" | project TimeGenerated, Host, User, DestinationIP, DestinationPort' },
     ],
   },
   {
@@ -1357,8 +1220,8 @@ const HUNT_NOTEBOOKS = [
     summary: 'Croiser les connexions Entra ID à haut risque avec les uploads proxy > 10 Mo et les installations de services 7045.',
     steps: [
       { title: '1. Corréler SigninLogs à haut risque et Proxy (> 10 Mo)', kql: 'SigninLogs | where RiskLevel == "high" | join kind=inner (Proxy | where BytesOut > 10000000) on User | project User, Country, Domain, BytesOut' },
-      { title: '2. Vérifier les volumes sortants sur le pare-feu fw01', kql: 'Firewall | where BytesOut > 10000000 | project timestamp, SourceIP, DestinationIP, DestinationPort, BytesOut' },
-      { title: '3. Contrôler la persistance par service Windows (7045)', kql: 'SecurityEvent | where EventID == 7045 | project timestamp, Host, User, ServiceName, CommandLine' },
+      { title: '2. Vérifier les volumes sortants sur le pare-feu fw01', kql: 'Firewall | where BytesOut > 10000000 | project TimeGenerated, SourceIP, DestinationIP, DestinationPort, BytesOut' },
+      { title: '3. Contrôler la persistance par service Windows (7045)', kql: 'SecurityEvent | where EventID == 7045 | project TimeGenerated, Host, User, ServiceName, CommandLine' },
     ],
   },
   {
@@ -1372,23 +1235,30 @@ const HUNT_NOTEBOOKS = [
   },
 ];
 
-// ===================================================================== Dimensionnement SIEM (EPS -> Go/j -> Stockage Hot/Warm/Cold)
-function sizeCluster(eps, avgBytes = 680, hotDays = 60, coldDays = 365) {
-  const eventsDay = Math.round(eps * 86400);
-  const rawGbDay = Math.round((eventsDay * avgBytes) / (1024 ** 3) * 10) / 10;
-  const hotGb = Math.round(rawGbDay * hotDays * 1.35); // facteur d'indexation + réplication
-  const coldGb = Math.round(rawGbDay * Math.max(0, coldDays - hotDays) * 0.25); // compression archive Cold
-  const nodesHot = Math.max(2, Math.ceil(hotGb / 4000));
-  return { eps, eventsDay, rawGbDay, hotGb, coldGb, nodesHot };
-}
+// ===================================================================== Ressources Azure de l'espace de travail Microsoft Sentinel d'Aurora
+const AZ = {
+  tenant: 'aurora-sport.fr', tenantId: 'c4a8e9f2-61b7-4d3e-8a05-9f2d7c1e4b38',
+  sub: 'Aurora-Securite', subId: '3b9e6c41-2a7d-4f0e-9c58-81d4a7e2b6f0',
+  rg: 'rg-aurora-soc', ws: 'law-aurora-soc', wsId: '7f3c2b1e-5a64-4d0b-9e21-6c8a4f9d3b57', region: 'francecentral',
+};
+// Source Aurora -> table Log Analytics réelle, fonction d'analyse et règle de collecte (DCR)
+const SRC_META = {
+  'src-ad': { table: 'SecurityEvent', fn: '', dcr: 'dcr-windows-wef', connector: 'Événements de sécurité Windows via AMA', vendor: 'Microsoft' },
+  'src-sysmon': { table: 'Event', fn: 'Sysmon', dcr: 'dcr-windows-wef', connector: 'Événements Windows (Sysmon) via AMA', vendor: 'Microsoft' },
+  'src-linux': { table: 'Syslog', fn: '', dcr: 'dcr-syslog-log01', connector: 'Syslog via AMA', vendor: 'Microsoft' },
+  'src-fw': { table: 'CommonSecurityLog', fn: 'Firewall', dcr: 'dcr-fw01', connector: 'Common Event Format (CEF) via AMA', vendor: 'Palo Alto Networks' },
+  'src-proxy': { table: 'SquidProxy_CL', fn: 'Proxy', dcr: 'dcr-proxy01', connector: 'Squid Proxy', vendor: 'Squid' },
+  'src-entra': { table: 'SigninLogs', fn: '', dcr: '', connector: 'Microsoft Entra ID', vendor: 'Microsoft' },
+  'src-aws': { table: 'AWSCloudTrail', fn: 'CloudAudit', dcr: '', connector: 'Amazon Web Services', vendor: 'Amazon' },
+};
 
 // ===================================================================== Export namespace unique G.SM
 G.SM = {
   util: { MIN, H, D, BASE_T, pad, fmtISO, fmtHM, fmtHMS, fmtDT, fmtDay, fmtSyslogT, deepClone },
-  HOSTS, USERS, EVENT_IDS, MITRE, TECHNIQUES, WEF_SUBSCRIPTIONS, SYSMON_PROFILES, THREAT_INTEL, PLAYBOOK_SPECS, HUNT_NOTEBOOKS,
-  generateEvents, normalizeECS, normalizeOCSF,
-  kql: runKQL, kqlToSPL, kqlToLucene, sigmaToKQL, evaluateRules, calcRetentionStats, socMetrics,
-  correlateEntities, runSigmaSuite, collectorDiagnostics, fieldStats, sizeCluster,
-  createState, act, logEv,
+  HOSTS, USERS, MITRE, TECHNIQUES, THREAT_INTEL, PLAYBOOK_SPECS, HUNT_NOTEBOOKS,
+  generateEvents, normalizeECS,
+  kql: runKQL, evaluateRules, calcRetentionStats, socMetrics,
+  runSigmaSuite, collectorDiagnostics,
+  createState, act, logEv, AZ, SRC_META,
 };
 })(typeof window !== 'undefined' ? window : globalThis);

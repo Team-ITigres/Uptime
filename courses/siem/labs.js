@@ -1,10 +1,16 @@
 /* Uptime · Journaux et SIEM — 8 missions progressives (Fondation -> Intermédiaire -> Avancé / Boss).
-   Chaque mission vérifie l'état final du modèle L (et non la frappe) et fournit solutionSteps + solve(L, api). */
+   Chaque mission vérifie l'état final du modèle L (et non la frappe) et fournit solutionSteps + solve(L, api).
+   Les solutions terminal utilisent les vraies commandes : bash, rsyslog, chrony, Azure CLI (az monitor, az sentinel, az rest). */
 (function (G) {
 'use strict';
 const SM = G.SM;
 
 const ev = (L, type, pred) => (L.ev || []).some(e => e.type === type && (!pred || pred(e)));
+// Espace de travail Log Analytics (customerId) et playbooks (Logic Apps) d'Aurora, cf. SM.AZ
+const WS = '7f3c2b1e-5a64-4d0b-9e21-6c8a4f9d3b57';
+const LA = n => `/subscriptions/3b9e6c41-2a7d-4f0e-9c58-81d4a7e2b6f0/resourceGroups/rg-aurora-soc/providers/Microsoft.Logic/workflows/${n}`;
+const q = (kql, fmt = 'table') => `az monitor log-analytics query -w ${WS} --analytics-query "${kql}" -o ${fmt}`;
+const GRAPH = 'https://graph.microsoft.com/v1.0/security/alerts_v2';
 
 G.LABS = [
   // =================================================================== Mission 1
@@ -13,14 +19,14 @@ G.LABS = [
     routers: { log01: {} }, consoles: ['siem'], firstWindow: 'c:siem',
     init: { scenario: 'spray', seed: 20261118 },
     brief: `
-      <p>Ce matin à 11 h 14, plusieurs collaborateurs d'Aurora signalent des alertes de verrouillage de compte. Dans <b>Sentinelle SIEM</b>, une alerte <code>Password Spray multi-comptes (AD)</code> vient de s'ouvrir.</p>
-      <p>Ta mission : utiliser la <b>Recherche KQL</b> pour confirmer l'IP source de l'attaque dans <code>SecurityEvent</code> (EventID 4625), vérifier dans <code>SigninLogs</code> quel compte externe a fini par céder sans MFA, puis promouvoir l'alerte en incident.</p>
+      <p>Ce matin à 11 h 14, plusieurs collaborateurs d'Aurora signalent des alertes de verrouillage de compte. Dans <b>Microsoft Sentinel</b> (portail Microsoft Defender), l'alerte <code>Password Spray multi-comptes (AD)</code> vient de s'ouvrir.</p>
+      <p>Ta mission : utiliser le <b>Repérage avancé</b> (ou <code>az monitor log-analytics query</code> depuis <code>log01</code>) pour confirmer l'IP source de l'attaque dans <code>SecurityEvent</code> (EventID 4625), vérifier dans <code>SigninLogs</code> quel compte externe a fini par céder sans MFA, puis rattacher l'alerte à un incident.</p>
       <p><b>Contexte Aurora :</b> en cas de password spraying, un attaquant teste un même mot de passe courant sur de nombreux comptes pour éviter le verrouillage individuel. L'agrégation <code>dcount(User)</code> par <code>SourceIP</code> révèle immédiatement l'anomalie.</p>
       <ul>
         <li>Exécute une requête KQL sur <code>SecurityEvent</code> filtrant <code>EventID == 4625</code> avec <code>summarize</code> par <code>SourceIP</code>.</li>
         <li>Exécute une requête KQL sur <code>SigninLogs</code> filtrant l'IP attaquante <code>185.220.101.47</code> ou <code>MFA == "none"</code>.</li>
-        <li>Acquitte ou promeus l'alerte <code>R-001</code> (Password Spray) en incident.</li>
-        <li>Exécute le playbook d'enrichissement Threat Intel (<code>PB-01</code>) sur l'incident.</li>
+        <li>Rattache l'alerte de la règle <code>R-001</code> (Password Spray) à un incident.</li>
+        <li>Exécute le playbook d'enrichissement Threat Intel (<code>PB-01</code>, Logic App <code>pb-enrichissement-ti</code>) sur l'incident.</li>
       </ul>`,
     objectives: [
       { t: 'Exécuter une requête KQL sur SecurityEvent (EventID 4625 + summarize)',
@@ -29,41 +35,43 @@ G.LABS = [
         c: L => ev(L, 'kql', e => e.table === 'SecurityEvent' && /185\.220\.101\.47/.test(e.query)) },
       { t: 'Interroger SigninLogs pour repérer la connexion réussie sans MFA (185.220.101.47)',
         c: L => ev(L, 'kql', e => e.table === 'SigninLogs' && (/185\.220\.101\.47/.test(e.query) || /MFA/i.test(e.query))) },
-      { t: 'Promouvoir l\'alerte Password Spray (R-001) en incident SOC',
+      { t: 'Rattacher l\'alerte Password Spray (règle R-001) à un incident',
         c: L => L.incidents.some(i => i.alerts.some(aid => { const a = L.alerts.find(x => x.id === aid); return a && a.ruleId === 'R-001'; })) },
       { t: 'Exécuter le playbook d\'enrichissement Threat Intel (PB-01) sur l\'incident',
         c: L => L.incidents.some(i => i.playbookRun.includes('PB-01')) },
     ],
     hints: [
-      'Ouvre l\'onglet <b>Recherche KQL</b> dans Sentinelle SIEM (ou le terminal <code>log01</code> avec <code>siem query "..."</code>).',
+      'Dans Microsoft Defender, ouvre <b>Chasse &gt; Repérage avancé</b>. Au terminal <code>log01</code> : <code>az login --identity</code>, puis <code>az monitor log-analytics query -w 7f3c2b1e-5a64-4d0b-9e21-6c8a4f9d3b57 --analytics-query "…" -o table</code> (le GUID est le <code>customerId</code> de <code>law-aurora-soc</code>).',
       'Pour compter les échecs 4625 par IP source : <code>SecurityEvent | where EventID == 4625 | summarize tentatives = count(), comptes = dcount(User) by SourceIP | sort by tentatives desc</code>.',
-      'Pour vérifier Entra ID : <code>SigninLogs | where SourceIP == "185.220.101.47" | project timestamp, User, Country, MFA, ClientApp, Outcome</code>. Repère <code>prest-ondalis</code> en IMAP4 sans MFA.',
-      'Va dans <b>Alertes</b>, sélectionne l\'alerte Password Spray, clique sur <b>Promouvoir en incident</b>, puis lance le playbook <code>PB-01</code> (ou via CLI : <code>siem alert promote R-001 "..."</code> puis <code>siem playbook run PB-01 INC-001 185.220.101.47</code>).',
+      'Pour vérifier Entra ID : <code>SigninLogs | where SourceIP == "185.220.101.47" | project TimeGenerated, User, Country, MFA, ClientApp, Outcome</code>. Repère <code>prest-ondalis</code> en IMAP4 sans MFA.',
+      'Dans <b>Incidents et alertes &gt; Alertes</b>, ouvre l\'alerte Password Spray, clique sur <b>Lier à un incident</b> puis <b>Créer un incident</b> ; dans l\'incident, <b>Exécuter le playbook</b> <code>pb-enrichissement-ti</code>. Au terminal : <code>az sentinel incident create</code>, <code>az sentinel incident relation create … --related-resource-id AL-001</code>, puis <code>az sentinel incident run-playbook</code>.',
     ],
     solutionSteps: [
       'Exécuter : SecurityEvent | where EventID == 4625 | summarize tentatives = count(), comptes = dcount(User) by SourceIP | sort by tentatives desc',
-      'Lister les comptes ciblés : SecurityEvent | where SourceIP == "185.220.101.47" | project timestamp, User, EventID',
-      'Exécuter : SigninLogs | where SourceIP == "185.220.101.47" | project timestamp, User, Country, MFA, Outcome',
-      'Promouvoir l\'alerte Password Spray (R-001) en incident puis lancer le playbook PB-01.',
+      'Lister les comptes ciblés : SecurityEvent | where SourceIP == "185.220.101.47" | project TimeGenerated, User, EventID',
+      'Exécuter : SigninLogs | where SourceIP == "185.220.101.47" | project TimeGenerated, User, Country, MFA, Outcome',
+      'Dans Alertes, ouvrir « Password Spray multi-comptes (AD) », cliquer sur « Lier à un incident », choisir « Créer un incident », puis dans l\'incident « Exécuter le playbook » pb-enrichissement-ti.',
     ],
     solution: {
       log01: [
-        'siem status',
-        'siem alerts',
-        'siem query "SecurityEvent | where EventID == 4625 | summarize tentatives = count(), comptes = dcount(User) by SourceIP | sort by tentatives desc"',
-        'siem query "SecurityEvent | where SourceIP == \'185.220.101.47\' | project timestamp, User, EventID"',
-        'siem query "SigninLogs | where SourceIP == \'185.220.101.47\' | project timestamp, User, Country, MFA, Outcome"',
-        'siem alert promote R-001 "Password Spray & compromission prest-ondalis"',
-        'siem incidents',
-        'siem playbooks',
-        'siem playbook run PB-01 INC-001 185.220.101.47',
-        'siem incidents',
+        'az login --identity -o none',
+        'az configure --defaults group=rg-aurora-soc',
+        'az monitor log-analytics workspace show -n law-aurora-soc --query customerId -o tsv',
+        q('SecurityEvent | where EventID == 4625 | summarize tentatives = count(), comptes = dcount(User) by SourceIP | sort by tentatives desc'),
+        q("SecurityEvent | where SourceIP == '185.220.101.47' | project TimeGenerated, User, EventID"),
+        q("SigninLogs | where SourceIP == '185.220.101.47' | project TimeGenerated, User, Country, MFA, ClientApp, Outcome"),
+        `az rest --method get --url ${GRAPH} --query "value[].{Id:id,Titre:title,Etat:status}" -o table`,
+        'az sentinel incident create -w law-aurora-soc -n INC-spray-1114 --title "Password spray et compromission prest-ondalis" --severity High --status Active -o none',
+        'az sentinel incident relation create -w law-aurora-soc --incident-id INC-spray-1114 -n rel-spray --related-resource-id AL-001 -o none',
+        'az logic workflow list --query "[].name" -o tsv',
+        `az sentinel incident run-playbook -w law-aurora-soc --incident-identifier INC-spray-1114 --logic-apps-resource-id ${LA('pb-enrichissement-ti')}`,
+        'az sentinel incident show -w law-aurora-soc -n INC-spray-1114 --query "{Titre:title,Etat:status,Alertes:additionalData.alertsCount}" -o table',
       ].join('\n'),
     },
     solve(L, api) {
       api.act(L, 'kql', { query: 'SecurityEvent | where EventID == 4625 | summarize tentatives = count(), comptes = dcount(User) by SourceIP | sort by tentatives desc' });
-      api.act(L, 'kql', { query: 'SecurityEvent | where SourceIP == "185.220.101.47" | project timestamp, User, EventID' });
-      api.act(L, 'kql', { query: 'SigninLogs | where SourceIP == "185.220.101.47" | project timestamp, User, Country, MFA, Outcome' });
+      api.act(L, 'kql', { query: 'SecurityEvent | where SourceIP == "185.220.101.47" | project TimeGenerated, User, EventID' });
+      api.act(L, 'kql', { query: 'SigninLogs | where SourceIP == "185.220.101.47" | project TimeGenerated, User, Country, MFA, Outcome' });
       const al = L.alerts.find(a => a.ruleId === 'R-001');
       const inc = api.act(L, 'incident.create', { title: 'Password Spray & compromission prest-ondalis', severity: 'Élevée', alertIds: al ? [al.id] : [], entities: ['prest-ondalis', '185.220.101.47'] });
       api.act(L, 'playbook.run', { incidentId: inc.id, playbookId: 'PB-01', target: '185.220.101.47' });
@@ -76,14 +84,14 @@ G.LABS = [
     routers: { log01: {} }, consoles: ['siem'], firstWindow: 't:log01',
     init: { scenario: 'spray', seed: 20261119, brokenCollector: true },
     brief: `
-      <p>Plus aucun journal Linux (<code>web01</code>, <code>bastion</code>, <code>mon01</code>) n'arrive dans Sentinelle SIEM depuis ce matin. Le tableau de bord affiche le collecteur <code>log01</code> en erreur.</p>
+      <p>Plus aucun journal Linux (<code>web01</code>, <code>bastion</code>, <code>mon01</code>) n'arrive dans Microsoft Sentinel depuis ce matin. La page <b>Connecteurs de données</b> affiche le connecteur Syslog de <code>log01</code> en erreur.</p>
       <p>Connecte-toi au terminal de <code>log01</code> pour diagnostiquer la panne avec <code>journalctl</code> et <code>systemctl</code>, passer le transfert <code>rsyslog</code> en <b>TCP + TLS sur le port 6514</b> avec le certificat CA <code>/etc/ssl/certs/aurora-siem-ca.crt</code>, valider la configuration puis vérifier la réception dans le SIEM.</p>
-      <p><b>Rappel architecture :</b> Sentinelle SIEM refuse tout flux Syslog UDP 514 en clair. Le collecteur <code>log01</code> doit utiliser le driver <code>gtls</code> en TCP 6514 avec vérification du certificat CA interne Aurora.</p>
+      <p><b>Rappel architecture :</b> le point de collecte SIEM refuse tout flux Syslog UDP 514 en clair. Le collecteur <code>log01</code> doit utiliser le driver <code>gtls</code> en TCP 6514 avec vérification du certificat CA interne Aurora.</p>
       <ul>
         <li>Consulte les erreurs de <code>rsyslog</code> via <code>journalctl -u rsyslog</code>.</li>
         <li>Corrige <code>/etc/rsyslog.d/10-tls-forward.conf</code> (driver <code>gtls</code>, <code>port="6514"</code>, <code>protocol="tcp"</code>, <code>aurora-siem-ca.crt</code>).</li>
         <li>Valide avec <code>rsyslogd -N1</code> et redémarre <code>systemctl restart rsyslog</code>.</li>
-        <li>Envoie un événement de test avec <code>logger</code> et vérifie dans Sentinelle SIEM (table <code>Syslog</code>).</li>
+        <li>Envoie un événement de test avec <code>logger</code> et vérifie son arrivée dans la table <code>Syslog</code> (Repérage avancé ou <code>az monitor log-analytics query</code>).</li>
       </ul>`,
     objectives: [
       { t: 'Diagnostiquer la panne rsyslog avec journalctl -u rsyslog',
@@ -101,13 +109,13 @@ G.LABS = [
       'Lance <code>journalctl -u rsyslog</code> et <code>cat /etc/rsyslog.d/10-tls-forward.conf</code> sur <code>log01</code> : tu verras que le collecteur tente d\'envoyer en UDP 514 en clair, refusé par le SIEM.',
       'Tu peux réécrire le fichier avec <code>echo \'global(DefaultNetstreamDriver="gtls" DefaultNetstreamDriverCAFile="/etc/ssl/certs/aurora-siem-ca.crt")\\n*.* action(type="omfwd" target="siem.aurora-sport.fr" port="6514" protocol="tcp" StreamDriver="gtls" StreamDriverMode="1")\' | tee /etc/rsyslog.d/10-tls-forward.conf</code>.',
       'Vérifie la syntaxe avec <code>rsyslogd -N1</code>, redémarre avec <code>systemctl restart rsyslog</code>, puis contrôle TLS avec <code>openssl s_client -connect siem.aurora-sport.fr:6514 -CAfile /etc/ssl/certs/aurora-siem-ca.crt</code> et <code>ss -tlnp</code>.',
-      'Teste l\'envoi avec <code>logger -t aurora-test "Test collecte TLS Aurora"</code> puis exécute <code>siem query "Syslog | take 10"</code>.',
+      'Teste l\'envoi avec <code>logger -t aurora-test "Test collecte TLS Aurora"</code>, puis <code>az login --identity</code> et <code>az monitor log-analytics query -w 7f3c2b1e-5a64-4d0b-9e21-6c8a4f9d3b57 --analytics-query "Syslog | take 10" -o table</code>.',
     ],
     solutionSteps: [
       'Sur log01 : journalctl -u rsyslog et cat /etc/rsyslog.d/10-tls-forward.conf',
       'Écrire la configuration TLS 6514 (gtls + CA /etc/ssl/certs/aurora-siem-ca.crt) dans /etc/rsyslog.d/10-tls-forward.conf',
       'Exécuter rsyslogd -N1, systemctl restart rsyslog, openssl s_client -connect siem.aurora-sport.fr:6514 et ss -tlnp',
-      'Exécuter logger -t aurora-test "Test collecte TLS Aurora" puis interroger Syslog | take 10.',
+      'Exécuter logger -t aurora-test "Test collecte TLS Aurora" puis interroger Syslog | take 10 (Repérage avancé ou az monitor log-analytics query).',
     ],
     solution: {
       log01: [
@@ -121,7 +129,8 @@ G.LABS = [
         'ss -tlnp',
         'logger -t aurora-test "Test collecte TLS Aurora"',
         'tail -n 5 /var/log/syslog',
-        'siem query "Syslog | take 10"',
+        'az login --identity -o none',
+        q('Syslog | where Host == \'log01\' or Program == \'aurora-test\' | take 10'),
       ].join('\n'),
     },
     solve(L, api) {
@@ -148,8 +157,8 @@ G.LABS = [
       <ul>
         <li>Diagnostique la dérive d'horloge sur <code>log01</code> avec <code>chronyc tracking</code> et <code>cat /etc/chrony/chrony.conf</code>.</li>
         <li>Décommente/ajoute <code>server ntp1.aurora.local iburst</code> dans <code>/etc/chrony/chrony.conf</code> et démarre <code>chronyd</code>.</li>
-        <li>Dans Sentinelle SIEM (<b>Collecte &amp; ECS</b>), active le parseur ECS sur le pare-feu <code>fw01</code>.</li>
-        <li>Exécute une requête KQL sur la vue unifiée <code>AllEvents</code> regroupant les événements par <code>event.dataset</code>.</li>
+        <li>Déploie l'analyseur de normalisation ECS du pare-feu <code>fw01</code> : dans <b>Connecteurs de données</b> (connecteur CEF, section <b>Normalisation</b>) ou en créant la fonction de l'espace de travail avec <code>az monitor log-analytics workspace saved-search create … --func-alias</code>.</li>
+        <li>Exécute une requête KQL sur la fonction unifiée <code>AllEvents</code> regroupant les événements par <code>event.dataset</code>.</li>
       </ul>`,
     objectives: [
       { t: 'Vérifier l\'état NTP sur log01 avec chronyc tracking',
@@ -166,13 +175,13 @@ G.LABS = [
     hints: [
       'Sur <code>log01</code>, lance <code>chronyc tracking</code> puis <code>cat /etc/chrony/chrony.conf</code> : la ligne <code>server ntp1.aurora.local iburst</code> est commentée.',
       'Tu peux la décommenter avec <code>sed -i "s/# server/server/" /etc/chrony/chrony.conf</code> puis lancer <code>systemctl restart chronyd</code>, <code>chronyc makestep</code> et <code>chronyc sources</code>.',
-      'Dans Sentinelle SIEM, ouvre <b>Collecte &amp; ECS</b> et clique sur <b>Activer ECS</b> sur <code>fw01</code> (ou via CLI : <code>siem source ecs src-fw on</code>).',
-      'Dans <b>Recherche KQL</b> (ou <code>siem query</code>), exécute : <code>AllEvents | summarize total = count() by event.dataset | sort by total desc</code>.',
+      'Console : <b>Microsoft Sentinel &gt; Configuration &gt; Connecteurs de données</b>, ouvre <b>Common Event Format (CEF) via AMA</b> et clique sur <b>Déployer l\'analyseur ECS</b>. Terminal : <code>az monitor log-analytics workspace saved-search create --workspace-name law-aurora-soc -n ecs-fw01 --category "Analyseurs ECS" --display-name "Normalisation ECS fw01" --func-alias EcsFirewall --saved-query "CommonSecurityLog | project TimeGenerated, [\'source.ip\'] = SourceIP, [\'destination.ip\'] = DestinationIP, [\'event.action\'] = Action"</code>.',
+      'Dans <b>Repérage avancé</b> (ou <code>az monitor log-analytics query</code>), exécute : <code>AllEvents | summarize total = count() by event.dataset | sort by total desc</code>.',
     ],
     solutionSteps: [
       'Sur log01 : timedatectl, chronyc tracking, cat /etc/chrony/chrony.conf',
       'Décommenter server ntp1.aurora.local iburst dans /etc/chrony/chrony.conf, puis systemctl restart chronyd, chronyc makestep et chronyc sources',
-      'Activer le parseur ECS sur fw01 (siem source ecs src-fw on ou via Collecte & ECS).',
+      'Dans Connecteurs de données, ouvrir « Common Event Format (CEF) via AMA » et cliquer sur « Déployer l\'analyseur ECS ».',
       'Exécuter : AllEvents | summarize total = count() by event.dataset | sort by total desc',
     ],
     solution: {
@@ -184,9 +193,10 @@ G.LABS = [
         'systemctl restart chronyd',
         'chronyc makestep',
         'chronyc sources',
-        'siem sources',
-        'siem source ecs src-fw on',
-        'siem query "AllEvents | summarize total = count() by event.dataset | sort by total desc"',
+        'az login --identity -o none',
+        'az sentinel data-connector list -g rg-aurora-soc -w law-aurora-soc --query "[].{Connecteur:displayName,Table:dataTypes,Etat:state}" -o table',
+        'az monitor log-analytics workspace saved-search create -g rg-aurora-soc --workspace-name law-aurora-soc -n ecs-fw01 --category "Analyseurs ECS" --display-name "Normalisation ECS fw01" --func-alias EcsFirewall --saved-query "CommonSecurityLog | project TimeGenerated, [\'source.ip\'] = SourceIP, [\'destination.ip\'] = DestinationIP, [\'event.action\'] = Action" -o none',
+        q('AllEvents | summarize total = count() by event.dataset | sort by total desc'),
       ].join('\n'),
     },
     solve(L, api) {
@@ -208,13 +218,13 @@ G.LABS = [
     routers: { log01: {} }, consoles: ['siem'], firstWindow: 'c:siem',
     init: { scenario: 'detect', seed: 20261121 },
     brief: `
-      <p>L'audit interne a identifié deux angles morts dans Sentinelle SIEM : aucune règle ne détecte les demandes de tickets TGS Kerberos chiffrées en <b>RC4-HMAC (0x17)</b> (Kerberoasting, EventID 4769), ni les exécutions <b>PowerShell encodées</b> dans Sysmon (EventID 1).</p>
-      <p><b>Démarche Detection-as-Code :</b> valide toujours ta requête en recherche historique avant de déployer la règle Sigma/KQL, puis contrôle dans <b>Alertes</b> que les vrais positifs remontent correctement.</p>
+      <p>L'audit interne a identifié deux angles morts dans Microsoft Sentinel : aucune règle ne détecte les demandes de tickets TGS Kerberos chiffrées en <b>RC4-HMAC (0x17)</b> (Kerberoasting, EventID 4769), ni les exécutions <b>PowerShell encodées</b> dans Sysmon (EventID 1).</p>
+      <p><b>Démarche Detection-as-Code :</b> valide toujours ta requête sur l'historique avant de déployer la règle d'analyse (traduite de Sigma en KQL), puis contrôle dans <b>Alertes</b> que les vrais positifs remontent correctement.</p>
       <ul>
-        <li>Valide en <b>Recherche KQL</b> que des événements <code>4769</code> avec <code>TicketEncryption == "0x17"</code> existent dans <code>SecurityEvent</code>.</li>
-        <li>Déploie une règle de détection (via <b>Importer Sigma YAML</b> ou <b>Nouvelle règle KQL</b>) pour le Kerberoasting (<code>4769</code> + <code>0x17</code>).</li>
+        <li>Valide en <b>Repérage avancé</b> que des événements <code>4769</code> avec <code>TicketEncryption == "0x17"</code> existent dans <code>SecurityEvent</code>.</li>
+        <li>Déploie une règle de requête planifiée (<b>Analytique &gt; Créer</b>, ou un modèle de règle, ou <code>az sentinel alert-rule create</code>) pour le Kerberoasting (<code>4769</code> + <code>0x17</code>).</li>
         <li>Déploie une seconde règle pour <code>Sysmon</code> EventID 1 contenant <code>EncodedCommand</code>.</li>
-        <li>Vérifie dans <b>Alertes</b> que les deux nouvelles détections ont généré au moins une alerte et acquitte l'alerte Kerberoasting.</li>
+        <li>Vérifie dans <b>Alertes</b> que les deux nouvelles détections ont généré au moins une alerte et passe l'alerte Kerberoasting à l'état <b>En cours</b>.</li>
       </ul>`,
     objectives: [
       { t: 'Chasser en KQL les tickets Kerberos 4769 en chiffrement RC4 (0x17)',
@@ -225,31 +235,32 @@ G.LABS = [
         c: L => L.rules.some(r => r.enabled && /4769/.test(r.kql) && /0x17/.test(r.kql) && r.hits > 0) },
       { t: 'Créer et activer une règle Sysmon PowerShell EncodedCommand avec hits > 0',
         c: L => L.rules.some(r => r.enabled && /Sysmon/i.test(r.kql) && /EncodedCommand/i.test(r.kql) && r.hits > 0) },
-      { t: 'Acquitter l\'alerte générée par la nouvelle règle Kerberoasting',
+      { t: 'Prendre en charge (En cours) l\'alerte générée par la nouvelle règle Kerberoasting',
         c: L => L.alerts.some(a => { const r = L.rules.find(x => x.id === a.ruleId); return r && /4769/.test(r.kql) && (a.status === 'ack' || a.incidentId); }) },
     ],
     hints: [
-      'Commence dans <b>Recherche KQL</b> (ou <code>siem query</code>) avec : <code>SecurityEvent | where EventID == 4769 and TicketEncryption == "0x17"</code> puis <code>Sysmon | where EventID == 1 and CommandLine contains "EncodedCommand"</code>.',
-      'Dans <b>Règles &amp; Sigma</b>, clique sur <b>Importer Sigma YAML</b> (ou via CLI : <code>siem rule create "Kerberoasting RC4" "SecurityEvent | where EventID == 4769 and TicketEncryption == \'0x17\'"</code>).',
-      'Répète l\'opération pour PowerShell EncodedCommand dans Sysmon.',
-      'Ouvre ensuite <b>Alertes</b> et acquitte l\'alerte Kerberoasting (ou via CLI : <code>siem alert ack R-005</code>).',
+      'Commence dans <b>Repérage avancé</b> (ou <code>az monitor log-analytics query</code>) avec : <code>SecurityEvent | where EventID == 4769 and TicketEncryption == "0x17"</code> puis <code>Sysmon | where EventID == 1 and CommandLine contains "EncodedCommand"</code>.',
+      'Dans <b>Analytique</b>, onglet <b>Modèles de règle</b>, choisis « Kerberoasting RC4 (4769) » puis <b>Créer une règle</b> ; ou <b>Créer</b> &gt; <b>Règle de requête planifiée</b> et colle la requête à l\'étape <b>Définir la logique de la règle</b>. Termine par <b>Vérifier et créer</b> puis <b>Enregistrer</b>.',
+      'Terminal : <code>az sentinel alert-rule create -g rg-aurora-soc -w law-aurora-soc -n kerberoasting-rc4 --scheduled "{display-name:\'Kerberoasting RC4-HMAC (4769)\',query:\'SecurityEvent | where EventID == 4769 and TicketEncryption == \\"0x17\\"\',severity:High,enabled:true}"</code>. Même chose pour PowerShell EncodedCommand dans <code>Sysmon</code>.',
+      'Ouvre <b>Alertes</b>, sélectionne l\'alerte Kerberoasting et passe-la à <b>En cours</b> via <b>Gérer l\'alerte</b> (terminal : <code>az rest --method patch --url https://graph.microsoft.com/v1.0/security/alerts_v2/AL-003 --body \'{"status":"inProgress"}\'</code>).',
     ],
     solutionSteps: [
       'Exécuter en KQL : SecurityEvent | where EventID == 4769 and TicketEncryption == "0x17"',
       'Exécuter en KQL : Sysmon | where EventID == 1 and CommandLine contains "EncodedCommand"',
-      'Déployer les deux règles (Kerberoasting RC4 4769 et PowerShell EncodedCommand Sysmon 1).',
-      'Acquitter l\'alerte Kerberoasting.',
+      'Dans Analytique > Modèles de règle, créer les deux règles (Kerberoasting RC4 4769 et PowerShell EncodedCommand Sysmon 1) jusqu\'à « Vérifier et créer » puis « Enregistrer ».',
+      'Dans Alertes, ouvrir l\'alerte Kerberoasting, « Gérer l\'alerte » et passer l\'état à « En cours ».',
     ],
     solution: {
       log01: [
-        'siem rules',
-        'siem query "SecurityEvent | where EventID == 4769 and TicketEncryption == \'0x17\'"',
-        'siem query "Sysmon | where EventID == 1 and CommandLine contains \'EncodedCommand\'"',
-        'siem rule create "Kerberoasting RC4-HMAC (EventID 4769)" "SecurityEvent | where EventID == 4769 and TicketEncryption == \'0x17\'" --severity Élevée --technique T1558.003',
-        'siem rule create "PowerShell EncodedCommand via Sysmon" "Sysmon | where EventID == 1 and CommandLine contains \'EncodedCommand\'" --severity Élevée --technique T1059.001',
-        'siem rules',
-        'siem alerts',
-        'siem alert ack R-005',
+        'az login --identity -o none',
+        'az sentinel alert-rule list -g rg-aurora-soc -w law-aurora-soc --query "[].{Regle:name,Nom:displayName,Active:enabled}" -o table',
+        q('SecurityEvent | where EventID == 4769 and TicketEncryption == \'0x17\' | project TimeGenerated, Host, User, ServiceName'),
+        q('Sysmon | where EventID == 1 and CommandLine contains \'EncodedCommand\' | project TimeGenerated, Host, User, ParentImage'),
+        'az sentinel alert-rule create -g rg-aurora-soc -w law-aurora-soc -n kerberoasting-rc4 --scheduled "{display-name:\'Kerberoasting RC4-HMAC (4769)\',query:\'SecurityEvent | where EventID == 4769 and TicketEncryption == \\"0x17\\"\',severity:High,enabled:true,query-frequency:PT1H,query-period:PT1H,trigger-operator:GreaterThan,trigger-threshold:0,tactics:[CredentialAccess],techniques:[T1558]}" -o none',
+        'az sentinel alert-rule create -g rg-aurora-soc -w law-aurora-soc -n powershell-encodedcommand --scheduled "{display-name:\'PowerShell EncodedCommand via Sysmon\',query:\'Sysmon | where EventID == 1 and CommandLine contains \\"EncodedCommand\\"\',severity:High,enabled:true,query-frequency:PT1H,query-period:PT1H,trigger-operator:GreaterThan,trigger-threshold:0,tactics:[Execution],techniques:[T1059]}" -o none',
+        'az sentinel alert-rule show -g rg-aurora-soc -w law-aurora-soc -n kerberoasting-rc4 --query "{Nom:displayName,Gravite:severity,Active:enabled}" -o table',
+        `az rest --method get --url ${GRAPH} --query "value[].{Id:id,Titre:title,Etat:status}" -o table`,
+        `az rest --method patch --url ${GRAPH}/AL-003 --body '{"status":"inProgress"}'`,
       ].join('\n'),
     },
     solve(L, api) {
@@ -274,7 +285,7 @@ G.LABS = [
         <li>Inspecte les événements déclencheurs en KQL pour identifier les deux comptes de service légitimes.</li>
         <li>Affine <code>R-002</code> en excluant <code>svc-backup</code> (tout en laissant <code>R-002</code> active).</li>
         <li>Affine <code>R-003</code> en excluant <code>svc-centreon</code> ou <code>10.10.20.12</code> (tout en laissant <code>R-003</code> active).</li>
-        <li>Classe les deux alertes bruyantes en <b>Faux positif</b> avec un motif documenté.</li>
+        <li>Résous les deux alertes bruyantes avec la classification <b>Faux positif</b> et un commentaire qui documente le motif.</li>
       </ul>`,
     objectives: [
       { t: 'Inspecter en KQL les événements déclencheurs de svc-backup ou svc-centreon',
@@ -290,33 +301,36 @@ G.LABS = [
     ],
     hints: [
       'Inspecte d\'abord les événements bruyants en KQL : <code>SecurityEvent | where User == "svc-backup"</code> et <code>SecurityEvent | where User == "svc-centreon"</code>.',
-      'Dans <b>Règles &amp; Sigma</b>, clique sur <b>Affiner</b> sur <code>R-002</code> et exclus <code>svc-backup</code> (ou via CLI : <code>siem rule tune R-002 --exclude svc-backup</code>).',
-      'Fais de même sur <code>R-003</code> avec <code>svc-centreon</code> (ou <code>10.10.20.12</code>).',
-      'Dans <b>Alertes</b>, qualifie <code>R-002</code> et <code>R-003</code> en <b>Faux positif</b> avec une justification courte (ou via CLI : <code>siem alert fp R-002 "Script de sauvegarde"</code>).',
+      'Dans <b>Analytique</b>, sélectionne <code>R-002</code> puis <b>Modifier</b> ; à l\'étape <b>Définir la logique de la règle</b>, ajoute <code>| where User != "svc-backup"</code> à la fin de la requête, puis <b>Vérifier et créer</b> et <b>Enregistrer</b>. Terminal : <code>az sentinel alert-rule update -g rg-aurora-soc -w law-aurora-soc -n R-002 --scheduled "{query:\'…\'}"</code>.',
+      'Fais de même sur <code>R-003</code> avec <code>| where User != "svc-centreon"</code> (ou l\'IP <code>10.10.20.12</code>).',
+      'Dans <b>Alertes</b>, ouvre chaque alerte, <b>Gérer l\'alerte</b> : État <b>Résolu</b>, Classification <b>Faux positif</b>, et un commentaire. Terminal : <code>az rest --method patch --url https://graph.microsoft.com/v1.0/security/alerts_v2/AL-001 --body \'{"status":"resolved","classification":"falsePositive","determination":"other"}\'</code> puis un <code>POST</code> sur <code>…/AL-001/comments</code>.',
     ],
     solutionSteps: [
       'Inspecter en KQL : SecurityEvent | where User == "svc-backup" et SecurityEvent | where User == "svc-centreon".',
-      'Affiner R-002 avec l\'exclusion svc-backup et R-003 avec l\'exclusion svc-centreon.',
-      'Qualifier les alertes R-002 et R-003 en Faux positif avec un motif documenté.',
+      'Dans Analytique, « Modifier » R-002 et ajouter | where User != "svc-backup" à la requête ; « Modifier » R-003 et ajouter | where User != "svc-centreon". Enregistrer chaque règle (elles restent activées).',
+      'Dans Alertes, pour chacune des deux alertes : « Gérer l\'alerte », État « Résolu », Classification « Faux positif », commentaire documenté, « Enregistrer ».',
     ],
     solution: {
       log01: [
-        'siem rules',
-        'siem query "SecurityEvent | where User == \'svc-backup\' | take 5"',
-        'siem query "SecurityEvent | where User == \'svc-centreon\' | take 5"',
-        'siem rule tune R-002 --exclude svc-backup',
-        'siem rule tune R-003 --exclude svc-centreon',
-        'siem rule enable R-002',
-        'siem rule enable R-003',
-        'siem alert fp R-002 "Script de sauvegarde planifié svc-backup"',
-        'siem alert fp R-003 "Sonde Centreon mon01 (10.10.20.12)"',
-        'siem alerts',
+        'az login --identity -o none',
+        'az sentinel alert-rule show -g rg-aurora-soc -w law-aurora-soc -n R-002 --query query -o tsv',
+        'az sentinel alert-rule show -g rg-aurora-soc -w law-aurora-soc -n R-003 --query query -o tsv',
+        q('SecurityEvent | where User == \'svc-backup\' | project TimeGenerated, Host, EventID, ProcessName | take 5'),
+        q('SecurityEvent | where User == \'svc-centreon\' | summarize echecs = count() by SourceIP'),
+        'az sentinel alert-rule update -g rg-aurora-soc -w law-aurora-soc -n R-002 --scheduled "{query:\'SecurityEvent | where EventID == 4688 and ProcessName contains \\"powershell\\" | where User != \\"svc-backup\\"\'}" -o none',
+        'az sentinel alert-rule update -g rg-aurora-soc -w law-aurora-soc -n R-003 --scheduled "{query:\'SecurityEvent | where EventID == 4625 | summarize echecs = count() by User, SourceIP | where echecs >= 3 | where User != \\"svc-centreon\\"\'}" -o none',
+        'az sentinel alert-rule list -g rg-aurora-soc -w law-aurora-soc --query "[].{Regle:name,Active:enabled}" -o table',
+        `az rest --method patch --url ${GRAPH}/AL-001 --body '{"status":"resolved","classification":"falsePositive","determination":"other"}'`,
+        `az rest --method post --url ${GRAPH}/AL-001/comments --body '{"comment":"Script de sauvegarde planifié svc-backup (tâche nocturne)"}' -o none`,
+        `az rest --method patch --url ${GRAPH}/AL-002 --body '{"status":"resolved","classification":"falsePositive","determination":"other"}'`,
+        `az rest --method post --url ${GRAPH}/AL-002/comments --body '{"comment":"Sonde Centreon mon01 (10.10.20.12)"}' -o none`,
+        `az rest --method get --url ${GRAPH} --query "value[].{Id:id,Etat:status,Classification:classification}" -o table`,
       ].join('\n'),
     },
     solve(L, api) {
       api.act(L, 'kql', { query: 'SecurityEvent | where User == "svc-backup" | take 5' });
-      api.act(L, 'rule.update', { id: 'R-002', exclusion: 'svc-backup' });
-      api.act(L, 'rule.update', { id: 'R-003', exclusion: 'svc-centreon' });
+      api.act(L, 'rule.update', { id: 'R-002', kql: 'SecurityEvent | where EventID == 4688 and ProcessName contains "powershell" | where User != "svc-backup"' });
+      api.act(L, 'rule.update', { id: 'R-003', kql: 'SecurityEvent | where EventID == 4625 | summarize echecs = count() by User, SourceIP | where echecs >= 3 | where User != "svc-centreon"' });
       const a2 = L.alerts.find(a => a.ruleId === 'R-002');
       const a3 = L.alerts.find(a => a.ruleId === 'R-003');
       if (a2) api.act(L, 'alert.status', { id: a2.id, status: 'fp', fpReason: 'Script de sauvegarde planifié svc-backup' });
@@ -335,8 +349,8 @@ G.LABS = [
       <ul>
         <li>Exécute une requête KQL corrélant <code>SigninLogs</code> et <code>Proxy</code> avec l'opérateur <code>join</code> sur la colonne <code>User</code>.</li>
         <li>Vérifie en KQL le mouvement latéral / service <code>7045</code> sur <code>SRV-FICHIERS01</code> dans <code>SecurityEvent</code>.</li>
-        <li>Ouvre un incident corrélé pour la compromission de <code>t.durand</code>.</li>
-        <li>Exécute les playbooks SOAR <code>PB-02</code> (Révoquer les sessions Entra ID) et <code>PB-03</code> (Bloquer l'IP sur <code>fw01</code>).</li>
+        <li>Ouvre un incident corrélé pour la compromission de <code>t.durand</code> et rattache-lui l'alerte de la règle <code>R-004</code>.</li>
+        <li>Exécute les playbooks <code>PB-02</code> (<code>pb-revoquer-sessions-entra</code>) et <code>PB-03</code> (<code>pb-bloquer-ip-fw01</code>), puis pose l'étiquette <b>Contenu</b> sur l'incident.</li>
       </ul>`,
     objectives: [
       { t: 'Corréler SigninLogs et Proxy en KQL avec l\'opérateur join sur User',
@@ -347,31 +361,33 @@ G.LABS = [
         c: L => L.incidents.length >= 1 },
       { t: 'Exécuter les playbooks PB-02 (Entra ID) et PB-03 (Blocage IP fw01) sur l\'incident',
         c: L => L.incidents.some(i => i.playbookRun.includes('PB-02') && i.playbookRun.includes('PB-03')) },
-      { t: 'Passer l\'incident t.durand à l\'état Contenu après confinement',
+      { t: 'Marquer l\'incident t.durand comme Contenu (étiquette) après confinement',
         c: L => L.incidents.some(i => i.status === 'contained' || i.status === 'closed') },
     ],
     hints: [
-      'Dans <b>Recherche KQL</b> (ou <code>siem query</code>), exécute : <code>SigninLogs | where RiskLevel == "high" | join kind=inner (Proxy | where BytesOut > 10000000) on User</code>.',
-      'Pour vérifier le mouvement latéral : <code>SecurityEvent | where EventID == 7045 | project timestamp, Host, User, ServiceName, CommandLine</code>.',
-      'Va dans <b>Alertes</b> (promeus <code>R-004</code>) ou via CLI : <code>siem incident create "Compromission t.durand" --alert R-004</code>.',
-      'Exécute <code>PB-02</code> et <code>PB-03</code> puis marque l\'incident <b>Contenu</b> (<code>siem incident status INC-001 contained</code>).',
+      'Dans <b>Repérage avancé</b> (ou <code>az monitor log-analytics query</code>), exécute : <code>SigninLogs | where RiskLevel == "high" | join kind=inner (Proxy | where BytesOut > 10000000) on User</code>.',
+      'Pour vérifier le mouvement latéral : <code>SecurityEvent | where EventID == 7045 | project TimeGenerated, Host, User, ServiceName, CommandLine</code>.',
+      'Dans <b>Alertes</b>, ouvre l\'alerte « Installation de service Windows suspect (7045) » et <b>Lier à un incident</b> &gt; <b>Créer un incident</b>. Terminal : <code>az sentinel incident create</code> puis <code>az sentinel incident relation create … --related-resource-id AL-003</code>.',
+      'Dans l\'incident, <b>Exécuter le playbook</b> <code>pb-revoquer-sessions-entra</code> et <code>pb-bloquer-ip-fw01</code>, puis <b>Gérer l\'incident</b> et ajoute l\'étiquette <b>Contenu</b> (terminal : <code>az sentinel incident update … --labels "[{label-name:Contenu}]"</code>).',
     ],
     solutionSteps: [
       'Exécuter en KQL : SigninLogs | where RiskLevel == "high" | join kind=inner (Proxy | where BytesOut > 10000000) on User',
       'Exécuter en KQL : SecurityEvent | where EventID == 7045',
-      'Promouvoir l\'alerte R-004 (ou créer un incident) dans Incidents & SOAR.',
-      'Exécuter les playbooks PB-02 et PB-03 puis passer l\'incident à l\'état Contenu.',
+      'Dans Alertes, lier l\'alerte de la règle R-004 à un nouvel incident (« Lier à un incident », « Créer un incident »).',
+      'Dans l\'incident, « Exécuter le playbook » pb-revoquer-sessions-entra et pb-bloquer-ip-fw01, puis « Gérer l\'incident » et ajouter l\'étiquette Contenu.',
     ],
     solution: {
       log01: [
-        'siem alerts',
-        'siem query "SigninLogs | where RiskLevel == \'high\' | join kind=inner (Proxy | where BytesOut > 10000000) on User"',
-        'siem query "SecurityEvent | where EventID == 7045 | project timestamp, Host, User, ServiceName, CommandLine"',
-        'siem incident create "Compromission t.durand — Exfiltration & Service 7045" --alert R-004 --severity Élevée',
-        'siem playbook run PB-02 INC-001 t.durand',
-        'siem playbook run PB-03 INC-001 91.214.124.88',
-        'siem incident status INC-001 contained "Sessions Entra révoquées et IP bloquée sur fw01"',
-        'siem incidents',
+        'az login --identity -o none',
+        `az rest --method get --url ${GRAPH} --query "value[].{Id:id,Titre:title,Entite:evidence[0].value}" -o table`,
+        q('SigninLogs | where RiskLevel == \'high\' | join kind=inner (Proxy | where BytesOut > 10000000) on User | project User, Country, SourceIP, Domain, BytesOut'),
+        q('SecurityEvent | where EventID == 7045 | project TimeGenerated, Host, User, ServiceName, CommandLine'),
+        'az sentinel incident create -g rg-aurora-soc -w law-aurora-soc -n INC-tdurand --title "Compromission t.durand : exfiltration et service 7045" --severity High --status Active -o none',
+        'az sentinel incident relation create -g rg-aurora-soc -w law-aurora-soc --incident-id INC-tdurand -n rel-7045 --related-resource-id AL-003 -o none',
+        `az sentinel incident run-playbook -g rg-aurora-soc -w law-aurora-soc --incident-identifier INC-tdurand --logic-apps-resource-id ${LA('pb-revoquer-sessions-entra')}`,
+        `az sentinel incident run-playbook -g rg-aurora-soc -w law-aurora-soc --incident-identifier INC-tdurand --logic-apps-resource-id ${LA('pb-bloquer-ip-fw01')}`,
+        'az sentinel incident update -g rg-aurora-soc -w law-aurora-soc -n INC-tdurand --labels "[{label-name:Contenu}]" -o none',
+        'az sentinel incident show -g rg-aurora-soc -w law-aurora-soc -n INC-tdurand --query "{Titre:title,Etat:status,Etiquette:labels[0].labelName}" -o table',
       ].join('\n'),
     },
     solve(L, api) {
@@ -391,12 +407,12 @@ G.LABS = [
     routers: { log01: {} }, consoles: ['siem'], firstWindow: 'c:siem',
     init: { scenario: 'all', seed: 20261124, costCrisis: true },
     brief: `
-      <p>Karim (DSI) vient de recevoir la facture mensuelle du SIEM : elle dépasse largement le plafond de <b>3 200 € / mois</b> parce que toutes les sources sont conservées <b>180 jours en stockage Hot</b> — et pourtant Aurora n'est même pas conforme <b>NIS2</b>, car l'archive froide s'arrête à 180 jours au lieu des <b>365 jours</b> exigés !</p>
-      <p><b>Architecture cible :</b> conserver 30 à 60 jours en stockage <b>Hot</b> pour les investigations rapides, basculer l'historique long en archive <b>Cold WORM</b> sur 365 jours pour NIS2, et activer le filtrage du bruit réseau (healthchecks, multicast, CDN) sur <code>fw01</code> et <code>proxy01</code>.</p>
+      <p>Karim (DSI) vient de recevoir la facture mensuelle de Microsoft Sentinel : elle dépasse largement le plafond de <b>3 200 € / mois</b> parce que toutes les tables sont conservées <b>180 jours en rétention interactive</b> (la plus chère) — et pourtant Aurora n'est même pas conforme <b>NIS2</b>, car la rétention totale s'arrête à 180 jours au lieu des <b>365 jours</b> exigés !</p>
+      <p><b>Architecture cible :</b> conserver 30 à 60 jours en rétention <b>interactive</b> (l'équivalent du stockage Hot) pour les investigations rapides, porter la <b>rétention totale</b> (archive, l'équivalent du Cold) à 365 jours pour NIS2, et filtrer le bruit réseau (healthchecks, multicast, CDN) dès l'ingestion par une <b>transformation</b> dans les règles de collecte (DCR) de <code>fw01</code> et <code>proxy01</code>.</p>
       <ul>
-        <li>Ouvre l'onglet <b>Rétention &amp; NIS2</b>.</li>
-        <li>Active le <b>Filtre bruit (-42 %)</b> sur les deux sources les plus volumineuses : <code>Pare-feu PA-3410 (fw01)</code> et <code>Proxy HTTP/HTTPS (proxy01)</code>.</li>
-        <li>Ramène la rétention <b>Hot</b> entre <code>30</code> et <code>60</code> jours sur les sources volumineuses tout en portant l'archive <b>Cold</b> à <code>365</code> jours minimum sur <b>toutes</b> les sources.</li>
+        <li>Ouvre <b>Microsoft Sentinel &gt; Configuration &gt; Tables</b> (ou <code>az monitor log-analytics workspace table list</code>).</li>
+        <li>Active le filtrage du bruit (-42 %) sur les deux sources les plus volumineuses, <code>fw01</code> (<code>dcr-fw01</code>) et <code>proxy01</code> (<code>dcr-proxy01</code>) : <b>Connecteurs de données</b>, section <b>Transformation</b>, ou <code>az monitor data-collection rule update … --data-flows</code>.</li>
+        <li>Ramène la rétention <b>interactive</b> entre <code>30</code> et <code>60</code> jours tout en portant la <b>rétention totale</b> à <code>365</code> jours minimum sur <b>toutes</b> les tables.</li>
         <li>Atteins simultanément <b>Conformité NIS2 = Conforme</b> et un coût mensuel <b>&le; 3 200 €</b>.</li>
       </ul>`,
     objectives: [
@@ -406,32 +422,35 @@ G.LABS = [
         c: L => !!(L.sources.find(s => s.id === 'src-fw') || {}).noisyFilter },
       { t: 'Activer le filtrage du bruit sur le Proxy (proxy01)',
         c: L => !!(L.sources.find(s => s.id === 'src-proxy') || {}).noisyFilter },
-      { t: 'Atteindre 100 % de conformité NIS2 (Hot >= 30 j et Cold >= 365 j sur toutes les sources)',
+      { t: 'Atteindre 100 % de conformité NIS2 (interactive >= 30 j et totale >= 365 j sur toutes les tables)',
         c: (L, api) => api.retention(L).nis2Ok },
       { t: 'Ramener le coût mensuel estimé sous le budget de 3 200 € / mois',
         c: (L, api) => { const r = api.retention(L); return r.monthlyCost <= r.budgetMax; } },
     ],
     hints: [
-      'Commence par mesurer la volumétrie avec <code>AllEvents | summarize events = count() by event.dataset</code> puis ouvre <b>Rétention &amp; NIS2</b> (ou <code>siem retention</code>).',
-      'Active le filtre bruit (-42 %) sur <code>fw01</code> et <code>proxy01</code> (via la console ou <code>siem source filter src-fw on</code> et <code>siem source filter src-proxy on</code>).',
-      'Passe la rétention à Hot = <code>30</code> j, Warm = <code>90</code> j, Cold = <code>365</code> j sur toutes les sources (ou <code>siem source retention all 30 90 365</code>).',
-      'Vérifie que toutes les lignes affichent <b>NIS2 : OK</b> et que le coût total est inférieur ou égal à <b>3 200 €</b>.',
+      'Commence par mesurer la volumétrie avec <code>AllEvents | summarize events = count() by event.dataset</code> puis ouvre <b>Tables</b> (ou <code>az monitor log-analytics workspace table list -g rg-aurora-soc --workspace-name law-aurora-soc -o table</code>).',
+      'Filtre le bruit : dans <b>Connecteurs de données</b>, ouvre le connecteur CEF puis Squid et active <b>Filtrer le bruit</b> dans la section Transformation. Terminal : <code>az monitor data-collection rule update -g rg-aurora-soc -n dcr-fw01 --data-flows "[{…,transform-kql:\'source | where …\'}]"</code>, idem pour <code>dcr-proxy01</code>.',
+      'Dans <b>Tables</b>, ouvre chaque table, <b>Gérer la table</b> : rétention interactive <code>30</code> jours, rétention totale <code>365</code> jours. Terminal : <code>az monitor log-analytics workspace table update -g rg-aurora-soc --workspace-name law-aurora-soc -n SecurityEvent --retention-time 30 --total-retention-time 365</code> (7 tables).',
+      'Vérifie que le bandeau de <b>Tables</b> affiche <b>NIS2 : Conforme</b> et un coût estimé inférieur ou égal à <b>3 200 €</b>.',
     ],
     solutionSteps: [
       'Mesurer la volumétrie : AllEvents | summarize total = count() by event.dataset | sort by total desc',
-      'Activer le filtre de bruit (-42 %) sur fw01 et proxy01.',
-      'Régler toutes les sources sur Hot = 30 j, Warm = 90 j, Cold = 365 j.',
-      'Vérifier que Conformité NIS2 passe à Conforme et que le coût mensuel passe sous 3 200 €.',
+      'Dans Connecteurs de données, activer « Filtrer le bruit » (transformation DCR) sur le connecteur CEF (fw01) et sur Squid Proxy (proxy01).',
+      'Dans Tables, régler chaque table sur rétention interactive 30 jours et rétention totale 365 jours (« Gérer la table », « Enregistrer »).',
+      'Vérifier que NIS2 passe à Conforme et que le coût mensuel estimé passe sous 3 200 €.',
     ],
     solution: {
       log01: [
         'df -h',
-        'siem retention',
-        'siem query "AllEvents | summarize total = count() by event.dataset | sort by total desc"',
-        'siem source filter src-fw on',
-        'siem source filter src-proxy on',
-        'siem source retention all 30 90 365',
-        'siem retention',
+        'az login --identity -o none',
+        'az configure --defaults group=rg-aurora-soc',
+        q('AllEvents | summarize total = count() by event.dataset | sort by total desc'),
+        'az monitor log-analytics workspace table list --workspace-name law-aurora-soc --query "[].{Table:name,Interactive:retentionInDays,Totale:totalRetentionInDays}" -o table',
+        'az monitor data-collection rule list --query "[].{Regle:name,Type:kind}" -o table',
+        'az monitor data-collection rule update -n dcr-fw01 --data-flows "[{streams:[Microsoft-CommonSecurityLog],destinations:[law-aurora-soc],transform-kql:\'source | where DestinationPort != 5353 and Activity !has \\"healthcheck\\"\'}]" -o none',
+        'az monitor data-collection rule update -n dcr-proxy01 --data-flows "[{streams:[Custom-SquidProxy_CL],destinations:[law-aurora-soc],transform-kql:\'source | where Url !has \\"/healthz\\" and Category != \\"cdn\\"\'}]" -o none',
+        ...['SecurityEvent', 'Event', 'Syslog', 'CommonSecurityLog', 'SquidProxy_CL', 'SigninLogs', 'AWSCloudTrail'].map(t => `az monitor log-analytics workspace table update --workspace-name law-aurora-soc -n ${t} --retention-time 30 --total-retention-time 365 -o none`),
+        'az monitor log-analytics workspace table list --workspace-name law-aurora-soc --query "[].{Table:name,Interactive:retentionInDays,Totale:totalRetentionInDays}" -o table',
       ].join('\n'),
     },
     solve(L, api) {
@@ -439,7 +458,7 @@ G.LABS = [
       api.act(L, 'source.update', { id: 'src-fw', noisyFilter: true });
       api.act(L, 'source.update', { id: 'src-proxy', noisyFilter: true });
       for (const s of L.sources) {
-        api.act(L, 'source.update', { id: s.id, hotDays: 30, warmDays: 90, coldDays: 365 });
+        api.act(L, 'source.update', { id: s.id, hotDays: 30, warmDays: 30, coldDays: 365 });
       }
     },
   },
@@ -451,20 +470,20 @@ G.LABS = [
     init: { scenario: 'boss', seed: 20261125, brokenCollector: true, ntpDrift: true },
     brief: `
       <p><b>22 h 14 — Astreinte SOC Aurora.</b> Plusieurs signaux convergent en même temps : le collecteur <code>log01</code> a perdu son lien TLS et dérive de 47 s, un password spray touche Entra ID, du Kerberoasting RC4 est en cours et le compte <code>t.durand</code> exfiltre des données tout en installant un service <code>7045</code> sur <code>SRV-FICHIERS01</code>.</p>
-      <p><b>Consigne de crise :</b> travaille avec méthode entre le terminal <code>log01</code> et la console <b>Sentinelle SIEM</b>. Chaque correction sur le collecteur se répercute immédiatement dans le SIEM, et les playbooks SOAR te permettent de contenir l'attaque sans couper la production.</p>
+      <p><b>Consigne de crise :</b> travaille avec méthode entre le terminal <code>log01</code> et le portail <b>Microsoft Defender</b> (Microsoft Sentinel). Chaque correction sur le collecteur se répercute immédiatement dans le SIEM, et les playbooks SOAR te permettent de contenir l'attaque sans couper la production.</p>
       <p>Tu dois mener la réponse complète de bout en bout :</p>
       <ul>
         <li>Rétablir la collecte TLS 6514 et la synchronisation NTP sur <code>log01</code>.</li>
-        <li>Activer la normalisation ECS sur <code>fw01</code> et corréler <code>SigninLogs</code> + <code>Proxy</code> en KQL (<code>join</code>).</li>
-        <li>Déployer une règle de détection Kerberoasting (<code>4769</code> + <code>0x17</code>) pour couvrir cet angle mort.</li>
-        <li>Ouvrir un incident majeur, exécuter les playbooks de confinement (<code>PB-02</code> révocation Entra ID + <code>PB-03</code> blocage IP <code>fw01</code> + <code>PB-04</code> escalade EDR), puis marquer l'incident <b>Contenu</b> ou <b>Clôturé</b>.</li>
+        <li>Déployer l'analyseur ECS de <code>fw01</code> et corréler <code>SigninLogs</code> + <code>Proxy</code> en KQL (<code>join</code>).</li>
+        <li>Déployer une règle d'analyse Kerberoasting (<code>4769</code> + <code>0x17</code>) pour couvrir cet angle mort.</li>
+        <li>Ouvrir un incident majeur, exécuter les playbooks de confinement (<code>PB-02</code> révocation Entra ID, <code>PB-03</code> blocage IP sur <code>fw01</code>, <code>PB-04</code> isolement EDR), puis marquer l'incident <b>Contenu</b> (étiquette) ou le <b>résoudre</b>.</li>
       </ul>`,
     objectives: [
       { t: 'Rétablir rsyslog TLS 6514 et la synchronisation NTP sur log01',
         c: L => L.collector.forwardingOk && L.collector.ntpSynced },
       { t: 'Valider la configuration rsyslog (rsyslogd -N1) et vérifier le flux chiffré TLS (tcpdump)',
         c: L => ev(L, 'cli.rsyslogd_check', e => e.ok) && ev(L, 'cli.tcpdump', e => e.tlsEnabled) },
-      { t: 'Activer le parseur ECS sur fw01',
+      { t: 'Déployer l\'analyseur ECS de fw01',
         c: L => !!(L.sources.find(s => s.id === 'src-fw') || {}).ecs },
       { t: 'Corréler SigninLogs et Proxy en KQL avec join',
         c: L => ev(L, 'kql', e => /join/i.test(e.query) && /Proxy/i.test(e.query) && e.total > 0) },
@@ -472,21 +491,21 @@ G.LABS = [
         c: L => L.rules.some(r => r.enabled && /4769/.test(r.kql) && /0x17/.test(r.kql) && r.hits > 0) },
       { t: 'Exécuter les 3 playbooks de confinement (PB-02, PB-03, PB-04) sur un incident',
         c: L => L.incidents.some(i => i.playbookRun.includes('PB-02') && i.playbookRun.includes('PB-03') && i.playbookRun.includes('PB-04')) },
-      { t: 'Passer l\'incident à l\'état Contenu ou Clôturé',
+      { t: 'Marquer l\'incident Contenu (étiquette) ou le résoudre',
         c: L => L.incidents.some(i => i.status === 'contained' || i.status === 'closed') },
     ],
     hints: [
       'Commence sur le terminal <code>log01</code> : corrige <code>/etc/rsyslog.d/10-tls-forward.conf</code> (TLS 6514 + CA) et <code>/etc/chrony/chrony.conf</code> (<code>server ntp1.aurora.local iburst</code>), valide avec <code>rsyslogd -N1</code>, redémarre <code>rsyslog</code> et <code>chronyd</code>, puis vérifie avec <code>tcpdump -i eth0 port 6514</code>.',
-      'Active ECS sur <code>fw01</code> (<code>siem source ecs src-fw on</code>), puis lance le <code>join</code> entre <code>SigninLogs</code> et <code>Proxy</code>.',
-      'Déploie la règle Kerberoasting RC4 (4769) via <b>Règles &amp; Sigma</b> ou <code>siem rule create</code>.',
-      'Ouvre l\'incident, exécute <code>PB-02</code>, <code>PB-03</code> et <code>PB-04</code>, puis marque l\'incident <b>Contenu</b>.',
+      'Déploie l\'analyseur ECS de <code>fw01</code> (<b>Connecteurs de données</b> ou <code>az monitor log-analytics workspace saved-search create … --func-alias</code>), puis lance le <code>join</code> entre <code>SigninLogs</code> et <code>Proxy</code>.',
+      'Déploie la règle Kerberoasting RC4 (4769) via <b>Analytique &gt; Modèles de règle</b> ou <code>az sentinel alert-rule create</code>.',
+      'Ouvre l\'incident, exécute <code>pb-revoquer-sessions-entra</code>, <code>pb-bloquer-ip-fw01</code> et <code>pb-isoler-poste-edr</code>, puis ajoute l\'étiquette <b>Contenu</b>.',
     ],
     solutionSteps: [
       'Sur log01 : rétablir /etc/rsyslog.d/10-tls-forward.conf en TLS 6514 + CA, valider rsyslogd -N1, décommenter ntp1.aurora.local dans /etc/chrony/chrony.conf, redémarrer rsyslog et chronyd, vérifier tcpdump.',
-      'Activer ECS sur fw01.',
+      'Dans Connecteurs de données, ouvrir « Common Event Format (CEF) via AMA » et cliquer sur « Déployer l\'analyseur ECS ».',
       'Exécuter SigninLogs | where RiskLevel == "high" | join kind=inner (Proxy | where BytesOut > 10000000) on User',
-      'Déployer la règle Kerberoasting RC4 (4769).',
-      'Ouvrir l\'incident, lancer PB-02, PB-03 et PB-04, puis passer l\'incident à Contenu.',
+      'Dans Analytique > Modèles de règle, créer la règle « Kerberoasting RC4 (4769) » jusqu\'à « Enregistrer ».',
+      'Dans Incidents, « Créer un incident », puis « Exécuter le playbook » pb-revoquer-sessions-entra, pb-bloquer-ip-fw01 et pb-isoler-poste-edr, et ajouter l\'étiquette Contenu via « Gérer l\'incident ».',
     ],
     solution: {
       log01: [
@@ -499,15 +518,19 @@ G.LABS = [
         'systemctl restart chronyd',
         'chronyc makestep',
         'auditctl -l',
-        'siem source ecs src-fw on',
-        'siem query "SigninLogs | where RiskLevel == \'high\' | join kind=inner (Proxy | where BytesOut > 10000000) on User"',
-        'siem rule create "Kerberoasting RC4-HMAC (4769)" "SecurityEvent | where EventID == 4769 and TicketEncryption == \'0x17\'" --severity Élevée --technique T1558.003',
-        'siem incident create "Incident majeur 22h14 — Compromission multi-sources Aurora" --severity Élevée',
-        'siem playbook run PB-02 INC-001 t.durand',
-        'siem playbook run PB-03 INC-001 91.214.124.88',
-        'siem playbook run PB-04 INC-001 PC-TDURAND',
-        'siem incident status INC-001 contained "Sessions révoquées, IP bloquée sur fw01, poste escaladé EDR."',
-        'siem status',
+        'az login --identity -o none',
+        'az configure --defaults group=rg-aurora-soc',
+        'az monitor log-analytics workspace saved-search create --workspace-name law-aurora-soc -n ecs-fw01 --category "Analyseurs ECS" --display-name "Normalisation ECS fw01" --func-alias EcsFirewall --saved-query "CommonSecurityLog | project TimeGenerated, [\'source.ip\'] = SourceIP, [\'destination.ip\'] = DestinationIP, [\'event.action\'] = Action" -o none',
+        q('SigninLogs | where RiskLevel == \'high\' | join kind=inner (Proxy | where BytesOut > 10000000) on User | project User, Country, Domain, BytesOut'),
+        'az sentinel alert-rule create -w law-aurora-soc -n kerberoasting-rc4 --scheduled "{display-name:\'Kerberoasting RC4-HMAC (4769)\',query:\'SecurityEvent | where EventID == 4769 and TicketEncryption == \\"0x17\\"\',severity:High,enabled:true,tactics:[CredentialAccess],techniques:[T1558]}" -o none',
+        'az sentinel incident create -w law-aurora-soc -n INC-2214 --title "Incident majeur 22h14 : compromission multi-sources Aurora" --severity High --status Active -o none',
+        'az sentinel incident relation create -w law-aurora-soc --incident-id INC-2214 -n rel-spray --related-resource-id AL-001 -o none',
+        'az sentinel incident relation create -w law-aurora-soc --incident-id INC-2214 -n rel-7045 --related-resource-id AL-004 -o none',
+        `az sentinel incident run-playbook -w law-aurora-soc --incident-identifier INC-2214 --logic-apps-resource-id ${LA('pb-revoquer-sessions-entra')}`,
+        `az sentinel incident run-playbook -w law-aurora-soc --incident-identifier INC-2214 --logic-apps-resource-id ${LA('pb-bloquer-ip-fw01')}`,
+        `az sentinel incident run-playbook -w law-aurora-soc --incident-identifier INC-2214 --logic-apps-resource-id ${LA('pb-isoler-poste-edr')}`,
+        'az sentinel incident update -w law-aurora-soc -n INC-2214 --labels "[{label-name:Contenu}]" -o none',
+        'az sentinel incident show -w law-aurora-soc -n INC-2214 --query "{Titre:title,Etat:status,Alertes:additionalData.alertsCount}" -o table',
       ].join('\n'),
     },
     solve(L, api) {
