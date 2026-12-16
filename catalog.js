@@ -67,7 +67,7 @@ U.catalog = {
     { id: 'lead', dom: 'pilotage', phase: 'p4', title: 'Piloter une équipe', sub: 'Équipe, prestataires et reporting à la direction.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'wifi', dom: 'reseau', phase: 'p4', title: 'Wi-Fi entreprise', sub: 'Radio, WPA3, roaming et contrôleurs.', status: 'soon' },
     { id: 'vxlan', dom: 'reseau', phase: 'p4', title: 'Fabric VXLAN EVPN', sub: 'Leaf-spine, underlay, overlay et MP-BGP.', status: 'soon' },
-    { id: 'l2', dom: 'reseau', phase: 'p4', title: 'Commutation L2 avancée', sub: 'STP, LACP, VLAN et sécurité de port.', status: 'soon' },
+    { id: 'l2', dom: 'reseau', phase: 'p4', title: 'Commutation L2 avancée', sub: 'STP, LACP, VLAN et sécurité de port.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'netsvc', dom: 'reseau', phase: 'p4', title: 'DNS, DHCP et NTP', sub: 'Les services qui font tout tomber quand ils tombent.', status: 'soon' },
     { id: 'qos', dom: 'reseau', phase: 'p4', title: 'Qualité de service', sub: 'Classification, files d\'attente et voix.', status: 'soon' },
   ],
