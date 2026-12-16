@@ -25,5 +25,4 @@ jobs:
             --exclude='.github/' \
             --exclude='STANDARD.md' \
             -e "ssh -i ${{ runner.temp }}/.ssh/uptime -o StrictHostKeyChecking=no" \
-            ./ root@${{ secrets.UPTIME_IP }}:/var/www/html/Uptime
-            
+            ./ root@${{ secrets.UPTIME_IP }}:/var/www/html/Uptime/
