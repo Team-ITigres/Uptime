@@ -18,6 +18,8 @@ Tu reprends UN cours existant et déjà en ligne, donné dans ta tâche, pour le
 ## Vérifier dans un vrai navigateur (obligatoire)
 Un Chromium sans écran est installé. Module : `/home/matteo/outils/layout-shift/node_modules/playwright-core` (`const { chromium } = require(...)`). Ouvre `file:///home/matteo/.t3/projects/uptime/index.html#m-<id>-<id>-1` (mission) ou `#p-<id>-c0` (chapitre) avec `waitUntil: 'domcontentloaded'` (la page charge des polices externes, n'attends pas `load`). Fais des captures d'écran (`page.screenshot`) des écrans principaux, en clair et en sombre, **regarde-les** (outil de lecture d'image) et corrige ce qui ne va pas : débordements, alignements, contrastes, zones vides, texte coupé. Vérifie aussi qu'aucune erreur JavaScript n'apparaît (`page.on('pageerror')`). Écris tes scripts et captures dans `/tmp`, jamais dans le dépôt.
 
+Astuces : sans profil, l'application affiche d'abord l'écran d'accueil. Passe-le avec `page.addInitScript(() => localStorage.setItem('uptime-v2', JSON.stringify({ v: 2, onboarded: true, name: 'Test' })))`. Dans une mission, la console s'ouvre en cliquant son onglet à côté de celui du terminal. Un fichier supplémentaire (au-delà des 7 standard) n'est chargé par l'application que s'il figure dans `catalog.js` : pour tes tests, injecte-le toi-même dans la page, et signale-le en tête de ta réponse finale.
+
 ## Règles absolues
 - Écris UNIQUEMENT dans `courses/<id>/`. Ne touche jamais `catalog.js`, `app/`, `kit/`, `tools/`, `STANDARD.md`, `README.md` ni un autre cours : d'autres agents travaillent en parallèle dans le même dossier.
 - Aucun commit git, aucun `git add`, aucun `git stash`, aucun push.
