@@ -64,7 +64,7 @@ U.catalog = {
     { id: 'budget', dom: 'pilotage', phase: 'p4', title: 'Budget et achats', sub: 'Coût complet, renouvellements, contrats et SLA.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'project', dom: 'pilotage', phase: 'p4', title: 'Mener un projet d\'infra', sub: 'Cadrage, risques, bascule et retour arrière.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'bcp', dom: 'pilotage', phase: 'p4', title: 'Continuité d\'activité', sub: 'PCA/PRA, analyse d\'impact et exercices de crise.', status: 'soon' },
-    { id: 'lead', dom: 'pilotage', phase: 'p4', title: 'Piloter une équipe', sub: 'Équipe, prestataires et reporting à la direction.', status: 'soon' },
+    { id: 'lead', dom: 'pilotage', phase: 'p4', title: 'Piloter une équipe', sub: 'Équipe, prestataires et reporting à la direction.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'wifi', dom: 'reseau', phase: 'p4', title: 'Wi-Fi entreprise', sub: 'Radio, WPA3, roaming et contrôleurs.', status: 'soon' },
     { id: 'vxlan', dom: 'reseau', phase: 'p4', title: 'Fabric VXLAN EVPN', sub: 'Leaf-spine, underlay, overlay et MP-BGP.', status: 'soon' },
     { id: 'l2', dom: 'reseau', phase: 'p4', title: 'Commutation L2 avancée', sub: 'STP, LACP, VLAN et sécurité de port.', status: 'soon' },
