@@ -7,3 +7,5 @@ Ceci est la liste de tous les points à améliorer pour toi, continue dans ta m�
 - Concernant le parcours, on veut tout changer, on veut un parcours par domaine, à savoir Réseau, Cloud, Système et Management. Donc regroupe tout comme il faut. Surtout met les plus simple au début, par exemple DNS NTP tout ca devraient etre au début du parcours réseeaux. Et on devrait pouvoir commencer n'importe quel parcours et un avancement par un par un. 
 
 - Repasse pour les int du cloud parce qu'elles ne ressemblent pas trop trop à celle de la vraie vie, essaie d'un peu plus t'en rapprocher. 
+
+- Repasse sur toutes les consoles qu'on peut mettre en grand ecran, je veux pouvoir observer mes objectifs meme quand je suis en grand écran
