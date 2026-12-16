@@ -134,6 +134,17 @@ function buildBase(L) {
   L.reco = { s1: [], s2: [], later: [] };
   L.settings = { tamper: false, autoDisrupt: false, retention: 90 };
   L.queries = [];
+  // annuaire (état modifiable au terminal) : GPO, délégations, modèles de certificats, gMSA
+  const OUSRV = 'OU=Serveurs,OU=Aurora,DC=aurora,DC=local';
+  L.ad = {
+    gpos: { 'Default Domain Policy': { reg: {} }, 'GPO-Serveurs-AdminsLocaux': { reg: {} }, 'GPO-Postes-Securite': { reg: {} } },
+    links: { 'DC=aurora,DC=local': ['Default Domain Policy'], [OUSRV]: ['GPO-Serveurs-AdminsLocaux'], 'OU=Postes,OU=Aurora,DC=aurora,DC=local': ['GPO-Postes-Securite'] },
+    lapsPerm: [], kds: false, gmsa: [],
+    acl: { 'DC=aurora,DC=local': ['AURORA\\Support-N1'] },
+    tpl: { 'Aurora-Utilisateur-Auth': { nameFlag: 1, enrollFlag: 41 } },
+  };
+  L.hosts = {};
+  L.nas = { blocked: [] };
   L.events = []; L.seq = 1;
   buildEvents(L, R);
 }
@@ -355,6 +366,8 @@ RW.FIXES = {
   sqldisable: { t: 'Désactiver svc-sql', d: '', breaks: 'L\'ERP s\'arrête : plus de facturation ni de logistique.', edges: [] },
   sqlda: { t: 'Retirer svc-sql des Admins du domaine (droits limités à sa base et à son serveur)', d: 'Même si son mot de passe était trouvé, il n\'ouvrirait plus le domaine.', edges: ['e-sql-da'] },
   adcs: { t: 'Corriger le modèle : le nom du titulaire est construit depuis l\'AD (plus « fourni dans la demande ») et l\'émission exige l\'approbation d\'un gestionnaire de certificats', d: 'Les certificats Wi-Fi et VPN continuent d\'être émis, mais plus personne ne peut en demander un au nom d\'un autre.', edges: ['e-du-tpl', 'e-tpl-da'] },
+  svcbnoright: { t: 'svc-sauvegarde retiré des Admins du domaine sans droits de remplacement', d: '', breaks: 'svc-sauvegarde n\'a plus aucun droit de sauvegarde : les tâches de cette nuit échoueront (ajoute-le à « Opérateurs de sauvegarde »).', edges: [] },
+  supnoright: { t: 'Délégation du support retirée sans être recréée sur l\'OU Utilisateurs', d: '', breaks: 'Le support ne peut plus réinitialiser aucun mot de passe : les 400 utilisateurs n\'ont plus de dépannage.', edges: [] },
   caoff: { t: 'Arrêter l\'autorité de certification', d: '', breaks: 'Les certificats Wi-Fi (802.1X) et GlobalProtect ne se renouvellent plus : dans quelques semaines, plus personne ne se connecte.', edges: [] },
 };
 RW.graphLive = L => RW.GEDGES.filter(e => !L.graph.fixed.includes(e.id));
@@ -421,7 +434,7 @@ OPS['acct.reset'] = (L, a) => { const x = acc(L, a.sam); if (x.sam === 'krbtgt')
 OPS['acct.compromised'] = (L, a) => { const x = acc(L, a.sam); x.compromised = true; actlog(L, { kind: 'Marquer l\'utilisateur comme compromis', target: x.sam }); };
 OPS['grp.remove'] = (L, a) => { const x = acc(L, a.sam); if (!x.groups.includes(a.group)) throw new Error(`${x.sam} n'est pas membre de « ${a.group} »`); x.groups = x.groups.filter(g => g !== a.group); actlog(L, { kind: 'Retirer du groupe', target: x.sam, detail: a.group }); cost(L, 1); };
 OPS['krbtgt.reset'] = (L) => { const last = L.krb.resets[L.krb.resets.length - 1]; L.krb.resets.push(L.now); const k = acc(L, 'krbtgt'); k.pwdLastSet = L.now; if (last != null && L.now - last < 10 * H) L.krb.broken = true; actlog(L, { kind: 'Réinitialisation du mot de passe krbtgt', target: 'krbtgt', detail: `Réinitialisation n° ${L.krb.resets.length}` }); cost(L, 2); };
-OPS['krbtgt.schedule'] = (L) => { if (!L.krb.resets.length) throw new Error('Fais d\'abord la première réinitialisation.'); L.krb.scheduled = L.krb.resets[L.krb.resets.length - 1] + 10 * H + 30 * MIN; actlog(L, { kind: 'Seconde réinitialisation krbtgt planifiée', target: 'krbtgt', detail: 'Prévue le ' + RW.util.longd(L.krb.scheduled) + ' (après réplication et expiration des tickets de 10 h)' }); };
+OPS['krbtgt.schedule'] = (L, a = {}) => { if (!L.krb.resets.length) throw new Error('Fais d\'abord la première réinitialisation.'); L.krb.scheduled = a.at || L.krb.resets[L.krb.resets.length - 1] + 10 * H + 30 * MIN; actlog(L, { kind: 'Seconde réinitialisation krbtgt planifiée', target: 'krbtgt', detail: 'Prévue le ' + RW.util.longd(L.krb.scheduled) + ' (après réplication et expiration des tickets de 10 h)' }); };
 OPS['gp.logout'] = (L, a) => { const s = L.gpUsers.find(x => x.user === a.user); if (!s) throw new Error('Aucune session active pour ' + a.user); L.gpUsers = L.gpUsers.filter(x => x !== s); L.gpKicked = (L.gpKicked || []).concat(a.user); L.events.push({ _id: 'e' + (L.seq++), _t: 'GlobalProtect', t: L.now, eventid: 'gateway-logout', stage: 'logout', auth_method: s.auth, srcuser: s.user, srcregion: s.region, machinename: s.computer, public_ip: s.pub, private_ip: s.vip, status: 'success', error: 'Logout by administrator', portal: 'GP-Portal-Aurora', gateway: s.gw, login_duration: String(Math.round((L.now - s.login) / 1000)), client_os: s.client, client_ver: '6.2.4-561', tunnel_type: s.tunnel }); cost(L, 1); };
 OPS['graph.fix'] = (L, a) => { const f = RW.FIXES[a.fix]; if (!f) throw new Error('Remédiation inconnue'); L.graph.tried.push(a.fix); if (f.breaks) { if (!L.graph.broken.includes(a.fix)) L.graph.broken.push(a.fix); } for (const e of f.edges) if (!L.graph.fixed.includes(e)) L.graph.fixed.push(e); if (a.fix === 'svcb') { const s = RW.acc(L, 'svc-sauvegarde'); s.groups = s.groups.filter(g => g !== 'Admins du domaine'); if (!s.groups.includes('Opérateurs de sauvegarde')) s.groups.push('Opérateurs de sauvegarde'); } if (a.fix === 'sqlda') { const s = RW.acc(L, 'svc-sql'); s.groups = s.groups.filter(g => g !== 'Admins du domaine'); } if (a.fix === 'tier') { const t = RW.acc(L, 'adm-thomas'); if (!t.groups.includes('Protected Users')) t.groups.push('Protected Users'); } };
 OPS['graph.undo'] = (L, a) => { L.graph.broken = L.graph.broken.filter(f => f !== a.fix); };
@@ -433,6 +446,57 @@ OPS['bk.lock'] = (L) => { L.backup.locked = true; L.backup.log.unshift({ t: L.no
 OPS['reco.set'] = (L, a) => { for (const k of ['s1', 's2', 'later']) L.reco[k] = L.reco[k].filter(x => x !== a.id); if (a.to) L.reco[a.to].push(a.id); };
 OPS['settings'] = (L, a) => { Object.assign(L.settings, a.patch); actlog(L, { kind: 'Paramètres du portail modifiés', target: Object.keys(a.patch).join(', ') }); };
 OPS['wait'] = (L, a) => { cost(L, a.min || 5); };
+// ---------- opérations du terminal (hôtes Windows, annuaire, NAS) : même journal rejouable que les consoles
+const OUSRV = 'OU=Serveurs,OU=Aurora,DC=aurora,DC=local';
+RW.OUSRV = OUSRV;
+RW.host = (L, id) => { L.hosts = L.hosts || {}; return L.hosts[id] || (L.hosts[id] = { rules: [], block: false, svc: {}, stopped: [], tasksOff: [], collected: [], exclRm: [], admRm: [], respawn: 0 }); };
+RW.svcState = (L, id, name) => { const h = RW.host(L, id); const base = id === 'SRV-FICHIERS01' && /^xqvt7lk$/i.test(name) ? { status: 'Running', startup: 'Manual' } : null; if (!base) return null; return Object.assign(base, h.svc[name.toLowerCase()] || {}); };
+RW.pawAllowed = (L, id) => RW.host(L, id).rules.some(r => r.dir === 'in' && r.action === 'allow' && /(^|,)\s*(10\.10\.1\.50|any)\s*(,|$)/i.test(r.remote));
+OPS['host.fwrule'] = (L, a) => { const d = dev(L, a.id); const h = RW.host(L, d.id); h.rules.push({ name: a.name, dir: a.dir || 'in', action: a.action || 'allow', remote: a.remote || 'Any', port: a.port || 'Any' }); actlog(L, { kind: 'Règle de pare-feu Windows ajoutée', target: d.id, detail: `${a.name} (${a.dir === 'out' ? 'sortante' : 'entrante'}, ${a.action === 'block' ? 'bloquer' : 'autoriser'}, ${a.remote || 'Any'})` }); };
+OPS['host.fwblock'] = (L, a) => { const d = dev(L, a.id); const h = RW.host(L, d.id); h.block = !!a.on; if (a.on) { if (!d.isolated) d.isolated = 'selective'; } else if (d.isolated === 'selective') d.isolated = null; actlog(L, { kind: a.on ? 'Isolement par le pare-feu Windows (tout bloqué sauf règles d\'autorisation)' : 'Pare-feu Windows : stratégie par défaut rétablie', target: d.id }); cost(L, 2); };
+OPS['svc.stop'] = (L, a) => { const h = RW.host(L, a.id); const k = a.name.toLowerCase(); h.svc[k] = Object.assign({}, h.svc[k], { status: 'Stopped' }); actlog(L, { kind: 'Service arrêté', target: a.id, detail: a.name }); cost(L, 1); };
+OPS['svc.set'] = (L, a) => { const h = RW.host(L, a.id); const k = a.name.toLowerCase(); h.svc[k] = Object.assign({}, h.svc[k], { startup: a.startup }); actlog(L, { kind: 'Type de démarrage du service modifié', target: a.id, detail: a.name + ' : ' + a.startup }); };
+OPS['proc.stop'] = (L, a) => {
+  const d = dev(L, a.id); const h = RW.host(L, d.id); const n = a.name.toLowerCase().replace(/\.exe$/, '');
+  if (n === 'lockd') { const s = RW.svcState(L, d.id, 'xQvT7Lk'); if (s && s.status === 'Running') { h.respawn++; actlog(L, { kind: 'Processus arrêté puis relancé par le service xQvT7Lk', target: d.id, detail: 'lockd.exe' }); cost(L, 1); return; } if (d.state === 'encrypting') d.state = 'contained'; }
+  if (!h.stopped.includes(n)) h.stopped.push(n); actlog(L, { kind: 'Processus arrêté', target: d.id, detail: n + '.exe' }); cost(L, 1);
+};
+OPS['task.disable'] = (L, a) => { const h = RW.host(L, a.id); if (!h.tasksOff.includes(a.name)) h.tasksOff.push(a.name); actlog(L, { kind: 'Tâche planifiée désactivée (conservée pour l\'enquête)', target: a.id, detail: a.name }); };
+OPS['ir.collect'] = (L, a) => { const d = dev(L, a.id); if (d.off || d.reimaged) throw new Error('Appareil injoignable'); const h = RW.host(L, d.id); if (!h.collected.includes(a.kind)) h.collected.push(a.kind); if (['security', 'proc', 'net'].every(k => h.collected.includes(k)) && !d.pkg) { d.pkg = true; actlog(L, { kind: 'Collecte d\'investigation (terminal)', target: d.id, detail: 'Journal Sécurité, processus et connexions exportés dans C:\\IR' }); } cost(L, 1); };
+OPS['mp.unexclude'] = (L, a) => { const h = RW.host(L, a.id); if (!h.exclRm.includes(a.path.toLowerCase())) h.exclRm.push(a.path.toLowerCase()); actlog(L, { kind: 'Exclusion antivirus retirée', target: a.id, detail: a.path }); };
+OPS['local.rmadmin'] = (L, a) => { const h = RW.host(L, a.id); const m = a.member.toLowerCase(); if (!h.admRm.includes(m)) h.admRm.push(m); actlog(L, { kind: 'Retiré du groupe Administrateurs local', target: a.id, detail: a.member }); RW.syncGraph(L); };
+OPS['ad.addgrp'] = (L, a) => { const x = acc(L, a.sam); if (!L.groups.includes(a.group)) throw new Error('Groupe introuvable'); if (!x.groups.includes(a.group)) x.groups.push(a.group); actlog(L, { kind: 'Ajouter au groupe', target: x.sam, detail: a.group }); RW.syncGraph(L); };
+OPS['ad.set'] = (L, a) => { const x = acc(L, a.sam); if (a.logonWs !== undefined) x.logonWs = a.logonWs; if (a.spnRemove && x.spn && x.spn.toLowerCase() === a.spnRemove.toLowerCase()) x.spn = null; if (a.spnAdd) x.spn = a.spnAdd; if (a.mustChange !== undefined) x.mustChange = !!a.mustChange; actlog(L, { kind: 'Attributs du compte modifiés', target: x.sam, detail: Object.keys(a).filter(k => k !== 'sam').join(', ') }); RW.syncGraph(L); };
+OPS['ad.kds'] = (L) => { L.ad.kds = true; };
+OPS['ad.gmsa'] = (L, a) => { if (!L.ad.kds) throw new Error('Key does not exist'); let g = L.ad.gmsa.find(x => x.name.toLowerCase() === a.name.toLowerCase()); if (!g) { g = { name: a.name, dns: a.dns, hosts: a.hosts || [], spn: null }; L.ad.gmsa.push(g); } if (a.spnAdd) g.spn = a.spnAdd; if (a.spnRemove && g.spn === a.spnRemove) g.spn = null; actlog(L, { kind: 'Compte de service géré (gMSA)', target: a.name, detail: g.spn || 'créé' }); RW.syncGraph(L); };
+OPS['gpo.new'] = (L, a) => { if (!L.ad.gpos[a.name]) L.ad.gpos[a.name] = { reg: {} }; };
+OPS['gpo.reg'] = (L, a) => { const g = L.ad.gpos[a.name]; if (!g) throw new Error('GPO introuvable'); g.reg[(a.key + '\\' + a.value).toLowerCase()] = a.data; RW.syncGraph(L); };
+OPS['gpo.link'] = (L, a) => { if (!L.ad.gpos[a.name]) throw new Error('GPO introuvable'); const l = L.ad.links[a.target] = L.ad.links[a.target] || []; if (!l.includes(a.name)) l.push(a.name); actlog(L, { kind: 'GPO liée', target: a.name, detail: a.target }); RW.syncGraph(L); };
+OPS['gpo.unlink'] = (L, a) => { const l = L.ad.links[a.target] || []; if (!l.includes(a.name)) throw new Error('Lien introuvable'); L.ad.links[a.target] = l.filter(x => x !== a.name); actlog(L, { kind: 'Lien de GPO supprimé', target: a.name, detail: a.target }); RW.syncGraph(L); };
+OPS['laps.perm'] = (L, a) => { if (!L.ad.lapsPerm.includes(a.ou)) L.ad.lapsPerm.push(a.ou); RW.syncGraph(L); };
+OPS['acl.rm'] = (L, a) => { const k = a.dn.toLowerCase(); const cur = Object.keys(L.ad.acl).find(x => x.toLowerCase() === k); if (cur) L.ad.acl[cur] = L.ad.acl[cur].filter(w => w.toLowerCase() !== a.who.toLowerCase()); actlog(L, { kind: 'Délégation retirée', target: a.who, detail: a.dn }); RW.syncGraph(L); };
+OPS['acl.grant'] = (L, a) => { const cur = Object.keys(L.ad.acl).find(x => x.toLowerCase() === a.dn.toLowerCase()) || a.dn; const l = L.ad.acl[cur] = L.ad.acl[cur] || []; if (!l.some(w => w.toLowerCase() === a.who.toLowerCase())) l.push(a.who); actlog(L, { kind: 'Délégation accordée (réinitialisation des mots de passe)', target: a.who, detail: a.dn }); RW.syncGraph(L); };
+OPS['tpl.set'] = (L, a) => { const t = L.ad.tpl[a.name]; if (!t) throw new Error('Modèle introuvable'); if (a.nameFlag != null) t.nameFlag = +a.nameFlag; if (a.enrollFlag != null) t.enrollFlag = +a.enrollFlag; actlog(L, { kind: 'Modèle de certificat modifié', target: a.name }); RW.syncGraph(L); };
+OPS['nas.block'] = (L, a) => { if (!L.nas.blocked.includes(a.src)) L.nas.blocked.push(a.src); cost(L, 1); };
+OPS['nas.unblock'] = (L, a) => { L.nas.blocked = L.nas.blocked.filter(x => x !== a.src); };
+// remédiations réalisées au terminal : le graphe constate l'état réel de l'annuaire (il n'ajoute jamais de correction fictive)
+RW.syncGraph = L => {
+  const ad = L.ad, has = (sam, g) => { const x = RW.acc(L, sam); return !!x && x.groups.includes(g); };
+  const fix = f => { if (!L.graph.tried.includes(f)) L.graph.tried.push(f); for (const e of RW.FIXES[f].edges) if (!L.graph.fixed.includes(e)) L.graph.fixed.push(e); };
+  const brk = (f, on) => { const i = L.graph.broken.indexOf(f); if (on && i < 0) L.graph.broken.push(f); if (!on && i >= 0) L.graph.broken.splice(i, 1); };
+  const srvLinks = ad.links[OUSRV] || []; const laps = ad.gpos['GPO-LAPS-Serveurs'];
+  const lapsOn = srvLinks.some(n => { const g = ad.gpos[n]; return g && +g.reg['hklm\\software\\microsoft\\policies\\laps\\backupdirectory'] >= 1; }) && ad.lapsPerm.some(o => o.toLowerCase() === OUSRV.toLowerCase());
+  if (!srvLinks.includes('GPO-Serveurs-AdminsLocaux') && lapsOn) fix('laps');
+  if (RW.host(L, 'SRV-MAINT01').admRm.includes('aurora\\gp-prestataires')) fix('vendor');
+  const th = RW.acc(L, 'adm-thomas'); if (th && th.groups.includes('Protected Users') && th.logonWs && !th.logonWs.split(',').map(x => x.trim().toUpperCase()).some(w => { const d = RW.dev(L, w); return d && d.tier > 0; })) fix('tier');
+  const sb = !has('svc-sauvegarde', 'Admins du domaine'); if (sb && has('svc-sauvegarde', 'Opérateurs de sauvegarde')) fix('svcb'); brk('svcbnoright', sb && !has('svc-sauvegarde', 'Opérateurs de sauvegarde'));
+  if (!has('svc-sql', 'Admins du domaine')) fix('sqlda');
+  const sq = RW.acc(L, 'svc-sql'); if (sq && !sq.spn && ad.gmsa.some(g => /^MSSQLSvc\/SRV-ERP01/i.test(g.spn || ''))) fix('gmsa');
+  const root = Object.keys(ad.acl).find(k => k.toLowerCase() === 'dc=aurora,dc=local'); const sup = w => w.toLowerCase() === 'aurora\\support-n1';
+  const rootOff = !(ad.acl[root] || []).some(sup), ouOn = Object.keys(ad.acl).some(k => /^ou=utilisateurs,ou=aurora,dc=aurora,dc=local$/i.test(k) && ad.acl[k].some(sup));
+  if (rootOff && ouOn) fix('acl'); brk('supnoright', rootOff && !ouOn);
+  const tp = ad.tpl['Aurora-Utilisateur-Auth']; if (!(tp.nameFlag & 1) && (tp.enrollFlag & 2)) fix('adcs');
+};
 RW.OPS = OPS;
 
 function act(L, op, a = {}) {
@@ -456,7 +520,7 @@ RW.advance = (L, m) => {
     if (s.at > to || s.at <= L.now || (L.fired || []).includes(s.id)) continue;
     L.fired = (L.fired || []).concat(s.id);
     const alive = RW.foothold(L).ok && RW.creds(L);
-    if (s.id === 'wipe') { if (alive && !L.backup.locked && !RW.dev(L, 'SRV-BACKUP01').isolated) { L.backup.repos[0].wiped = s.at; L.backup.log.unshift({ t: s.at, lvl: 'warn', msg: 'Suppression des sauvegardes dans REPO-NAS01 demandée par AURORA\\adm-thomas. REPO-NAS01 : 0 point de restauration.' }); L.lost = (L.lost || []).concat('wipe'); } else L.stopped = (L.stopped || []).concat('wipe'); }
+    if (s.id === 'wipe') { if (alive && !L.backup.locked && !RW.dev(L, 'SRV-BACKUP01').isolated && !(L.nas && L.nas.blocked.includes('10.10.30.5'))) { L.backup.repos[0].wiped = s.at; L.backup.log.unshift({ t: s.at, lvl: 'warn', msg: 'Suppression des sauvegardes dans REPO-NAS01 demandée par AURORA\\adm-thomas. REPO-NAS01 : 0 point de restauration.' }); L.lost = (L.lost || []).concat('wipe'); } else L.stopped = (L.stopped || []).concat('wipe'); }
     if (s.id === 'erp') { const d = RW.dev(L, 'SRV-ERP01'); if (alive && !d.isolated) { d.state = 'encrypted'; d.risk = 'Élevé'; L.lost = (L.lost || []).concat('erp'); L.alerts.unshift({ id: 'da-erp', t: s.at, title: 'Activité de rançongiciel : chiffrement de fichiers en masse', sev: 'Élevée', dev: 'SRV-ERP01', acct: 'svc-sauvegarde2', tac: 'TA0040', tech: 'T1486', src: 'EDR', ev: 'encrypt', status: 'Nouvelle', desc: 'Le chiffrement s\'est propagé à SRV-ERP01 : la base de l\'ERP est inaccessible.', rec: 'Couper les comptes et l\'accès de l\'attaquant.' }); } else L.stopped = (L.stopped || []).concat('erp'); }
     if (s.id === 'hv') { if (alive) { ['HV-NODE01', 'HV-NODE02'].forEach(id => { RW.dev(L, id).state = 'encrypted'; }); L.lost = (L.lost || []).concat('hv'); L.alerts.unshift({ id: 'da-hv', t: s.at, title: 'Chiffrement des disques virtuels sur les hôtes Hyper-V', sev: 'Élevée', dev: 'HV-NODE01', acct: 'adm-thomas', tac: 'TA0040', tech: 'T1486', src: 'EDR', ev: 'encrypt', status: 'Nouvelle', desc: 'Les fichiers VHDX du cluster sont chiffrés : toutes les machines virtuelles s\'arrêtent en même temps.', rec: '—' }); } else L.stopped = (L.stopped || []).concat('hv'); }
   }
