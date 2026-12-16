@@ -18,6 +18,9 @@ jobs:
           echo "${{ secrets.SSH_UPTIME }}" > ${{ runner.temp }}/.ssh/uptime
           chmod 600 ${{ runner.temp }}/.ssh/uptime
 
+      - name: Stamp asset version
+        run: sed -i "s/__V__/${{ github.sha }}/g" index.html
+
       - name: Deploy to nginx server
         run: |
           rsync -avz --delete \

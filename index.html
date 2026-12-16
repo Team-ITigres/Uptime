@@ -8,37 +8,39 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="app/uptime.css">
-<link rel="stylesheet" href="app/views.css">
-<link rel="stylesheet" href="app/work.css">
-<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="app/uptime.css?v=__V__">
+<link rel="stylesheet" href="app/views.css?v=__V__">
+<link rel="stylesheet" href="app/work.css?v=__V__">
+<link rel="stylesheet" href="kit/kit.css?v=__V__">
 </head>
 <body>
 <div id="u-root"><div class="u-loading" style="min-height:100vh"><p>Uptime démarre…</p></div></div>
 <div id="u-toasts" aria-live="polite"></div>
-<script src="catalog.js"></script>
-<script src="kit/widgets.js"></script>
-<script src="kit/games.js"></script>
-<script src="kit/vgames.js"></script>
-<script src="app/core.js"></script>
-<script src="app/sfx.js"></script>
-<script src="app/store.js"></script>
-<script src="app/model.js"></script>
-<script src="app/loader.js"></script>
-<script src="app/ui.js"></script>
-<script src="app/term.js"></script>
-<script src="app/wm.js"></script>
-<script src="app/views/home.js"></script>
-<script src="app/views/welcome.js"></script>
-<script src="app/views/roadmap.js"></script>
-<script src="app/views/course.js"></script>
-<script src="app/views/player.js"></script>
-<script src="app/views/mission.js"></script>
-<script src="app/views/review.js"></script>
-<script src="app/views/codex.js"></script>
-<script src="app/views/profile.js"></script>
-<script src="app/views/search.js"></script>
-<script src="app/router.js"></script>
-<script src="app/main.js"></script>
+<!-- __V__ est remplacé par l'identifiant du commit au déploiement (.github/workflows/deploy-cicd.yml) : chaque version a ses propres URL, un cache intermédiaire ne peut plus servir un ancien fichier. -->
+<script>window.UPTIME_V = '__V__';</script>
+<script src="catalog.js?v=__V__"></script>
+<script src="kit/widgets.js?v=__V__"></script>
+<script src="kit/games.js?v=__V__"></script>
+<script src="kit/vgames.js?v=__V__"></script>
+<script src="app/core.js?v=__V__"></script>
+<script src="app/sfx.js?v=__V__"></script>
+<script src="app/store.js?v=__V__"></script>
+<script src="app/model.js?v=__V__"></script>
+<script src="app/loader.js?v=__V__"></script>
+<script src="app/ui.js?v=__V__"></script>
+<script src="app/term.js?v=__V__"></script>
+<script src="app/wm.js?v=__V__"></script>
+<script src="app/views/home.js?v=__V__"></script>
+<script src="app/views/welcome.js?v=__V__"></script>
+<script src="app/views/roadmap.js?v=__V__"></script>
+<script src="app/views/course.js?v=__V__"></script>
+<script src="app/views/player.js?v=__V__"></script>
+<script src="app/views/mission.js?v=__V__"></script>
+<script src="app/views/review.js?v=__V__"></script>
+<script src="app/views/codex.js?v=__V__"></script>
+<script src="app/views/profile.js?v=__V__"></script>
+<script src="app/views/search.js?v=__V__"></script>
+<script src="app/router.js?v=__V__"></script>
+<script src="app/main.js?v=__V__"></script>
 </body>
 </html>

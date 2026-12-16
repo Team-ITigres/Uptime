@@ -22,6 +22,8 @@ function inject(url) {
     let done = false; const t = setTimeout(() => { if (!done) { done = true; rej(new Error('délai dépassé : ' + url)); } }, 25000);
     el.onload = () => { if (!done) { done = true; clearTimeout(t); res(); } };
     el.onerror = () => { if (!done) { done = true; clearTimeout(t); rej(new Error('introuvable : ' + url)); } };
+    // même identifiant de version que index.html : les fichiers d'un cours ne sortent jamais d'un cache périmé
+    if (window.UPTIME_V) url += (url.includes('?') ? '&' : '?') + 'v=' + window.UPTIME_V;
     if (css) { el.rel = 'stylesheet'; el.href = url; } else { el.src = url; el.async = false; }
     document.head.appendChild(el);
   });
