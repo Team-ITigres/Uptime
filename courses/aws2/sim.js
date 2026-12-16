@@ -726,7 +726,7 @@ def('cloudtrail', 'LookupEvents', { a: 'cloudtrail:LookupEvents', r: (L, C, p) =
   if (la) { const k = la.AttributeKey, v = la.AttributeValue; evs = evs.filter(e => k === 'EventName' ? e.name === v : k === 'Username' ? e.user === v : k === 'EventSource' ? e.src === v : k === 'ReadOnly' ? v === 'false' : true); }
   evs = evs.slice().reverse().slice(0, +(p.maxresults || 50));
   ev(L, 'ct.lookup', { acct: C.A.id, attr: la ? la.AttributeValue : null, region: C.region });
-  return { Events: evs.map(e => ({ EventId: e.id, EventName: e.name, ReadOnly: 'false', AccessKeyId: e.key || 'ASIA' + b36('asia' + e.user, 16).toUpperCase(), EventTime: iso(e.t), EventSource: e.src, Username: e.user, Resources: e.res ? [{ ResourceType: e.res[0], ResourceName: e.res[1] }] : [], CloudTrailEvent: JSON.stringify({ eventVersion: '1.11', userIdentity: { type: e.utype || 'AssumedRole', principalId: 'AROA' + b36('p' + e.user, 17).toUpperCase() + ':' + e.user, arn: e.arn || `arn:aws:sts::${C.A.id}:assumed-role/${e.user}`, accountId: C.A.id }, eventTime: isoZ(e.t).replace('+00:00', 'Z'), eventSource: e.src, eventName: e.name, awsRegion: e.region || REGION, sourceIPAddress: e.ip || '203.0.113.10', userAgent: 'aws-cli/2.31.18 md/awscrt#0.27.6 ua/2.1 os/linux#6.12.48 md/arch#x86_64 lang/python#3.13.7 md/pyimpl#CPython', requestParameters: e.detail ? { detail: e.detail } : null, responseElements: null, readOnly: false, eventType: 'AwsApiCall', managementEvent: true, recipientAccountId: C.A.id, eventCategory: 'Management' }) })) };
+  return { Events: evs.map(e => ({ EventId: e.id, EventName: e.name, ReadOnly: 'false', AccessKeyId: e.key || 'ASIA' + b36('asia' + e.user, 16).toUpperCase(), EventTime: iso(e.t), EventSource: e.src, Username: e.user, Resources: e.res ? [{ ResourceType: e.res[0], ResourceName: e.res[1] }] : [], CloudTrailEvent: JSON.stringify({ eventVersion: '1.11', userIdentity: { type: e.utype || 'AssumedRole', principalId: 'AROA' + b36('p' + e.user, 17).toUpperCase() + ':' + e.user, arn: e.arn || `arn:aws:sts::${C.A.id}:assumed-role/${e.user}`, accountId: C.A.id }, eventTime: isoZ(e.t).replace('+00:00', 'Z'), eventSource: e.src, eventName: e.name, awsRegion: e.region || REGION, sourceIPAddress: e.ip || '203.0.113.10', userAgent: 'aws-cli/2.43.8 md/awscrt#0.28.4 ua/2.1 os/linux#6.12.57+deb13-amd64 md/arch#x86_64 lang/python#3.13.11 md/pyimpl#CPython', requestParameters: e.detail ? { detail: e.detail } : null, responseElements: null, readOnly: false, eventType: 'AwsApiCall', managementEvent: true, recipientAccountId: C.A.id, eventCategory: 'Management' }) })) };
 } });
 
 // ===================================================================== GuardDuty (administrateur délégué de l'organisation)
@@ -1306,11 +1306,18 @@ X.mkSandbox = (L) => {
 };
 X.sabotage = (L) => {
   const A = L.accts[PROD]; const M = L.accts[MGMT]; const t = L.clock;
+  // la zone d'atterrissage (missions 1 à 7) a été construite il y a neuf jours, pas ce lundi matin : on recale ses horodatages
+  const back = 9 * D, fresh = x => x != null && x >= T0 - MIN;
+  for (const B of Object.values(L.accts)) {
+    for (const e of B.ct) if (fresh(e.t)) e.t -= back;
+    for (const tr of B.trails) for (const k of ['created', 'startT', 'lastDelivery', 'lastDigest']) if (fresh(tr[k])) tr[k] -= back;
+    for (const x of [].concat(B.asg.groups, B.elb.lbs, B.elb.tgs, B.kms)) if (fresh(x.created)) x.created -= back;
+  }
   const reg = scpId(L, 'AuroraRegionsAutorisees'), wl = ouId(L, 'Workloads');
   L.org.attach[reg] = (L.org.attach[reg] || []).filter(x => x !== wl);
   const sof = `AWSReservedSSO_AuroraAdmin_${hex('sof', 16)}/sofiane.benali@aurora-sport.fr`;
   M.ct.push({ id: uuid('ct-detach'), t: t - 62 * H, name: 'DetachPolicy', user: 'sofiane.benali@aurora-sport.fr', src: 'organizations.amazonaws.com', detail: 'AuroraRegionsAutorisees ← ' + wl, arn: `arn:aws:sts::${MGMT}:assumed-role/${sof}` });
-  const tr = M.trails.find(x => x.name === TRAIL); tr.logging = false; tr.stopT = t - 61 * H;
+  const tr = M.trails.find(x => x.name === TRAIL); tr.logging = false; tr.stopT = t - 61 * H; tr.lastDelivery = tr.stopT - 4 * MIN; if (tr.lastDigest != null) tr.lastDigest = tr.stopT - 30 * MIN;
   M.ct.push({ id: uuid('ct-stop'), t: t - 61 * H, name: 'StopLogging', user: 'sofiane.benali@aurora-sport.fr', src: 'cloudtrail.amazonaws.com', region: REGION, arn: `arn:aws:sts::${MGMT}:assumed-role/${sof}`, res: ['AWS::CloudTrail::Trail', tr.arn] });
   const dv = { id: 'vpc-0' + hex('use1-vpc', 16) };
   for (let k = 0; k < 2; k++) { const id = 'i-0' + hex('rogue' + k, 16); A.ec2.instances.push({ id, name: '', type: 'c7i.8xlarge', az: 'us-east-1' + 'ab'[k], subnet: 'subnet-0' + hex('use1-sn' + k, 16), vpc: dv.id, sgs: ['sg-0' + hex('use1-sg', 16)], state: 'running', region: 'us-east-1', launched: t - 40 * H, ami: 'ami-0e2c8caa4b6378d8c', privIp: '172.31.' + (10 + k) + '.' + (40 + k), pubIp: '54.' + (160 + k) + '.' + (hash('r' + k) % 200 + 10) + '.' + (hash('s' + k) % 200 + 10), imds: 'optional', tags: {} }); A.ct.push({ id: uuid('ct-run' + k), t: t - 40 * H + k * 9000, name: 'RunInstances', user: 'ondalis-deploy', utype: 'IAMUser', arn: `arn:aws:iam::${PROD}:user/ondalis-deploy`, src: 'ec2.amazonaws.com', region: 'us-east-1', ip: '198.51.100.77', key: Q.user(A, 'ondalis-deploy').keys[0].id, res: ['AWS::EC2::Instance', id] }); }

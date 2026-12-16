@@ -6,6 +6,7 @@
 'use strict';
 const X = G.AWS2; const Q = X.q; const { arr, hex, b36 } = X.util;
 const VERSION = 'aws-cli/2.43.8 Python/3.13.11 Linux/6.12.57+deb13-amd64 exe/x86_64.debian.13';
+const CSVERSION = 'aws-cli/2.43.3 Python/3.13.11 Linux/6.1.158-180.294.amzn2023.x86_64 exec-env/CloudShell exe/x86_64.amzn.2023'; // même CloudShell que le cours AWS 1
 // ===================================================================== JMESPath (sous-ensemble fidèle), formats text/table, syntaxe shorthand
 // ===================================================================== JMESPath (sous-ensemble : champs, index, tranches, projections, filtres, multisélections, pipe, fonctions courantes)
 const JP = (() => {
@@ -243,10 +244,10 @@ X.CLI = { SPEC, pascal };
 
 // ===================================================================== fichiers du poste (chemins, lecture, écriture)
 const HOME = X.HOME;
-const sh = S => S.L.shell;
+const sh = S => S.fs || S.L.shell; // CloudShell (console) : système de fichiers propre, éphémère
 function absPath(S, p) {
   p = String(p == null ? '' : p);
-  if (p === '~' || p.startsWith('~/')) p = HOME + p.slice(1);
+  if (p === '~' || p.startsWith('~/')) p = (S && S.cs ? CSHOME : HOME) + p.slice(1);
   if (!p.startsWith('/')) p = (sh(S).cwd === '/' ? '' : sh(S).cwd) + '/' + p;
   const out = []; for (const seg of p.split('/')) { if (!seg || seg === '.') continue; if (seg === '..') out.pop(); else out.push(seg); }
   return '/' + out.join('/');
@@ -254,14 +255,16 @@ function absPath(S, p) {
 const isDir = (S, p) => p === '/' || p === '/home' || sh(S).dirs.includes(p) || Object.keys(sh(S).files).some(f => f.startsWith(p + '/'));
 const rd = (S, p) => { const a = absPath(S, p); return Object.prototype.hasOwnProperty.call(sh(S).files, a) ? sh(S).files[a] : null; };
 const wr = (S, p, t) => { const a = absPath(S, p); if (a === '/dev/null') return true; const dir = a.slice(0, a.lastIndexOf('/')) || '/'; if (!isDir(S, dir)) return false; sh(S).files[a] = t; return true; };
+const CSHOME = '/home/cloudshell-user';
 const tildify = p => p === HOME ? '~' : p.startsWith(HOME + '/') ? '~' + p.slice(HOME.length) : p;
 const CFG = HOME + '/.aws/config', CRED = HOME + '/.aws/credentials';
 
 // ===================================================================== identifiants : profils, rôle assumé, IAM Identity Center
-const envGet = (S, n) => { const e = sh(S).env; if (n === '?') return String(S.status || 0); if (n === 'HOME') return HOME; if (n === 'USER' || n === 'LOGNAME') return 'quentin'; if (n === 'PWD') return sh(S).cwd; if (n === 'HOSTNAME') return 'adm-ql01'; if (n === 'SHELL') return '/bin/bash'; return e[n] != null ? e[n] : ''; };
+const envGet = (S, n) => { const e = sh(S).env; if (n === '?') return String(S.status || 0); if (n === 'HOME') return S.cs ? CSHOME : HOME; if (n === 'USER' || n === 'LOGNAME') return S.cs ? 'cloudshell-user' : 'quentin'; if (n === 'PWD') return sh(S).cwd; if (n === 'HOSTNAME') return 'adm-ql01'; if (n === 'SHELL') return '/bin/bash'; return e[n] != null ? e[n] : ''; };
 const cfgs = S => ({ cfg: X.ini.parse(sh(S).files[CFG] || ''), cr: X.ini.parse(sh(S).files[CRED] || '') });
 const secOf = (cfg, name) => name === 'default' ? cfg.default : cfg['profile ' + name];
 function creds(S, name, depth = 0) {
+  if (S.cs && !S.fs.env.AWS_PROFILE && name === 'default') { const w = S.who(); if (!X.principal(S.L, w).err) return { desc: w, how: 'container-role' }; }
   const L = S.L; const { cfg, cr } = cfgs(S); const s = secOf(cfg, name), c = cr[name];
   if (!s && !c) return { err: `\nThe config profile (${name}) could not be found`, code: 255 };
   const p = s || {};
@@ -293,7 +296,7 @@ function creds(S, name, depth = 0) {
 }
 X.creds = creds;
 const profName = (S, g) => g.profile || envGet(S, 'AWS_PROFILE') || 'default';
-const regionOf = (S, g, prof) => { if (g.region) return g.region; const e = envGet(S, 'AWS_REGION') || envGet(S, 'AWS_DEFAULT_REGION'); if (e) return e; const s = secOf(cfgs(S).cfg, prof); return s && s.region || null; };
+const regionOf = (S, g, prof) => { if (g.region) return g.region; const e = envGet(S, 'AWS_REGION') || envGet(S, 'AWS_DEFAULT_REGION'); if (e) return e; if (S.cs) return S.reg(); const s = secOf(cfgs(S).cfg, prof); return s && s.region || null; };
 
 // ===================================================================== exécution d'une commande aws
 const USAGE = 'usage: aws [options] <command> <subcommand> [<subcommand> ...] [parameters]\nTo see help text, you can run:\n\n  aws help\n  aws <command> help\n  aws <command> <subcommand> help\n';
@@ -360,7 +363,7 @@ function errOut(e, api) {
 function aws(S, words) {
   const L = S.L;
   if (!words.length) return { e: USAGE + '\naws: error: the following arguments are required: command', c: 252 };
-  if (words[0] === '--version') return { o: VERSION };
+  if (words[0] === '--version') return { o: S.cs ? CSVERSION : VERSION };
   const P = parseAws(words); const { g, A, pos, svc, op } = P;
   if (g.output && !['json', 'text', 'table', 'yaml', 'yaml-stream'].includes(g.output)) return { e: USAGE + '\naws: error: argument --output: Invalid choice, valid choices are:\n\njson                                     | text\ntable                                    | yaml\nyaml-stream', c: 252 };
   if (!svc || svc === 'help') return { o: helpTop() };
@@ -523,7 +526,7 @@ function tokenize(S, s) {
     if (c === '"') { let j = i + 1, v = ''; while (j < s.length && s[j] !== '"') { if (s[j] === '\\' && /["\\$`]/.test(s[j + 1] || '')) { v += s[j + 1]; j += 2; continue; } if (s[j] === '$') { const r = dollar(S, s, j); v += r.v; j = r.j; continue; } v += s[j++]; } if (j >= s.length) throw new Error('unexpected EOF while looking for matching `"\''); app(v); i = j + 1; continue; }
     if (c === '\\') { app(s[i + 1] || ''); i += 2; continue; }
     if (c === '$') { const r = dollar(S, s, i); split(r.v); i = r.j; continue; }
-    if (c === '~' && cur === null && (s[i + 1] === undefined || s[i + 1] === '/' || /\s/.test(s[i + 1]))) { app(HOME); i++; continue; }
+    if (c === '~' && cur === null && (s[i + 1] === undefined || s[i + 1] === '/' || /\s/.test(s[i + 1]))) { app(S && S.cs ? CSHOME : HOME); i++; continue; }
     app(c); i++;
   }
   push(); if (pend) throw new Error('syntax error near unexpected token `newline\'');
@@ -635,7 +638,7 @@ const lline = (S, p, n) => { const f = sh(S).files[p]; const dir = f == null; co
 const readAll = (S, files, stdin, cmd) => { if (!files.length) return { t: stdin || '' }; let t = ''; for (const f of files) { const x = rd(S, f); if (x == null) return { err: `${cmd}: ${f}: ${isDir(S, absPath(S, f)) ? 'Is a directory' : 'No such file or directory'}` }; t += x; } return { t }; };
 const SH = {
   aws: (S, a) => { const r = aws(S, a); if (r.ask) return { o: '', c: 0, ask: r.ask }; return r.e ? { o: r.o || '', e: r.e, c: r.c || 1 } : { o: r.o || '', c: r.c || 0 }; },
-  cd: (S, a) => { const t = a[0] == null ? HOME : a[0] === '-' ? (sh(S).prev || HOME) : a[0]; const p = absPath(S, t); if (rd(S, t) != null) return E(`bash: cd: ${t}: Not a directory`); if (!isDir(S, p)) return E(`bash: cd: ${t}: No such file or directory`); sh(S).prev = sh(S).cwd; sh(S).cwd = p; return R(''); },
+  cd: (S, a) => { const H = S.cs ? CSHOME : HOME; const t = a[0] == null ? H : a[0] === '-' ? (sh(S).prev || H) : a[0]; const p = absPath(S, t); if (rd(S, t) != null) return E(`bash: cd: ${t}: Not a directory`); if (!isDir(S, p)) return E(`bash: cd: ${t}: No such file or directory`); sh(S).prev = sh(S).cwd; sh(S).cwd = p; return R(''); },
   pwd: S => R(sh(S).cwd), ls: lsCmd, ll: (S, a) => lsCmd(S, ['-l'].concat(a)),
   cat: (S, a, stdin) => { const files = a.filter(x => x !== '-'); const out = []; for (const f of files) { const t = rd(S, f); if (t == null) return { o: out.join(''), e: `cat: ${f}: ${isDir(S, absPath(S, f)) ? 'Is a directory' : 'No such file or directory'}`, c: 1 }; out.push(t); } return R(files.length ? out.join('').replace(/\n$/, '') : String(stdin || '').replace(/\n$/, '')); },
   echo: (S, a) => { let n = false, e = false; while (/^-[ne]+$/.test(a[0] || '')) { const f = a.shift(); n = n || f.includes('n'); e = e || f.includes('e'); } let t = a.join(' '); if (e) t = t.replace(/\\n/g, '\n').replace(/\\t/g, '\t'); return { o: t, c: 0, nonl: n }; },
@@ -669,7 +672,7 @@ const SH = {
   env: S => R(['SHELL=/bin/bash', 'PWD=' + sh(S).cwd, 'LOGNAME=quentin', 'HOME=' + HOME, 'LANG=fr_FR.UTF-8', 'USER=quentin', 'PATH=/usr/local/bin:/usr/bin:/bin'].concat(Object.entries(sh(S).env).map(([k, v]) => k + '=' + v)).join('\n')),
   printenv: (S, a) => a.length ? (envGet(S, a[0]) ? R(envGet(S, a[0])) : { o: '', c: 1 }) : SH.env(S),
   which: (S, a) => { const p = { aws: '/usr/local/bin/aws', jq: '/usr/bin/jq', curl: '/usr/bin/curl', dig: '/usr/bin/dig', sed: '/usr/bin/sed', grep: '/usr/bin/grep' }; const out = a.map(x => p[x] || (SH[x] ? '/usr/bin/' + x : null)).filter(Boolean); return { o: out.join('\n'), c: out.length === a.length ? 0 : 1 }; },
-  whoami: () => R('quentin'), hostname: () => R('adm-ql01'), id: () => R('uid=1000(quentin) gid=1000(quentin) groupes=1000(quentin),27(sudo),100(users)'),
+  whoami: S => R(S.cs ? 'cloudshell-user' : 'quentin'), hostname: S => R(S.cs ? 'ip-10-132-40-12.' + S.reg() + '.compute.internal' : 'adm-ql01'), id: () => R('uid=1000(quentin) gid=1000(quentin) groupes=1000(quentin),27(sudo),100(users)'),
   uname: (S, a) => R(a.includes('-a') ? 'Linux adm-ql01 6.12.57+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.57-1 (2026-11-02) x86_64 GNU/Linux' : 'Linux'),
   date: S => { const d = new Date(S.L.clock + 3600000); const J = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getUTCDay()]; const p = n => String(n).padStart(2, '0'); return R(`${J} ${d.getUTCDate()} déc. ${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())} CET`); },
   true: () => R(''), false: () => ({ o: '', c: 1 }), sleep: () => R(''),
@@ -781,6 +784,9 @@ G.ENGINE = {
   snapshot: L => X.snapshot(L),
   restore: (spec, json) => X.restore(spec, json),
   tick: (L, ms) => X.tick(L, ms),
+  // CloudShell de la console : même interpréteur, identité = session de la console, région = région de la console
+  cloudshell: (L, who, reg) => ({ L, name: '__cloudshell', status: 0, noHelpKey: true, cs: true, who, reg, fs: { cwd: CSHOME, files: {}, dirs: [CSHOME], env: {}, history: [] } }),
 };
+X.engine = G.ENGINE; // la console (CloudShell) garde une référence propre au cours : G.ENGINE change quand un autre cours se charge
 if (typeof module !== 'undefined') module.exports = G.ENGINE;
 })(typeof window !== 'undefined' ? window : globalThis);
