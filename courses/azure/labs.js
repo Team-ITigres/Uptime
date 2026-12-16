@@ -92,7 +92,7 @@ const LABS = [
     'az lock create --name lock-hub-nodelete --lock-type CanNotDelete --resource-group rg-hub-network-frc --subscription sub-aurora-connectivity --notes "Hub réseau partagé : suppression interdite"',
     'az lock list --resource-group rg-hub-network-frc --subscription sub-aurora-connectivity',
   ].join('\n') },
-  solutionSteps: ['Terminal : <code>az login --use-device-code</code>, puis <code>az account set --subscription sub-aurora-prod</code> et <code>az config set core.output=table</code>.', 'Portail : Groupes de ressources → Créer, nom <code>rg-billetterie-prod-frc</code>, région France Central, onglet Balises : les quatre balises.', 'Portail : rg-hub-network-frc → Verrous → Ajouter, type « Supprimer » (CanNotDelete).'],
+  solutionSteps: ['Terminal : <code>az login --use-device-code</code>, puis <code>az account set --subscription sub-aurora-prod</code> et <code>az config set core.output=table</code>.', 'Portail : Groupes de ressources → Créer, nom <code>rg-billetterie-prod-frc</code>, région France Central, onglet Balises : les quatre balises.', 'Portail : rg-hub-network-frc → Verrous (menu Paramètres) → Ajouter, type de verrou « Supprimer » (CanNotDelete).'],
 },
 // =================================================================== 2
 { id: 'azure-2', n: 2, title: 'Une hiérarchie qui porte la gouvernance', level: 'Fondation', mins: 20,
@@ -133,7 +133,7 @@ const LABS = [
     "Get-AzManagementGroup -GroupId 'mg-aurora' -Expand",
     'exit',
   ].join('\n') },
-  solutionSteps: ['Portail : Groupes d\'administration → Créer « mg-aurora » sous la racine, puis les trois enfants en choisissant mg-aurora comme parent.', 'Portail : ouvre chaque groupe → « Ajouter un abonnement » et choisis l\'abonnement correspondant.'],
+  solutionSteps: ['Portail : Groupes d\'administration → Créer « mg-aurora » sous la racine, puis les trois enfants en choisissant mg-aurora comme groupe d\'administration parent.', 'Portail : ouvre chaque groupe → « Ajouter un abonnement » dans la barre de commandes et choisis l\'abonnement correspondant.'],
 },
 // =================================================================== 3
 { id: 'azure-3', n: 3, title: 'Le moindre privilège, pour de vrai', level: 'Intermédiaire', mins: 30,
@@ -191,7 +191,7 @@ const LABS = [
     'az role assignment create --assignee-object-id $READERS --assignee-principal-type Group --role Reader --scope /providers/Microsoft.Management/managementGroups/mg-aurora',
     'az role assignment list --scope $RG --include-inherited -o table',
   ].join('\n') },
-  solutionSteps: ['Portail : abonnement sub-aurora-prod → Contrôle d\'accès (IAM) → supprime les attributions Owner (Support Ondalis) et Contributor (Léa Martin).', 'Terminal (le portail simulé ne propose pas l\'éditeur de rôle) : crée le rôle personnalisé avec le fichier JSON.', 'Portail : rg-billetterie-prod-frc → IAM → Ajouter : « Opérateur VM billetterie » pour Ondalis, « Virtual Machine Contributor » pour grp-az-billetterie-ops ; mg-aurora → IAM → « Reader » pour grp-az-readers.'],
+  solutionSteps: ['Portail : abonnement sub-aurora-prod → Contrôle d\'accès (IAM) → onglet Attributions de rôles : coche Owner (Support Ondalis) et Contributor (Léa Martin), puis Supprimer.', 'Portail : rg-billetterie-prod-frc → Contrôle d\'accès (IAM) → Ajouter → Ajouter un rôle personnalisé : nom « Opérateur VM billetterie », autorisations virtualMachines/read, start/action, restart/action et deallocate/action, étendue attribuable = le groupe (ou le fichier JSON au terminal).', 'Portail : rg-billetterie-prod-frc → IAM → Ajouter une attribution de rôle : « Opérateur VM billetterie » pour Ondalis, « Virtual Machine Contributor » pour grp-az-billetterie-ops ; mg-aurora → IAM → « Reader » pour grp-az-readers.'],
 },
 // =================================================================== 4
 { id: 'azure-4', n: 4, title: 'Un spoke dans le hub', level: 'Intermédiaire', mins: 25,
@@ -225,7 +225,7 @@ const LABS = [
     'az network vnet peering create -g rg-hub-network-frc --vnet-name vnet-hub-frc -n peer-hub-to-billetterie --remote-vnet $SPOKE --allow-vnet-access --allow-forwarded-traffic --subscription sub-aurora-connectivity',
     'az network vnet peering list -g rg-hub-network-frc --vnet-name vnet-hub-frc --subscription sub-aurora-connectivity -o table',
   ].join('\n') },
-  solutionSteps: ['Portail : Réseaux virtuels → Créer (10.41.0.0/16, snet-web), puis Sous-réseaux → Ajouter snet-app et snet-data.', 'Portail : vnet-billetterie-prod-frc → Appairages → Ajouter, VNet distant vnet-hub-frc, « Autoriser le trafic transféré » coché, dans les deux sens.'],
+  solutionSteps: ['Portail : Réseaux virtuels → Créer : onglet Adresses IP, espace 10.41.0.0/16 et les sous-réseaux snet-web, snet-app, snet-data (ou après coup : Sous-réseaux → + Sous-réseau).', 'Portail : vnet-billetterie-prod-frc → Appairages → Ajouter, réseau virtuel distant vnet-hub-frc, « Autoriser le trafic transféré » coché, appairage créé aussi sur le hub.'],
 },
 // =================================================================== 5
 { id: 'azure-5', n: 5, title: 'Fermer les portes, ouvrir les bonnes', level: 'Intermédiaire', mins: 30,
@@ -266,7 +266,7 @@ const LABS = [
     'az network watcher test-ip-flow -g rg-billetterie-prod-frc --vm vm-bil-web01 --direction Inbound --protocol TCP --local 10.41.1.4:22 --remote 203.0.113.10:50000',
     'az network watcher test-ip-flow -g rg-billetterie-prod-frc --vm vm-bil-app01 --direction Inbound --protocol TCP --local 10.41.2.4:8080 --remote 10.41.1.4:50000',
   ].join('\n') },
-  solutionSteps: ['Portail : Groupes de sécurité réseau → Créer nsg-bil-web, règles de sécurité entrantes 443 (Internet) et 22 (10.40.1.0/26), onglet Sous-réseaux → associer snet-web.', 'Portail : carte vm-bil-web01VMNic → dissocier le NSG, puis supprimer vm-bil-web01NSG.', 'Portail : nsg-bil-app → supprimer Allow-RDP-Any, ajouter 8080 depuis 10.41.1.0/24, 22 depuis le Bastion, Deny VirtualNetwork en 4000.', 'Portail : Network Watcher → Vérification des flux IP.'],
+  solutionSteps: ['Portail : Groupes de sécurité réseau → Créer nsg-bil-web, puis Règles de sécurité de trafic entrant → Ajouter 443 (Internet) et 22 (10.40.1.0/26), et Sous-réseaux → Associer snet-web.', 'Portail : interface réseau vm-bil-web01VMNic → Groupe de sécurité réseau → Dissocier, puis supprimer vm-bil-web01NSG.', 'Portail : nsg-bil-app → Règles de sécurité de trafic entrant : coche Allow-RDP-Any puis Supprimer, ajoute 8080 depuis 10.41.1.0/24, 22 depuis le Bastion, refus VirtualNetwork en 4000.', 'Portail : Network Watcher → Vérification des flux IP.'],
 },
 // =================================================================== 6
 { id: 'azure-6', n: 6, title: 'Des VM sans porte sur la rue', level: 'Intermédiaire', mins: 30,
@@ -310,7 +310,7 @@ const LABS = [
     'az vm deallocate -g rg-billetterie-dev-frc -n vm-bil-dev01 --subscription sub-aurora-dev',
     'az vm list -d --subscription sub-aurora-dev -o table',
   ].join('\n') },
-  solutionSteps: ['Portail : Bastion → Créer dans vnet-hub-frc (SKU Standard).', 'Portail : vm-bil-web01 → Réseau → dissocier l\'IP publique, puis supprimer la ressource IP publique.', 'Terminal : création de vm-bil-app02, extension, rôles de connexion et test « az network bastion ssh » (le portail simulé ne propose pas l\'assistant de création complet).', 'Portail : vm-bil-dev01 → Arrêter (désallouer).'],
+  solutionSteps: ['Portail : Bastions → Créer : groupe rg-hub-network-frc, niveau Standard, réseau vnet-hub-frc, nouvelle adresse IP publique pip-bas-hub-frc.', 'Portail : vm-bil-web01 → Paramètres réseau → Dissocier l\'adresse IP publique, puis supprimer la ressource vm-bil-web01PublicIP.', 'Portail : Machines virtuelles → Créer : zone 2, Ubuntu Server 24.04, Standard_D2s_v5, ports d\'entrée publics Aucun ; Mise en réseau : snet-app, IP publique Aucun, NSG de carte Aucun ; Gestion : « Se connecter avec Microsoft Entra ID » ; Balises : les quatre balises.', 'Portail : rg-billetterie-prod-frc → IAM → Virtual Machine User Login pour grp-az-billetterie-ops et Virtual Machine Administrator Login pour grp-az-platform-admins, puis vm-bil-app02 → Bastion → type d\'authentification Microsoft Entra ID → Se connecter.', 'Portail : vm-bil-dev01 → Arrêter (le portail désalloue la VM).'],
 },
 // =================================================================== 7
 { id: 'azure-7', n: 7, title: 'Plus aucun mot de passe dans le code', level: 'Avancé', mins: 30,
@@ -347,7 +347,7 @@ const LABS = [
     'az role assignment create --assignee-object-id $MI --assignee-principal-type ServicePrincipal --role "Key Vault Secrets User" --scope $KV',
     `az vm run-command invoke -g rg-billetterie-prod-frc -n vm-bil-app01 --command-id RunShellScript --scripts 'TOKEN=$(curl -s -H Metadata:true "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https%3A%2F%2Fvault.azure.net" | jq -r .access_token); curl -s -H "Authorization: Bearer $TOKEN" "https://kv-bil-prod-frc01.vault.azure.net/secrets/bil-db-conn?api-version=7.4"'`,
   ].join('\n') },
-  solutionSteps: ['Portail : kv-bil-prod-frc01 → Configuration d\'accès → « Contrôle d\'accès en fonction du rôle Azure » ; Propriétés → protection contre la purge.', 'Portail : kv-bil-prod-frc01 → IAM → Key Vault Secrets Officer pour toi, puis Secrets → Générer.', 'Portail : vm-bil-app01 → Identité → Attribuée par le système : Activé ; coffre → IAM → Key Vault Secrets User pour l\'identité de la VM.', 'Terminal : test depuis la VM avec az vm run-command invoke.'],
+  solutionSteps: ['Portail : kv-bil-prod-frc01 → Configuration d\'accès → « Contrôle d\'accès en fonction du rôle Azure » puis Appliquer ; Propriétés → activer la protection contre le vidage, puis Enregistrer.', 'Portail : kv-bil-prod-frc01 → Contrôle d\'accès (IAM) → Key Vault Secrets Officer pour toi, puis Secrets → Générer/Importer.', 'Portail : vm-bil-app01 → Identité → onglet Affecté par le système : État Activé ; coffre → IAM → Key Vault Secrets User pour l\'identité managée de la VM.', 'Terminal : test depuis la VM avec az vm run-command invoke.'],
 },
 // =================================================================== 8
 { id: 'azure-8', n: 8, title: 'Boss : le week-end d\'Ondalis', level: 'Avancé', mins: 40,
@@ -393,7 +393,7 @@ const LABS = [
     'az lock create --name lock-billetterie-nodelete --lock-type CanNotDelete --resource-group rg-billetterie-prod-frc --notes "Production billetterie"',
     'az policy state summarize --management-group mg-aurora',
   ].join('\n') },
-  solutionSteps: ['Portail : Journal d\'activité filtré sur rg-billetterie-prod-frc.', 'Portail : rg-billetterie-prod-frc → IAM → supprimer le Contributor d\'Ondalis ; nsg-bil-app → supprimer Allow-RDP-Support.', 'Portail : supprimer vm-tmp-export, puis sa carte, son IP publique, son NSG et son VNet.', 'Portail : Policy → Attribuer « Allowed locations » sur mg-aurora ; terminal : tenter une création en eastus.', 'Portail : rg-billetterie-prod-frc → Verrous → CanNotDelete.'],
+  solutionSteps: ['Portail : Moniteur | Journal d\'activité, pastille « Groupe de ressources » sur rg-billetterie-prod-frc.', 'Portail : rg-billetterie-prod-frc → IAM → Attributions de rôles : coche le Contributor d\'Ondalis puis Supprimer ; nsg-bil-app → Règles de sécurité de trafic entrant → supprimer Allow-RDP-Support.', 'Portail : supprimer vm-tmp-export, puis sa carte, son IP publique, son NSG et son VNet.', 'Portail : Stratégie → Attributions → Attribuer une stratégie « Allowed locations » sur mg-aurora ; terminal : tenter une création en eastus.', 'Portail : rg-billetterie-prod-frc → Verrous → Ajouter, type « Supprimer » (CanNotDelete).'],
 },
 ];
 LABS.forEach((lab, i) => { lab.setup = setupUpTo(i + 1); lab.solve = replaySolve(lab); });
