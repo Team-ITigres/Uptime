@@ -61,7 +61,7 @@ U.catalog = {
     { id: 'pam', dom: 'identite', phase: 'p4', title: 'Comptes à privilèges', sub: 'Juste à temps, LAPS et coffres-forts.', status: 'soon' },
     { id: 'itil', dom: 'pilotage', phase: 'p4', title: 'ITIL concret', sub: 'Incidents, changements, problèmes et CMDB.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'compliance', dom: 'pilotage', phase: 'p4', title: 'Conformité', sub: 'NIS2, ISO 27001 et RGPD en pratique.', status: 'soon' },
-    { id: 'budget', dom: 'pilotage', phase: 'p4', title: 'Budget et achats', sub: 'Coût complet, renouvellements, contrats et SLA.', status: 'soon' },
+    { id: 'budget', dom: 'pilotage', phase: 'p4', title: 'Budget et achats', sub: 'Coût complet, renouvellements, contrats et SLA.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'project', dom: 'pilotage', phase: 'p4', title: 'Mener un projet d\'infra', sub: 'Cadrage, risques, bascule et retour arrière.', status: 'soon' },
     { id: 'bcp', dom: 'pilotage', phase: 'p4', title: 'Continuité d\'activité', sub: 'PCA/PRA, analyse d\'impact et exercices de crise.', status: 'soon' },
     { id: 'lead', dom: 'pilotage', phase: 'p4', title: 'Piloter une équipe', sub: 'Équipe, prestataires et reporting à la direction.', status: 'soon' },
