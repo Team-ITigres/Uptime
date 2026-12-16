@@ -86,15 +86,15 @@ mission(1, {
     objective('Thomas conserve son accès à l’Intranet.', access(hosts.t, 'intranet', AL))
   ],
   hints: [
-    'Dans Applications, vérifie que Billetterie pointe sur le groupe de connecteurs Stade. Une adresse publiée fournit un chemin éventuel, la politique donne le droit.',
-    'Dans Politiques, choisis une application et un groupe précis. Les signaux de posture et de risque sont évalués avant le contrôle MFA.',
+    'Dans Applications d’entreprise, vérifie que Billetterie pointe sur le groupe de connecteurs Stade. Une adresse publiée fournit un chemin éventuel, la politique donne le droit.',
+    'Dans Stratégies d’accès, choisis une application et un groupe précis. Les signaux de posture et de risque sont évalués avant le contrôle MFA.',
     'Crée <code>billetterie-equipe</code> avec groupe Billetterie, posture Conforme, contexte Indifférent, MFA activée, risque Faible, durée 20. Publie via Publications.',
-    'Sur <code>sd-lea01</code>, lance <code>ztna test billetterie</code>, puis <code>ztna login</code> et saisis <code>confirmer</code>. Relance le test. Sur <code>pc-th01</code>, lance le même test.'
+    'Sur <code>sd-lea01</code>, lance <code>curl -I https://billetterie.aurora-sport.fr/</code> : la réponse 401 signale la MFA manquante. Exécute <code>ztna login</code>, saisis <code>confirmer</code> et relance <code>curl</code>. Sur <code>pc-th01</code>, lance la même requête.'
   ],
   solutionSteps: [
-    'Dans Politiques, ajoute <code>billetterie-equipe</code>. Sélectionne Billetterie, groupe Billetterie, effet Autoriser, posture Conforme, contexte Indifférent, MFA requise, risque Faible et 20 minutes.',
+    'Dans Stratégies d’accès, ajoute <code>billetterie-equipe</code>. Sélectionne Billetterie, groupe Billetterie, effet Autoriser, posture Conforme, contexte Indifférent, MFA requise, risque Faible et 20 minutes.',
     'Dans Publications, valide et publie avec le motif <code>CHG-4101 — pilote billetterie</code>. Relis la version active affichée dans le bandeau.',
-    'Suis les commandes du terminal dans l’ordre indiqué. Le premier accès de Léa demande MFA et le second réussit. La tentative de Thomas reste au refus par défaut. Cherche les trois lignes dans le Journal.'
+    'Suis les commandes du terminal dans l’ordre indiqué. Le premier accès de Léa demande MFA et le second réussit. La tentative de Thomas reste au refus par défaut. Cherche les trois lignes dans les journaux de trafic.'
   ],
   solution: {
     'entra-admin': script(
@@ -126,7 +126,7 @@ mission(2, {
     L.ev.length = 0;
   },
   brief: `<p>08 h 10. Léa ouvre un ticket après le redémarrage de son poste de support. Le portail ne charge pas et l’équipe billetterie attend le contrôle des ventes. La règle de la veille est active. Tes premiers tests doivent pouvoir distinguer résolution DNS et conformité.</p>
-  <p>Compare la résolution interne et publique, puis vérifie la posture. Rétablis le DNS et l’EDR au terminal ou dans Postes, rafraîchis l’attestation avec l’agent et reconnecte Léa. Laisse la politique de la billetterie avec posture conforme et MFA. Le Service Desk veut garder dans ses preuves un diagnostic en défaut et un diagnostic rétabli.</p>`,
+  <p>Compare la résolution interne et publique, puis vérifie la posture. Rétablis le DNS et l’EDR au terminal ou dans Appareils, rafraîchis l’attestation avec l’agent et reconnecte Léa. Laisse la politique de la billetterie avec posture conforme et MFA. Le Service Desk veut garder dans ses preuves un diagnostic en défaut et un diagnostic rétabli.</p>`,
   objectives: [
     objective('Diagnostic consigné avec le portail sans adresse.', event('dns', row => row.device === hosts.l && row.name === dnsName && row.status === 'TIMEOUT')),
     objective('Lecture de posture consignée avec le signal EDR en défaut.', event('posture-read', row => row.device === hosts.l && row.failed.includes('edr'))),
@@ -140,32 +140,32 @@ mission(2, {
   ],
   hints: [
     'Une panne de résolution et un refus de politique peuvent coexister. Contrôle les deux couches avant de modifier un paramètre.',
-    'Compare <code>dig</code> et <code>curl --resolve</code> pour isoler DNS. Observe l’EDR avec <code>systemctl status aurora-edr</code> et l’agent avec <code>ztna posture</code>.',
-    'Sur <code>eth0</code>, configure le résolveur <code>192.0.2.53</code> et le domaine de routage <code>~aurora-sport.fr</code> avec <code>sudo resolvectl dns</code> et <code>sudo resolvectl domain</code>. Redémarre <code>aurora-edr</code> puis renouvelle l’attestation.',
-    'Après <code>ztna attest</code>, exécute <code>ztna login</code>, confirme et lance <code>ztna test billetterie</code>. Si un ancien ticket apparaît, repère la dernière transaction de l’application.'
+    'Compare <code>dig</code> et <code>curl --resolve</code> pour isoler DNS. Observe l’EDR avec <code>mdatp health</code> et <code>systemctl status mdatp</code>.',
+    'Sur <code>eth0</code>, configure le résolveur <code>192.0.2.53</code> et le domaine de routage <code>~aurora-sport.fr</code> avec <code>sudo resolvectl dns</code> et <code>sudo resolvectl domain</code>. Redémarre <code>mdatp</code> puis renouvelle l’attestation.',
+    'Après <code>ztna attest</code>, exécute <code>ztna login</code>, confirme et lance <code>curl -I https://billetterie.aurora-sport.fr/</code>. Si une ancienne transaction apparaît, repère la dernière de l’application.'
   ],
   solutionSteps: [
-    'Depuis <code>sd-lea01</code>, exécute <code>ztna diagnostic</code> puis <code>ztna posture</code>. La première sortie doit indiquer <code>portal_address none</code> et la seconde doit citer <code>edr</code>.',
-    'Ouvre Postes, modifie <code>sd-lea01</code> et rétablis DNS et EDR. Conserve l’agent actif. Les deux cases représentent ici des signaux du poste.',
-    'Reviens au terminal. Exécute <code>ztna attest</code>, <code>ztna diagnostic</code>, puis <code>ztna login</code> et <code>confirmer</code>. Exécute <code>ztna test billetterie</code>. Vérifie la dernière transaction dans le Journal.'
+    'Depuis <code>sd-lea01</code>, exécute <code>dig acces.aurora-sport.fr</code> puis <code>mdatp health</code>. La première commande doit expirer et la seconde doit afficher <code>healthy : false</code>.',
+    'Ouvre Appareils, modifie <code>sd-lea01</code> et rétablis DNS et EDR. Conserve l’agent actif. Les deux cases représentent ici des signaux du poste.',
+    'Reviens au terminal. Exécute <code>ztna attest</code>, <code>resolvectl query acces.aurora-sport.fr</code>, puis <code>ztna login</code> et <code>confirmer</code>. Exécute <code>curl -I https://billetterie.aurora-sport.fr/</code>. Vérifie la dernière transaction dans les journaux de trafic.'
   ],
   solution: { [hosts.l]: script(
     'ip addr', 'ip route', 'resolvectl status', 'dig ' + dnsName,
     'curl -vI --resolve ' + dnsName + ':443:192.0.2.42 https://' + dnsName + '/',
-    'systemctl status aurora-ztna', 'systemctl status aurora-edr', 'ztna posture',
+    'systemctl status aurora-ztna', 'systemctl status mdatp', 'mdatp health',
     'lsblk -f', 'sudo cryptsetup status cryptroot', 'sudo ufw status', 'cat /etc/os-release',
     'sudo resolvectl dns eth0 192.0.2.53', 'sudo resolvectl domain eth0 ~aurora-sport.fr',
-    'sudo systemctl restart aurora-edr', 'systemctl is-active aurora-edr',
-    'journalctl -u aurora-edr --since "15 min ago"', 'resolvectl query ' + dnsName,
+    'sudo systemctl restart mdatp', 'systemctl is-active mdatp', 'mdatp health --field healthy',
+    'journalctl -u mdatp --since "15 min ago"', 'resolvectl query ' + dnsName,
     'dig @192.0.2.53 ' + salesName, 'dig @198.51.100.53 ' + salesName,
     'traceroute -n ' + dnsName, 'ztna attest', 'ztna login', 'confirmer',
     'openssl s_client -connect 192.0.2.42:443 -servername ' + salesName + ' -brief',
     'curl -vI ' + salesURL, 'ss -tpn') },
   solve(L) {
     const S = G.ENGINE.session(L, hosts.l);
-    for (const command of ['ztna diagnostic', 'ztna posture']) G.ENGINE.exec(S, command);
+    for (const command of ['dig acces.aurora-sport.fr', 'mdatp health']) G.ENGINE.exec(S, command);
     fixL(L);
-    for (const command of ['ztna diagnostic', 'ztna test billetterie']) G.ENGINE.exec(S, command);
+    for (const command of ['dig acces.aurora-sport.fr', 'curl -I https://billetterie.aurora-sport.fr/']) G.ENGINE.exec(S, command);
   }
 }),
 mission(3, {
@@ -199,12 +199,12 @@ mission(3, {
     'Ouvre Connecteurs et compare les origines joignables dans le groupe Stade. Vérifie également la session en cours dans Sessions.',
     'Teste <code>nc -vz tickets01.aurora.local 443</code> sur le secours. Le chemin doit être éligible avant l’arrêt ou le drain.',
     'Sur le secours, ajoute la route hôte <code>sudo ip route replace 10.30.10.21/32 via 10.30.0.1 dev eth0</code> et reteste le port 443. Sur le principal, arrête <code>aurora-connector</code> ou active le drain en console.',
-    'Depuis le poste de Léa, exécute <code>ztna test billetterie</code>. Recherche <code>CONNECTOR_LOST</code> et <code>ct-sta02</code> dans Journal, puis vérifie la session active.'
+    'Depuis le poste de Léa, exécute <code>curl -I https://billetterie.aurora-sport.fr/</code>. Recherche <code>CONNECTOR_LOST</code> et <code>ct-sta02</code> dans Journaux de trafic, puis vérifie la session active.'
   ],
   solutionSteps: [
     'Dans Connecteurs, modifie <code>ct-sta02</code> et ajoute Billetterie aux origines joignables. Laisse le connecteur en ligne et sans drain.',
     'Sur <code>ct-sta01</code>, coche l’état Drain et applique. Dans Sessions, identifie la session révoquée liée à ce connecteur.',
-    'Sur <code>sd-lea01</code>, lance <code>ztna test billetterie</code> et vérifie que le connecteur de la nouvelle session est <code>ct-sta02</code>. Aucun élargissement de la politique d’accès n’est nécessaire.'
+    'Sur <code>sd-lea01</code>, lance <code>curl -I https://billetterie.aurora-sport.fr/</code> et vérifie que le connecteur de la nouvelle session est <code>ct-sta02</code>. Aucun élargissement de la politique d’accès n’est nécessaire.'
   ],
   solOrder: ['ct-sta02', 'ct-sta01', hosts.l],
   solution: {
@@ -226,7 +226,7 @@ mission(3, {
 mission(4, {
   title: 'Une fenêtre pour Ondalis', level: 'Intermédiaire', mins: 24, clients: [hosts.o],
   brief: `<p>Ondalis doit vérifier l’atelier du stade. Son poste externe reste non géré. Accorde un accès navigateur au portail Maintenance depuis le contexte À distance, avec MFA et risque faible. La durée maximale d’une session est 10 minutes. Fixe l’expiration de l’identité à 12 minutes à compter du début de l’exercice.</p>
-  <p>Teste l’accès autorisé avec MFA. Avance l’horloge de 12 minutes depuis Services et refais le test pour prouver qu’une connexion fraîche est refusée par expiration d’identité. Les accès Intranet et Bastion doivent demeurer inaccessibles au prestataire.</p>`,
+  <p>Teste l’accès autorisé avec MFA. Avance l’horloge de 12 minutes depuis Intégrité des services et refais le test pour prouver qu’une connexion fraîche est refusée par expiration d’identité. Les accès Intranet et Bastion doivent demeurer inaccessibles au prestataire.</p>`,
   objectives: [
     objective('La politique active Maintenance est limitée à Ondalis, à distance, MFA, risque faible et durée ≤ 10 minutes.', L => {
       const row = mapRule(L, 'maintenance-ondalis');
@@ -245,14 +245,14 @@ mission(4, {
   ],
   hints: [
     'Une durée de session plafonne une connexion. Pour empêcher une reconnexion après l’intervention, modifie aussi la date d’habilitation de l’identité.',
-    'Dans Identités, modifie Ondalis et saisis une échéance dans 12 minutes. Dans Politiques, choisis Maintenance et le groupe Prestataires Ondalis.',
+    'Dans Utilisateurs, modifie Ondalis et saisis une échéance dans 12 minutes. Dans Stratégies d’accès, choisis Maintenance et le groupe Prestataires Ondalis.',
     'Crée <code>maintenance-ondalis</code>, posture Indifférent, contexte À distance, MFA, risque Faible, durée 10 minutes. Publie. Confirme le MFA sur <code>ext-on01</code> puis teste Maintenance.',
-    'Ouvre Services et avance l’horloge de 12 minutes. Relance <code>ztna test maintenance</code>. Cherche <code>IDENTITY_EXPIRED</code> et l’ancienne session expirée.'
+    'Ouvre Intégrité des services et avance l’horloge de 12 minutes. Relance <code>curl -I https://maintenance.aurora-sport.fr/</code>. Cherche <code>IDENTITY_EXPIRED</code> et l’ancienne session expirée.'
   ],
   solutionSteps: [
-    'Dans Identités, modifie Ondalis et fixe l’échéance à 12 minutes. Laisse la posture du poste externe non gérée.',
-    'Crée et publie la règle <code>maintenance-ondalis</code> avec les paramètres de l’indice 3. Sur <code>ext-on01</code>, exécute <code>ztna login</code>, <code>confirmer</code>, puis <code>ztna test maintenance</code>.',
-    'Dans Services, avance l’horloge de 12 minutes. Répète le test. Contrôle la session expirée et le motif de refus au Journal.'
+    'Dans Utilisateurs, modifie Ondalis et fixe l’échéance à 12 minutes. Laisse la posture du poste externe non gérée.',
+    'Crée et publie la règle <code>maintenance-ondalis</code> avec les paramètres de l’indice 3. Sur <code>ext-on01</code>, exécute <code>ztna login</code>, <code>confirmer</code>, puis <code>curl -I https://maintenance.aurora-sport.fr/</code>.',
+    'Dans Intégrité des services, avance l’horloge de 12 minutes. Répète le test. Contrôle la session expirée et le motif de refus aux journaux de trafic.'
   ],
   solution: { [hosts.o]: script('dig maintenance.aurora-sport.fr', 'ztna login', 'confirmer',
     'curl -vI https://maintenance.aurora-sport.fr/') },
@@ -281,7 +281,7 @@ mission(5, {
       traffic(web(hosts.t, 'depot', 'upload'), 'WEB_OK', 'inspected')(L) &&
       logged('web', { destination: 'depot', code: 'DLP_RESTRICTED', operation: 'upload' })(L) &&
       logged('web', { destination: 'depot', data: 'public', code: 'WEB_OK', operation: 'upload' })(L)),
-    objective('La mutuelle s’ouvre sans inspection, avec une preuve dans le Journal.', L =>
+    objective('La mutuelle s’ouvre sans inspection, avec une preuve dans les journaux de trafic.', L =>
       traffic(web(hosts.t, 'mutuelle'), 'WEB_OK', 'privacy')(L) && logged('web', { destination: 'mutuelle', inspection: 'privacy' })(L)),
     objective('Le coffre utilise une exception ciblée et datée, et la visite aboutit.', L =>
       L.active.tls.exclusions.length === 1 && L.active.tls.exceptionUntil > L.now &&
@@ -298,12 +298,12 @@ mission(5, {
     'Repère les catégories avant de choisir le contrôle. Une catégorie bloquée par le SWG ne permet pas d’observer une décision de DLP.',
     'Le dépôt doit rester inspectable et non approuvé. Le coffre partage sa catégorie avec des services légitimes. Une exception par nom préserve le reste de la catégorie.',
     'Configuration TLS : Travail et Partage, exception Coffre pour 60 minutes. Configuration web : Inconnu bloqué, Espace projets approuvé et DLP Appliquée.',
-    'Pour la recette, utilise <code>curl --data-binary @restreint.txt https://depot.example/</code> après avoir créé l’échantillon, ou <code>ztna traffic depot upload restreint</code> puis <code>ztna traffic mutuelle visit public</code>. Compare les colonnes Inspection et Verdict.'
+    'Pour la recette, utilise <code>curl --data-binary @restreint.txt https://depot.example/</code> après avoir créé l’échantillon, puis <code>curl -vI https://mutuelle.example/</code>. Compare les colonnes Inspection et Verdict.'
   ],
   solutionSteps: [
     'Dans Inspection TLS, contrôle l’activation de Travail et Partage et l’exception Coffre de 60 minutes. Repère les catégories Santé et Banque exclues.',
-    'Dans SWG · CASB · DLP, vérifie la catégorie Inconnu bloquée, le seul service Espace projets approuvé et la DLP en mode Appliqué.',
-    'Depuis <code>pc-th01</code>, lance les transactions du script terminal. Dans Journal, filtre sur Web pour comparer blocage de contenu, confidentialité et exception.'
+    'Dans Filtrage de contenu web, vérifie la catégorie Inconnu bloquée, le seul service Espace projets approuvé et la DLP en mode Appliqué.',
+    'Depuis <code>pc-th01</code>, lance les transactions du script terminal. Dans Journaux de trafic, filtre sur Web pour comparer blocage de contenu, confidentialité et exception.'
   ],
   solution: { [hosts.t]: script(
     'ip route', 'getent hosts depot.example', 'getent hosts espace.aurora-sport.fr',
@@ -351,12 +351,12 @@ mission(6, {
     'Dessine deux flèches depuis la billetterie. La première va vers la base, la seconde vers la supervision. Le sens correspond à l’initiateur.',
     'Dans Flux intercharges, repère <code>maintenance-db</code>. L’accès utilisateur au portail Maintenance est une politique ZTNA distincte.',
     'Ajoute <code>billetterie-db</code> avec Billetterie, tickets-db et 5432. Retire <code>maintenance-db</code>, conserve <code>suivi</code> et publie.',
-    'Au terminal, liste les handles avec <code>sudo nft -a list ruleset</code>. Ajoute la source <code>10.30.10.21</code> pour <code>10.30.20.21:5432</code> et supprime le handle de Maintenance. Exécute les deux tests TCP 5432 depuis les sources, puis <code>ztna test billetterie</code> depuis <code>sd-lea01</code>. Contrôle les trois transactions dans le Journal.'
+    'Au terminal, liste les handles avec <code>sudo nft -a list ruleset</code>. Ajoute la source <code>10.30.10.21</code> pour <code>10.30.20.21:5432</code> et supprime le handle de Maintenance. Exécute les deux tests TCP 5432 depuis les sources, puis <code>curl -I https://billetterie.aurora-sport.fr/</code> depuis <code>sd-lea01</code>. Contrôle les trois transactions dans les journaux de trafic.'
   ],
   solutionSteps: [
     'Dans Flux intercharges, crée <code>billetterie-db</code> de Billetterie vers tickets-db, port 5432. Supprime <code>maintenance-db</code>. Conserve le flux <code>suivi</code>.',
     'Publie, puis teste Billetterie → tickets-db TCP 5432 et Maintenance → tickets-db TCP 5432. Le premier test passe, le second refuse.',
-    'Depuis <code>sd-lea01</code>, lance <code>ztna test billetterie</code>. Vérifie que la version du Journal correspond à la publication.'
+    'Depuis <code>sd-lea01</code>, lance <code>curl -I https://billetterie.aurora-sport.fr/</code>. Vérifie que la version des journaux de trafic correspond à la publication.'
   ],
   solOrder: ['tickets-db', 'fw-sta01', 'billetterie', 'maintenance', hosts.l],
   solution: {
@@ -408,7 +408,7 @@ mission(7, {
     'Dans Matrice de validation, sélectionne Politique active. Ajoute les trois cas du brief avec le sujet correspondant au poste, et exécute. Si tu as laissé un cas par défaut, vérifie aussi son résultat.'
   ],
   solutionSteps: [
-    'Crée et publie <code>billetterie-equipe</code>, application Billetterie, groupe Billetterie, conforme, MFA, risque faible, 20 minutes. Lance <code>ztna test billetterie</code> sur Léa et <code>ztna test intranet</code> sur Thomas.',
+    'Crée et publie <code>billetterie-equipe</code>, application Billetterie, groupe Billetterie, conforme, MFA, risque faible, 20 minutes. Lance <code>curl -I https://billetterie.aurora-sport.fr/</code> sur Léa et <code>curl -I https://intranet.aurora-sport.fr/</code> sur Thomas.',
     'Dans Migration VPN, laisse le VPN activé pour Bastion, retire Intranet et Billetterie, renseigne le ticket et 90 minutes. Publie puis répète les deux tests.',
     'Dans la matrice active, ajoute les trois cas du brief et exécute. Consulte les indicateurs pour voir le VPN résiduel et les tests réellement journalisés.'
   ],
@@ -442,7 +442,7 @@ mission(8, {
   <ol><li>Rétablis DNS et EDR sur le poste de Léa, puis renouvelle l’attestation et le MFA. Rends Billetterie joignable via le connecteur de secours. Laisse le connecteur en maintenance hors ligne.</li>
   <li>Remplace la règle temporaire par <code>billetterie-equipe</code>, conforme, MFA, risque faible, 20 minutes. Publie le flux Billetterie → tickets-db TCP 5432 et retire Maintenance → tickets-db. Garde la supervision.</li>
   <li>Procède à la réduction finale du VPN. Conserve seulement Bastion avec ticket <code>CHG-4108</code> et échéance de 30 minutes. Publie et valide l’état final avec des tests réels de Léa et Thomas pour Billetterie et un accès Intranet pour Thomas.</li>
-  <li>Consigne le refus Maintenance → tickets-db. Capture les indicateurs finaux depuis Indicateurs. Le Journal étaye l’arbitrage de Karim.</li></ol>`,
+  <li>Consigne le refus Maintenance → tickets-db. Capture les indicateurs finaux depuis Indicateurs. Les journaux de trafic étayent l’arbitrage de Karim.</li></ol>`,
   objectives: [
     objective('Le poste de Léa est conforme, avec DNS et preuve MFA fraîche.', L =>
       actor(L, hosts.l).dns && Z.posture(L, actor(L, hosts.l)).state === 'compliant' && Z.clockStatus(L, actor(L, hosts.l), 'lea')),
@@ -467,17 +467,17 @@ mission(8, {
   ],
   hints: [
     'Répartis les incidents par couche. Les signaux du poste, la décision de politique et le chemin vers l’origine ont des symptômes distincts.',
-    'Dans Postes, rétablis DNS et EDR. Dans Connecteurs, ajoute Billetterie à ct-sta02. Rafraîchis l’attestation et le MFA de Léa avant les tests positifs.',
+    'Dans Appareils, rétablis DNS et EDR. Dans Connecteurs, ajoute Billetterie à ct-sta02. Rafraîchis l’attestation et le MFA de Léa avant les tests positifs.',
     'Dans le brouillon, retire <code>billetterie-tous</code>, crée <code>billetterie-equipe</code> et remplace <code>maintenance-db</code> par <code>billetterie-db</code>. Configure le VPN résiduel avant la publication finale.',
     'Après publication, lance les trois tests d’accès et le test négatif intercharges. Dans Indicateurs, capture la vue une fois les preuves disponibles.'
   ],
   solutionSteps: [
-    'Dans Postes, rétablis DNS et EDR pour Léa, puis exécute <code>ztna attest</code>, <code>ztna login</code> et <code>confirmer</code>. Laisse ct-sta01 hors ligne et ajoute Billetterie aux origines de ct-sta02.',
-    'Dans Politiques, supprime la dérogation large et crée <code>billetterie-equipe</code>. Dans Flux intercharges, remplace <code>maintenance-db</code> par <code>billetterie-db</code> TCP 5432 et conserve <code>suivi</code>.',
+    'Dans Appareils, rétablis DNS et EDR pour Léa, puis exécute <code>ztna attest</code>, <code>ztna login</code> et <code>confirmer</code>. Laisse ct-sta01 hors ligne et ajoute Billetterie aux origines de ct-sta02.',
+    'Dans Stratégies d’accès, supprime la dérogation large et crée <code>billetterie-equipe</code>. Dans Flux intercharges, remplace <code>maintenance-db</code> par <code>billetterie-db</code> TCP 5432 et conserve <code>suivi</code>.',
     'Dans Migration VPN, garde seulement Bastion, ticket <code>CHG-4108</code>, échéance 30 minutes. Publie et exécute les trois transactions du script terminal.',
     'Dans Flux intercharges, teste Maintenance → tickets-db TCP 5432. Ouvre Indicateurs et capture les mesures.'
   ],
-  solution: { [hosts.l]: 'ztna test billetterie', [hosts.t]: 'ztna test billetterie\nztna test intranet' },
+  solution: { [hosts.l]: 'curl -I ' + salesURL, [hosts.t]: script('curl -I ' + salesURL, 'curl -I https://intranet.aurora-sport.fr/') },
   solve(L) {
     fixL(L);
     Z.updateConnector(L, 'ct-sta02', { reachable: ['maintenance', 'billetterie'] });

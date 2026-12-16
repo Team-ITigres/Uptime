@@ -536,9 +536,31 @@ function serviceKey(S, unit) {
   const name = unit?.replace(/\.service$/, '');
   if (connector(S) && name === 'aurora-connector') return 'online';
   if (device(S)?.managed && name === 'aurora-ztna') return 'agent';
-  if (device(S)?.managed && name === 'aurora-edr') return 'edr';
+  if (device(S)?.managed && name === 'mdatp') return 'edr';
   return null;
 }
+add('mdatp', 'mdatp health [--field NOM]', 'Microsoft Defender for Endpoint : état de l’EDR du poste.', (S, argv) => {
+  const endpoint = device(S);
+  required(endpoint?.managed, 'mdatp: command not found');
+  const { args, flags } = takeFlags(argv, { '--field': true });
+  required(args.join(' ') === 'health', 'Invalid arguments. Usage: mdatp health [--field <name>]');
+  const p = Z.posture(S.L, endpoint);
+  Z.record(S.L, 'posture-read', { device: S.host, ...p });
+  const ok = !!endpoint.edr;
+  const fields = {
+    healthy: ok, health_issues: ok ? '[]' : '["no active event provider"]', licensed: true,
+    engine_version: '"1.1.25090.3000"', app_version: '"101.25092.0003"', org_id: '"5b1e8d4c-2f7a-4e39-b0c6-81a9d3e47f20"',
+    real_time_protection_enabled: ok ? 'true                                  [managed]' : 'false                                 [managed]',
+    edr_device_tags: '[]', definitions_status: '"up_to_date"', release_ring: '"Production"',
+    machine_guid: '"' + { 'sd-lea01': '6c1f0e2a-41d7-4b8e-9a3c-2d5e7f801a14', 'pc-th01': '9a7b3c51-0e2d-4f6a-8b19-c4d2e6f7a035',
+      'adm-ql01': '1e4d8c27-b6a3-4c90-8f15-7a2b9d0e3c68' }[S.host] + '"'
+  };
+  if (flags['--field'] !== undefined) {
+    required(Object.hasOwn(fields, flags['--field']), 'Unknown field: ' + flags['--field']);
+    return result(String(fields[flags['--field']]).split(/\s+/)[0], 0);
+  }
+  return Object.entries(fields).map(([key, value]) => key.padEnd(44) + ': ' + value).join('\n');
+});
 add('systemctl', 'systemctl status|is-active|start|stop|restart UNITÉ', 'Exploiter les services agent, EDR et connecteur.', (S, argv) => {
   const [verb, service] = argv;
   const key = serviceKey(S, service);
@@ -546,8 +568,13 @@ add('systemctl', 'systemctl status|is-active|start|stop|restart UNITÉ', 'Exploi
   const node = connector(S);
   const active = (node ?? device(S))[key];
   if (verb === 'is-active') return result(active ? 'active' : 'inactive', active ? 0 : 3);
-  if (verb === 'status') return result('● ' + service.replace(/(?:\.service)?$/, '.service') +
-    '\n     Loaded: loaded\n     Active: ' + (active ? 'active (running)' : 'inactive (dead)'), active ? 0 : 3);
+  if (verb === 'status') {
+    const unit = service.replace(/(?:\.service)?$/, '.service');
+    const description = { online: 'Aurora private access connector', agent: 'Aurora ZTNA client agent', edr: 'Microsoft Defender' }[key];
+    const since = new Date(S.L.now).toUTCString().slice(0, 3) + ' ' + new Date(S.L.now).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+    return result((active ? '● ' : '○ ') + unit + ' - ' + description + '\n     Loaded: loaded (/lib/systemd/system/' + unit +
+      '; enabled; preset: enabled)\n     Active: ' + (active ? 'active (running) since ' + since : 'inactive (dead)'), active ? 0 : 3);
+  }
   required(['start', 'stop', 'restart'].includes(verb), 'Unknown command verb ' + verb);
   required(S.root || key === 'agent', 'Failed to ' + verb + ' ' + service + ': Access denied');
   const patch = { [key]: verb !== 'stop' };
@@ -803,7 +830,9 @@ function options(S, line) {
   else if (args[0] === 'ztna' && args[1] === 'context') values = Z.contexts;
   else if (args[0] === 'ztna' && args[1] === 'traffic') values = args.length === 3 ? Z.destinations.map(item => item.id) :
     args.length === 4 ? ['visit', 'upload'] : Z.dataClasses;
-  else if (args[0] === 'systemctl') values = args.length === 2 ? ['status', 'is-active', 'start', 'stop', 'restart'] : ['aurora-ztna'];
+  else if (args[0] === 'systemctl') values = args.length === 2 ? ['status', 'is-active', 'start', 'stop', 'restart'] :
+    byId(S.L.connectors, S.host) ? ['aurora-connector'] : ['aurora-ztna', 'mdatp'];
+  else if (args[0] === 'mdatp') values = args.length === 2 ? ['health'] : ['--field'];
   else if (args[0] === 'ip') values = args.length === 2 ? ['addr', 'route', 'link'] : ['show'];
   else if (['dig', 'getent', 'ping', 'nc', 'curl'].includes(args[0])) {
     const hosts = ['acces.aurora-sport.fr', ...S.L.active.apps.map(app => app.fqdn)];
@@ -833,8 +862,9 @@ function help(S, line) {
 }
 
 function classify(line) {
-  if (/^(Erreur|curl:|nc:|ping:|;; communications)|DEFAULT_DENY|RULE_DENY|UNREACHABLE|MFA_REQUIRED/.test(line)) return 'err';
-  if (/^(MFA validée|Connection to|HTTP\/2 200)|\bALLOW\b/.test(line)) return 'okk';
+  if (/^(Erreur|curl:|nc:|ping:|;; communications|HTTP\/2 40[13])|DEFAULT_DENY|RULE_DENY|UNREACHABLE|MFA_REQUIRED/.test(line)) return 'err';
+  if (/^healthy\s+: false|^health_issues\s+: \["/.test(line)) return 'err';
+  if (/^(MFA validée|Connection to|HTTP\/2 200)|\bALLOW\b|^healthy\s+: true/.test(line)) return 'okk';
   if (/^(Session locale|Contexte réseau)|\bcompliant\b/.test(line)) return 'chg';
   if (/^(;;|\* |● |     )/.test(line)) return 'sys';
   return null;
@@ -850,13 +880,13 @@ function drawTopo(svg, lab, L, selected, router, esc) {
     router(98, y(index), 25, 'zt-topo-router') + '<text x="98" y="' + (y(index) + 32) + '" text-anchor="middle">' +
     esc(host) + '</text></g>').join('');
   const blocks = [
-    { x: 300, y: 120, w: 142, label: 'PEP', sub: L.health.pep ? 'Point de présence Paris' : 'Indisponible' },
-    { x: 300, y: 23, w: 142, label: 'PDP', sub: L.health.pdp ? 'Politique v' + L.version : 'Indisponible' },
+    { x: 300, y: 120, w: 172, label: 'PEP', sub: L.health.pep ? 'Point de présence Paris' : 'Indisponible' },
+    { x: 300, y: 23, w: 172, label: 'PDP', sub: L.health.pdp ? 'Politique v' + L.version : 'Indisponible' },
     { x: 518, y: 120, w: 169, label: 'Connecteurs', sub: L.connectors.filter(node => node.online && !node.drained).length + ' en service' },
     { x: 518, y: 220, w: 169, label: 'Origines privées', sub: 'Siège · stade · Paris' }
   ];
-  svg.innerHTML = root + '<g class="zt-topo"><path class="zt-topo-control" d="M371 81 V120"/>' + links +
-    '<path class="zt-topo-link" d="M442 149 H518 M603 178 V220"/>' + clients +
+  svg.innerHTML = root + '<g class="zt-topo"><path class="zt-topo-control" d="M386 81 V120"/>' + links +
+    '<path class="zt-topo-link" d="M472 149 H518 M603 178 V220"/>' + clients +
     blocks.map(block => '<rect class="zt-topo-box" x="' + block.x + '" y="' + block.y + '" width="' + block.w +
       '" height="58" rx="8"/><text x="' + (block.x + 12) + '" y="' + (block.y + 22) + '">' + esc(block.label) +
       '</text><text class="zt-topo-sub" x="' + (block.x + 12) + '" y="' + (block.y + 43) + '">' + esc(block.sub) +
@@ -876,7 +906,8 @@ G.ENGINE = {
   },
   legend: '<span class="zt-topo-legend">Trait continu · données / pointillé · contrôle</span>',
   consoles: L => [{
-    id: 'sse', label: 'Console SSE', icon: 'shield', url: 'acces.aurora-sport.fr/#overview',
+    id: 'sse', label: 'Centre d’administration Microsoft Entra', icon: 'shield',
+    url: 'entra.microsoft.com/#view/Microsoft_Azure_Network_Access/Dashboard.ReactView',
     mount: (el, ctx) => Z.mount(el, { ...ctx, L: ctx.L ?? L })
   }]
 };

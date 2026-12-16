@@ -3,21 +3,44 @@
 
 const Z = G.ZT;
 const { esc, label, instant, byId, clone, required } = Z;
-const PORTAL = 'acces.aurora-sport.fr/#';
+const PORTAL = 'entra.microsoft.com/#view/';
 const PAGE_SIZE = 12;
+// Navigation du centre d’administration : [section, [[sous-groupe|null, [[route, libellé, icône, panneau]]]]].
 const routeGroups = [
-  ['Vue d’ensemble', [['overview', 'Synthèse', 'grid'], ['metrics', 'Indicateurs', 'chart']]],
-  ['Accès privé', [['apps', 'Applications', 'box'], ['connectors', 'Connecteurs', 'link'],
-    ['policies', 'Politiques', 'shield'], ['identities', 'Identités', 'user'], ['devices', 'Postes', 'screen']]],
-  ['Réseau et trajectoire', [['fabric', 'Chemins SASE', 'branch'], ['capacity', 'Plans de capacité', 'chart'],
-    ['dependencies', 'Dépendances', 'box'], ['portfolio', 'Portefeuille VPN', 'layers']]],
-  ['Sécurité web', [['web', 'SWG · CASB · DLP', 'globe'], ['tls', 'Inspection TLS', 'lock']]],
-  ['Exploitation', [['decision', 'Simulation', 'branch'], ['matrix', 'Matrice de validation', 'check'],
-    ['logs', 'Journal', 'list'], ['sessions', 'Sessions', 'clock'], ['changes', 'Publications', 'layers'],
-    ['segments', 'Flux intercharges', 'branch'], ['assurance', 'Assurance de politique', 'shield'],
-    ['evidence', 'Dossier de preuves', 'list'], ['migration', 'Migration VPN', 'link'], ['services', 'Services', 'pulse']]]
+  ['Entra ID', 'user', [[null, [
+    ['identities', 'Utilisateurs', 'user', 'Microsoft_AAD_UsersAndTenants/UserManagementMenuBlade/~/AllUsers'],
+    ['devices', 'Appareils', 'screen', 'Microsoft_AAD_Devices/DevicesMenuBlade/~/Devices'],
+    ['ca', 'Accès conditionnel', 'lock', 'Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies'],
+    ['decision', 'What If', 'branch', 'Microsoft_AAD_ConditionalAccess/WhatIfBlade']]]]],
+  ['Accès sécurisé global', 'globe', [
+    [null, [['overview', 'Tableau de bord', 'grid', 'Microsoft_Azure_Network_Access/Dashboard.ReactView']]],
+    ['Connecter', [['forwarding', 'Transfert du trafic', 'arrow', 'Microsoft_Azure_Network_Access/ForwardingProfile.ReactView'],
+      ['connectors', 'Connecteurs', 'link', 'Microsoft_Azure_Network_Access/Connectors.ReactView'],
+      ['fabric', 'Réseaux distants', 'branch', 'Microsoft_Azure_Network_Access/RemoteNetworks.ReactView'],
+      ['capacity', 'Plans de capacité', 'chart', 'Microsoft_Azure_Network_Access/CapacityPlans.ReactView']]],
+    ['Applications', [['apps', 'Applications d’entreprise', 'box', 'Microsoft_Azure_Network_Access/EnterpriseApplications.ReactView'],
+      ['policies', 'Stratégies d’accès', 'shield', 'Microsoft_Azure_Network_Access/PrivateAccessPolicies.ReactView'],
+      ['migration', 'Migration VPN', 'link', 'Microsoft_Azure_Network_Access/VpnMigration.ReactView'],
+      ['portfolio', 'Portefeuille VPN', 'layers', 'Microsoft_Azure_Network_Access/VpnPortfolio.ReactView']]],
+    ['Sécuriser', [['web', 'Filtrage de contenu web', 'globe', 'Microsoft_Azure_Network_Access/WebFilteringPolicies.ReactView'],
+      ['tls', 'Inspection TLS', 'lock', 'Microsoft_Azure_Network_Access/TlsInspectionPolicies.ReactView']]],
+    ['Surveiller', [['logs', 'Journaux de trafic', 'list', 'Microsoft_Azure_Network_Access/TrafficLogs.ReactView'],
+      ['sessions', 'Sessions', 'clock', 'Microsoft_Azure_Network_Access/Sessions.ReactView'],
+      ['metrics', 'Indicateurs', 'chart', 'Microsoft_Azure_Network_Access/UsageProfiling.ReactView']]],
+    ['Paramètres', [['changes', 'Publications', 'layers', 'Microsoft_Azure_Network_Access/Publications.ReactView'],
+      ['services', 'Intégrité des services', 'pulse', 'Microsoft_Azure_Network_Access/ServiceHealth.ReactView']]]]],
+  ['Segmentation du stade', 'branch', [[null, [
+    ['segments', 'Flux intercharges', 'branch', 'Aurora_Stade/Segmentation'],
+    ['dependencies', 'Dépendances', 'box', 'Aurora_Stade/Dependencies']]]]],
+  ['Recette et preuves', 'check', [[null, [
+    ['matrix', 'Matrice de validation', 'check', 'Aurora_Recette/Matrix'],
+    ['assurance', 'Assurance de politique', 'shield', 'Aurora_Recette/Assurance'],
+    ['evidence', 'Dossier de preuves', 'list', 'Aurora_Recette/Evidence']]]]]
 ];
-const routes = new Set(routeGroups.flatMap(([, links]) => links.map(([route]) => route)));
+const ROUTES = routeGroups.flatMap(([section, , subs]) => subs.flatMap(([sub, links]) =>
+  links.map(([route, title, glyph, blade]) => ({ route, title, glyph, blade, section, sub }))));
+const routeInfo = key => ROUTES.find(item => item.route === key) ?? ROUTES.find(item => item.route === 'overview');
+const routes = new Set(ROUTES.map(item => item.route));
 const ICONS = {
   grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   chart: 'M4 3v17h17 M8 16v-5 M13 16V8 M18 16V5',
@@ -41,7 +64,12 @@ const ICONS = {
   down: 'M6 10l6 6 6-6',
   search: 'M10 16a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M15 15l5 5',
   menu: 'M4 6h16 M4 12h16 M4 18h16',
-  refresh: 'M19 11a7 7 0 1 0-1 6 M19 5v6h-6'
+  refresh: 'M19 11a7 7 0 1 0-1 6 M19 5v6h-6',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2',
+  help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17h.01',
+  chevron: 'M9 6l6 6-6 6',
+  more: 'M5 12h.01 M12 12h.01 M19 12h.01'
 };
 const icon = name => '<svg class="zt-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="' + (ICONS[name] ?? ICONS.box) + '"/></svg>';
 const matchText = (item, query) => JSON.stringify(item).toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr'));
@@ -89,8 +117,10 @@ const iconButton = (action, glyph, hint, key, disabled = false) => button(action
 const go = (route, text, glyph = 'arrow') => button('navigate', text, { key: route, glyph });
 const primary = (action, text, key) => button(action, text, { key, kind: 'primary', glyph: 'plus' });
 
+let headGlyph = 'grid';
 function head(title, summary, actions = '') {
-  return '<header class="zt-page-head"><div class="zt-head-copy"><h1>' + esc(title) + '</h1><p>' + esc(summary) +
+  return '<header class="zt-page-head"><div class="zt-head-copy"><h1>' + icon(headGlyph) + '<span>' + esc(title) +
+    '</span>' + iconButton('noop', 'more', 'Plus d’options') + '</h1><p>' + esc(summary) +
     '</p></div><div class="zt-head-actions">' + actions + '</div></header>';
 }
 function note(title, body, tone = 'info') {
@@ -170,6 +200,7 @@ function mount(el, ctx) {
   const L = ctx.L;
   let alive = true;
   let menu = false;
+  let navQuery = '';
   let dialog = null;
   let route = normalize(L.ui.route);
   let pageTab = 'active';
@@ -205,7 +236,10 @@ function mount(el, ctx) {
   const layout = el.querySelector('.zt-layout');
 
   function normalize(value) {
-    const key = String(value ?? '').split('#').at(-1).replace(/^\//, '');
+    const text = String(value ?? '');
+    const blade = ROUTES.find(item => text.endsWith(item.blade));
+    if (blade) return blade.route;
+    const key = text.split('#').at(-1).replace(/^\//, '');
     return routes.has(key) ? key : 'overview';
   }
   function toast(message) {
@@ -233,7 +267,7 @@ function mount(el, ctx) {
     menu = false;
     paint();
     if (history) {
-      ctx.setUrl?.(PORTAL + route);
+      ctx.setUrl?.(PORTAL + routeInfo(route).blade);
       ctx.changed?.();
       main.focus();
       main.scrollTop = 0;
@@ -347,6 +381,7 @@ function mount(el, ctx) {
   const actions = {
     navigate: next => navigate(next),
     menu: () => { menu = !menu; paintShell(); },
+    noop: () => toast('Fonction non simulée dans ce laboratoire.'),
     close: () => close(),
     version: key => { pageTab = key === 'draft' ? 'draft' : 'active'; paint(); },
     sort: key => {
@@ -366,23 +401,44 @@ function mount(el, ctx) {
   const submit = {};
   function paintShell() {
     const dirty = Z.changes(L).length;
-    top.innerHTML = '<div class="zt-brand">' + iconButton('menu', 'menu', 'Ouvrir ou fermer la navigation') +
-      '<span class="zt-brand-sign">' + icon('shield') + '</span><div><strong>Accès Aurora</strong>' +
-      '<span>Console SSE</span></div></div><div class="zt-top-meta">' +
-      '<span class="zt-time">' + icon('clock') + ' ' + esc(shortDate(L.now)) + '</span>' +
-      '<span class="zt-revision">' + esc('v' + L.version) + '</span>' +
-      (dirty ? button('navigate', dirty + ' changement' + (dirty === 1 ? '' : 's'), { key: 'changes', glyph: 'layers' }) : '') +
-      '</div>';
+    top.innerHTML = '<div class="zt-brand">' + iconButton('menu', 'menu', 'Afficher ou masquer le menu du portail') +
+      '<div><strong>Centre d’administration Microsoft Entra</strong><span>Accès sécurisé global</span></div>' +
+      '<span class="zt-brand-sign">Simulation</span></div>' +
+      '<label class="zt-gsearch">' + icon('search') + '<span class="zt-visually-hidden">Rechercher dans le menu</span>' +
+      '<input type="search" data-zt-navsearch value="' + esc(navQuery) + '" placeholder="Rechercher des ressources, des services et des documents (G+/)"></label>' +
+      '<div class="zt-top-meta">' +
+      (dirty ? button('navigate', dirty + ' modification' + (dirty === 1 ? '' : 's') + ' en attente', { key: 'changes', glyph: 'layers' }) : '') +
+      '<span class="zt-time" title="Heure simulée du laboratoire">' + icon('clock') + ' ' + esc(shortDate(L.now)) + '</span>' +
+      '<span class="zt-revision" title="Version de politique active">' + esc('v' + L.version) + '</span>' +
+      '<span class="zt-top-icons">' + iconButton('navigate', 'bell', 'Notifications : journaux de trafic', 'logs') +
+      iconButton('navigate', 'gear', 'Paramètres : intégrité des services', 'services') +
+      iconButton('noop', 'help', 'Aide et support') + '</span>' +
+      '<span class="zt-avatar" role="img" aria-label="Quentin Lemaire, adm-ql01@aurora-sport.fr">QL</span></div>';
     layout.classList.toggle('zt-menu-open', menu);
-    nav.innerHTML = routeGroups.map(([group, entries]) => '<div class="zt-nav-group"><span>' + esc(group) + '</span>' +
-      entries.map(([key, title, glyph]) => '<button type="button" class="zt-nav-item" data-zt-action="navigate" data-zt-key="' +
-        key + '"' + (route === key ? ' aria-current="page"' : '') + '>' + icon(glyph) + '<span>' + esc(title) +
-        '</span></button>').join('') + '</div>').join('');
+    paintNav();
+  }
+  function paintNav() {
+    const query = navQuery.trim().toLocaleLowerCase('fr');
+    const item = ([key, title, glyph]) => '<button type="button" class="zt-nav-item" data-zt-action="navigate" data-zt-key="' +
+      key + '"' + (route === key ? ' aria-current="page"' : '') + '>' + icon(glyph) + '<span>' + esc(title) + '</span></button>';
+    nav.innerHTML = routeGroups.map(([section, glyph, subs]) => {
+      const body = subs.map(([sub, links]) => {
+        const shown = links.filter(([, title]) => !query || (section + ' ' + (sub ?? '') + ' ' + title).toLocaleLowerCase('fr').includes(query));
+        return shown.length ? (sub ? '<span class="zt-nav-sub">' + esc(sub) + '</span>' : '') + shown.map(item).join('') : '';
+      }).join('');
+      return body ? '<div class="zt-nav-group"><span class="zt-nav-head">' + icon(glyph) + esc(section) + '</span>' + body + '</div>' : '';
+    }).join('') || empty('Aucun service', 'Aucune entrée du menu ne correspond à la recherche.');
+  }
+  function crumbs() {
+    const info = routeInfo(route);
+    return '<nav class="zt-crumbs" aria-label="Fil d’Ariane">' + link('navigate', 'Accueil', 'overview') + icon('chevron') +
+      '<span>' + esc(info.section) + '</span>' + (info.sub ? icon('chevron') + '<span>' + esc(info.sub) + '</span>' : '') + '</nav>';
   }
   function paint(shell = true) {
     if (!alive) return;
     if (shell) paintShell();
-    main.innerHTML = V[route]();
+    headGlyph = routeInfo(route).glyph;
+    main.innerHTML = crumbs() + V[route]();
   }
   function click(event) {
     const item = event.target.closest('[data-zt-action]');
@@ -406,6 +462,11 @@ function mount(el, ctx) {
     else if (!event.shiftKey && active === last) { event.preventDefault(); first?.focus(); }
   }
   function filterInput(event) {
+    if (event.target.matches('[data-zt-navsearch]')) {
+      navQuery = event.target.value;
+      paintNav();
+      return;
+    }
     const filter = event.target.dataset.ztFilter;
     if (!filter) return;
     const offset = event.target.selectionStart;
@@ -434,6 +495,44 @@ function mount(el, ctx) {
     }
   }
 
+  V.forwarding = () => {
+    const web = L.active.web, tls = L.active.tls;
+    const privateApps = L.active.apps.filter(item => item.enabled);
+    const profile = (name, state, scope, detailText) => '<tr><td>' + esc(name) + '</td><td>' + badge(state ? 'active' : 'disabled', state ? 'Activé' : 'Désactivé') +
+      '</td><td>' + esc(scope) + '</td><td>' + esc(detailText) + '</td></tr>';
+    const clients = L.devices.map(item => ({ ...item, posture: Z.posture(L, item).state }));
+    return head('Transfert du trafic', 'Profils de transfert acquis par le client et les réseaux distants, et état des clients installés.') +
+      panel('Profils de transfert du trafic', '<div class="zt-table-scroll" tabindex="0" role="region" aria-label="Profils de transfert"><table class="zt-table"><thead><tr>' +
+        '<th scope="col">Profil</th><th scope="col">État</th><th scope="col">Affectations</th><th scope="col">Stratégies</th></tr></thead><tbody>' +
+        profile('Profil d’accès privé', true, 'Utilisateurs Aurora · groupes Billetterie, Personnel, Prestataires', privateApps.length + ' applications d’entreprise publiées') +
+        profile('Profil d’accès Internet', true, 'Postes gérés Aurora', 'Filtrage web · ' + web.blocked.length + ' catégorie(s) bloquée(s) · TLS ' + (tls.enabled ? 'activée' : 'désactivée')) +
+        profile('Profil Microsoft 365', false, 'Non affecté dans ce laboratoire', 'Exchange Online, SharePoint Online et Teams') +
+        '</tbody></table></div>') +
+      panel('Clients Accès sécurisé global', table('forwarding-clients', clients, [
+        col('Appareil', row => row.id, row => code(row.id)), col('Utilisateur', row => row.user),
+        col('Client', row => Number(row.agent), row => badge(row.agent ? 'active' : 'disabled', row.agent ? 'Connecté' : row.managed ? 'Arrêté' : 'Non installé · navigateur')),
+        col('Conformité', row => row.posture, row => badge(row.posture)),
+        col('Emplacement', row => row.context, row => esc(label(row.context)))
+      ], { caption: 'Clients installés' }), go('devices', 'Ouvrir Appareils')) +
+      note('Ce que fait un profil', 'Le profil décide quel trafic le client capture et envoie au point de présence. Il ne donne aucun droit : l’affectation des applications et les stratégies d’accès décident ensuite.');
+  };
+  V.ca = () => {
+    const rows = L.graphPolicies ?? [];
+    return head('Accès conditionnel | Stratégies', 'Stratégies Entra évaluées à la connexion. Le mode rapport seul consigne le résultat sans imposer les contrôles.', go('decision', 'What If')) +
+      panel('Stratégies', rows.length ? table('ca-policies', rows, [
+        col('Nom de la stratégie', row => row.displayName, row => '<span class="zt-ca-name">' + esc(row.displayName) + '</span>'),
+        col('État', row => row.state, row => badge(row.state === 'enabled' ? 'active' : row.state === 'disabled' ? 'disabled' : 'monitor',
+          row.state === 'enabled' ? 'Activé' : row.state === 'disabled' ? 'Désactivé' : 'Rapport seul')),
+        col('Utilisateurs', row => (row.conditions?.users?.includeUsers ?? []).length, row => esc((row.conditions?.users?.includeUsers ?? []).length + ' inclus')),
+        col('Ressources cibles', row => (row.conditions?.applications?.includeApplications ?? []).join(), row =>
+          esc((row.conditions?.applications?.includeApplications ?? []).map(id => id === '31000000-0000-4000-8000-000000000001' ? 'Billetterie' : id).join(', '))),
+        col('Accorder', row => (row.grantControls?.builtInControls ?? []).join(), row => esc((row.grantControls?.builtInControls ?? [])
+          .map(item => ({ mfa: 'Authentification multifacteur', compliantDevice: 'Appareil conforme' })[item] ?? item)
+          .join(row.grantControls?.operator === 'OR' ? ' ou ' : ' et ')))
+      ], { caption: 'Stratégies d’accès conditionnel' }) :
+        empty('Aucune stratégie', 'Crée la stratégie pilote depuis l’onglet PowerShell entra-admin avec New-MgIdentityConditionalAccessPolicy.')) +
+      note('Accès conditionnel et Accès sécurisé global', 'Les stratégies d’accès conditionnel peuvent cibler les applications d’entreprise Accès privé : MFA et conformité de l’appareil y sont exigées à l’obtention du jeton. Dans ce laboratoire, les stratégies d’accès du point de présence portent la décision appliquée ; le pilote Entra reste en observation.');
+  };
   V.overview = () => {
     const m = Z.metrics(L);
     const healthy = L.connectors.filter(node => node.online && !node.drained).length;
@@ -441,7 +540,7 @@ function mount(el, ctx) {
       ['Autorisés', m.allowed, 'good'], ['Refusés', m.denied, 'bad'],
       ['MFA requise', m.challenged, 'warn'], ['Indisponibles', m.unavailable, 'neutral']
     ];
-    return head('Vue d’ensemble', 'Applications privées, données et état du plan d’accès.', go('decision', 'Simuler une décision')) +
+    return head('Tableau de bord', 'Trafic des profils Accès privé et Accès Internet, connecteurs et état du plan de contrôle.', go('decision', 'Simuler une décision')) +
       '<div class="zt-count-grid">' +
       countCard('Applications publiées', m.published, 'Publications actives') +
       countCard('Connecteurs disponibles', healthy + '/' + L.connectors.length, 'Hors drainage', 'good') +
@@ -478,7 +577,7 @@ function mount(el, ctx) {
       col('Action', null, row => button('edit-app', 'Modifier', { key: row.id }))
     ], { size, caption: 'Applications privées' });
   }
-  V.apps = () => head('Applications privées', 'Définis le nom publié, l’origine et le groupe qui porte le trafic.',
+  V.apps = () => head('Applications d’entreprise', 'Applications Accès privé : segment publié, origine et groupe de connecteurs qui porte le trafic.',
     primary('new-app', 'Ajouter une application')) + versionTabs() +
     panel('Catalogue', toolbar('apps', 'Filtrer les applications') + appTable('apps', selectedConfig().apps)) +
     note('Chemin depuis le point d’application', 'Une publication crée une destination logique. La politique et un connecteur joignable restent nécessaires pour ouvrir une session.');
@@ -519,7 +618,7 @@ function mount(el, ctx) {
         '<ul class="zt-clean-list">' + Z.candidates(L, app).map(node => '<li>' + code(node.id) +
           '<span>' + node.latency + ' ms simulées</span></li>').join('') + '</ul>' :
         empty('Aucun connecteur', 'Vérifie la disponibilité et la joignabilité de l’origine.')) +
-      panel('Politiques ciblant cette application', policies.length ?
+      panel('Stratégies d’accès ciblant cette application', policies.length ?
         '<ul class="zt-clean-list">' + policies.map(rule => '<li>' + code(rule.id) + badge(rule.action) + '</li>').join('') + '</ul>' :
         empty('Aucune règle', 'Le refus implicite s’applique.')), true);
   };
@@ -593,11 +692,11 @@ function mount(el, ctx) {
           iconButton('move-down', 'down', 'Descendre ' + row.title, row.id, row.position === cfg.rules.length) : '') +
         '</div>')
     ];
-    return head('Politiques d’accès', 'Le moteur évalue les règles de haut en bas et applique la première correspondance.',
+    return head('Stratégies d’accès', 'Le moteur évalue les règles de haut en bas et applique la première correspondance.',
       primary('new-rule', 'Ajouter une règle')) + versionTabs() +
       panel('Règles par application', toolbar('policies', 'Filtrer une règle ou son application') +
         table('policies', cfg.rules.map((row, i) => ({ ...row, position: i + 1 })), columns,
-          { caption: 'Politiques dans leur ordre d’évaluation' })) +
+          { caption: 'Stratégies dans leur ordre d’évaluation' })) +
       note('Refus implicite', 'Si la liste ne produit aucune correspondance, le PEP laisse le chemin fermé. Une preuve MFA manquante sur une règle correspondante déclenche un défi.');
   };
   function editRule(id, copy = false) {
@@ -616,7 +715,7 @@ function mount(el, ctx) {
         select('context', 'Contexte réseau', opts(['any', ...Z.contexts]), row.context),
         select('risk', 'Risque maximal', opts(Z.risks), row.risk),
         input('ttl', 'Durée maximale en minutes', row.ttl, { type: 'number', min: 1, max: 120, required: true })
-      ) + checkbox('mfa', 'Exiger une preuve MFA fraîche', row.mfa) +
+      ) + checkbox('mfa', 'Exiger l’authentification multifacteur (preuve fraîche)', row.mfa) +
       checkbox('enabled', 'Règle active après publication', row.enabled),
       'Enregistrer dans le brouillon', data => {
         const name = field(data, 'id');
@@ -657,7 +756,7 @@ function mount(el, ctx) {
   actions['move-up'] = id => move(id, -1);
   actions['move-down'] = id => move(id, 1);
 
-  V.identities = () => head('Identités', 'Contrôle les groupes, le risque et les échéances des habilitations.') +
+  V.identities = () => head('Utilisateurs', 'Contrôle les groupes, le risque et les échéances des habilitations.') +
     panel('Annuaire du laboratoire', toolbar('identities', 'Filtrer par nom, groupe ou risque') +
       table('identities', L.users, [
         col('Sujet', row => row.name, row => link('identity-detail', row.name, row.id)),
@@ -681,7 +780,7 @@ function mount(el, ctx) {
       ['Groupes', item.groups.map(group => Z.groups[group]).join(', ')],
       ['Risque', label(item.risk)], ['Échéance', date(item.end)],
       ['État', raw(identityBadge(item))],
-      ['Postes', L.devices.filter(endpoint => endpoint.user === id).map(endpoint => endpoint.id).join(', ') || blank]
+      ['Appareils', L.devices.filter(endpoint => endpoint.user === id).map(endpoint => endpoint.id).join(', ') || blank]
     ]));
   };
   actions['identity-edit'] = id => {
@@ -707,7 +806,7 @@ function mount(el, ctx) {
     ['patched', 'Correctifs à jour'], ['agent', 'Agent démarré'], ['internet', 'Connectivité Internet'],
     ['dns', 'Résolution DNS'], ['trust', 'Autorité TLS de l’entreprise approuvée']
   ];
-  V.devices = () => head('Postes clients', 'Les signaux ci-dessous alimentent la décision et les diagnostics du terminal.') +
+  V.devices = () => head('Appareils', 'Signaux de conformité Intune, client Accès sécurisé global et réseau : ils alimentent la décision et les diagnostics du terminal.') +
     panel('Inventaire des postes', toolbar('devices', 'Filtrer par poste ou identité') +
       table('devices', L.devices.map(item => ({ ...item, posture: Z.posture(L, item).state })), [
         col('Poste', row => row.id, row => link('device-detail', row.id, row.id)),
@@ -717,7 +816,7 @@ function mount(el, ctx) {
         col('Agent', row => Number(row.agent), row => badge(row.agent ? 'up' : 'neutral', row.agent ? 'Démarré' : 'Arrêté')),
         col('Dernière attestation', row => row.attested, row => esc(shortDate(row.attested))),
         col('Action', null, row => button('device-edit', 'Simuler les signaux', { key: row.id }))
-      ], { caption: 'Postes et télémétrie' }));
+      ], { caption: 'Appareils et télémétrie' }));
   actions['device-detail'] = id => {
     const device = byId(L.devices, id);
     const posture = Z.posture(L, device);
@@ -763,7 +862,7 @@ function mount(el, ctx) {
       ...(context !== 'actual' ? { context } : {}), ...(mfa !== 'actual' ? { mfa: mfa === 'yes' } : {})
     };
   }
-  V.decision = () => head('Simulation de décision', 'Évalue un scénario hypothétique et établis quelle règle décide de l’accès.') +
+  V.decision = () => head('What If', 'Évalue un scénario hypothétique et établis quelle règle décide de l’accès, sans créer de transaction.') +
     '<div class="zt-split zt-split-form">' + panel('Demande simulée',
       submitForm('decision', decisionInput({ ...simulation, draft: 'draft' }) +
         '<label class="zt-field"><span>Configuration évaluée</span><select name="target"><option value="active"' +
@@ -844,7 +943,7 @@ function mount(el, ctx) {
       decisionHeadline(row) + trace(row), true);
   };
 
-  V.logs = () => head('Journal d’accès', 'Retrouve le motif, la règle et le chemin associés à chaque tentative.',
+  V.logs = () => head('Journaux de trafic', 'Retrouve le motif, la règle et le chemin associés à chaque transaction.',
     button('capture-logs', 'Consigner la consultation', { glyph: 'check' })) +
     panel('Événements du plan de données', toolbar('logs', 'Filtrer par application, motif ou sujet',
       '<label class="zt-inline-field"><span>Canal</span><select data-zt-choice="log-kind">' +
@@ -878,7 +977,7 @@ function mount(el, ctx) {
       col('Verdict', row => row.verdict, row => badge(row.verdict)),
       col('Motif', row => row.code ?? row.rule ?? '', row => link('show-log', row.code ?? row.rule ?? 'Voir le flux', row.id)),
       col('Révision', row => row.version, row => code('v' + row.version))
-    ], { size, caption: 'Journal des accès' });
+    ], { size, caption: 'Journaux de trafic' });
   }
   actions['show-log'] = key => {
     const row = L.log.find(item => item.id === Number(key));
@@ -939,7 +1038,7 @@ function mount(el, ctx) {
     const changes = Z.changes(L);
     const validation = Z.validateConfig(L);
     const labels = {
-      apps: 'Applications', rules: 'Politiques', tls: 'Inspection TLS', web: 'Sécurité web',
+      apps: 'Applications d’entreprise', rules: 'Stratégies d’accès', tls: 'Inspection TLS', web: 'Filtrage de contenu web',
       segments: 'Flux intercharges', legacy: 'VPN résiduel'
     };
     return head('Publications', 'Examine le brouillon, confirme son activation et retrouve les versions antérieures.',
@@ -1010,7 +1109,7 @@ function mount(el, ctx) {
 
   V.web = () => {
     const web = selectedConfig().web;
-    return head('Sécurité des accès web', 'Compose filtrage web, contrôle des services cloud et politique de données.',
+    return head('Filtrage de contenu web', 'Profil de sécurité Aurora : catégories web, services cloud approuvés et stratégie de données.',
       button('web-config', 'Configurer les contrôles', { glyph: 'shield', kind: 'primary' })) +
       versionTabs() + '<div class="zt-count-grid">' +
       countCard('Catégories bloquées', web.blocked.length, 'Passerelle web · SWG') +
@@ -1228,7 +1327,7 @@ function mount(el, ctx) {
     toast('Relevé de ' + report.total + ' tentative(s) consigné.');
   };
 
-  V.services = () => head('Services et temps simulé', 'Teste l’effet d’une indisponibilité et le vieillissement des signaux.') +
+  V.services = () => head('Intégrité des services', 'Teste l’effet d’une indisponibilité et le vieillissement des signaux (horloge du laboratoire).') +
     '<div class="zt-split">' +
     panel('Disponibilité du plan d’accès',
       '<div class="zt-service-list">' + [
@@ -1349,7 +1448,7 @@ function mount(el, ctx) {
     const linksUp = state.links.filter(row => row.online).length;
     const edgesUp = state.points.filter(row => row.online).length;
     const obsolete = pathResult && (pathResult.fabricRevision !== state.revision || pathResult.policyVersion !== L.version);
-    return head('Chemins SASE', 'Évalue ensemble les conditions réseau d’un trajet et l’autorisation du service.',
+    return head('Réseaux distants', 'Liaisons des sites vers les points de présence : évalue un trajet et l’autorisation du service.',
       navTo('capacity', 'Plans de capacité')) +
       '<div class="zt-count-grid">' +
       countCard('Liaisons en ligne', linksUp + '/' + state.links.length, 'Fibre, Internet secondaire et cellulaire') +
@@ -1615,7 +1714,7 @@ function mount(el, ctx) {
     ])];
     changeDialog('Associer une preuve à ' + id, 'Les cas positifs et négatifs nécessitent une transaction journalisée.',
       formGrid(select('check', 'Contrôle', checkLabels, 'inventory'),
-        select('reference', 'Transaction du Journal', references, '')) +
+        select('reference', 'Transaction des journaux de trafic', references, '')) +
       input('comment', 'Compte rendu de la vérification', '', { help: 'Décris la source ou la procédure utilisée.' }),
       'Consigner', data => Z.migrationProof(L, id, field(data, 'check'), {
         reference: field(data, 'reference'), comment: field(data, 'comment')
@@ -1772,7 +1871,7 @@ function mount(el, ctx) {
           select('after', 'Après', revisionOptions(), comparisonScope.after),
           select('mfa', 'Preuve MFA', [['actual', 'Observe la preuve réelle'], ['both', 'Compare sans preuve et avec preuve']], comparisonScope.mfa)) +
         checkboxes('apps', 'Applications', catalogue(), comparisonScope.apps, 'Sans sélection, utilise toutes les applications.') +
-        checkboxes('devices', 'Postes', options(L.devices), comparisonScope.devices, 'Sans sélection, utilise tous les postes.') +
+        checkboxes('devices', 'Appareils', options(L.devices), comparisonScope.devices, 'Sans sélection, utilise tous les postes.') +
         checkboxes('contexts', 'Contextes', [['actual', 'Observé'], ...opts(Z.contexts)], comparisonScope.contexts),
       'Comparer')) + '</div>' +
       panel('Constats de vigilance', toolbar('assurance-audit', 'Filtrer par code, application, règle') +
@@ -1968,7 +2067,7 @@ function mount(el, ctx) {
   el.addEventListener('submit', formSubmit);
   L.ui.route = route;
   paint();
-  ctx.setUrl?.(PORTAL + route);
+  ctx.setUrl?.(PORTAL + routeInfo(route).blade);
   const poll = setInterval(() => {
     if (L.rev === lastRev) return;
     if (dialog || main.contains(el.ownerDocument.activeElement) &&
