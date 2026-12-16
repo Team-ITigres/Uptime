@@ -396,6 +396,7 @@ function runVendor(S, cmd, args) {
     return { out: JSON.stringify(data ?? null, null, 2) };
   } catch (e) {
     if (!(e instanceof CLIError || e instanceof CL.Err)) throw e;
+    if (cmd === 'az' && e.code === 'InvalidCommand') return { out: `ERROR: '${words[words.length - 1]}' is misspelled or not recognized by the system.`, err: 2 };
     if (cmd === 'az') return { out: `ERROR: (${e.code}) ${e.message}`, err: 1 };
     if (['MissingParameter', 'ValidationException', 'InvalidCommand'].includes(e.code)) return { out: 'aws: error: ' + e.message, err: 2 };
     return { out: `An error occurred (${e.code}) when calling the ${words.at(-1).split('-').map(w => w[0].toUpperCase() + w.slice(1)).join('')} operation: ${e.message}`, err: 1 };
@@ -563,11 +564,13 @@ vendor(AWS, 'ce get-cost-and-usage', 'time-period granularity metrics group-by f
     Groups: groupBy ? [...results].map(([key, amount]) => ({ Keys: [key], Metrics: metric(amount) })) : [],
   }] : [] };
 });
-const azureCosts = S => CL.costs(S.L).lines.filter(l => l.acct === 'acc-dev');
+// Seules les ressources de l'abonnement Azure aurora-dev (VM et disques managés) sont facturées par Azure ; le reste du compte aurora-dev est sur AWS.
+const azService = { Calcul: 'Virtual Machines', 'Stockage bloc': 'Storage' }; // ServiceName / meterCategory côté Azure
+const azureCosts = S => { const ids = new Set(S.L.d.res.filter(isAzure).map(r => r.id)); return CL.costs(S.L).lines.filter(l => ids.has(l.res)); };
 vendor(AZ, 'consumption usage list', 'start-date end-date', (S, A, arg) => {
   if ((arg('start-date') || '') > S.L.d.now || (arg('end-date') || '9999') < S.L.d.now.slice(0, 7) + '-01') return [];
-  return azureCosts(S).map(l => ({ instanceName: l.name, consumedService: l.svc, usageQuantity: l.qty,
-    pretaxCost: CL.mtdOf(l, S.L.d), currency: 'EUR' }));
+  return azureCosts(S).map(l => ({ instanceName: l.name, consumedService: 'Microsoft.Compute', meterDetails: { meterCategory: azService[l.svc] || l.svc }, usageQuantity: l.qty,
+    pretaxCost: r2(CL.mtdOf(l, S.L.d)), currency: 'EUR' }));
 });
 vendor(AZ, 'rest', 'method url body', (S, A, arg) => {
   if (arg('method')?.toLowerCase() !== 'post' || !requireValue(arg('url'), 'url').includes(azScope + '/providers/Microsoft.CostManagement/query?api-version=')) {
@@ -576,7 +579,7 @@ vendor(AZ, 'rest', 'method url body', (S, A, arg) => {
   const body = jsonArg(S, arg('body'), 'body');
   if (body.type !== 'ActualCost' || body.timeframe !== 'MonthToDate') E('InvalidQueryDefinition', 'Expected ActualCost for MonthToDate.');
   const groups = new Map();
-  for (const l of azureCosts(S)) groups.set(l.svc, (groups.get(l.svc) || 0) + CL.mtdOf(l, S.L.d));
+  for (const l of azureCosts(S)) { const k = azService[l.svc] || l.svc; groups.set(k, (groups.get(k) || 0) + CL.mtdOf(l, S.L.d)); }
   return { properties: { columns: [{ name: 'PreTaxCost', type: 'Number' }, { name: 'ServiceName', type: 'String' }, { name: 'Currency', type: 'String' }],
     rows: [...groups].map(([name, value]) => [r2(value), name, 'EUR']) } };
 });
@@ -681,7 +684,8 @@ vendor(AWS, 'compute-optimizer get-ec2-instance-recommendations', 'instance-arns
 vendor(AZ, 'advisor recommendation list', 'category', (S, A, arg) => arg('category') && arg('category') !== 'Cost' ? [] :
   CL.recs(S.L).filter(rec => S.L.d.res.some(r => r.id === rec.res && isAzure(r))).map(rec => ({ category: 'Cost', impact: 'Medium',
     impactedValue: rec.name, shortDescription: { problem: rec.why, solution: rec.title }, extendedProperties: { savingsAmount: rec.saving } })));
-vendor(AZ, 'reservations list', '', S => (S.L.d.azureReservations || []));
+// Commandes de réservation : « az reservations reservation-order list » (il n'existe pas de « az reservations list »).
+vendor(AZ, 'reservations reservation-order list', '', S => (S.L.d.azureReservations || []));
 vendor(AWS, 'savingsplans describe-savings-plans', '', S => ({ savingsPlans: S.L.d.commits.filter(c => c.kind === 'sp')
   .map(c => ({ savingsPlanId: c.id, state: 'active', commitment: String(c.hourly), currency: 'EUR', termDurationInSeconds: c.term * 31536000 })) }));
 vendor(AWS, 'ce get-reservation-purchase-recommendation', 'service term-in-years payment-option lookback-period-in-days', (S, A, arg) => {

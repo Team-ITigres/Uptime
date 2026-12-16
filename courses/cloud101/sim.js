@@ -296,7 +296,9 @@ function scopeLines(L, sc) {
   sc = sc || {}; return costs(L).lines.filter(l => (!sc.acct || l.acct === sc.acct) && (!sc.svc || l.svc === sc.svc) && (!sc.tag || (l.tags && l.tags[sc.tag.k] === sc.tag.v)));
 }
 function budgetStatus(L, b) {
-  const ls = scopeLines(L, b.scope); const actual = ls.reduce((a, l) => a + CL.mtdOf(l, L.d), 0); const fc = ls.reduce((a, l) => a + l.amount, 0);
+  // Un budget Azure (az consumption budget, portail) ne voit que les ressources de l'abonnement aurora-dev : VM et disques managés du compte acc-dev
+  // (même règle que CL.provider.isAzure dans engine.js) ; le reste du compte aurora-dev est facturé par AWS.
+  let ls = scopeLines(L, b.scope); if (b.provider === 'azure') { const az = new Set(L.d.res.filter(r => r.acct === 'acc-dev' && (r.type === 'vm' || r.type === 'disk')).map(r => r.id)); ls = ls.filter(l => az.has(l.res)); } const actual = ls.reduce((a, l) => a + CL.mtdOf(l, L.d), 0); const fc = ls.reduce((a, l) => a + l.amount, 0);
   const fired = b.alerts.filter(a => (a.type === 'forecast' ? fc : actual) >= b.amount * a.pct / 100);
   return { actual, fc, pctA: b.amount ? actual / b.amount : 0, pctF: b.amount ? fc / b.amount : 0, fired, state: fc > b.amount ? 'dépassement prévu' : actual > b.amount * 0.8 ? 'à surveiller' : 'ok' };
 }
