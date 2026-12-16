@@ -126,7 +126,7 @@
         'Dans Zones DNS, sélectionne la zone principale et repère les entrées MX. Un poids numérique plus faible est préféré par SMTP.',
         'Ajoute une ligne MX au même nom propriétaire. Dans Résolveur, compare Autorité et Résolveur récursif pour le type MX.',
         'Le cache contient déjà la réponse initiale. « Vider le cache local » ou une avance de 300 secondes permet de relire le jeu publié.',
-        'Depuis le terminal, <code>swaks --to support@' + domain + ' --quit-after RCPT</code> teste l’enveloppe sans transmettre de corps. Dans En-têtes, sélectionne M201 puis Analyser.',
+        'Depuis le terminal, <code>swaks --to support@' + domain + ' --quit-after RCPT</code> teste l’enveloppe sans transmettre de corps. Dans Explorateur, ouvre M201 puis clique sur Analyser.',
         'Au terminal, <code>help nsupdate</code> donne le point d’entrée pour publier le MX. Utilise <code>rndc -s resolver.aurora.local flushname</code> avec le nom du domaine pour vider sa réponse en cache. Pour comparer autorité et cache, utilise <code>dig</code> avec puis sans serveur explicite.'
       ],
       solution: script(
@@ -145,7 +145,7 @@
         'Dans Zones DNS, crée pour aurora-sport.fr un MX de TTL 300, valeur 20 mx02.aurora-sport.fr.',
         'Dans Résolveur, interroge aurora-sport.fr en MX côté Autorité. Vide le cache local et répète côté Résolveur récursif.',
         'Ouvre adm-ql01 et lance swaks --to support@aurora-sport.fr --quit-after RCPT. Contrôle le nom annoncé après Trying et la réponse 250 au RCPT.',
-        'Dans En-têtes, sélectionne M201 et clique sur Analyser. Établis la distinction entre From, Return-Path et Received.'
+        'Dans Explorateur, ouvre M201 et clique sur Analyser. L’onglet En-têtes distingue From, Return-Path et Received.'
       ],
       solve(L) {
         A.putRecord(L, domain, 'MX', '20 mx02.' + domain);
@@ -221,7 +221,7 @@
         'Dans la signature DKIM, le champ d= fournit le domaine signataire. Le champ s= fournit le sélecteur.',
         'Le nom DNS suit le motif <code>&lt;s&gt;._domainkey.&lt;d&gt;</code>. La zone billetterie est distincte de la zone principale dans cet atelier.',
         'Copie le TXT public inerte indiqué dans le brief. Ne modifie pas 2025._domainkey.aurora-sport.fr.',
-        'Interroge le TXT depuis Résolveur en mode Autorité, puis clique Analyser sur M102 et M101, après expiration du cache négatif éventuel.',
+        'Interroge le TXT depuis Résolveur en mode Autorité, puis, dans l’Explorateur, clique sur Analyser pour M102 et M101, après expiration du cache négatif éventuel.',
         'Au terminal, publie le TXT avec <code>nsupdate</code>, après lecture du fichier public créé par <code>opendkim-genkey</code>. Recharge la configuration avec <code>systemctl restart opendkim</code>, puis utilise <code>opendkim-testkey</code> pour vérifier la clé et <code>postcat -q -h</code> pour vérifier les signatures des deux messages.'
       ],
       solution: script(
@@ -321,10 +321,10 @@
             L.analysis.M303.filter.signals.some(s => s.label.includes('sandbox')))
       ],
       hints: [
-        'Dans En-têtes, examine M202. La signature DKIM du message actuel échoue à cause des modifications de la liste.',
-        'Dans Protection, ajoute transit.example à la confiance ARC. Une chaîne pass sans scelleur approuvé ne suffit pas.',
-        'Active les deux protections dans Protection et clique Enregistrer. Dans Messages, Traiter applique la décision aux messages en attente.',
-        'M202 doit être distribué. M303 doit rester visible dans Quarantaine, même si son domaine et sa signature sont authentiques.',
+        'Dans Explorateur, ouvre M202 et analyse-le. La signature DKIM du message actuel échoue à cause des modifications de la liste.',
+        'Dans Stratégies de menace, ajoute transit.example aux Scelleurs ARC approuvés. Une chaîne pass sans scelleur approuvé ne suffit pas.',
+        'Active Pièces jointes fiables et Liens fiables dans Stratégies de menace, puis clique sur Enregistrer. Dans Suivi des messages, Traiter applique la décision aux messages en attente.',
+        'M202 doit être remis. M303 doit rester visible dans Quarantaine, même si son domaine et sa signature sont authentiques.',
         'Au terminal, connecte-toi au tenant avec <code>Connect-ExchangeOnline</code>. Le tenant de l’atelier possède déjà les politiques Aurora assignées aux destinataires. Modifie-les avec <code>Set-SafeAttachmentPolicy</code> et <code>Set-SafeLinksPolicy</code>. <code>postqueue -i</code> relance une livraison différée par identifiant de file.'
       ],
       solution: script(
@@ -339,10 +339,10 @@
         'grep -E "M202|M303" /var/log/mail.log'
       ),
       solutionSteps: [
-        'Dans En-têtes, analyse M202 et note les identités ainsi que l’échec DMARC.',
-        'Dans Protection, ajoute transit.example à la confiance ARC. Active isolation des pièces jointes et réécriture des URLs.',
-        'Dans Messages, traite M202 puis M303. Ouvre l’analyse du premier et vérifie la dérogation ARC.',
-        'Dans Quarantaine, ouvre M303 et confirme le motif sandbox ainsi que la réécriture inerte de son URL.'
+        'Dans Explorateur, ouvre M202, clique sur Analyser et note les identités ainsi que l’échec DMARC.',
+        'Dans Stratégies de menace, ajoute transit.example aux Scelleurs ARC approuvés. Active isolation des pièces jointes et réécriture des URLs.',
+        'Dans Suivi des messages, clique sur Traiter pour M202 puis M303. Ouvre l’analyse du premier et vérifie la dérogation ARC.',
+        'Dans Quarantaine, retrouve M303 (raison Programme malveillant), ouvre-le dans l’Explorateur et confirme le signal sandbox ainsi que l’URL réécrite.'
       ],
       solve(L) {
         A.inspect(L, 'M202');
@@ -433,10 +433,10 @@
           L => msg(L, 'M302').status === 'quarantined' && !!L.analysis.M302?.filter.rule && msg(L, 'M201').status === 'delivered')
       ],
       hints: [
-        'Retrouve M301 dans Messages et ouvre son analyse. Un vrai domaine voisin est capable de publier sa propre politique et ses clés.',
-        'Clique Signaler sur M301 et sélectionne Demande de paiement. Le tableau Signalements permet de retrouver le lien avec le message.',
-        'Dans Règles, cible Domaine From en correspondance exacte et choisis Quarantaine. La priorité demandée est 10.',
-        'Traite M302 et M201 depuis Messages, puis ouvre M301 dans En-têtes pour le purger en justifiant la campagne et la portée.',
+        'Retrouve M301 dans Suivi des messages et ouvre-le dans l’Explorateur. Un vrai domaine voisin est capable de publier sa propre politique et ses clés.',
+        'Dans l’Explorateur, clique sur Signaler pour M301 et choisis Demande de paiement. L’onglet Signalés par l’utilisateur de Soumissions relie le signalement au message.',
+        'Dans Règles, Ajouter une règle : condition « Le domaine de l’expéditeur (From) est », action « Remettre le message à la quarantaine hébergée », priorité 10.',
+        'Traite M302 et M201 depuis Suivi des messages, puis ouvre M301 dans l’Explorateur pour le purger en justifiant la campagne et la portée.',
         'Au terminal, <code>postsuper -h</code> suspend M302 pendant la configuration. Crée la règle avec <code>New-TransportRule</code> et cible le domaine From exact avec un motif ancré. Dans Purview, vérifie le périmètre et le résultat de la recherche avant le <code>SoftDelete</code>.'
       ],
       solution: script(
@@ -452,7 +452,7 @@
       solutionSteps: [
         'Analyse M301. Relève son From, le verdict DMARC et l’indication de domaine proche.',
         'Signale M301 avec le motif Demande de paiement. Le signalement conserve le lien avec l’ID de message.',
-        'Crée à la priorité 10 une règle active Domaine From = aurora-sports.example, action Quarantaine.',
+        'Dans Règles, crée à la priorité 10 une règle active : Le domaine de l’expéditeur (From) est aurora-sports.example, action Remettre le message à la quarantaine hébergée.',
         'Traite M302 puis M201. Le premier doit être retenu et le second livré.',
         'Purge M301 avec une justification du type « Retrait ciblé de la campagne rib-decembre après confirmation ». Vérifie le journal.'
       ],
@@ -521,7 +521,7 @@
         'Valide M101 et M102 après purge du cache, puis autorise le collecteur par le TXT aurora-sport.fr._report._dmarc.rapports.example.',
         'Édite _dmarc.aurora-sport.fr en v=DMARC1; p=reject; rua=mailto:collecte@rapports.example. Vide à nouveau le cache, génère la journée et traite M103.',
         'Publie les TXT _mta-sts et _smtp._tls. Publie la politique HTTPS enforce, limite-la au relais principal et vérifie un test de ce relais.',
-        'Signale M301 avec le motif paiement. Ajoute une règle active de priorité 10 sur le domaine From aurora-sports.example avec action Quarantaine.',
+        'Signale M301 avec le motif paiement. Ajoute une règle de flux de courrier active de priorité 10 : domaine de l’expéditeur aurora-sports.example, action Remettre le message à la quarantaine hébergée.',
         'Traite M302 et M201, puis purge M301 avec une justification ciblée. Vérifie les trois dispositions et le lien du signalement.'
       ],
       solve(L) {

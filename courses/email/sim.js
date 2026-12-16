@@ -691,16 +691,16 @@
       to: 'support@' + domain, ip: '198.51.100.40', subject: 'Intervention confirmée',
       signatures: [{ domain: supplier, selector: 'service' }] });
     addMessage('M202', { from: 'operations@' + domain, envelope: 'liste@transit.example',
-      to: 'support@' + domain, ip: '198.51.100.70', subject: '[Liste] Compte rendu',
+      to: 'support@' + domain, ip: '198.51.100.70', helo: 'relay.transit.example', subject: '[Liste] Compte rendu',
       arc: { status: 'pass', upstream: 'pass', sealer: 'transit.example' },
       signatures: [{ domain, selector: '2025', original: { fields: { From: ' operations@' + domain,
         Subject: ' Compte rendu', To: ' liste@transit.example' }, body: 'Compte rendu d’origine.' } }] });
     addMessage('M301', { from: 'facturation@' + near, envelope: 'retours@' + near,
-      to: 'daf@' + domain, ip: '198.51.100.90', subject: 'Signalement BEC • dossier de formation',
+      to: 'daf@' + domain, ip: '198.51.100.90', helo: 'mx.' + near, subject: 'Signalement BEC • dossier de formation',
       replyTo: 'dossier@' + near, campaign: 'rib-decembre', reputation: 56, similar: true,
       externalDisplay: true, status: 'delivered', signatures: [{ domain: near, selector: 'standard' }] });
     addMessage('M302', { from: 'facturation@' + near, envelope: 'retours@' + near,
-      to: 'comptabilite@' + domain, ip: '198.51.100.90', subject: 'Second exemplaire du signalement BEC',
+      to: 'comptabilite@' + domain, ip: '198.51.100.90', helo: 'mx.' + near, subject: 'Second exemplaire du signalement BEC',
       campaign: 'rib-decembre', reputation: 56, similar: true, externalDisplay: true,
       signatures: [{ domain: near, selector: 'standard' }] });
     addMessage('M303', { from: 'support@' + supplier, envelope: 'retours@' + supplier,
@@ -997,21 +997,41 @@
     return messageHeaders(message, inspect(clone(L), id, false).auth, L.time);
   }
   function messageHeaders(message, info, time) {
-    const date = new Date(message.handled || time).toUTCString();
+    const date = new Date(message.handled || time).toUTCString().replace('GMT', '+0000');
+    const spfWord = { pass: 'Pass', fail: 'Fail', softfail: 'SoftFail', neutral: 'Neutral', none: 'None',
+      permerror: 'PermError', temperror: 'TempError' }[info.spf.status] || 'None';
+    const spfNote = { pass: 'designates ' + message.ip + ' as permitted sender',
+      fail: 'does not designate ' + message.ip + ' as permitted sender',
+      softfail: 'transitioning domain of ' + info.spf.domain + ' does not designate ' + message.ip + ' as permitted sender' }[info.spf.status];
+    const comment = spfNote ? (info.spf.status === 'softfail' ? spfNote : 'domain of ' + (message.envelope || 'postmaster@' + message.helo) + ' ' + spfNote) :
+      info.spf.status + ' result for ' + info.spf.domain;
+    const fake = (seed, n) => {
+      let out = '';
+      let x = [...String(seed)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+      const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+      for (let i = 0; i < n; i++) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; out += abc[(x >>> 25) & 63]; }
+      return out;
+    };
     const authenticationLine = [
       'Authentication-Results: mx01.aurora.local',
-      ' spf=' + info.spf.status + ' smtp.mailfrom=' + info.spf.domain,
-      ...info.dkim.map(item => ' dkim=' + item.status + ' header.d=' + item.domain + ' header.s=' + item.selector),
-      ' dmarc=' + info.dmarc.status + ' header.from=' + info.dmarc.author
+      ' spf=' + info.spf.status + ' (mx01.aurora.local: ' + comment + ') smtp.mailfrom=' + info.spf.domain,
+      ...info.dkim.map(item => ' dkim=' + item.status + ' header.d=' + item.domain + ' header.s=' + item.selector +
+        ' header.b=' + fake(message.id + item.domain, 8)),
+      ' dmarc=' + info.dmarc.status + ' (p=' + (info.dmarc.requested || 'none') + ' dis=' + (info.dmarc.disposition || 'none') +
+        ') header.from=' + info.dmarc.author
     ].join(';\r\n');
-    const received = ['Received: from ' + message.helo + ' ([' + message.ip + '])',
-      ' by mx01.aurora.local with ESMTP id ' + message.id + '; ' + date].join('\r\n');
-    return [received, authenticationLine, 'Return-Path: <' + (message.envelope || '') + '>',
+    const receivedSPF = 'Received-SPF: ' + spfWord + ' (mx01.aurora.local: ' + comment + ')\r\n client-ip=' + message.ip +
+      '; envelope-from=' + (message.envelope || '<>') + '; helo=' + message.helo + ';';
+    const received = ['Received: from ' + message.helo + ' (' + message.helo + ' [' + message.ip + '])',
+      '\tby mx01.aurora.local (Postfix) with ESMTPS id ' + message.id, '\tfor <' + message.to + '>; ' + date].join('\r\n');
+    return ['Return-Path: <' + (message.envelope || '') + '>', authenticationLine, receivedSPF, received,
+      ...message.signatures.map(signature => 'DKIM-Signature: v=1; a=rsa-sha256; c=' + (signature.canon || 'relaxed/relaxed') +
+        '; d=' + signature.domain + '; s=' + signature.selector + ';\r\n\th=' + signature.headers.join(':').toLowerCase() +
+        '; bh=' + fake(message.id + 'bh', 43) + '=;\r\n\tb=' + fake(message.id + signature.domain, 64)),
       'From: ' + message.from, 'To: ' + message.to, 'Subject: ' + message.subject,
       ...(message.replyTo ? ['Reply-To: ' + message.replyTo] : []),
       'Date: ' + date, 'Message-ID: <' + message.id.toLowerCase() + '@' + mailDomain(message.from) + '>',
-      ...message.signatures.map(signature => 'DKIM-Signature: v=1; a=rsa-sha256; d=' + signature.domain +
-        '; s=' + signature.selector + '; h=' + signature.headers.join(':')),
+      'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8',
       '', ''].join('\r\n');
   }
   function stripComments(text) {

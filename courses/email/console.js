@@ -3,32 +3,47 @@
   const E = G.EM;
   const h = E.esc;
   const statusLabel = {
-    queued: 'En file', deferred: 'Différé', delivered: 'Distribué', quarantined: 'En quarantaine',
-    rejected: 'Rejeté', purged: 'Purgé', pass: 'Réussi', fail: 'Échec', softfail: 'Échec souple',
+    queued: 'En attente', deferred: 'Différé', delivered: 'Remis', quarantined: 'Mis en quarantaine',
+    rejected: 'Rejeté', purged: 'Supprimé (purge)', pass: 'Réussi', fail: 'Échec', softfail: 'Échec souple',
     permerror: 'Erreur permanente', temperror: 'Erreur temporaire', none: 'Aucun', neutral: 'Neutre',
     secure: 'Validé', insecure: 'Non signé', bogus: 'Invalide', open: 'Ouvert'
   };
+  /* Trois consoles réunies dans un même onglet, comme un administrateur qui passe de l’une à l’autre :
+     le centre d’administration Exchange (flux de courrier), le portail Microsoft Defender (E-mail et collaboration)
+     et la console interne d’Aurora pour le DNS faisant autorité, le relais Postfix et les rapports. */
+  const apps = {
+    exo: { title: 'Centre d’administration Exchange', host: 'admin.exchange.microsoft.com/#/' },
+    mdo: { title: 'Microsoft Defender', host: 'security.microsoft.com/' },
+    ops: { title: 'Console DNS et relais Aurora', host: 'messagerie.aurora.local/#/' }
+  };
   const nav = [
-    { id: 'accueil', icon: 'home', title: 'Vue d’ensemble', group: 'Suivi' },
-    { id: 'zones', icon: 'dns', title: 'Zones DNS', group: 'Publication' },
-    { id: 'résolveur', icon: 'search', title: 'Résolveur', group: 'Publication' },
-    { id: 'transport', icon: 'lock', title: 'Transport TLS', group: 'Publication' },
-    { id: 'file', icon: 'mail', title: 'Messages', group: 'Passerelle' },
-    { id: 'analyse', icon: 'search', title: 'En-têtes', group: 'Passerelle' },
-    { id: 'quarantaine', icon: 'shield', title: 'Quarantaine', group: 'Passerelle' },
-    { id: 'règles', icon: 'rules', title: 'Règles', group: 'Passerelle' },
-    { id: 'paramètres', icon: 'rules', title: 'Protection', group: 'Passerelle' },
-    { id: 'rapports', icon: 'chart', title: 'Rapports DMARC', group: 'Enquête' },
-    { id: 'signalements', icon: 'flag', title: 'Signalements', group: 'Enquête' },
-    { id: 'comparaison', icon: 'dns', title: 'Comparaison DNS', group: 'Changements' },
-    { id: 'changements', icon: 'rules', title: 'Plans DNS', group: 'Changements' },
-    { id: 'sortants', icon: 'mail', title: 'Transport sortant', group: 'Exploitation' },
-    { id: 'destinataires', icon: 'check', title: 'Conformité d’envoi', group: 'Exploitation' },
-    { id: 'bimi', icon: 'shield', title: 'Diagnostic BIMI', group: 'Exploitation' },
-    { id: 'originaux', icon: 'search', title: 'Lecture d’originaux', group: 'Enquête' },
-    { id: 'collecte', icon: 'chart', title: 'Collecte des rapports', group: 'Enquête' },
-    { id: 'incidents', icon: 'flag', title: 'Dossiers d’incident', group: 'Enquête' },
-    { id: 'journal', icon: 'clock', title: 'Journal', group: 'Enquête' }
+    { id: 'accueil', icon: 'home', title: 'Accueil', app: 'ops', url: 'accueil' },
+    { id: 'file', icon: 'mail', title: 'Suivi des messages', app: 'exo', group: 'exo', sub: 'Flux de courrier', url: 'messagetrace' },
+    { id: 'règles', icon: 'rules', title: 'Règles', app: 'exo', group: 'exo', sub: 'Flux de courrier', url: 'transportrules' },
+    { id: 'analyse', icon: 'search', title: 'Explorateur', app: 'mdo', group: 'mdo', url: 'threatexplorerv3' },
+    { id: 'signalements', icon: 'flag', title: 'Soumissions', app: 'mdo', group: 'mdo', url: 'reportsubmission' },
+    { id: 'quarantaine', icon: 'shield', title: 'Quarantaine', app: 'mdo', group: 'mdo', sub: 'Révision', url: 'quarantine' },
+    { id: 'paramètres', icon: 'rules', title: 'Stratégies de menace', app: 'mdo', group: 'mdo', sub: 'Stratégies et règles', url: 'threatpolicy' },
+    { id: 'incidents', icon: 'flag', title: 'Incidents', app: 'mdo', group: 'mdo', sub: 'Investigation et réponse', url: 'incidents' },
+    { id: 'zones', icon: 'dns', title: 'Zones DNS', app: 'ops', group: 'dns', url: 'zones' },
+    { id: 'résolveur', icon: 'search', title: 'Résolveur', app: 'ops', group: 'dns', url: 'resolveur' },
+    { id: 'comparaison', icon: 'dns', title: 'Comparaison DNS', app: 'ops', group: 'dns', url: 'comparaison' },
+    { id: 'changements', icon: 'rules', title: 'Plans de changement', app: 'ops', group: 'dns', url: 'changements' },
+    { id: 'sortants', icon: 'mail', title: 'Files d’attente', app: 'ops', group: 'relay', url: 'files' },
+    { id: 'transport', icon: 'lock', title: 'Transport TLS', app: 'ops', group: 'relay', url: 'transport' },
+    { id: 'destinataires', icon: 'check', title: 'Conformité d’envoi', app: 'ops', group: 'relay', url: 'conformite' },
+    { id: 'bimi', icon: 'shield', title: 'Diagnostic BIMI', app: 'ops', group: 'relay', url: 'bimi' },
+    { id: 'rapports', icon: 'chart', title: 'Rapports DMARC', app: 'ops', group: 'rep', url: 'dmarc' },
+    { id: 'collecte', icon: 'chart', title: 'Collecte des rapports', app: 'ops', group: 'rep', url: 'collecte' },
+    { id: 'originaux', icon: 'search', title: 'Analyseur d’en-têtes', app: 'ops', group: 'rep', url: 'entetes' },
+    { id: 'journal', icon: 'clock', title: 'Journal d’audit', app: 'ops', group: 'rep', url: 'journal' }
+  ];
+  const groups = [
+    { id: 'exo', title: 'Exchange', icon: 'mail' },
+    { id: 'mdo', title: 'E-mail et collaboration', icon: 'shield' },
+    { id: 'dns', title: 'DNS', icon: 'dns' },
+    { id: 'relay', title: 'Relais Aurora', icon: 'lock' },
+    { id: 'rep', title: 'Rapports et enquête', icon: 'chart' }
   ];
   const paths = {
     home: 'M3 10 12 3l9 7v11h-6v-7H9v7H3z', dns: 'M4 4h16v6H4zM4 14h16v6H4zM7 7h1m-1 10h1',
@@ -40,7 +55,12 @@
     flag: 'M5 21V4m0 1c5-4 8 4 14 0v9c-6 4-9-4-14 0',
     clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM12 6v7l4 2',
     plus: 'M12 5v14M5 12h14', close: 'M5 5l14 14m0-14L5 19', arrow: 'M5 12h14m-6-6 6 6-6 6',
-    check: 'm4 12 5 5 11-11', download: 'M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4'
+    check: 'm4 12 5 5 11-11', download: 'M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4',
+    menu: 'M4 6h16M4 12h16M4 18h16', waffle: 'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01',
+    bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0',
+    gear: 'M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM12 3v2.4m0 13.2V21M3 12h2.4m13.2 0H21M5.6 5.6l1.7 1.7m9.4 9.4 1.7 1.7M5.6 18.4l1.7-1.7m9.4-9.4 1.7-1.7',
+    help: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.1-2.5 3.8m0 3h.01',
+    chev: 'm6 9 6 6 6-6', chevr: 'm9 6 6 6-6 6', refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7'
   };
   function icon(key) {
     return '<svg class="em-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
@@ -120,6 +140,11 @@
     return '<div class="em-table-wrap" tabindex="0" role="region" aria-label="Tableau ' + h(id) + '"><table class="em-table">' +
       '<thead><tr>' + head + '</tr></thead><tbody>' + cells.join('') + '</tbody></table></div>';
   }
+  function fdate(ms) {
+    const d = new Date(ms);
+    const two = n => String(n).padStart(2, '0');
+    return two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + ' ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes());
+  }
   function at(ms) { return new Date(ms).toISOString().replace('T', ' ').slice(0, 19) + ' UTC'; }
   function percent(count, total) { return total ? Math.round(count * 1000 / total) / 10 + ' %' : '—'; }
   function dateInput(ms) { return new Date(ms).toISOString().slice(0, 10); }
@@ -147,20 +172,20 @@
     const delivered = L.messages.filter(m => m.status === 'delivered').length;
     const open = L.tickets.filter(t => t.state === 'open').length;
     const routes = [
-      ['dns', 'Publication DNS', 'Contrôle les MX et les TXT d’authentification avec les vues autorité et cache.', 'zones'],
-      ['mail', 'Distribution', 'Examine les files, analyse un message et applique la politique active à sa réception.', 'file'],
-      ['chart', 'Télémétrie', 'Distingue les sources légitimes et les échecs d’alignement dans les agrégats.', 'rapports'],
-      ['flag', 'Réponse', 'Retrouve les signalements, vérifie la portée et consigne un retrait.', 'signalements']
+      ['dns', 'Zones DNS', 'MX, SPF, DKIM et DMARC publiés à l’autorité, comparés au cache du résolveur.', 'zones'],
+      ['mail', 'Suivi des messages', 'Centre d’administration Exchange : état de remise et traitement de la file du relais.', 'file'],
+      ['search', 'Explorateur', 'Microsoft Defender : page d’entité, authentification et en-têtes d’un message.', 'analyse'],
+      ['chart', 'Rapports DMARC', 'Agrégats rua : sources légitimes et échecs d’alignement.', 'rapports']
     ];
     return '<div class="em-overview">' +
-      cards([['En attente', queue, 'Réception simulée'], ['Distribués', delivered, 'Boîtes de réception'],
-        ['En quarantaine', held, 'Examen nécessaire'], ['Signalements', open, 'Dossiers ouverts']]) +
+      cards([['En attente', queue, 'File du relais mx01'], ['Remis', delivered, 'Boîtes aux lettres'],
+        ['En quarantaine', held, 'Examen nécessaire'], ['Signalés par l’utilisateur', open, 'Soumissions ouvertes']]) +
       '<div class="em-route-grid">' + routes.map(([glyph, title, description, route]) =>
         '<article class="em-route-card">' + icon(glyph) + '<h2>' + h(title) + '</h2><p>' + h(description) + '</p>' +
         link('Ouvrir', route) + '</article>').join('') + '</div>' +
       pane('État de l’atelier', pairs([
         ['Horloge', at(L.time)], ['Relais principal', E.relay],
-        ['Zones', L.records.length + ' enregistrements'], ['Politique de filtrage', L.settings.threshold + ' / 100']
+        ['Zones', L.records.length + ' enregistrements'], ['Seuil anti-courrier indésirable', L.settings.threshold + ' / 100']
       ]), link('Voir le journal', 'journal'), 'Le terminal et cette console consultent la même instance de mission.') + '</div>';
   }
 
@@ -254,33 +279,88 @@
       })), 'Aucun test consigné.')) + '</div>';
   }
 
+  const ruleFieldLabels = {
+    domain: 'Le domaine de l’expéditeur (From) est', 'reply-domain': 'Le domaine de l’en-tête Reply-To est',
+    'source-ip': 'L’adresse IP de l’expéditeur est dans la plage', 'url-domain': 'Le message contient un lien vers le domaine',
+    'attachment-sha256': 'L’empreinte SHA-256 d’une pièce jointe est', campaign: 'L’identifiant de campagne est'
+  };
+  const ruleActionLabels = {
+    quarantine: 'Remettre le message à la quarantaine hébergée', reject: 'Rejeter le message avec une explication',
+    tag: 'Ajouter un en-tête X-Aurora-Alerte'
+  };
+  function messageTime(m, L) { return m.handled || L.time; }
+  function quarantineReason(L, m) {
+    const result = L.analysis[m.id] || E.inspect(E.clone(L), m.id, false);
+    const f = result.filter;
+    if (f.rule) return ['Règle de flux de courrier', 'Règle de transport'];
+    if (f.signals.some(sig => /sandbox/.test(sig.label))) return ['Programme malveillant', 'Pièces jointes fiables'];
+    if (L.settings.enforceDmarc && ['quarantine', 'reject'].includes(f.disposition)) return ['Usurpation (DMARC)', 'Anti-hameçonnage'];
+    if (f.signals.some(sig => /Domaine visuellement proche|Nom affiché/.test(sig.label))) return ['Hameçonnage', 'Anti-hameçonnage'];
+    return ['Courrier indésirable', 'Anti-courrier indésirable'];
+  }
+  function commandBar(items) {
+    return '<div class="em-cmdbar" role="toolbar">' + items.filter(Boolean).join('') + '</div>';
+  }
+  function cmd(label, action, arg = '', glyph = 'arrow', disabled = false) {
+    return '<button type="button" class="em-cmd" data-em-act="' + h(action) + '" data-em-arg="' + h(arg) + '"' +
+      (disabled ? ' disabled' : '') + '>' + icon(glyph) + '<span>' + h(label) + '</span></button>';
+  }
   function messageTable(V, mode, section) {
     const L = V.L;
-    const status = section || (mode === 'quarantaine' ? 'quarantined' : 'all');
-    const changeStatus = mode === 'file' ? '<label class="em-field em-inline-field"><span>État</span>' +
+    if (mode === 'quarantaine') return quarantinePage(V);
+    const status = section || 'all';
+    const changeStatus = '<label class="em-field em-inline-field"><span>État de remise</span>' +
       '<select data-em-select="message-status">' + ['all', 'queued', 'deferred', 'delivered', 'quarantined', 'rejected', 'purged'].map(state =>
       '<option value="' + state + '"' + (state === status ? ' selected' : '') + '>' +
-        h(statusLabel[state] || 'Tous les états') + '</option>').join('') + '</select></label>' : '';
+        h(statusLabel[state] || 'Tous') + '</option>').join('') + '</select></label>';
     const messages = L.messages.filter(m => (status === 'all' || m.status === status) &&
       matching(V, mode, [m.id, m.subject, m.from, m.to, m.ip, m.campaign]));
-    return pane(mode === 'quarantaine' ? 'Messages retenus' : 'Traçage des messages',
-      '<div class="em-filterbar">' + changeStatus + filterText(V, mode, 'Filtrer expéditeur, objet, IP ou campagne') + '</div>' +
-      table(V, mode, [['ID', true], ['Objet et expéditeur', true], ['Destinataire', true], ['Sens', true], ['État', true], ['Actions']],
+    const waiting = L.messages.filter(m => ['queued', 'deferred'].includes(m.status)).length;
+    return commandBar([cmd('Actualiser', 'refresh', '', 'refresh'), cmd('Démarrer un suivi', 'refresh', '', 'search')]) +
+      pane('Résultats du suivi des messages',
+      '<div class="em-filterbar">' + changeStatus + '<span class="em-chip">Période : 2 derniers jours</span>' +
+      '<span class="em-chip">Direction : Tout</span>' + filterText(V, mode, 'Filtrer expéditeur, objet, IP ou campagne') + '</div>' +
+      table(V, mode, [['Date (UTC)', true], ['Expéditeur', true], ['Destinataire', true], ['Objet', true], ['État', true], ['Actions']],
         messages.map(m => {
-          const actions = [button('Examiner', 'go', 'analyse/' + m.id, 'small')];
+          const actions = [button('Explorateur', 'go', 'analyse/' + m.id, 'small')];
           if (['queued', 'deferred'].includes(m.status)) actions.push(button('Traiter', 'process', m.id, 'small'));
           if (m.status === 'delivered') actions.push(button('Retenir', 'disposition', m.id + '/quarantined', 'small'));
           if (m.status === 'quarantined') {
             actions.push(button('Libérer', 'disposition', m.id + '/delivered', 'small'));
             actions.push(button('Purger', 'disposition', m.id + '/purged', 'small'));
           }
-          return { keys: [m.id, m.subject, m.to, m.direction, m.status],
-            cells: [code(m.id), '<strong>' + h(m.subject) + '</strong><small class="em-secondary">' + h(m.from) + '</small>',
-              h(m.to), h(m.direction === 'in' ? 'Entrant' : 'Sortant'), pill(m.status),
+          return { keys: [messageTime(m, L), m.from, m.to, m.subject, m.status],
+            cells: [h(fdate(messageTime(m, L))), h(m.from), h(m.to) + '<small class="em-secondary">' + h(m.direction === 'in' ? 'Entrant' : 'Sortant') + '</small>',
+              h(m.subject) + '<small class="em-secondary">' + h(m.id) + '</small>', pill(m.status),
               '<div class="em-row-actions">' + actions.join('') + '</div>'] };
-        }), 'Aucun message dans cette vue.'), '', mode === 'quarantaine' ?
-      'La libération exige une justification et une nouvelle évaluation de la protection active.' :
-      'Traiter une file applique la politique à l’instant de la décision. Examiner conserve le message dans son état courant.');
+        }), 'Aucun message ne correspond à ces critères.'), '',
+      waiting ? waiting + ' message(s) en attente sur le relais. Traiter applique les stratégies et les règles actives à l’instant de la décision.' :
+        'Aucun message en attente sur le relais.');
+  }
+  function quarantinePage(V) {
+    const L = V.L;
+    const held = L.messages.filter(m => (m.status === 'quarantined' || (L.ev.some(e => e.kind === 'disposition' && e.id === m.id && e.before === 'quarantined'))) &&
+      matching(V, 'quarantaine', [m.id, m.subject, m.from, m.to, m.campaign]));
+    const tab = '<div class="em-pivots" role="tablist"><span class="em-pivot em-pivot-on" role="tab" aria-selected="true">E-mail</span>' +
+      '<span class="em-pivot" role="tab" aria-selected="false">Fichiers</span></div>';
+    return tab + commandBar([cmd('Actualiser', 'refresh', '', 'refresh'), cmd('Exporter', 'refresh', '', 'download', true)]) +
+      pane('Messages en quarantaine', '<div class="em-filterbar"><span class="em-chip">Heure de réception : 30 derniers jours</span>' +
+      filterText(V, 'quarantaine', 'Rechercher par objet, expéditeur ou ID') + '</div>' +
+      table(V, 'quarantaine', [['Heure de réception', true], ['Objet', true], ['Expéditeur', true], ['Raison de la quarantaine', true],
+        ['État de la remise', true], ['Type de stratégie', true], ['Expire le', true], ['Actions']], held.map(m => {
+        const [reason, policy] = quarantineReason(L, m);
+        const released = m.status === 'delivered' ? 'Remis' : m.status === 'purged' ? 'Supprimé' : 'Non remis';
+        const expires = messageTime(m, L) + 30 * 86400000;
+        const actions = [button('Explorateur', 'go', 'analyse/' + m.id, 'small')];
+        if (m.status === 'quarantined') {
+          actions.push(button('Libérer', 'disposition', m.id + '/delivered', 'small'));
+          actions.push(button('Purger', 'disposition', m.id + '/purged', 'small'));
+        }
+        return { keys: [messageTime(m, L), m.subject, m.from, reason, released, policy, expires],
+          cells: [h(fdate(messageTime(m, L))), '<strong>' + h(m.subject) + '</strong><small class="em-secondary">' + code(m.id) + ' · ' + h(m.to) + '</small>',
+            h(m.from), h(reason), h(released), h(policy), h(fdate(expires).slice(0, 10)), '<div class="em-row-actions">' + actions.join('') + '</div>'] };
+      }), 'Aucun message en quarantaine.'), '',
+      'Libérer exige une justification et une nouvelle évaluation par la stratégie active. Les messages restent 30 jours en quarantaine.');
   }
 
   function identityMap(m) {
@@ -293,22 +373,66 @@
     return '<ol class="em-flow">' + columns.map(item => '<li><span>' + h(item.title) + '</span><strong>' +
       h(item.value) + '</strong><small>' + h(item.small) + '</small></li>').join('') + '</ol>';
   }
+  function headerView(text) {
+    return '<pre class="em-pre em-headers" tabindex="0" aria-label="En-têtes du message">' + String(text).split(/\r?\n/).map(line => {
+      let html = h(line);
+      html = html.replace(/^([A-Za-z][A-Za-z0-9-]*):/, '<span class="em-hn">$1</span>:');
+      html = html.replace(/\b(spf|dkim|dmarc|arc|compauth)=(pass|bestguesspass)\b/gi, '$1=<span class="em-hpass">$2</span>')
+        .replace(/\b(spf|dkim|dmarc|arc|compauth)=(fail|softfail|permerror|temperror)\b/gi, '$1=<span class="em-hfail">$2</span>')
+        .replace(/\b(spf|dkim|dmarc|arc|compauth)=(none|neutral|policy)\b/gi, '$1=<span class="em-hnone">$2</span>')
+        .replace(/^(<span class="em-hn">Received-SPF<\/span>: )(Pass|Fail|SoftFail|Neutral|None|PermError|TempError)\b/,
+          (_, a, b) => a + '<span class="' + (b === 'Pass' ? 'em-hpass' : /Fail|Error/.test(b) ? 'em-hfail' : 'em-hnone') + '">' + b + '</span>');
+      return html;
+    }).join('\n') + '</pre>';
+  }
+  function deliveryAction(m) {
+    return { delivered: 'Remis', quarantined: 'Mis en quarantaine', rejected: 'Bloqué', purged: 'Remis (supprimé après remise)',
+      queued: 'En attente', deferred: 'En attente' }[m.status] || m.status;
+  }
+  function deliveryLocation(m) {
+    return { delivered: 'Boîte de réception', quarantined: 'Quarantaine', rejected: 'Abandonné', purged: 'Éléments récupérables',
+      queued: 'Relais mx01', deferred: 'Relais mx01' }[m.status] || '—';
+  }
   function analyzer(V, section) {
     const L = V.L;
-    const m = L.messages.find(m => m.id === section) || L.messages[0];
-    const result = L.analysis[m.id];
-    const selection = '<label class="em-field em-inline-field"><span>Message</span><select data-em-select="inspect-message">' +
-      L.messages.map(msg => '<option value="' + h(msg.id) + '"' + (m.id === msg.id ? ' selected' : '') + '>' +
-        h(msg.id + ' · ' + msg.subject) + '</option>').join('') + '</select></label>';
+    const m = L.messages.find(m => m.id === section);
+    const listed = L.messages.filter(msg => matching(V, 'explorer', [msg.id, msg.subject, msg.from, msg.to, msg.campaign]));
+    const grid = '<div class="em-filterbar"><span class="em-chip">Affichage : Tous les e-mails</span><span class="em-chip">Date : 14/12/2026 – 16/12/2026</span>' +
+      filterText(V, 'explorer', 'Objet, expéditeur, destinataire ou ID') + '</div>' +
+      '<div class="em-table-wrap"><table class="em-table em-select-table"><thead><tr><th scope="col">Date (UTC)</th><th scope="col">Objet</th>' +
+      '<th scope="col">Destinataire</th><th scope="col">Expéditeur</th><th scope="col">Action de remise</th><th scope="col">Emplacement de remise</th></tr></thead><tbody>' +
+      (listed.length ? listed.map(msg => '<tr' + (m && msg.id === m.id ? ' class="em-row-on" aria-selected="true"' : '') + '><td>' + h(fdate(messageTime(msg, L))) +
+        '</td><td><button type="button" class="em-rowlink" data-em-act="go" data-em-arg="analyse/' + h(msg.id) + '">' + h(msg.subject) + '</button>' +
+        '<small class="em-secondary">' + h(msg.id) + '</small></td><td>' + h(msg.to) + '</td><td>' + h(msg.from) + '</td><td>' + h(deliveryAction(msg)) +
+        '</td><td>' + h(deliveryLocation(msg)) + '</td></tr>').join('') :
+        '<tr><td colspan="6">Aucun e-mail ne correspond à ces filtres.</td></tr>') + '</tbody></table></div>';
+    if (!m) return pane('Messages', grid, '', 'Sélectionne l’objet d’un message pour ouvrir sa page d’entité dans le volet de droite.');
     const actions = button('Analyser', 'inspect', m.id, 'primary', 'search') + button('Signaler', 'report', m.id, '', 'flag') +
       (m.status === 'delivered' || m.status === 'quarantined' ? button('Purger', 'disposition', m.id + '/purged', 'danger') : '');
-    if (!result) return pane('Identités du message', selection + identityMap(m) +
-      empty('Lance une analyse pour afficher les résultats détaillés.'), actions, m.subject);
+    const tab = V.local.entityTab || 'analyse';
+    const tabs = '<div class="em-pivots" role="tablist">' + [['analyse', 'Analyse'], ['entetes', 'En-têtes'], ['pj', 'Pièces jointes et URL']].map(([id, label]) =>
+      '<button type="button" role="tab" class="em-pivot' + (id === tab ? ' em-pivot-on' : '') + '" aria-selected="' + (id === tab) +
+      '" data-em-act="entity-tab" data-em-arg="' + id + '">' + h(label) + '</button>').join('') + '</div>';
+    const head = '<div class="em-entity-head"><div><span class="em-entity-kind">Entité e-mail · ' + h(m.id) + '</span><h2>' + h(m.subject) + '</h2>' +
+      '<p>' + h(m.from) + ' → ' + h(m.to) + '</p></div><div class="em-actions">' + actions + '</div></div>';
+    const results = pane('Messages', grid, '', 'Sélectionne l’objet d’un message pour ouvrir sa page d’entité dans le volet de droite.');
+    const result = L.analysis[m.id];
+    const close = '<button type="button" class="em-top-icon em-flyout-close" data-em-act="go" data-em-arg="analyse" aria-label="Fermer le volet">' + icon('close') + '</button>';
+    if (!result) return results + '<section class="em-flyout em-entity" aria-label="Entité e-mail ' + h(m.id) + '">' + close + head + '<div class="em-pane-body">' + identityMap(m) +
+      empty('Clique sur Analyser pour calculer l’authentification, les signaux de filtrage et les en-têtes.') + '</div></section>';
     const { auth, filter } = result;
     const d = auth.dmarc;
-    return '<div class="em-view-grid">' +
-      pane('Identités du message', selection + identityMap(m), actions, m.subject) +
-      '<div class="em-view-split">' +
+    let body;
+    if (tab === 'entetes') {
+      body = headerView(E.messageHeaders(m, auth, L.time)) +
+        note('Lecture', 'Les champs de trace sont ajoutés en haut à chaque saut : lis-les de haut en bas pour remonter du relais Aurora vers l’expéditeur. Authentication-Results n’a de valeur que s’il est écrit par mx01.aurora.local.');
+    } else if (tab === 'pj') {
+      body = table(V, 'artefacts', [['Type'], ['Nom ou hôte'], ['Empreinte ou URL réécrite'], ['Verdict']],
+        [...m.attachments.map(file => ({ keys: [], cells: rowText(['Pièce jointe', file.name, file.hash, file.verdict]) })),
+          ...m.urls.map(url => ({ keys: [], cells: rowText(['URL', url.host, filter.rewritten.find(u => u.id === url.id)?.proxy || '—', url.verdict]) }))],
+        'Aucune URL ni pièce jointe dans ce message.');
+    } else {
+      body = identityMap(m) + '<div class="em-view-split">' +
       pane('SPF', pairs([['Verdict', pill(auth.spf.status), true], ['Domaine évalué', auth.spf.domain],
         ['Termes DNS', auth.spf.lookups + ' / 10'], ['Réponses vides', auth.spf.voids],
         ['Explication', auth.spf.detail || 'Voir la trace ci-dessous']]) +
@@ -329,54 +453,68 @@
           ['Règle prioritaire', filter.rule || '—'], ['URLs réécrites', String(filter.rewritten.length)]]) +
         table(V, 'signaux', [['Signal'], ['Points', true]], filter.signals.map(row => ({
           keys: [row.label, row.score], cells: [h(row.label), h(row.score > 0 ? '+' + row.score : row.score)]
-        })), 'Aucun signal de filtrage.')) +
-      pane('En-têtes bruts', '<pre class="em-pre">' + h(E.messageHeaders(m, auth, L.time)) + '</pre>', '',
-        'L’en-tête Authentication-Results est généré par le relais Aurora à partir de cette analyse.') +
-      pane('Artefacts inertes', table(V, 'artefacts', [['Type'], ['Nom ou hôte'], ['Empreinte ou URL locale'], ['Verdict']],
-        [...m.attachments.map(file => ({ keys: [], cells: rowText(['Pièce jointe', file.name, file.hash, file.verdict]) })),
-          ...m.urls.map(url => ({ keys: [], cells: rowText(['URL', url.host, filter.rewritten.find(u => u.id === url.id)?.proxy || '—', url.verdict]) }))],
-        'Aucune URL ou pièce jointe inspectée.')) + '</div>';
+        })), 'Aucun signal de filtrage.'));
+    }
+    return results + '<section class="em-flyout em-entity" aria-label="Entité e-mail ' + h(m.id) + '">' + close + head + tabs + '<div class="em-pane-body">' + body + '</div></section>';
   }
 
   function rules(V) {
     const entries = V.L.rules.filter(r => matching(V, 'rules', [r.id, r.label, r.field, r.value, r.action]));
-    return pane('Règles locales', '<div class="em-filterbar">' + filterText(V, 'rules', 'Filtrer les règles') + '</div>' +
-      table(V, 'rules', [['Priorité', true], ['Libellé', true], ['Critère', true], ['Action', true], ['Activation'], ['Actions']],
+    return commandBar([cmd('Ajouter une règle', 'new-rule', '', 'plus'), cmd('Actualiser', 'refresh', '', 'refresh')]) +
+      pane('Règles de flux de courrier', '<div class="em-filterbar">' + filterText(V, 'rules', 'Rechercher une règle') + '</div>' +
+      table(V, 'rules', [['État', true], ['Règle', true], ['Priorité', true], ['Condition', true], ['Action', true], ['Actions']],
         entries.map(r => ({
-          keys: [r.priority, r.label, r.field, r.action],
-          cells: [h(r.priority), '<strong>' + h(r.label) + '</strong><small class="em-secondary">' + h(r.id) + '</small>',
-            h(r.field) + '<small class="em-secondary">' + code(r.value) + '</small>', h(r.action), h(r.enabled ? 'Active' : 'Inactive'),
+          keys: [r.enabled ? 0 : 1, r.label, r.priority, r.field, r.action],
+          cells: [r.enabled ? '<span class="em-state em-state-on">Activé</span>' : '<span class="em-state">Désactivé</span>',
+            '<strong>' + h(r.label) + '</strong><small class="em-secondary">' + h(r.id) + '</small>', h(r.priority),
+            h(ruleFieldLabels[r.field] || r.field) + '<small class="em-secondary">' + code(r.value) + '</small>',
+            h(ruleActionLabels[r.action] || r.action),
             '<div class="em-row-actions">' + button('Modifier', 'edit-rule', r.id, 'small') +
-            button('Retirer', 'delete-rule', r.id, 'small') + '</div>']
-        })), 'Aucune règle ne correspond à ce filtre.'), button('Nouvelle règle', 'new-rule', '', 'primary', 'plus'),
-    'À critères identiques, la première règle active selon le numéro de priorité est retenue. La protection DMARC et le score restent évalués.');
+            button('Supprimer', 'delete-rule', r.id, 'small') + '</div>']
+        })), 'Aucune règle de flux de courrier. Sélectionne Ajouter une règle pour en créer une.'), '',
+    'Les règles s’appliquent par ordre de priorité croissant : le plus petit numéro est évalué en premier. Les stratégies anti-hameçonnage et la disposition DMARC restent évaluées.');
   }
   function ruleEditor(V, id) {
     const rule = V.L.rules.find(r => r.id === id);
-    openDialog(V, rule ? 'Modifier la règle ' + id : 'Nouvelle règle', form('rule',
+    openDialog(V, rule ? 'Modifier la règle de transport' : 'Nouvelle règle de transport', form('rule',
       '<input type="hidden" name="id" value="' + h(id || '') + '">' +
-      field('Libellé', 'label', rule?.label || '', { required: true, maxlength: 80 }) +
+      '<ol class="em-wizard"><li class="em-wizard-on">Définir les conditions de la règle</li><li>Définir les paramètres de la règle</li><li>Vérifier et terminer</li></ol>' +
+      field('Nom', 'label', rule?.label || '', { required: true, maxlength: 80 }) +
+      field('Appliquer cette règle si', 'field', rule?.field || 'domain', { choices: Object.entries(ruleFieldLabels) }) +
+      field('Valeur exacte ou plage', 'value', rule?.value || '', { required: true, tip: 'Domaine, réseau CIDR, empreinte SHA-256 ou identifiant de campagne, selon la condition.' }) +
+      field('Procéder comme suit', 'action', rule?.action || 'quarantine', { choices: Object.entries(ruleActionLabels) }) +
       '<div class="em-fields">' + field('Priorité', 'priority', rule?.priority ?? 100, { required: true, type: 'number', min: 1, max: 999 }) +
-      field('Action', 'action', rule?.action || 'quarantine', { choices: [['quarantine', 'Quarantaine'], ['reject', 'Rejeter'], ['tag', 'Marquer']] }) +
-      '</div>' + field('Champ', 'field', rule?.field || 'domain', { choices: [
-        ['domain', 'Domaine From'], ['reply-domain', 'Domaine Reply-To'], ['source-ip', 'Réseau IP source'],
-        ['url-domain', 'Domaine URL'], ['attachment-sha256', 'Empreinte de pièce jointe'], ['campaign', 'Campagne']
-      ] }) + field('Valeur exacte ou réseau', 'value', rule?.value || '', { required: true }) +
-      checkbox('Activer la règle', 'enabled', rule?.enabled ?? true), 'Enregistrer la règle', button('Annuler', 'close')));
+      field('Mode de la règle', 'mode', 'enforce', { choices: [['enforce', 'Appliquer']] }) + '</div>' +
+      checkbox('Activer cette règle', 'enabled', rule?.enabled ?? true), rule ? 'Enregistrer' : 'Terminer', button('Annuler', 'close')));
   }
   function protection(V) {
     const s = V.L.settings;
+    const policies = [
+      ['Anti-hameçonnage', 'Stratégie par défaut (Office365 AntiPhish Default)', s.enforceDmarc ? 'Respecte la stratégie DMARC' : 'DMARC ignoré'],
+      ['Anti-courrier indésirable', 'Stratégie de filtrage entrant par défaut', 'Seuil de quarantaine ' + s.threshold + ' / 100'],
+      ['Anti-programme malveillant', 'Stratégie par défaut', 'Filtre des pièces jointes courantes activé'],
+      ['Pièces jointes fiables', 'Aurora – Pièces jointes', s.sandbox ? 'Bloquer' : 'Désactivé'],
+      ['Liens fiables', 'Aurora – Liens', s.rewrite ? 'Réécriture des URL activée' : 'Désactivé']
+    ];
     return '<div class="em-view-grid">' +
-      pane('Paramètres de passerelle', form('settings', field('Seuil de quarantaine', 'threshold', s.threshold,
-        { required: true, type: 'number', min: 1, max: 100, tip: 'Score entier de 1 à 100.' }) +
-        checkbox('Isoler et analyser les pièces jointes', 'sandbox', s.sandbox, 'Utilise les verdicts inertes des échantillons.') +
-        checkbox('Réécrire les URLs', 'rewrite', s.rewrite, 'Affiche un chemin local fictif pour l’analyse au clic.') +
-        checkbox('Appliquer la disposition DMARC', 'enforceDmarc', s.enforceDmarc, 'Prend en compte les dérogations ARC locales.'), 'Enregistrer')) +
-      pane('Scelleurs ARC de confiance', (V.L.arcTrust.length ? '<ul class="em-trust">' +
-        V.L.arcTrust.map(name => '<li>' + code(name) + button('Retirer', 'untrust', name, 'small') + '</li>').join('') + '</ul>' :
-        empty('Aucun scelleur ARC de confiance.')) +
-        form('trust', field('Domaine du scelleur', 'domain', '', { required: true, tip: 'Renseigne uniquement un relais vérifié.' }), 'Ajouter à la confiance'),
-      '', 'Une chaîne valide et un scelleur approuvé sont nécessaires à une dérogation motivée.') + '</div>';
+      pane('Stratégies', table(V, 'stratégies', [['Stratégie'], ['Nom'], ['État']], policies.map(([a, b, c]) => ({
+        keys: [], cells: ['<strong>' + h(a) + '</strong>', h(b), h(c)] })), ''), '',
+      'Les stratégies prédéfinies Standard et Strict ne sont pas utilisées dans ce tenant : les réglages ci-dessous s’appliquent à tous les destinataires.') +
+      pane('Modifier les paramètres de protection', form('settings',
+        '<fieldset class="em-check-fieldset"><legend>Anti-courrier indésirable</legend>' + field('Seuil de quarantaine (score de 1 à 100)', 'threshold', s.threshold,
+        { required: true, type: 'number', min: 1, max: 100, tip: 'Un message dont le score atteint ce seuil est mis en quarantaine.' }) + '</fieldset>' +
+        '<fieldset class="em-check-fieldset"><legend>Pièces jointes fiables</legend>' +
+        checkbox('Analyser les pièces jointes dans un bac à sable (réponse : Bloquer)', 'sandbox', s.sandbox, 'Utilise les verdicts inertes des échantillons du laboratoire.') + '</fieldset>' +
+        '<fieldset class="em-check-fieldset"><legend>Liens fiables</legend>' +
+        checkbox('Réécrire les URL et vérifier les liens au moment du clic', 'rewrite', s.rewrite, 'Affiche un chemin local fictif pour l’analyse au clic.') + '</fieldset>' +
+        '<fieldset class="em-check-fieldset"><legend>Anti-hameçonnage</legend>' +
+        checkbox('Respecter la stratégie DMARC lorsque le message est détecté comme usurpation', 'enforceDmarc', s.enforceDmarc, 'Applique p=quarantine ou p=reject, sauf dérogation ARC de confiance.') + '</fieldset>',
+        'Enregistrer')) +
+      pane('Scelleurs ARC approuvés', (V.L.arcTrust.length ? '<ul class="em-trust">' +
+        V.L.arcTrust.map(name => '<li>' + code(name) + button('Supprimer', 'untrust', name, 'small') + '</li>').join('') + '</ul>' :
+        empty('Aucun scelleur ARC approuvé.')) +
+        form('trust', field('Domaine du scelleur', 'domain', '', { required: true, tip: 'Valeur d= de l’en-tête ARC-Seal d’un intermédiaire vérifié.' }), 'Ajouter'),
+      '', 'Paramètres d’authentification de messagerie > ARC. Une chaîne ARC valide d’un scelleur approuvé permet de reprendre le résultat amont.') + '</div>';
   }
 
   function reportControls(V) {
@@ -412,12 +550,23 @@
   }
   function tickets(V) {
     const L = V.L;
-    return pane('Signalements utilisateurs', table(V, 'signalements', [['Heure', true], ['Message', true], ['Motif', true], ['État', true], ['Action']],
-      L.tickets.map(ticket => ({
-        keys: [ticket.time, ticket.id, ticket.reason, ticket.state],
-        cells: [h(at(ticket.time)), code(ticket.id), h(ticket.reason), pill(ticket.state), button('Examiner', 'go', 'analyse/' + ticket.id, 'small')]
-      })), 'Aucun signalement enregistré.'), link('Ouvrir le traçage', 'file'),
-    'Le signalement identifie le message d’origine et conserve le motif sans transférer ses liens ou pièces jointes.');
+    const reasons = { usurpation: 'Usurpation', lien: 'Lien suspect', 'piece-jointe': 'Pièce jointe suspecte', paiement: 'Demande de paiement', autre: 'Autre' };
+    const tab = '<div class="em-pivots" role="tablist">' + ['E-mails', 'Signalés par l’utilisateur', 'Pièces jointes', 'URL'].map(label =>
+      '<span class="em-pivot' + (label === 'Signalés par l’utilisateur' ? ' em-pivot-on' : '') + '" role="tab" aria-selected="' +
+      (label === 'Signalés par l’utilisateur') + '">' + h(label) + '</span>').join('') + '</div>';
+    return tab + commandBar([cmd('Actualiser', 'refresh', '', 'refresh')]) +
+      pane('Signalés par l’utilisateur', table(V, 'signalements', [['Date de signalement', true], ['Objet', true], ['Signalé par', true],
+        ['Motif du signalement', true], ['Résultat', true], ['Actions']],
+      L.tickets.map(ticket => {
+        const m = L.messages.find(msg => msg.id === ticket.id);
+        return {
+          keys: [ticket.time, m?.subject, m?.to, ticket.reason, ticket.state],
+          cells: [h(fdate(ticket.time)), '<strong>' + h(m?.subject || ticket.id) + '</strong><small class="em-secondary">' + code(ticket.id) + '</small>',
+            h(m?.to || '—'), h(reasons[ticket.reason] || ticket.reason), ticket.state === 'open' ? '<span class="em-state">En attente d’analyse</span>' : pill(ticket.state),
+            button('Explorateur', 'go', 'analyse/' + ticket.id, 'small')]
+        };
+      }), 'Aucun message signalé par les utilisateurs.'), '',
+    'Le signalement relie le message d’origine à son motif, sans transférer ses liens ni ses pièces jointes.');
   }
   function audit(V) {
     const events = V.L.ev.filter(row => matching(V, 'audit', [row.kind, row.id, row.name, row.host, row.reason])).slice(-100).reverse();
@@ -651,8 +800,8 @@
         button('Avancer l’horloge', 'clock', '', 'secondary'),
       'La file conserve les réponses par MX. Un 4xx reporte la tentative, un 5xx terminal clôt cette remise.') +
       fold('Lire les différences avec la file de la passerelle', detailsList([
-        ['Processus de passerelle', 'Dans Messages, le traitement utilise la décision de filtrage calculée pour le contenu et l’identité.'],
-        ['Transport sortant', 'Ici, l’opérateur vérifie les cibles DNS, l’acceptation distante et la négociation selon MTA-STS ou DANE.'],
+        ['Processus de passerelle', 'Dans Suivi des messages, le traitement utilise la décision de filtrage calculée pour le contenu et l’identité.'],
+        ['Files d’attente', 'Ici, l’opérateur vérifie les cibles DNS, l’acceptation distante et la négociation selon MTA-STS ou DANE.'],
         ['Portée', 'Les destinations et réponses appartiennent au laboratoire. Aucune connexion externe n’est effectuée.']
       ], 'Vues de traitement'));
   }
@@ -1326,28 +1475,82 @@
     incidents: incidentPage
   };
 
+  const subtitles = {
+    accueil: 'Point d’entrée de l’atelier : état du domaine, files et dossiers ouverts.',
+    file: 'Suivez les messages qui transitent par votre organisation : expéditeur, destinataire, état de remise.',
+    'règles': 'Les règles de flux de courrier (règles de transport) inspectent les messages en transit et leur appliquent des actions.',
+    analyse: 'Recherchez un message, ouvrez sa page d’entité et lisez l’authentification, les signaux de filtrage et les en-têtes.',
+    signalements: 'Messages signalés par les utilisateurs et soumis pour analyse.',
+    quarantaine: 'Messages retenus par une stratégie ou une règle de flux de courrier. Une remise exige une justification.',
+    'paramètres': 'Stratégies de protection contre les menaces appliquées au courrier entrant.',
+    incidents: 'Dossiers d’enquête : périmètre, preuves conservées et actions de correction.',
+    zones: 'Serveur faisant autorité ns01.aurora.local : enregistrements publiés par zone.',
+    'résolveur': 'Résolveur récursif resolver.aurora.local : requêtes, cache et TTL restant.',
+    comparaison: 'Le même nom vu depuis l’autorité et depuis le cache du résolveur.',
+    changements: 'Changements DNS regroupés, contrôlés puis publiés avec retour arrière possible.',
+    sortants: 'File du relais Postfix mx01 : remises différées, routes MX et réponses SMTP.',
+    transport: 'STARTTLS, MTA-STS, DANE et rapports TLS-RPT du domaine.',
+    destinataires: 'Exigences des grandes messageries pour les expéditeurs en volume.',
+    bimi: 'Logo de marque : prérequis DMARC, enregistrement BIMI et attestation.',
+    rapports: 'Agrégats DMARC (rua) reçus pour un domaine de politique et une journée UTC.',
+    collecte: 'Import des rapports agrégés DMARC et TLS-RPT reçus par la boîte de collecte.',
+    originaux: 'Collez les en-têtes d’un message pour découper les sauts Received et les résultats d’authentification.',
+    journal: 'Opérations enregistrées dans cette mission, la plus récente en haut.'
+  };
   function render(V, focus) {
     const [page, section] = V.route.split('/');
     const current = nav.find(n => n.id === page);
-    let activeGroup = '';
-    const links = nav.map(item => {
-      let markup = '';
-      if (item.group !== activeGroup) {
-        activeGroup = item.group;
-        markup = '<h2>' + h(activeGroup) + '</h2>';
+    const app = apps[current.app];
+    const group = groups.find(g => g.id === current.group);
+    const needle = (V.filters.__nav || '').toLocaleLowerCase('fr').trim();
+    const navItem = (item, depth) => '<button type="button" data-em-act="go" data-em-arg="' + h(item.id) +
+      '" class="em-nav-button em-d' + depth + '"' + (item.id === page ? ' aria-current="page"' : '') + '>' +
+      (depth ? '' : icon(item.icon)) + '<span>' + h(item.title) + '</span></button>';
+    let links = navItem(nav[0], 0);
+    for (const g of groups) {
+      const items = nav.filter(item => item.group === g.id && (!needle || item.title.toLocaleLowerCase('fr').includes(needle)));
+      if (!items.length) continue;
+      const open = needle || !V.closed[g.id];
+      links += '<div class="em-nav-group"><button type="button" class="em-nav-button em-nav-head" data-em-act="nav-group" data-em-arg="' +
+        h(g.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + icon(g.icon) + '<span>' + h(g.title) + '</span>' +
+        '<span class="em-chev' + (open ? ' em-open' : '') + '">' + icon('chev') + '</span></button>';
+      if (open) {
+        let sub = '';
+        for (const item of items) {
+          if (item.sub && item.sub !== sub) links += '<div class="em-nav-sub">' + h(item.sub) + '</div>';
+          sub = item.sub || '';
+          links += navItem(item, 1);
+        }
       }
-      return markup + '<button type="button" data-em-act="go" data-em-arg="' + h(item.id) +
-        '" class="em-nav-button"' + (item.id === page ? ' aria-current="page"' : '') + '>' + icon(item.icon) +
-        '<span>' + h(item.title) + '</span></button>';
-    }).join('');
-    V.root.innerHTML = '<header class="em-shell-head"><div class="em-brand">' + icon('shield') +
-      '<div><strong>Passerelle Aurora</strong><small>Infrastructure messagerie</small></div></div>' +
-      '<div class="em-shell-meta"><span>' + h(at(V.L.time)) + '</span>' + button('Actualiser', 'refresh', '', 'small') + '</div></header>' +
-      '<div class="em-shell"><nav class="em-nav" aria-label="Navigation de la passerelle">' + links +
-      '</nav><main class="em-main"><h1 tabindex="-1">' + h(current.title) + '</h1>' +
+      links += '</div>';
+    }
+    const crumbs = [['Accueil', 'accueil']];
+    if (group) crumbs.push([group.title, '']);
+    if (current.id !== 'accueil') crumbs.push([current.title, section ? page : '']);
+    if (section && current.id !== 'accueil') crumbs.push([decodeURIComponent(section), '']);
+    const crumbHTML = '<nav class="em-crumbs" aria-label="Fil d’Ariane">' + crumbs.map(([label, route], i) =>
+      (i ? '<span class="em-crumb-sep">' + icon('chevr') + '</span>' : '') + (route && i < crumbs.length - 1 ?
+        '<button type="button" class="em-crumb" data-em-act="go" data-em-arg="' + h(route) + '">' + h(label) + '</button>' :
+        '<span>' + h(label) + '</span>')).join('') + '</nav>';
+    V.root.classList.toggle('em-nav-collapsed', !!V.navHidden);
+    V.root.innerHTML = '<header class="em-top">' +
+      '<button type="button" class="em-top-icon" data-em-act="nav-toggle" aria-label="Afficher ou masquer la navigation" aria-expanded="' +
+      (V.navHidden ? 'false' : 'true') + '">' + icon('menu') + '</button>' +
+      '<span class="em-top-icon em-waffle" title="Lanceur d’applications">' + icon('waffle') + '</span>' +
+      '<div class="em-top-title"><strong>' + h(app.title) + '</strong><span class="em-simtag" title="Console simulée : aucune donnée réelle, aucune connexion à un service en ligne.">Simulation</span></div>' +
+      '<label class="em-top-search">' + icon('search') + '<span class="em-sr">Rechercher une page</span>' +
+      '<input type="search" data-em-filter="__nav" placeholder="Rechercher" value="' + h(V.filters.__nav || '') + '"></label>' +
+      '<div class="em-top-right"><span class="em-top-clock" title="Horloge de l’atelier">' + h(at(V.L.time)) + '</span>' +
+      '<button type="button" class="em-top-icon" data-em-act="refresh" aria-label="Actualiser">' + icon('refresh') + '</button>' +
+      '<span class="em-top-icon" aria-hidden="true">' + icon('bell') + '</span><span class="em-top-icon" aria-hidden="true">' + icon('gear') + '</span>' +
+      '<span class="em-top-icon" aria-hidden="true">' + icon('help') + '</span>' +
+      '<span class="em-account" title="hugo.bernard@aurora-sport.fr"><span class="em-account-text"><b>Hugo Bernard</b><small>Aurora Sport</small></span><span class="em-avatar">HB</span></span></div></header>' +
+      '<div class="em-shell"><nav class="em-nav" aria-label="Navigation du portail">' + links +
+      '</nav><main class="em-main">' + crumbHTML + '<div class="em-page-head"><h1 tabindex="-1">' + h(current.title) + '</h1>' +
+      '<p>' + h(subtitles[page] || '') + '</p></div>' +
       '<div class="em-notification" aria-live="polite" role="status">' + h(V.notice || '') + '</div>' +
       pages[page](V, section) + '</main></div><div class="em-dialog-slot"></div>';
-    if (focus === 'heading') V.root.querySelector('h1')?.focus();
+    if (focus === 'heading') V.root.querySelector('h1')?.focus({ preventScroll: true });
     if (focus && focus.startsWith('filter/')) {
       const target = Array.from(V.root.querySelectorAll('[data-em-filter]')).find(el => el.dataset.emFilter === focus.slice(7));
       if (target) { target.focus(); try { target.setSelectionRange(target.value.length, target.value.length); } catch (_) {} }
@@ -1362,13 +1565,13 @@
       '<button class="em-button em-icon-button" type="button" data-em-act="close" aria-label="Fermer">' + icon('close') +
       '</button></header><div class="em-dialog-body">' + body + '</div></section></div>';
     V.root.querySelector('.em-shell').inert = true;
-    V.root.querySelector('.em-shell-head').inert = true;
+    V.root.querySelector('.em-top').inert = true;
     (slot.querySelector('input:not([type=hidden]), textarea, select') || slot.querySelector('button'))?.focus();
   }
   function closeDialog(V) {
     V.root.querySelector('.em-dialog-slot').replaceChildren();
     V.root.querySelector('.em-shell').inert = false;
-    V.root.querySelector('.em-shell-head').inert = false;
+    V.root.querySelector('.em-top').inert = false;
     if (V.focus?.isConnected) V.focus.focus();
     V.focus = null;
   }
@@ -1408,6 +1611,9 @@
     switch (act) {
       case 'go': return go(V, arg);
       case 'refresh': return render(V, 'heading');
+      case 'entity-tab': V.local.entityTab = arg; return render(V);
+      case 'nav-toggle': V.navHidden = !V.navHidden; return render(V);
+      case 'nav-group': V.closed[arg] = !V.closed[arg]; return render(V);
       case 'close': return closeDialog(V);
       case 'sort': {
         const [id, key] = arg.split('/');
@@ -1546,16 +1752,17 @@
     V.L.seen[page] = true;
     V.notice = '';
     render(V, focus ? 'heading' : '');
-    V.ctx.setUrl?.('messagerie.aurora.local/#/' + normalized.split('/').map(encodeURIComponent).join('/'));
+    const item = nav.find(n => n.id === normalized.split('/')[0]);
+    V.ctx.setUrl?.(apps[item.app].host + [item.url, ...normalized.split('/').slice(1)].map(encodeURIComponent).join('/'));
     if (focus) V.ctx.changed?.();
   }
 
   let serial = 0;
   function mount(el, ctx) {
     const root = el.ownerDocument.createElement('div');
-    root.className = 'em-root';
+    root.className = 'em-root em-console';
     el.replaceChildren(root);
-    const V = { root, ctx, L: ctx.L, local: {}, sort: {}, filters: {}, route: 'accueil', dialogId: 'em-dialog-title-' + ++serial };
+    const V = { root, ctx, L: ctx.L, local: {}, sort: {}, filters: {}, closed: {}, route: 'accueil', dialogId: 'em-dialog-title-' + ++serial };
     const click = event => {
       const node = event.target.closest('[data-em-act]');
       if (!node || !root.contains(node)) return;
@@ -1609,5 +1816,5 @@
       }
     };
   }
-  E.consoles = () => [{ id: 'email', label: 'Passerelle Aurora', url: 'messagerie.aurora.local/#/accueil', icon: 'mail', mount }];
+  E.consoles = () => [{ id: 'email', label: 'Messagerie Aurora', url: 'messagerie.aurora.local/#/accueil', icon: 'mail', mount }];
 })(typeof window !== 'undefined' ? window : globalThis);
