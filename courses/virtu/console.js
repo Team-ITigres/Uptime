@@ -1,0 +1,1 @@
+/* Uptime · Virtualisation : pas de console graphique simulée. Tout se pratique au terminal, comme en production : govc sur adm-ql01 (source VMware), qm / pct / pvesh / ha-manager sur pve01 (Proxmox VE 9) et PowerShell Hyper-V sur HV01 (Windows Server 2025), avec les ateliers vzTerm intégrés aux leçons. */

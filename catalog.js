@@ -55,7 +55,7 @@ U.catalog = {
     { id: 'cloudnet', dom: 'reseau', phase: 'p3', title: 'Réseau cloud', sub: 'VPC/VNet, peering, transit et connectivité hybride.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'ipv6', dom: 'reseau', phase: 'p3', title: 'IPv6', sub: 'Adressage, SLAAC, DHCPv6 et transition.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     // ---- Phase 4
-    { id: 'virtu', dom: 'systemes', phase: 'p4', title: 'Virtualisation', sub: 'Hyper-V, Proxmox, VMware, Nutanix : choisir et migrer.', status: 'soon' },
+    { id: 'virtu', dom: 'systemes', phase: 'p4', title: 'Virtualisation', sub: 'Hyper-V, Proxmox, VMware, Nutanix : choisir et migrer.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'storage', dom: 'systemes', phase: 'p4', title: 'Stockage', sub: 'RAID, SAN/NAS, iSCSI et snapshots.', status: 'soon' },
     { id: 'intune', dom: 'identite', phase: 'p4', title: 'Postes modernes avec Intune', sub: 'Conformité, Autopilot et configuration.', status: 'soon' },
     { id: 'pam', dom: 'identite', phase: 'p4', title: 'Comptes à privilèges', sub: 'Juste à temps, LAPS et coffres-forts.', status: 'soon' },

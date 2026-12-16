@@ -1,0 +1,138 @@
+/* Uptime · Virtualisation — styles des mini-jeux et de la topologie (préfixe vz-), thèmes clair et sombre.
+   Pas de console web : tout le cours se pratique au terminal (adm-ql01, pve01, HV01). */
+.vz-game, .vz-topo-scope {
+  --vz-ink: #1b2430; --vz-muted: #4f5d6d; --vz-bg: #ffffff; --vz-panel: #f1f4f8; --vz-line: #c4cfdb;
+  --vz-accent: #a34a06; --vz-accent-ink: #ffffff; --vz-good: #136b3c; --vz-bad: #a32f22; --vz-warn: #8a5a00;
+  --vz-term: #121a24; --vz-term-ink: #e2e9f1; --vz-src: #6b5bb5; --vz-pve: #c25a0a; --vz-hv: #1f6fb5; --vz-nas: #4f7a3a;
+}
+:root[data-theme=dark] .vz-game, :root[data-theme=dark] .vz-topo-scope {
+  --vz-ink: #e6edf5; --vz-muted: #a9b6c4; --vz-bg: #141c26; --vz-panel: #1c2734; --vz-line: #3b4b5d;
+  --vz-accent: #ffaa66; --vz-accent-ink: #1b1206; --vz-good: #74dca5; --vz-bad: #ff9c8c; --vz-warn: #f2c96b;
+  --vz-term: #0b1118; --vz-term-ink: #dbe5ef; --vz-src: #b3a6ff; --vz-pve: #ffa25c; --vz-hv: #79b8ff; --vz-nas: #a5d68a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .vz-game, :root:not([data-theme=light]) .vz-topo-scope {
+    --vz-ink: #e6edf5; --vz-muted: #a9b6c4; --vz-bg: #141c26; --vz-panel: #1c2734; --vz-line: #3b4b5d;
+    --vz-accent: #ffaa66; --vz-accent-ink: #1b1206; --vz-good: #74dca5; --vz-bad: #ff9c8c; --vz-warn: #f2c96b;
+    --vz-term: #0b1118; --vz-term-ink: #dbe5ef; --vz-src: #b3a6ff; --vz-pve: #ffa25c; --vz-hv: #79b8ff; --vz-nas: #a5d68a;
+  }
+}
+.vz-game {
+  container-type: inline-size; display: grid; gap: 12px; padding: clamp(10px, 2vw, 20px);
+  background: var(--vz-bg); color: var(--vz-ink); border: 1px solid var(--vz-line); border-radius: 14px;
+  font-size: 15px; line-height: 1.55; overflow-wrap: anywhere;
+}
+.vz-game header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--vz-line); }
+.vz-game header span { font: 600 12px ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--vz-accent); letter-spacing: .03em; }
+.vz-game p { margin: 0; }
+.vz-game code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .92em; }
+.vz-game button, .vz-game select, .vz-game input:not([type=range]) {
+  font: inherit; color: var(--vz-ink); background: var(--vz-bg); border: 1px solid var(--vz-line);
+  border-radius: 8px; padding: .45em .8em; min-height: 38px; max-width: 100%; box-sizing: border-box;
+}
+.vz-game button { cursor: pointer; font-weight: 600; color: var(--vz-accent); transition: background-color .15s, border-color .15s; }
+.vz-game button:hover:not(:disabled) { background: var(--vz-panel); border-color: var(--vz-accent); }
+.vz-game button:disabled { cursor: default; color: var(--vz-muted); border-style: dashed; }
+.vz-game .vz-primary, .vz-game form button[type=submit] { background: var(--vz-accent); color: var(--vz-accent-ink); border-color: var(--vz-accent); }
+.vz-game .vz-primary:hover:not(:disabled), .vz-game form button[type=submit]:hover { background: var(--vz-accent); filter: brightness(1.08); }
+.vz-game :focus-visible { outline: 3px solid var(--vz-accent); outline-offset: 2px; }
+.vz-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vz-fb { min-height: 1.6em; padding: 8px 12px; border-radius: 8px; background: var(--vz-panel); border-inline-start: 4px solid var(--vz-line); }
+.vz-fb[data-ok="1"] { border-color: var(--vz-good); }
+.vz-fb[data-ok="0"] { border-color: var(--vz-bad); }
+/* atelier terminal */
+.vz-log, .vz-out, .vz-ex {
+  margin: 0; padding: 12px 14px; border-radius: 9px; font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; tab-size: 4;
+}
+.vz-log { background: var(--vz-term); color: var(--vz-term-ink); min-height: 9em; max-height: min(46vh, 26rem); scrollbar-color: #4d5f74 var(--vz-term); }
+.vz-out, .vz-ex { background: var(--vz-panel); color: var(--vz-ink); max-height: 20rem; border: 1px solid var(--vz-line); }
+.vz-log .vz-err { color: #ff9f8c; }
+.vz-log .vz-okk { color: #7fe3ad; }
+.vz-log .vz-pb { color: #f4cd6c; }
+.vz-log .vz-sys { color: #9cc9ff; font-weight: 600; }
+.vz-log .vz-chg { color: #aab7c6; }
+.vz-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.vz-in label { display: flex; align-items: center; gap: 6px; min-width: 0; background: var(--vz-term); color: var(--vz-term-ink); border-radius: 8px; padding: 0 10px; }
+.vz-ps { font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; color: #ffb27a; white-space: nowrap; }
+.vz-in input { flex: 1; min-width: 0; background: transparent !important; color: var(--vz-term-ink) !important; border: 0 !important; font: 13px ui-monospace, SFMono-Regular, Consolas, monospace !important; }
+/* placement N+1 */
+.vz-capa { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.vz-vm { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; background: var(--vz-panel); border: 1px solid var(--vz-line); border-radius: 8px; }
+.vz-vm small { color: var(--vz-muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.vz-vm select { min-height: 34px; padding: .25em .5em; }
+.vz-bars { display: grid; gap: 6px; }
+.vz-bar { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) 6.5em; align-items: center; gap: 8px; font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; }
+.vz-track { height: 14px; background: var(--vz-panel); border: 1px solid var(--vz-line); border-radius: 7px; overflow: hidden; }
+.vz-track i { display: block; height: 100%; background: var(--vz-good); transition: width .25s; }
+.vz-track i.vz-over { background: var(--vz-bad); }
+/* licences */
+.vz-lic { display: grid; gap: 10px; }
+.vz-q { font-size: 1.02em; }
+.vz-num { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vz-num label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.vz-num input { width: 8em; }
+.vz-step { color: var(--vz-muted); font-size: .9em; }
+/* quorum */
+.vz-qnodes { display: flex; flex-wrap: wrap; gap: 10px; }
+.vz-game .vz-qn { display: grid; gap: 2px; min-width: 7.5em; text-align: center; border-width: 2px; }
+.vz-game .vz-qn small { font-weight: 400; font-size: .82em; color: var(--vz-muted); }
+.vz-game .vz-qn.vz-up { border-color: var(--vz-good); color: var(--vz-good); }
+.vz-game .vz-qn.vz-down { border-color: var(--vz-bad); color: var(--vz-bad); border-style: dashed; }
+/* matrice */
+.vz-weights { display: grid; gap: 6px; }
+.vz-w { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 220px) 3.5em; gap: 10px; align-items: center; }
+.vz-w input[type=range] { width: 100%; accent-color: var(--vz-accent); }
+.vz-w b { text-align: end; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.vz-sum { font-weight: 600; }
+.vz-rank ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 6px; }
+.vz-rank li { display: grid; grid-template-columns: 9em minmax(0, 1fr) 3em; gap: 8px; align-items: center; }
+.vz-rank li i { display: block; height: 12px; border-radius: 6px; background: var(--vz-accent); transition: width .25s; }
+.vz-rank li b { text-align: end; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+/* topologie (SVG 760 × 300 dessiné par ENGINE.drawTopo) */
+.vz-tbox rect { fill: var(--vz-panel, #f1f4f8); stroke-width: 2; }
+.vz-tbox.vz-src rect { stroke: var(--vz-src, #6b5bb5); }
+.vz-tbox.vz-pve rect { stroke: var(--vz-pve, #c25a0a); }
+.vz-tbox.vz-hv rect { stroke: var(--vz-hv, #1f6fb5); }
+.vz-tbox.vz-nas rect { stroke: var(--vz-nas, #4f7a3a); }
+.vz-tt { font: 700 13px system-ui, sans-serif; fill: var(--vz-ink, #1b2430); }
+.vz-ts { font: 11px system-ui, sans-serif; fill: var(--vz-muted, #4f5d6d); }
+.vz-node rect { fill: var(--vz-bg, #fff); stroke: var(--vz-line, #c4cfdb); }
+.vz-node text { font: 600 11px ui-monospace, SFMono-Regular, Consolas, monospace; fill: var(--vz-ink, #1b2430); }
+.vz-node.vz-maint rect { stroke: var(--vz-warn, #8a5a00); stroke-dasharray: 4 3; }
+.vz-link { fill: none; stroke: var(--vz-muted, #4f5d6d); stroke-width: 1.5; }
+.vz-link.vz-dash { stroke-dasharray: 5 4; }
+.vz-term { cursor: pointer; }
+.vz-term rect { fill: var(--vz-term, #121a24); stroke: var(--vz-accent, #a34a06); stroke-width: 1.5; }
+.vz-term text { font: 600 12px ui-monospace, SFMono-Regular, Consolas, monospace; fill: var(--vz-term-ink, #e2e9f1); }
+.vz-term.vz-sel rect, .vz-term:hover rect, .vz-term:focus-visible rect { stroke-width: 3; }
+.vz-term:focus-visible { outline: none; }
+.vz-lg { display: inline-block; padding: 1px 8px; margin: 2px 4px 2px 0; border-radius: 10px; border: 2px solid; font-size: 12px; }
+.vz-lg.vz-src { border-color: #6b5bb5; }
+.vz-lg.vz-pve { border-color: #c25a0a; }
+.vz-lg.vz-hv { border-color: #1f6fb5; }
+.vz-lg.vz-nas { border-color: #4f7a3a; }
+:root[data-theme=dark] .vz-tbox rect { fill: #1c2734; }
+:root[data-theme=dark] .vz-tt, :root[data-theme=dark] .vz-node text { fill: #e6edf5; }
+:root[data-theme=dark] .vz-ts { fill: #a9b6c4; }
+:root[data-theme=dark] .vz-node rect { fill: #141c26; stroke: #3b4b5d; }
+:root[data-theme=dark] .vz-link { stroke: #8a99aa; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .vz-tbox rect { fill: #1c2734; }
+  :root:not([data-theme=light]) .vz-tt, :root:not([data-theme=light]) .vz-node text { fill: #e6edf5; }
+  :root:not([data-theme=light]) .vz-ts { fill: #a9b6c4; }
+  :root:not([data-theme=light]) .vz-node rect { fill: #141c26; stroke: #3b4b5d; }
+  :root:not([data-theme=light]) .vz-link { stroke: #8a99aa; }
+}
+@container (max-width: 520px) {
+  .vz-in { grid-template-columns: 1fr; }
+  .vz-ps { white-space: normal; }
+  .vz-w { grid-template-columns: 1fr 3.5em; }
+  .vz-w input[type=range] { grid-column: 1 / -1; }
+  .vz-rank li { grid-template-columns: 7em minmax(0, 1fr) 3em; }
+  .vz-bar { grid-template-columns: 4em minmax(0, 1fr); }
+  .vz-bar b { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vz-game *, .vz-game button { transition: none !important; animation: none !important; }
+}
