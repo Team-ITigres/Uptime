@@ -14,9 +14,9 @@ jobs:
 
       - name: Setup SSH
         run: |
-          mkdir -p ~ ${{ runner.temp }}/.ssh
-          echo "${{ secrets.SSH_UPTIME }}" > ~ ${{ runner.temp }}/.ssh/uptime
-          chmod 600 ~ ${{ runner.temp }}/.ssh/uptime
+          mkdir -p ${{ runner.temp }}/.ssh
+          echo "${{ secrets.SSH_UPTIME }}" > ${{ runner.temp }}/.ssh/uptime
+          chmod 600 ${{ runner.temp }}/.ssh/uptime
 
       - name: Deploy to nginx server
         run: |
