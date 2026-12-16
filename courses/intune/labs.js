@@ -88,7 +88,7 @@ $g = New-MgGroup -DisplayName 'GRP-INT-Autopilot-Siege' -Description 'Appareils 
 $oobe = @{ privacySettingsHidden = $true; eulaHidden = $true; userType = 'standard'; deviceUsageType = 'singleUser'; keyboardSelectionPageSkipped = $true; escapeLinkHidden = $true }
 $p = New-MgBetaDeviceManagementWindowsAutopilotDeploymentProfile -BodyParameter @{ '@odata.type' = '#microsoft.graph.azureADWindowsAutopilotDeploymentProfile'; displayName = 'AP - Siège - Entra - Standard'; description = 'Siège : jonction Entra, utilisateur standard'; deviceNameTemplate = 'AUR-%SERIAL%'; language = 'os-default'; outOfBoxExperienceSetting = $oobe }
 New-MgBetaDeviceManagementWindowsAutopilotDeploymentProfileAssignment -WindowsAutopilotDeploymentProfileId $p.Id -BodyParameter @{ target = @{ '@odata.type' = '#microsoft.graph.groupAssignmentTarget'; groupId = $g.Id } }
-Sync-MgDeviceManagementWindowsAutopilotSetting
+Sync-MgBetaDeviceManagementWindowsAutopilotSetting
 Get-MgDeviceManagementWindowsAutopilotDeviceIdentity -Filter "contains(serialNumber,'5CG5194KQ2')" | Format-List SerialNumber, GroupTag, DeploymentProfileAssignmentStatus` };
 SOL[4] = {
   'AUR-LT-0207': `manage-bde -status C:
@@ -245,7 +245,7 @@ const LABS = [
     'En OOBE, la stratégie d\'exécution est <code>Restricted</code> : un script de PowerShell Gallery ne se lancera pas. Change-la pour la seule session : <code>Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force</code>.',
     '<code>Install-Script -Name Get-WindowsAutopilotInfo -Force</code>, puis <code>Get-WindowsAutopilotInfo -Online -GroupTag SIEGE</code> : le script lit l\'empreinte et l\'importe dans Intune (connexion avec ton compte d\'administration).',
     'Sur ADM-QL01, groupe dynamique : <code>New-MgGroup … -GroupTypes \'DynamicMembership\' -MembershipRule \'(device.devicePhysicalIds -any (_ -eq "[OrderID]:SIEGE"))\' -MembershipRuleProcessingState \'On\'</code> (autorisation <code>Group.ReadWrite.All</code>).',
-    'Profil : <code>New-MgBetaDeviceManagementWindowsAutopilotDeploymentProfile -BodyParameter @{ \'@odata.type\' = \'#microsoft.graph.azureADWindowsAutopilotDeploymentProfile\'; displayName = …; deviceNameTemplate = \'AUR-%SERIAL%\'; outOfBoxExperienceSetting = @{ userType = \'standard\'; deviceUsageType = \'singleUser\'; privacySettingsHidden = $true; eulaHidden = $true; escapeLinkHidden = $true } }</code>, puis <code>New-MgBetaDeviceManagementWindowsAutopilotDeploymentProfileAssignment</code> et <code>Sync-MgDeviceManagementWindowsAutopilotSetting</code>.',
+    'Profil : <code>New-MgBetaDeviceManagementWindowsAutopilotDeploymentProfile -BodyParameter @{ \'@odata.type\' = \'#microsoft.graph.azureADWindowsAutopilotDeploymentProfile\'; displayName = …; deviceNameTemplate = \'AUR-%SERIAL%\'; outOfBoxExperienceSetting = @{ userType = \'standard\'; deviceUsageType = \'singleUser\'; privacySettingsHidden = $true; eulaHidden = $true; escapeLinkHidden = $true } }</code>, puis <code>New-MgBetaDeviceManagementWindowsAutopilotDeploymentProfileAssignment</code> et <code>Sync-MgBetaDeviceManagementWindowsAutopilotSetting</code>.',
   ],
   solution: SOL[3] },
 // ------------------------------------------------------------------ 4
