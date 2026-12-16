@@ -61,6 +61,8 @@ const HOSTS = ['adm-ql01', 'srv-web01', 'web-billetterie'];
 CMDS.help = () => ok(`Commandes disponibles (simulation bash) :
   fichiers   ls [-l] [-a], cd, pwd, cat, head, tail, less, cp, mv, rm, mkdir -p, touch, file, find, tree, grep, sed -i, wc, echo, chmod
   réseau     curl, ssh <hôte> [commande], scp, nslookup, ping
+  distants   ssh admin@fw01 (CLI PAN-OS : show system info, scp export certificate)
+             ssh srv-nps01 | PC-QL-0042 | PC-KH-0007 (PowerShell : certutil, Get-ChildItem Cert:\, Get-WinEvent, netsh wlan)
   services   systemctl reload|status nginx, nginx -t, update-ca-certificates
   PKI        openssl (version, genpkey, req, x509, ca, verify, s_client, crl, pkcs12, ocsp, pkey, dgst, list, rand)
   divers     clear, history, whoami, hostname, date, sudo, exit
@@ -159,8 +161,7 @@ CMDS['update-ca-certificates'] = (x) => {
 CMDS.ssh = (x, a) => {
   const args = a.filter(s => !s.startsWith('-')); let host = String(args[0] || '').replace(/^.*@/, '').replace(/\.aurora\.local$/, ''); const rest = args.slice(1);
   if (!host) return fail('usage: ssh [-46AaCfGgKkMNnqsTtVvXxYy] destination [command [argument ...]]', 255);
-  if (host === 'srv-nps01' || host === 'nps' || host === 'nps.aurora.local') return fail(`ssh: connect to host ${args[0]} port 22: Connection refused\n[Simulation] SRV-NPS01 est un serveur Windows : dépose les fichiers sur le partage IT (/mnt/it = \\\\SRV-FICHIERS01\\IT$) et utilise la console NPS de l'onglet Atelier.`, 255);
-  if (host === 'fw01') return fail('[Simulation] fw01 s\'administre ici par son interface web (onglet fw01). Le cours « Pare-feu nouvelle génération » couvre sa CLI.', 255);
+  if (host === 'fw01' || WINH[host.toLowerCase()]) return remoteOpen(x, host, args[0], rest);
   if (!HOSTS.includes(host)) return fail(`ssh: Could not resolve hostname ${args[0]}: Name or service not known`, 255);
   if (host === x.h) return fail('[Simulation] Tu es déjà sur ' + host + '.');
   if (rest.length) { const sub = { S: Object.assign({}, x.S, { host, cwd: HOME, stack: [] }), L: x.L, h: host }; const r = runLineIn(sub, rest.join(' ')); return r; }
@@ -714,6 +715,7 @@ function exec(S, line) {
   const t = String(line).trim(); if (!t) return { out: '' };
   S.hist.push(t); if (S.hist.length > 300) S.hist.shift();
   if (t.startsWith('#')) return { out: '' };
+  if (S.remote) return remoteExec(S, t);
   let groups; try { groups = parse(lex(t)); } catch (e) { return { out: /unterminated/.test(e.message) ? 'bash: erreur de syntaxe : guillemet non fermé' : `bash: erreur de syntaxe près du symbole inattendu « ${e.message} »` }; }
   // heredoc : la dernière commande du premier groupe porte « << FIN »
   const hd = groups.length && groups[0].pipe.map(c => c.redir.find(r => r.op === '<<')).find(Boolean);
@@ -723,10 +725,158 @@ function exec(S, line) {
   return { out: r.acc.join('\n'), clear: !!r.acc.clear };
 }
 
+// ===================================================================== shells distants : CLI PAN-OS (fw01) et PowerShell (Windows, OpenSSH)
+// Les serveurs et postes Windows ont le serveur OpenSSH activé par GPO, avec PowerShell comme shell par défaut.
+const WINH = {
+  'srv-nps01': { t: 'nps', name: 'SRV-NPS01', os: 'Windows Server 2025 Datacenter' }, 'nps': { t: 'nps', name: 'SRV-NPS01', os: 'Windows Server 2025 Datacenter' },
+  'pc-ql-0042': { t: 'PC-QL-0042' }, 'pc-kh-0007': { t: 'PC-KH-0007' }, 'pc-tg-0219': { t: 'PC-TG-0219' }, 'pc-pilote-07': { t: 'PC-PILOTE-07' },
+};
+const PS_HOME = 'C:\\Users\\quentin.lemaire';
+function remoteOpen(x, host, raw, rest) {
+  const L = x.L, S = x.S;
+  if (x.h !== 'adm-ql01') return fail(`ssh: Could not resolve hostname ${raw}: Temporary failure in name resolution\n[Simulation] Les sessions vers fw01 et les machines Windows partent de ton poste adm-ql01 (exit d'abord).`, 255);
+  if (host === 'fw01') {
+    if (rest.length) return fail('Invalid syntax.\n[Simulation] PAN-OS n\'exécute pas de commande passée en argument : « ssh admin@fw01 » puis tape la commande.', 1);
+    S.stack.push({ host: x.h, cwd: S.cwd }); S.remote = { os: 'panos', name: 'fw01' }; PK.ev(L, 'ssh', { host: 'fw01' });
+    return ok(`Last login: ${fr(L.now - 26 * 3600000)} from 10.10.2.15\n\nNumber of failed attempts since last successful login: 0\n\n[Simulation] CLI PAN-OS de fw01 (mode opérationnel). « ? » liste les commandes utiles, « exit » pour revenir.`);
+  }
+  const w = WINH[host.toLowerCase()];
+  const dev = w.t === 'nps' ? null : L.devices[w.t];
+  if (dev && dev.stolen) return fail(`ssh: connect to host ${raw.replace(/^.*@/, '').toLowerCase()} port 22: Connection timed out`, 255);
+  if (dev && !dev.ad) return fail(`ssh: Could not resolve hostname ${raw.replace(/^.*@/, '').toLowerCase()}: Name or service not known\n[Simulation] ${w.t} est joint à Entra ID seul : il n'est ni dans le DNS de l'AD ni joignable en SSH. On le gère par Intune.`, 255);
+  if (rest.length) return fail('[Simulation] Ouvre la session (ssh ' + host + ') puis tape les commandes PowerShell.', 1);
+  S.stack.push({ host: x.h, cwd: S.cwd }); S.remote = { os: 'ps', t: w.t, name: w.name || w.t, cwd: PS_HOME }; PK.ev(L, 'ssh', { host: w.t });
+  return ok(`Windows PowerShell\nCopyright (C) Microsoft Corporation. Tous droits réservés.\n\nInstallez la dernière version de PowerShell pour de nouvelles fonctionnalités et améliorations ! https://aka.ms/PSWindows\n`);
+}
+function remoteClose(S) { const p = S.stack.pop(); const from = S.remote.name; S.remote = null; if (p) { S.host = p.host; S.cwd = p.cwd; } return { out: `Connection to ${from.toLowerCase()} closed.` }; }
+const toks = line => { const out = []; const re = /"([^"]*)"|'([^']*)'|(\S+)/g; let m; while ((m = re.exec(line))) out.push(m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3]); return out; };
+
+// --- PAN-OS (mode opérationnel)
+function panosExec(S, line) {
+  const L = S.L, t = toks(line), w = t.join(' ');
+  if (w === 'exit' || w === 'quit') return remoteClose(S);
+  if (w === '?') return { out: '  exit           Exit this session\n  scp            Use scp to import/export files\n  show           Show operational information\n  [Simulation] Dans ce cours : show system info, scp export certificate …' };
+  if (w === 'show system info') return { out: `\nhostname: fw01\nip-address: 10.99.0.1\nnetmask: 255.255.255.0\ndefault-gateway: 10.99.0.254\nmac-address: 00:86:9c:4e:21:0a\ntime: ${gmt(L.now)}\nuptime: 41 days, 3:12:55\nfamily: 400\nmodel: PA-440\nserial: 0210012345${(hash('fw') % 90 + 10)}\nsw-version: 11.2.4-h4\nglobal-protect-client-package-version: 6.3.2\napp-version: 8945-9312\nav-version: 0\nthreat-version: 0\nurl-filtering-version: 20261207.20113\nmulti-vsys: off\noperational-mode: normal\ndevice-certificate-status: Valid` };
+  if (t[0] === 'scp' && t[1] === 'export' && t[2] === 'certificate') {
+    const kv = {}; for (let i = 3; i < t.length; i += 2) { if (t[i + 1] === undefined) return { out: `Invalid syntax.` }; kv[t[i]] = t[i + 1]; }
+    const bad = Object.keys(kv).find(k => !['certificate-name', 'format', 'include-key', 'passphrase', 'to', 'remote-port', 'source-ip'].includes(k)); if (bad) return { out: `\n  ${bad} unexpected here\nInvalid syntax.` };
+    if (!kv['certificate-name'] || !kv.format || !kv.to) return { out: 'Invalid syntax.\n[Simulation] Il manque certificate-name, format ou to.' };
+    const fmt = kv.format; if (!['pem', 'der', 'pkcs12'].includes(fmt)) return { out: `\n  ${fmt} is an invalid value for format (pem, der, pkcs12)\nInvalid syntax.` };
+    const withKey = kv['include-key'] === 'yes';
+    const m = /^([\w.-]+)@([\w.-]+):(.*)$/.exec(kv.to); if (!m) return { out: 'Invalid syntax.\n[Simulation] « to » attend utilisateur@hôte:chemin, par exemple quentin@10.10.2.15:/home/quentin/Téléchargements/' };
+    const dh = m[2].replace(/\.aurora\.local$/, ''); if (dh !== 'adm-ql01' && dh !== PK.HOSTS['adm-ql01'].ip) return { out: `ssh: connect to host ${m[2]} port 22: Connection timed out\nlost connection` };
+    const e = L.fw.cand.certs.find(c => c.name === kv['certificate-name']); if (!e) return { out: `Server error : Export failed. Certificate ${kv['certificate-name']} not found.` };
+    if ((withKey || fmt === 'pkcs12') && !kv.passphrase) return { out: 'Server error : Export failed. Passphrase is required when exporting the private key.' };
+    if (fmt === 'pkcs12' && !withKey) return { out: 'Server error : Export failed. include-key yes is required for format pkcs12.' };
+    let dest = (m[3] || HOME).replace(/^~(?=\/|$)/, HOME); if (!dest.startsWith('/')) dest = HOME + '/' + dest; dest = PK.norm(dest);
+    const fname = `cert_${e.name}.${fmt === 'pkcs12' ? 'p12' : fmt === 'der' ? 'der' : 'crt'}`;
+    if (PK.isDir(L, 'adm-ql01', dest)) dest = dest + '/' + fname; else if (!PK.isDir(L, 'adm-ql01', PK.dirOf(dest))) return { out: `scp: ${dest}: No such file or directory\nServer error : scp export failed` };
+    const ask = `${m[1]}@${m[2]}'s password: `;
+    return { need: { prompt: ask, secret: true, k: pw => {
+      if (!pw) return fail('Permission denied, please try again.\nServer error : scp export failed');
+      const r = PK.fwExport(L, e.name, fmt, withKey, kv.passphrase, dest); if (r.err) return fail('Server error : Export failed. ' + r.err);
+      const f = PK.fsRead(L, 'adm-ql01', dest); return ok(`${dest.split('/').pop().padEnd(40)} 100% ${String(fsize(f)).padStart(5)}   ${(fsize(f) / 900).toFixed(1)}KB/s   00:00`);
+    } } };
+  }
+  if (t[0] === 'configure') return { out: '[Simulation] Le mode configuration de fw01 n\'est pas simulé dans ce cours : utilise l\'interface web (onglet fw01) pour importer, affecter et commiter.' };
+  return { out: `Unknown command: ${t[0]}\nInvalid syntax.` };
+}
+
+// --- PowerShell sur Windows (NPS, postes)
+const thumb = id => fp(id, 'sha1').replace(/:/g, '');
+const winDate = t => { const d = new Date(PK.util.paris(t)); return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
+const winDn = c => PK.dnWin(c.subj);
+const psErr = (cmd, line) => ({ out: `${cmd} : Le terme «${cmd}» n'est pas reconnu comme nom d'applet de commande, fonction, fichier de script ou programme exécutable. Vérifiez l'orthographe du nom, ou si un chemin d'accès existe, vérifiez que le chemin d'accès est correct et réessayez.\nAu caractère Ligne:1 : 1\n+ ${line}\n+ ${'~'.repeat(cmd.length)}\n    + CategoryInfo          : ObjectNotFound: (${cmd}:String) [], CommandNotFoundException\n    + FullyQualifiedErrorId : CommandNotFoundException` });
+// magasins : LocalMachine\My, \Root, \CA ; CurrentUser\My
+const psStore = (L, r, loc, name) => {
+  const S2 = PK.winStore(L, r.t); name = name.toLowerCase();
+  if (name === 'my') return loc === 'user' ? (S2.umy || []).map(x => x.c) : S2.my.map(x => x.c);
+  if (name === 'root') return S2.root.slice(); if (name === 'ca') return S2.ca.slice(); return null;
+};
+// le voleur, garé devant le siège, retente sa connexion en boucle : chaque lecture du journal NPS montre sa dernière tentative
+const thiefRetry = L => { for (const d of Object.values(L.devices)) if (d.stolen && d.wifi) PK.testWifi(L, d.name); };
+const EVMSG = { 6272: 'Le serveur NPS a accordé l\'accès à un utilisateur.', 6273: 'Le serveur NPS a refusé l\'accès à un utilisateur.' };
+const evFull = e => `TimeCreated : ${winDate(e.t)}\nProviderName : Microsoft-Windows-Security-Auditing\nId : ${e.evid}\nMessage : ${EVMSG[e.evid]}\n\n          Utilisateur :\n          \tID de sécurité :\t\t\t${/^host\//.test(e.user) ? 'NULL SID' : 'AURORA\\' + String(e.user).replace(/^AURORA\\/, '').split('@')[0]}\n          \tNom du compte :\t\t\t${e.user}\n          Client NAS :\n          \tNom du NAS :\t\t\t\t${e.nas}\n          \tAdresse IPv4 du NAS :\t\t${e.nasIp}\n          Détails de l'authentification :\n          \tNom de la stratégie de demande de connexion :\t${e.crp}\n          \tNom de la stratégie réseau :\t\t${e.np}\n          \tType d'authentification :\t\tEAP\n          \tType EAP :\t\t\t${e.eapType}\n          \tCode de raison :\t\t\t${e.code}\n          \tRaison :\t\t\t\t${e.code ? e.reason : 'L\'opération a réussi.'}`;
+function psExec(S, line) {
+  const L = S.L, r = S.remote; const segs = line.split('|').map(s => s.trim()); const t = toks(segs[0]); const cmd = t[0] || ''; const lc = cmd.toLowerCase();
+  const fl = segs.slice(1).some(s => /^(format-list|fl)\b/i.test(s));
+  const dev = r.t === 'nps' ? null : L.devices[r.t];
+  if (lc === 'exit') return remoteClose(S);
+  if (lc === 'hostname') return { out: r.name };
+  if (lc === 'whoami') return { out: 'aurora\\quentin.lemaire' };
+  if (lc === 'pwd' || lc === 'get-location') return { out: `\nPath\n----\n${r.cwd}\n` };
+  if (lc === 'cls' || lc === 'clear' || lc === 'clear-host') return { out: '', clear: true };
+  if (lc === 'certutil' || lc === 'certutil.exe') {
+    const a = t.slice(1); const op = (a[0] || '').toLowerCase();
+    if (op === '-urlcache') {
+      const what = (a[1] || '*').toLowerCase(), del = (a[2] || '').toLowerCase() === 'delete' || (a[1] || '').toLowerCase() === 'delete';
+      const cache = r.t === 'nps' ? L.nps.cache : {}; const urls = Object.keys(cache).filter(u => what === '*' || what === 'crl' || what === 'delete' || u.toLowerCase() === what);
+      const lines = urls.map(u => { const c = L.crls[cache[u]]; return `  ${u}\n    ${c ? `CRL n° ${c.num}, émise le ${winDate(c.tu)}, prochaine mise à jour : ${winDate(c.nu)}` : ''}`; });
+      if (del) { for (const u of urls) delete cache[u]; if (r.t === 'nps') PK.ev(L, 'nps-cache-clear', { n: urls.length }); }
+      return { out: `WinHttp Cache entries: ${urls.length}\n\n${lines.join('\n\n')}${urls.length ? '\n\n' : ''}${del && urls.length ? `${urls.length} entrée(s) supprimée(s).\n` : ''}CertUtil: -URLCache La commande s'est terminée correctement.` };
+    }
+    if (op === '-setreg' && /^chain\\chaincacheresyncfiletime$/i.test(a[1] || '') && (a[2] || '').toLowerCase() === '@now') {
+      if (r.t === 'nps') { L.nps.cache = {}; PK.ev(L, 'nps-cache-clear', { n: -1 }); }
+      return { out: `SOFTWARE\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CertDllCreateCertificateChainEngine\\Config:\n\nAncienne valeur :\n  ChainCacheResyncFiletime REG_BINARY = (non défini)\n\nNouvelle valeur :\n  ChainCacheResyncFiletime REG_BINARY = ${winDate(L.now)}\nCertUtil: -setreg La commande s'est terminée correctement.\nLe service CertSvc devra peut-être être redémarré pour que les modifications prennent effet.` };
+    }
+    if (op === '-store') {
+      const user = (a[1] || '').toLowerCase() === '-user'; const name = (user ? a[2] : a[1]) || 'My';
+      const ids = psStore(L, r, user ? 'user' : 'machine', name); if (!ids) return { out: `CertUtil: -store La commande a échoué : 0x80070002 (WIN32: 2 ERROR_FILE_NOT_FOUND)\nCertUtil: Le fichier spécifié est introuvable.` };
+      const blocks = ids.map((id, i) => { const c = L.certs[id]; return `================ Certificat ${i} ================\nNuméro de série : ${c.serial}\nÉmetteur: ${PK.dnWin(c.iss)}\n NotBefore: ${winDate(c.nb)}\n NotAfter: ${winDate(c.na)}\nObjet: ${winDn(c)}\n${PK.isCA(c) ? 'Autorité de certification : Oui' : 'Certificat non racine'}\nHachage de cert(sha1): ${thumb(id).toLowerCase()}`; });
+      return { out: `${name}\n${blocks.join('\n')}\nCertUtil: -store La commande s'est terminée correctement.` };
+    }
+    return { out: `CertUtil: Verbe inconnu : ${a[0] || ''}\n\nCertUtil -? -- Affiche la liste des verbes\n[Simulation] Verbes simulés : -urlcache [crl|*] [delete], -setreg chain\\ChainCacheResyncFiletime @now, -store [-user] My|Root|CA.` };
+  }
+  if (lc === 'get-childitem' || lc === 'dir' || lc === 'ls' || lc === 'gci') {
+    const m = /^cert:\\(localmachine|currentuser)\\(my|root|ca)$/i.exec(t[1] || '');
+    if (!m) return { out: `[Simulation] Seul le fournisseur de certificats est simulé : Get-ChildItem Cert:\\LocalMachine\\My (ou Root, CA), Cert:\\CurrentUser\\My.` };
+    const ids = psStore(L, r, m[1].toLowerCase() === 'currentuser' ? 'user' : 'machine', m[2]);
+    if (fl) return { out: ids.map(id => { const c = L.certs[id]; return `Subject      : ${winDn(c)}\nIssuer       : ${PK.dnWin(c.iss)}\nThumbprint   : ${thumb(id)}\nFriendlyName : \nNotBefore    : ${winDate(c.nb)}\nNotAfter     : ${winDate(c.na)}\nExtensions   : {${[c.ext.bc && 'System.Security.Cryptography.Oid', c.ext.ku && 'System.Security.Cryptography.Oid', c.ext.eku && 'System.Security.Cryptography.Oid', c.ext.san && 'System.Security.Cryptography.Oid'].filter(Boolean).join(', ')}}\nEnhancedKeyUsageList : {${(c.ext.eku || []).map(e => `${PK.ekuFr(e)} (${PK.EKU[e] ? PK.EKU[e][0] : e})`).join(', ')}}`; }).join('\n\n') };
+    return { out: `\n   PSParentPath: Microsoft.PowerShell.Security\\Certificate::${m[1]}\\${m[2]}\n\nThumbprint                                Subject\n----------                                -------\n${ids.map(id => `${thumb(id)}  ${winDn(L.certs[id])}`).join('\n')}\n` };
+  }
+  if (lc === 'get-winevent') {
+    if (r.t !== 'nps') return { out: '[Simulation] Les événements 6272/6273 se lisent sur le serveur NPS (ssh srv-nps01).' };
+    const ids = (/Id\s*=\s*([\d,\s]+)/i.exec(segs[0]) || [])[1]; const want = ids ? ids.split(',').map(s => +s.trim()).filter(Boolean) : [6272, 6273];
+    if (!/LogName\s*=\s*'?Security'?/i.test(segs[0]) && !/-LogName\s+Security/i.test(segs[0])) return { out: 'Get-WinEvent : Aucun événement ne correspond aux critères de sélection spécifiés.\n[Simulation] Les événements NPS sont dans le journal Security : -FilterHashtable @{LogName=\'Security\'; Id=6273}' };
+    const maxE = +((/-MaxEvents\s+(\d+)/i.exec(segs[0]) || [])[1] || 0) || 10;
+    thiefRetry(L);
+    const evs = L.nps.log.filter(e => want.includes(e.evid)).slice(-maxE).reverse();
+    if (!evs.length) return { out: 'Get-WinEvent : Aucun événement ne correspond aux critères de sélection spécifiés.\nAu caractère Ligne:1 : 1\n    + CategoryInfo          : ObjectNotFound: (:) [Get-WinEvent], Exception\n    + FullyQualifiedErrorId : NoMatchingEventsFound,Microsoft.PowerShell.Commands.GetWinEventCommand' };
+    for (const e of evs) PK.ev(L, 'nps-view', { code: e.code, id: e.id, dev: e.dev });
+    if (fl) return { out: '\n' + evs.map(evFull).join('\n\n') + '\n' };
+    return { out: `\n   ProviderName: Microsoft-Windows-Security-Auditing\n\nTimeCreated                      Id LevelDisplayName Message\n-----------                      -- ---------------- -------\n${evs.map(e => `${winDate(e.t).padEnd(28)} ${String(e.evid).padStart(6)} Information      ${EVMSG[e.evid].slice(0, 30)}...`).join('\n')}\n\n[Simulation] Ajoute « | Format-List » pour lire le compte et le code de raison.` };
+  }
+  if (lc === 'netsh') {
+    const a = t.slice(1).map(s => s.toLowerCase());
+    if (a[0] !== 'wlan') return { out: `La commande suivante est introuvable : ${t.slice(1).join(' ')}.` };
+    if (!dev) return { out: 'Le service de configuration automatique WLAN (wlansvc) n\'est pas en cours d\'exécution.' };
+    if (a[1] === 'connect') {
+      const nm = (/name=("?)([^"]+)\1/i.exec(segs[0]) || [])[2]; if (!nm) return { out: 'Le paramètre name est obligatoire : netsh wlan connect name=<profil>' };
+      if (!dev.wifi || nm.trim().toLowerCase() !== dev.wifi.ssid.toLowerCase()) return { out: `Aucun profil « ${nm.trim()} » n'est attribué à l'interface spécifiée.` };
+      const res = PK.testWifi(L, dev.name); dev.wlan = { ok: res.ok, at: L.now, client: res.client };
+      return { out: 'La demande de connexion a été effectuée correctement.' };
+    }
+    if (a[1] === 'show' && /^interfaces?$/.test(a[2] || '')) {
+      const st = dev.wlan || { ok: false }; const conn = !!st.ok;
+      return { out: `\nIl existe 1 interface sur le système :\n\n    Nom                    : Wi-Fi\n    Description            : Intel(R) Wi-Fi 7 BE200 320MHz\n    Adresse physique       : ${colon(hexOf('mac|' + dev.name, 6))}\n    Type d'interface       : Principal\n    État                   : ${conn ? 'connecté' : 'déconnecté'}${conn ? `\n    SSID                   : ${dev.wifi.ssid}\n    BSSID                  : ${colon(hexOf('bssid', 6))}\n    Type de réseau         : Infrastructure\n    Type de radio          : 802.11ax\n    Authentification       : WPA3-Entreprise\n    Chiffrement            : GCMP-256\n    Mode de connexion      : Profil\n    Canal                  : 36\n    Réception (Mbits/s)    : 1201\n    Transmission (Mbits/s) : 1201\n    Signal                 : 92%\n    Profil                 : ${dev.wifi.ssid}` : ''}\n\n    État du réseau hébergé  : Non disponible${!conn && st.client ? `\n\n[Simulation] Dernière tentative : ${st.client}` : ''}` };
+    }
+    if (a[1] === 'show' && a[2] === 'profiles') return { out: `\nProfils sur l'interface Wi-Fi :\n\nProfils de stratégie de groupe (lecture seule)\n---------------------------------\n${dev.wifi && /GPO/.test(dev.wifi.source) ? '    ' + dev.wifi.ssid : '    <Aucun>'}\n\nProfils utilisateurs\n-------------------\n${dev.wifi && !/GPO/.test(dev.wifi.source) ? '    Profil Tous les utilisateurs     : ' + dev.wifi.ssid : '    <Aucun>'}` };
+    return { out: `La commande suivante est introuvable : ${t.slice(1).join(' ')}.\n[Simulation] Simulé : netsh wlan connect name=<profil>, netsh wlan show interfaces, netsh wlan show profiles.` };
+  }
+  if (!cmd) return { out: '' };
+  return psErr(cmd, line);
+}
+function remoteExec(S, line) {
+  const r = S.remote.os === 'panos' ? panosExec(S, line) : psExec(S, line);
+  if (r.need) { S.pending = { k: r.need.k, after: null, prompt: r.need.prompt, secret: r.need.secret }; return { out: r.need.out || '', ask: r.need.prompt, secret: r.need.secret }; }
+  return r;
+}
+
 // ===================================================================== complétion, aide, coloration
 const CMDLIST = Object.keys(CMDS).concat(['openssl']).sort();
 const OSUB = Object.keys(OS).sort();
 function complete(S, line) {
+  if (S.remote) return null;
   const m = /(\S*)$/.exec(line); const w = m[1]; const pre = line.slice(0, line.length - w.length); const toks = pre.trim().split(/\s+/).filter(Boolean);
   let pool;
   if (!toks.length || (toks.length === 1 && toks[0] === 'sudo')) pool = CMDLIST;
@@ -742,6 +892,8 @@ function complete(S, line) {
 function fileCands(S, w) { const L = S.L; const di = w.lastIndexOf('/'); const dpart = di >= 0 ? w.slice(0, di + 1) : ''; const dir = abs(S, dpart || '.'); if (!PK.isDir(L, S.host, dir)) return []; return PK.ls(L, S.host, dir).map(([n, k]) => dpart + n + (k === 'd' ? '/' : '')); }
 function help(S, line) { return 'Tape « help » pour la liste des commandes, « man openssl-x509 » (req, ca, verify, s_client, pkcs12, crl, ocsp, genpkey) pour un résumé.'; }
 function classify(l) {
+  if (/^(Unknown command:|Invalid syntax\.|Server error :|Permission denied|.* : Le terme «|Get-WinEvent : |CertUtil: -\w+ La commande a échoué)/.test(l)) return 'err';
+  if (/(CertUtil: -\w+ La commande s'est terminée correctement|^La demande de connexion a été effectuée correctement|^\s+État\s+: connecté)/.test(l)) return 'okk';
   if (/^(error |error:|verify error:|Could not |Unable to |curl: \(|nginx: \[emerg\]|bash: |ssh: |scp: |sed: |grep: |ls: |cat: |cp: |mv: |rm: |mkdir: |Job for |Failed to |Invalid command|Mac verify error|No certificate matches|ERROR:|The \w+ field|CERTIFICATE WILL NOT|Verify failure|bad password|Error |.*verification failed$|[0-9A-F]{16}:error:|\S+: Unknown option|.*Verify return code: [1-9]|Verification error:|Certificate will expire)/.test(l)) return /Certificate will expire/.test(l) ? 'chg' : 'err';
   if (/(: OK$|^Verify return code: 0 \(ok\)|^Verification: OK|test is successful|syntax is ok|^Certificate will not expire|^Database updated|^Signature ok|^Response verify OK|: good$|added, 0 removed; done|^Key is valid|Certificate request self-signature (verify )?ok)/i.test(l)) return 'okk';
   if (/^\[Simulation\]/.test(l)) return 'sys';
@@ -768,12 +920,12 @@ function createLab(spec) {
 // rejoue des lignes de terminal (pour les solve et les tests)
 PK.script = (L, lines, host) => { const S = session(L, '_script'); if (host) S.host = host; const outs = []; for (const l of String(lines).split('\n')) { const r = exec(S, l); outs.push(r.out || ''); } delete L.R._script; return outs; };
 function session(L, name) { L.R = L.R || {}; L.R[name] = L.R[name] || { out: [] }; return { L, name, mode: 'exec', host: 'adm-ql01', cwd: HOME, stack: [], pending: null, hist: [], noHelpKey: true }; }
-function prompt(S) { if (S.pending) return S.pending.kind === 'heredoc' ? '> ' : S.pending.prompt; return `quentin@${S.host}:${short(S, S.cwd)}$ `; }
+function prompt(S) { if (S.pending) return S.pending.kind === 'heredoc' ? '> ' : S.pending.prompt; if (S.remote) return S.remote.os === 'panos' ? 'admin@fw01> ' : `PS ${S.remote.cwd}> `; return `quentin@${S.host}:${short(S, S.cwd)}$ `; }
 G.ENGINE = {
   createLab, api,
   session, exec: (S, line) => exec(S, line), prompt, help, complete, classify, noHelpKey: true,
   tabInfo: (L, name) => ({ ok: true, label: 'bash · OpenSSL 3.5' }),
-  termBanner: 'Poste d\'administration adm-ql01 (Ubuntu 26.04 LTS, OpenSSL 3.5.10, simulé). Tab complète, ↑↓ historique, « help » liste les commandes. ssh vers srv-web01 et web-billetterie ; partage IT sur /mnt/it.',
+  termBanner: 'Poste d\'administration adm-ql01 (Ubuntu 26.04 LTS, OpenSSL 3.5.10, simulé). Tab complète, ↑↓ historique, « help » liste les commandes. ssh vers srv-web01 et web-billetterie, admin@fw01 (CLI PAN-OS), srv-nps01 et les PC (PowerShell) ; partage IT sur /mnt/it.',
   consoles: L => { const want = (L.spec && L.spec.consoles) || ['fw', 'intune', 'lab', 'note']; const all = PK.consoleDefs ? PK.consoleDefs(L) : []; return all.filter(c => want.includes(c.id)); },
   snapshot: L => PK.snapshot(L),
   restore: (spec, json) => { const L = createLab(null); Object.defineProperty(L, 'spec', { value: spec || {}, writable: true, configurable: true, enumerable: false }); PK.restoreInto(L, json); return L; },

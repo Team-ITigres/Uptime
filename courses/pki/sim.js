@@ -628,11 +628,12 @@ PK.fwImport = (L, o) => {
   const e = { name: o.name, cert: ce.id, key, ca: PK.isCA(L.certs[ce.id]), trustedRoot: false, blockExport: false, usage: '' };
   if (ex) Object.assign(ex, e); else c.certs.push(e); PK.fwTouch(L); PK.ev(L, 'fw-import', { name: o.name, cert: ce.id, key: !!key }); return { ok: true };
 };
-PK.fwExport = (L, name, fmt, withKey, pass) => {
+// dest (facultatif) : chemin complet sur adm-ql01 (export par « scp export certificate » de la CLI PAN-OS)
+PK.fwExport = (L, name, fmt, withKey, pass, dest) => {
   const e = L.fw.cand.certs.find(x => x.name === name); if (!e) return { err: 'Certificat introuvable' };
   const H2 = 'adm-ql01';
-  if (fmt === 'pkcs12') { if (!e.key) return { err: 'Le certificat n\'a pas de clé privée sur le pare-feu.' }; if (e.blockExport) return { err: 'Export failed: private key export is blocked for this certificate.' }; if (!pass) return { err: 'Une phrase de passe est obligatoire pour exporter la clé privée.' }; const p = `/home/quentin/Téléchargements/cert_${name}.p12`; PK.fsWrite(L, H2, p, { p12: true, cert: e.cert, key: e.key, chain: [], pass }); PK.ev(L, 'fw-export', { name, fmt, key: true, cert: e.cert }); return { ok: true, path: p }; }
-  const p = `/home/quentin/Téléchargements/cert_${name}.${fmt === 'der' ? 'der' : 'crt'}`;
+  if (fmt === 'pkcs12') { if (!e.key) return { err: 'Le certificat n\'a pas de clé privée sur le pare-feu.' }; if (e.blockExport) return { err: 'Export failed: private key export is blocked for this certificate.' }; if (!pass) return { err: 'Une phrase de passe est obligatoire pour exporter la clé privée.' }; const p = dest || `/home/quentin/Téléchargements/cert_${name}.p12`; PK.fsWrite(L, H2, p, { p12: true, cert: e.cert, key: e.key, chain: [], pass }); PK.ev(L, 'fw-export', { name, fmt, key: true, cert: e.cert }); return { ok: true, path: p }; }
+  const p = dest || `/home/quentin/Téléchargements/cert_${name}.${fmt === 'der' ? 'der' : 'crt'}`;
   let content = fmt === 'der' ? { der: 'cert', id: e.cert } : PK.pemOf(L, 'cert', e.cert);
   if (fmt === 'pem' && withKey && e.key) { if (!pass) return { err: 'Une phrase de passe est obligatoire pour exporter la clé privée.' }; const k = L.keys[e.key]; let i = k.encs.indexOf(pass); if (i < 0) { k.encs.push(pass); i = k.encs.length - 1; L.ver++; } content += PK.pemOf(L, 'key', e.key, i); }
   PK.fsWrite(L, H2, p, content); PK.ev(L, 'fw-export', { name, fmt, key: !!(withKey && e.key), cert: e.cert }); return { ok: true, path: p };
