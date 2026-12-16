@@ -1,6 +1,6 @@
 # STANDARD Uptime — Spécification de référence des cours
 
-Ce document définit le contrat technique, la structure pédagogique, le niveau d'exigence et la procédure de validation applicables aux cours du parcours **Uptime** (`/Users/quentin.magnan/Desktop/Uptime`). Il fait foi pour la création des 32 cours `status: 'soon'` déclarés dans `catalog.js`.
+Ce document définit le contrat technique, la structure pédagogique, le niveau d'exigence et la procédure de validation applicables aux cours du parcours **Uptime** (racine du dépôt). Il fait foi pour la création des 32 cours `status: 'soon'` déclarés dans `catalog.js`.
 
 Les seuils et conventions ci-dessous sont établis par mesure directe sur les **6 cours de référence au format 7 fichiers** : `pki`, `ngfw`, `linux`, `ransomware`, `itil` et `aws1`.
 
@@ -313,7 +313,7 @@ for f in courses/<id>/*.js; do node --check "$f" || exit 1; done
 ```
 
 ### 5.2 Validation fonctionnelle de bout en bout (chargement, seuils DoD, exécution des 8 solutions et `snapshot`/`restore`)
-Exécuter cette commande depuis `/Users/quentin.magnan/Desktop/Uptime` en passant l'identifiant du cours en argument :
+Exécuter cette commande depuis la racine du dépôt en passant l'identifiant du cours en argument :
 
 ```sh
 node -e '

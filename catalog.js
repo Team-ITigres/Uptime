@@ -48,12 +48,12 @@ U.catalog = {
     // ---- Phase 3
     { id: 'cloud101', dom: 'cloud', phase: 'p3', title: 'Fondamentaux du cloud et FinOps', sub: 'Modèles, responsabilité partagée et maîtrise des coûts.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'aws1', dom: 'cloud', phase: 'p3', title: 'AWS 1 : les briques', sub: 'IAM, VPC, EC2, S3.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
-    { id: 'aws2', dom: 'cloud', phase: 'p3', title: 'AWS 2 : l\'architecture', sub: 'Multi-comptes, sécurité, haute disponibilité.', status: 'soon' },
-    { id: 'azure', dom: 'cloud', phase: 'p3', title: 'Azure', sub: 'Abonnements, réseau, machines virtuelles, identité.', status: 'soon' },
-    { id: 'terraform', dom: 'cloud', phase: 'p3', title: 'Terraform', sub: 'L\'infrastructure décrite en code.', status: 'soon' },
-    { id: 'containers', dom: 'cloud', phase: 'p3', title: 'Conteneurs et Kubernetes', sub: 'Docker, images, orchestration.', status: 'soon' },
-    { id: 'cloudnet', dom: 'reseau', phase: 'p3', title: 'Réseau cloud', sub: 'VPC/VNet, peering, transit et connectivité hybride.', status: 'soon' },
-    { id: 'ipv6', dom: 'reseau', phase: 'p3', title: 'IPv6', sub: 'Adressage, SLAAC, DHCPv6 et transition.', status: 'soon' },
+    { id: 'aws2', dom: 'cloud', phase: 'p3', title: 'AWS 2 : l\'architecture', sub: 'Multi-comptes, sécurité, haute disponibilité.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'azure', dom: 'cloud', phase: 'p3', title: 'Azure', sub: 'Abonnements, réseau, machines virtuelles, identité.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'terraform', dom: 'cloud', phase: 'p3', title: 'Terraform', sub: 'L\'infrastructure décrite en code.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'containers', dom: 'cloud', phase: 'p3', title: 'Conteneurs et Kubernetes', sub: 'Docker, images, orchestration.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'cloudnet', dom: 'reseau', phase: 'p3', title: 'Réseau cloud', sub: 'VPC/VNet, peering, transit et connectivité hybride.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'ipv6', dom: 'reseau', phase: 'p3', title: 'IPv6', sub: 'Adressage, SLAAC, DHCPv6 et transition.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     // ---- Phase 4
     { id: 'virtu', dom: 'systemes', phase: 'p4', title: 'Virtualisation', sub: 'Hyper-V, Proxmox, VMware, Nutanix : choisir et migrer.', status: 'soon' },
     { id: 'storage', dom: 'systemes', phase: 'p4', title: 'Stockage', sub: 'RAID, SAN/NAS, iSCSI et snapshots.', status: 'soon' },

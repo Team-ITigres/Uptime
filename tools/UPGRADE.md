@@ -12,4 +12,4 @@ Règles : lis `tools/BRIEF.md` (règles absolues inchangées : n'écris que dans
 4. **Quiz** : au moins 18 quiz (dont au moins 2 `try: true` placés avant l'explication), chacun avec une explication qui dit pourquoi la bonne réponse est juste ET pourquoi les autres sont des pièges réels. Insère-les dans les chapitres existants, sans casser le rythme (jamais plus de 3 `say` consécutifs).
 5. Mets à jour les indices (`hints`) et les scènes `mission` si les missions évoluent.
 
-Validation : ne rends PAS la main tant que `/Users/quentin.magnan/Desktop/Uptime/tools/level.sh <id>` n'affiche pas `OK :` puis `NIVEAU OSPF OK`. Réponse finale courte : la sortie de `tools/level.sh <id>` et les missions désormais faisables au terminal.
+Validation : ne rends PAS la main tant que `tools/level.sh <id>` n'affiche pas `OK :` puis `NIVEAU OSPF OK`. Réponse finale courte : la sortie de `tools/level.sh <id>` et les missions désormais faisables au terminal.

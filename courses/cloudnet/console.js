@@ -1,0 +1,1 @@
+/* Uptime · Réseau cloud : pas de console graphique. Tout se passe au terminal, comme en production : adm-ql01 (bash, AWS CLI v2, Azure CLI, ping/traceroute/dig/ssh) et rt-siege (Cisco IOS XE), plus la topologie hybride dessinée par engine.js. */

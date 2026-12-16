@@ -1,7 +1,7 @@
 # Brief de création d'un cours Uptime
 
 Tu crées UN cours complet du parcours Uptime (app web statique, français, apprenant = futur responsable d'infrastructure chez Aurora).
-Projet : `/Users/quentin.magnan/Desktop/Uptime`. Ton cours (id, titre, sous-titre, domaine, phase) t'est donné dans ta tâche ; il est déjà déclaré dans `catalog.js` en `status: 'soon'`.
+Projet : la racine du dépôt (dossier courant). Ton cours (id, titre, sous-titre, domaine, phase) t'est donné dans ta tâche ; il est déjà déclaré dans `catalog.js` en `status: 'soon'`.
 
 ## Règles absolues
 - Écris UNIQUEMENT dans `courses/<id>/` (les 7 fichiers : course.css, sim.js, console.js, engine.js, labs.js, games.js, story.js). Ne modifie JAMAIS `catalog.js`, `app/`, `kit/`, `STANDARD.md`, `tools/` ni un autre cours : d'autres agents travaillent en parallèle, l'orchestrateur activera le cours dans le catalogue.
@@ -17,7 +17,7 @@ Projet : `/Users/quentin.magnan/Desktop/Uptime`. Ton cours (id, titre, sous-titr
 1. Plan : 12 chapitres (Prologue → Chapitre 1..10 → Finale), 8 missions de difficulté croissante, 4-5 mini-jeux propres, le modèle de simulation.
 2. sim.js + engine.js (+ console.js) d'abord, puis labs.js avec solutions, puis story.js et games.js, puis course.css.
 3. Valide en boucle jusqu'au vert :
-   `/Users/quentin.magnan/Desktop/Uptime/tools/check.sh <id>`
+   `tools/check.sh <id>`
    (syntaxe + chargement + seuils + exécution des 8 solutions + snapshot/restore). Corrige chaque erreur ; ne contourne jamais un test.
 4. Relis toi-même la DoD point par point (les points éditoriaux 32-34 et la règle d'or `try: true` ne sont pas testés automatiquement).
 

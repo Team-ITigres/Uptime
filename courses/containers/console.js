@@ -1,0 +1,1 @@
+/* Uptime · Conteneurs et Kubernetes : pas de console graphique. Tout se fait au terminal, sur build01 (Docker, Podman, Trivy) et sur le bastion (kubectl, Helm), avec les ateliers ctTerm intégrés aux leçons. */
