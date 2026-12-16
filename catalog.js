@@ -62,7 +62,7 @@ U.catalog = {
     { id: 'itil', dom: 'pilotage', phase: 'p4', title: 'ITIL concret', sub: 'Incidents, changements, problèmes et CMDB.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'compliance', dom: 'pilotage', phase: 'p4', title: 'Conformité', sub: 'NIS2, ISO 27001 et RGPD en pratique.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'budget', dom: 'pilotage', phase: 'p4', title: 'Budget et achats', sub: 'Coût complet, renouvellements, contrats et SLA.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
-    { id: 'project', dom: 'pilotage', phase: 'p4', title: 'Mener un projet d\'infra', sub: 'Cadrage, risques, bascule et retour arrière.', status: 'soon' },
+    { id: 'project', dom: 'pilotage', phase: 'p4', title: 'Mener un projet d\'infra', sub: 'Cadrage, risques, bascule et retour arrière.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'bcp', dom: 'pilotage', phase: 'p4', title: 'Continuité d\'activité', sub: 'PCA/PRA, analyse d\'impact et exercices de crise.', status: 'soon' },
     { id: 'lead', dom: 'pilotage', phase: 'p4', title: 'Piloter une équipe', sub: 'Équipe, prestataires et reporting à la direction.', status: 'soon' },
     { id: 'wifi', dom: 'reseau', phase: 'p4', title: 'Wi-Fi entreprise', sub: 'Radio, WPA3, roaming et contrôleurs.', status: 'soon' },
