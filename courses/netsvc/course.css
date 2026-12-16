@@ -1,0 +1,299 @@
+/* Uptime — cours « DNS, DHCP et NTP » : topologie (serveurs, segments, boîtier pirate) et mini-jeux.
+   Préfixe unique .ns- ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+
+.ns-g, .tsvg .ns-seg, .tsvg .ns-srv, .tsvg .ns-pc, .tsvg .ns-rogue {
+  --ns-ink: #13202c;
+  --ns-mute: #4c6072;
+  --ns-line: #c6d3de;
+  --ns-line2: #9db1c1;
+  --ns-card: #ffffff;
+  --ns-soft: #eef3f7;
+  --ns-accent: #1d5fa8;
+  --ns-accent-ink: #ffffff;
+  --ns-accent-soft: #dde9f7;
+  --ns-win: #2a6fb5;
+  --ns-ok: #12633f;
+  --ns-ok-bg: #dcf1e5;
+  --ns-ko: #9b2a36;
+  --ns-ko-bg: #f8e2e5;
+  --ns-warn: #875200;
+  --ns-warn-bg: #fbecce;
+  --ns-focus: #7a4dc2;
+  --ns-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root[data-theme=dark] :is(.ns-g, .tsvg .ns-seg, .tsvg .ns-srv, .tsvg .ns-pc, .tsvg .ns-rogue) {
+  --ns-ink: #e2ebf3;
+  --ns-mute: #a7b9c9;
+  --ns-line: #33485a;
+  --ns-line2: #4b6478;
+  --ns-card: #15212b;
+  --ns-soft: #1c2a36;
+  --ns-accent: #74b0f0;
+  --ns-accent-ink: #08192b;
+  --ns-accent-soft: #17314c;
+  --ns-win: #8cc0f5;
+  --ns-ok: #7fdaa8;
+  --ns-ok-bg: #123424;
+  --ns-ko: #f19ea8;
+  --ns-ko-bg: #3b1920;
+  --ns-warn: #f2c56c;
+  --ns-warn-bg: #392a0e;
+  --ns-focus: #b998f3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.ns-g, .tsvg .ns-seg, .tsvg .ns-srv, .tsvg .ns-pc, .tsvg .ns-rogue) {
+    --ns-ink: #e2ebf3;
+    --ns-mute: #a7b9c9;
+    --ns-line: #33485a;
+    --ns-line2: #4b6478;
+    --ns-card: #15212b;
+    --ns-soft: #1c2a36;
+    --ns-accent: #74b0f0;
+    --ns-accent-ink: #08192b;
+    --ns-accent-soft: #17314c;
+    --ns-win: #8cc0f5;
+    --ns-ok: #7fdaa8;
+    --ns-ok-bg: #123424;
+    --ns-ko: #f19ea8;
+    --ns-ko-bg: #3b1920;
+    --ns-warn: #f2c56c;
+    --ns-warn-bg: #392a0e;
+    --ns-focus: #b998f3;
+  }
+}
+
+/* ------------------------------------------------------------ topologie (svg 760×300 dessiné par engine.js) */
+.tsvg .ns-srv rect {
+  fill: var(--ns-soft);
+  stroke: var(--ns-line2);
+  stroke-width: 1.5;
+}
+.tsvg .ns-srv path {
+  stroke: var(--ns-mute);
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+}
+.tsvg .ns-srv circle { fill: var(--ns-ok); }
+.tsvg .ns-srv.ok rect {
+  fill: var(--ns-accent-soft);
+  stroke: var(--ns-accent);
+}
+.tsvg .ns-srv.bad rect {
+  fill: var(--ns-ko-bg);
+  stroke: var(--ns-ko);
+  stroke-dasharray: 4 3;
+}
+.tsvg .ns-srv.bad circle { fill: var(--ns-ko); }
+.tsvg .ns-srv.ns-win rect { stroke: var(--ns-win); }
+.tsvg .ns-srv .ns-wl {
+  fill: var(--ns-win);
+  stroke: none;
+}
+.tsvg .ns-pc rect {
+  fill: var(--ns-soft);
+  stroke: var(--ns-line2);
+  stroke-width: 1.5;
+}
+.tsvg .ns-pc path {
+  stroke: var(--ns-mute);
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+}
+.tsvg .ns-pc.ok rect {
+  fill: var(--ns-ok-bg);
+  stroke: var(--ns-ok);
+}
+.tsvg .ns-pc.bad rect {
+  fill: var(--ns-warn-bg);
+  stroke: var(--ns-warn);
+  stroke-width: 2;
+}
+.tsvg .ns-rogue text.trid { fill: var(--ns-warn); }
+.tsvg .ns-rogue.ns-off { opacity: .55; }
+.tsvg .ns-rogue.ns-off .ns-pc.bad rect {
+  fill: var(--ns-soft);
+  stroke: var(--ns-line2);
+  stroke-dasharray: 3 3;
+}
+.tsvg .ns-seg rect {
+  fill: var(--ns-card);
+  stroke: var(--ns-line2);
+  stroke-width: 1.2;
+}
+.tsvg .ns-seg text {
+  fill: var(--ns-mute);
+  font: 600 11px var(--ns-mono);
+  text-anchor: middle;
+  pointer-events: none;
+}
+.tsvg .ns-passive { cursor: default; opacity: .78; }
+.tsvg .tnode:focus-visible { outline: none; }
+.tsvg .tnode:focus-visible :is(.ns-srv, .ns-pc) rect {
+  stroke: var(--ns-focus);
+  stroke-width: 3;
+}
+
+/* ------------------------------------------------------------ mini-jeux : structure commune */
+.ns-g {
+  color: var(--ns-ink);
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ns-g p { margin: 0; }
+.ns-g .ns-mute { color: var(--ns-mute); font-size: 13.5px; }
+.ns-g code, .ns-g .ns-mono {
+  font-family: var(--ns-mono);
+  font-size: .92em;
+  background: var(--ns-soft);
+  border: 1px solid var(--ns-line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  overflow-wrap: anywhere;
+}
+.ns-g-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
+}
+.ns-g-row label {
+  font-weight: 600;
+  color: var(--ns-mute);
+  font-size: 13px;
+}
+.ns-g-in {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font: 500 15px var(--ns-mono);
+  color: var(--ns-ink);
+  background: var(--ns-card);
+  border: 1.5px solid var(--ns-line2);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.ns-g-in:focus-visible, .ns-sel select:focus-visible, .ns-zl:focus-visible, .ns-opt:focus-visible, .ns-g .btn:focus-visible {
+  outline: 3px solid var(--ns-focus);
+  outline-offset: 2px;
+}
+.ns-g-in.ns-ok, .ns-sel select.ns-ok {
+  border-color: var(--ns-ok);
+  background: var(--ns-ok-bg);
+}
+.ns-g-in.ns-ko, .ns-sel select.ns-ko {
+  border-color: var(--ns-ko);
+  background: var(--ns-ko-bg);
+}
+.ns-g-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+.ns-g .ns-opt {
+  text-align: left;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+/* ------------------------------------------------------------ nsZoneLint : fichier de zone cliquable */
+.ns-zone {
+  display: grid;
+  border: 1px solid var(--ns-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ns-card);
+}
+.ns-zl {
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 5px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--ns-soft);
+  background: transparent;
+  color: var(--ns-ink);
+  font: 500 13.5px var(--ns-mono);
+  text-align: left;
+  cursor: pointer;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ns-zl:last-child { border-bottom: 0; }
+.ns-zl:hover:not(:disabled) { background: var(--ns-accent-soft); }
+.ns-zl:disabled { cursor: default; }
+.ns-zl .ns-ln {
+  color: var(--ns-mute);
+  text-align: right;
+  user-select: none;
+  font-size: 12px;
+}
+.ns-zl.right {
+  background: var(--ns-ok-bg);
+  box-shadow: inset 4px 0 0 var(--ns-ok);
+}
+.ns-zl.wrong {
+  background: var(--ns-ko-bg);
+  box-shadow: inset 4px 0 0 var(--ns-ko);
+}
+.ns-out, .ns-cfg {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ns-soft);
+  border: 1px solid var(--ns-line);
+  color: var(--ns-ink);
+  font: 500 12.5px/1.5 var(--ns-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 340px;
+  overflow: auto;
+}
+.ns-out { border-left: 4px solid var(--ns-accent); }
+
+/* ------------------------------------------------------------ nsDora : sélecteurs d'adresses */
+.ns-sels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.ns-sel {
+  display: grid;
+  gap: 4px;
+}
+.ns-sel span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ns-mute);
+  text-transform: none;
+}
+.ns-sel select {
+  min-width: 0;
+  width: 100%;
+  font: 500 14px var(--ns-mono);
+  color: var(--ns-ink);
+  background: var(--ns-card);
+  border: 1.5px solid var(--ns-line2);
+  border-radius: 8px;
+  padding: 7px 8px;
+}
+.ns-g > .btn.ns-g-ok { justify-self: start; }
+
+/* ------------------------------------------------------------ disposition étroite (vue scindée) */
+@container (max-width: 560px) {
+  .ns-g-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ns-g-row label { grid-column: 1 / -1; }
+  .ns-sels { grid-template-columns: minmax(0, 1fr); }
+  .ns-g-opts { grid-template-columns: minmax(0, 1fr); }
+  .ns-zl { grid-template-columns: 2em minmax(0, 1fr); gap: 6px; font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ns-g *, .tsvg .ns-rogue * { transition: none !important; animation: none !important; }
+}
