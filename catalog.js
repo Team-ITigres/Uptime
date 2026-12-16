@@ -58,7 +58,7 @@ U.catalog = {
     { id: 'virtu', dom: 'systemes', phase: 'p4', title: 'Virtualisation', sub: 'Hyper-V, Proxmox, VMware, Nutanix : choisir et migrer.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'storage', dom: 'systemes', phase: 'p4', title: 'Stockage', sub: 'RAID, SAN/NAS, iSCSI et snapshots.', status: 'soon' },
     { id: 'intune', dom: 'identite', phase: 'p4', title: 'Postes modernes avec Intune', sub: 'Conformité, Autopilot et configuration.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
-    { id: 'pam', dom: 'identite', phase: 'p4', title: 'Comptes à privilèges', sub: 'Juste à temps, LAPS et coffres-forts.', status: 'soon' },
+    { id: 'pam', dom: 'identite', phase: 'p4', title: 'Comptes à privilèges', sub: 'Juste à temps, LAPS et coffres-forts.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'itil', dom: 'pilotage', phase: 'p4', title: 'ITIL concret', sub: 'Incidents, changements, problèmes et CMDB.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'compliance', dom: 'pilotage', phase: 'p4', title: 'Conformité', sub: 'NIS2, ISO 27001 et RGPD en pratique.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'budget', dom: 'pilotage', phase: 'p4', title: 'Budget et achats', sub: 'Coût complet, renouvellements, contrats et SLA.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
