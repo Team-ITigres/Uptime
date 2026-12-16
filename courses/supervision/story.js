@@ -1,0 +1,446 @@
+(function (G) {
+'use strict';
+const X=G.SUP;
+const titles=[
+  ['premier-controle','Premier contrôle','Confirmer le défaut HTTPS et transmettre sa prise en charge.'],
+  ['index-transit','Index de transit','Identifier les compteurs d’interface et appliquer SNMPv3.'],
+  ['fraicheur','Résultat frais','Rétablir la collecte passive et maîtriser l’instabilité.'],
+  ['relais-paris','Relais mesuré','Collecter le relais parisien et évaluer débit, erreurs et latence.'],
+  ['point-observation','Point d’observation','Attribuer le volume IPFIX à la sauvegarde et préparer sFlow.'],
+  ['appel-utile','Appel utile','Tester l’envoi à l’astreinte et l’escalade sur la file.'],
+  ['marge','Marge de capacité','Publier des tableaux ciblés et chiffrer une décision de capacité.'],
+  ['soir-match','Astreinte de match','Confirmer l’incident de billetterie et organiser la passation.']
+];
+G.COURSE={
+  termBanner:'mon01 · Collecteur de supervision Aurora · aide : help ou monctl help',
+  ach:titles.map(([id,t,d])=>['supervision-'+id,t,d]),
+  missionAch:Object.fromEntries(titles.map(([id],i)=>['supervision-'+(i+1),'supervision-'+id]))
+};
+const say=(t,b)=>({k:'say',t,b});
+const quiz=(q,o,a,e,attempt=false)=>({k:'quiz',q,o,a,e,try:attempt});
+const game=(g,t,b,opts={})=>({k:'game',g,t,b,opts});
+const match=(t,pairs)=>game('match',t,'Associe chaque constat à son interprétation.',{pairs});
+const sort=(t,cats,items)=>game('sort',t,'Classe les observations selon leur rôle.',{cats,items});
+const mission=(n,t,b)=>({k:'mission',lab:'supervision-'+n,t,b});
+const explore=(n,t,b,goal,c)=>({k:'explore',lab:'supervision-'+n,console:'mon',t,b,goal:{t:goal,c}});
+const chapter=(n,title,mins,pitch,learn,scenes,cards,pts)=>({
+  id:'c'+n,name:n===0?'Prologue':n===11?'Finale':'Chapitre '+n,title,mins,pitch,learn,scenes:[...scenes,{k:'recap',pts}],cards
+});
+const opened=(L,page)=>L.ui.route===page;
+const cfg=body=>'<pre class="cfgx"><code>'+body.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</code></pre>';
+const ref=(url,name)=>'<p class="tip">Référence&nbsp;: <a href="'+url+'">'+name+'</a>.</p>';
+
+G.CHAPTERS=[
+chapter(0,'La billetterie répond-elle ?',10,
+  'Le premier signal arrive du guichet, alors que le serveur répond encore au ping.',
+  ['Décrire un service à partir du parcours utilisateur','Distinguer observation, vérification et décision','Relier les signaux aux propriétaires de la chaîne'],[
+  say('Samedi, portes ouvertes',`<p>Paris, samedi 12 décembre 2026, 20 h 30. Léa ouvre un ticket à la demande du responsable des guichets. La page affiche les places disponibles, mais plusieurs paiements restent en attente. Thomas entend déjà parler de « réseau lent ». Quentin se connecte à <code>mon01</code> (10.20.0.45), le collecteur Centreon hébergé au siège. Le dernier ping de <code>web01</code> est vert.</p>
+  <p>Cette première mesure répond à une seule question : depuis mon01, le serveur répond-il à un échange ICMP ? L’histoire qui intéresse Karim, DSI d’Aurora, commence plus loin : « Les spectateurs peuvent-ils réserver, payer et recevoir leur billet avant de se présenter au stade ? » Pour répondre, il faut définir un parcours, ses dépendances et la personne qui peut agir sur chacune d’elles.</p>
+  <div class="tip">Dans ce cours, le temps simulé avance lorsque tu le demandes. Le terminal et la console modifient la même mission. Utilise cette horloge pour reproduire des délais de contrôle, pas pour accélérer une opération sur une infrastructure réelle.</div>`),
+  quiz('Quel premier résultat rapprocherais-tu du signal des guichets ?', ['Le temps de réponse DNS uniquement','Un parcours synthétique de réservation ou une mesure des transactions réelles','La version de l’agent SNMP'],
+    1,'Le parcours et les transactions mesurent le service du point de vue du guichet. DNS et SNMP aident ensuite à expliquer le défaut lorsque les signaux orientent vers le réseau.',true),
+  say('Le contrat d’observation',`<p>Superviser consiste à produire un verdict régulier sur un objet connu : disponibilité d’un service, état d’un port, fraîcheur d’un résultat ou saturation d’une file. L’observabilité désigne la capacité d’expliquer ce qui se passe à partir des signaux disponibles, y compris lorsque la cause n’a pas été prédéfinie. La gravité d’un ticket dépend du parcours affecté, de son public et du moment.</p>
+  <p>Au tableau, Léa écrit « la réservation n’aboutit pas ». Tu ajoutes l’heure, le nombre de guichets concernés et l’étape bloquée. Sofiane pointe <code>fw01</code>, le PA-3410 sur le chemin, et le commutateur du stade. Quentin ajoute le backend de billetterie, la file de paiement et le prestataire. La chaîne sert de carte pour choisir un test, puis de structure pour communiquer quand plusieurs équipes enquêtent en parallèle.</p>
+  <p>Un signal doit porter son périmètre et son point de collecte. Un contrôle en DMZ, un contrôle depuis Internet et un contrôle depuis un guichet voient des chemins distincts. Pour éviter qu’une seule panne éteigne toutes les preuves, garde au moins un contrôle indépendant du chemin mesuré et rends les lacunes de collecte visibles.</p>`),
+  explore(1,'Ouvrir l’inventaire', 'La mission s’ouvre sur la fiche de web01. Retrouve la machine de collecte dans l’inventaire.','Ouvre la fiche de mon01 depuis Hôtes.',L=>opened(L,'hosts/mon01')),
+  say('Quoi mesurer à Aurora',`<p>Sur le parcours de paiement, relève le nombre de requêtes, leurs erreurs et leur durée. Sur le relais de Paris, surveille aussi les redirections, les timeouts et la file. Pour les ressources, choisis les symptômes d’épuisement : mémoire disponible, attente disque, perte sur les liens et attente CPU. Un domaine critique mérite un test de bout en bout et un contrôle ciblé sur ses dépendances les plus fragiles.</p>
+  <p>Chaque mesure utile a une fiche : unité, source, fréquence, propriétaire et règle de décision. Un résultat HTTP 200 peut coexister avec une transaction refusée. Une mesure de paiement doit choisir ce qui constitue un bon résultat et traiter explicitement les refus légitimes. Distingue les tentatives, les commandes uniques et les opérations réessayées afin de ne pas fausser le dénominateur.</p>
+  <p>Pour les terminaux de vente, il est parfois pertinent de comparer les sites pendant les heures de fonctionnement. Un indicateur global étouffe un incident local sous le volume du siège. Un tableau d’exploitation doit donc permettre de passer du service à la zone et de la zone à un signal précis.</p>`),
+  match('Choisir le point de mesure',[
+    ['Vendeur bloqué après validation du panier','Transaction billetterie'],
+    ['Port en défaut sur sw-stade01','État d’interface'],
+    ['Les appels du collecteur n’arrivent plus','Santé de collecte'],
+    ['Présenter une décision à Karim','Impact, action et responsable']
+  ]),
+  say('Relier les trois familles de preuves',`<p>Une métrique résume une valeur dans le temps. Un journal décrit un événement avec sa source, son heure, son niveau et des champs structurés. Une trace suit une requête entre composants grâce à des identifiants de corrélation. Pour une transaction lente, les métriques montrent l’étendue, les journaux aident à dater le début et les traces localisent les étapes qui absorbent le temps.</p>
+  <p>Les signaux doivent partager une horloge et des identifiants stables, par exemple un environnement, un service et un site. Garde des étiquettes à valeurs bornées dans les métriques. Les identifiants de commande ou de session sont plus adaptés aux journaux et aux traces, selon la politique de conservation et de confidentialité d’Aurora.</p>
+  <p>En fin de cours, tu disposeras d’un tableau d’exploitation pour l’astreinte et d’un tableau compact pour Karim. Tu documenteras la source, la fenêtre et la prochaine décision. Cette structure permet à l’équipe suivante de reprendre l’incident à partir des mêmes preuves.</p>`)
+],[
+  ['Que prouve un ping réussi depuis mon01 ?', 'La cible répond à ICMP depuis le point de mesure. Le paiement demande un autre contrôle.'],
+  ['Qu’est-ce qu’un parcours synthétique ?', 'Un test périodique qui reproduit une action utilisateur représentative depuis un point défini.'],
+  ['Quels champs rendent une mesure exploitable ?', 'Périmètre, source, unité, fréquence, horodatage et propriétaire.'],
+  ['À quoi sert une trace distribuée ?', 'À suivre les étapes d’une requête entre services corrélés.'],
+  ['Quelle machine centralise la supervision chez Aurora ?', 'mon01, à l’adresse 10.20.0.45, au siège.']
+],['Un service se décrit par un parcours et des critères de succès.','Un signal vaut pour un point d’observation et un périmètre.','Les métriques, journaux et traces répondent à des questions complémentaires.']),
+
+chapter(1,'USE, RED et signaux d’or',16,
+  'Choisis des signaux de ressources et de service pour expliquer deux courbes qui évoluent ensemble.',
+  ['Appliquer USE à une ressource','Appliquer RED et les signaux d’or à un service','Définir des unités et des seuils interprétables'],[
+  say('Trois questions par ressource',`<p>USE signifie <b>Utilization, Saturation, Errors</b>. Pour chaque ressource, observe la part de capacité occupée, ce qui attend faute de capacité et les erreurs. Pour un lien : débit rapporté à une référence, files ou rejets, erreurs de trame. Pour un disque : temps occupé, profondeur de file et erreurs d’entrées-sorties. Pour un CPU : temps non inactif, tâches prêtes à tourner et événements matériels pertinents.</p>
+  <p>Utilisation et saturation vivent à des échelles différentes. Une interface à 45 % sur cinq minutes peut perdre des paquets lors de pointes brèves. Une mémoire presque entièrement utilisée peut contenir un cache récupérable. Choisis une granularité qui capte la dynamique, une durée qui évite les accusations sur une seule valeur et un seuil relié à un effet observable.</p>
+  <p>Dans Aurora, le débit d’entrée et celui de sortie ont chacun leur capacité de référence. Sur un lien full-duplex à 1 Gbit/s, une entrée à 600 Mbit/s et une sortie à 400 Mbit/s représentent 60 % et 40 % des capacités directionnelles. Leur somme décrit un volume combiné et ne donne pas une saturation unique de 100 %.</p>`),
+  quiz('Quelle mesure te paraît la plus proche d’une saturation de la ressource ?', ['La profondeur de file qui monte','Le numéro ifIndex','L’adresse de l’exportateur'],
+    0,'La file accumule une demande que la ressource ne peut pas traiter immédiatement. L’index et l’adresse décrivent l’objet ou la provenance, sans dire à quel point il attend.',true),
+  say('RED et les quatre signaux d’or',`<p>RED décrit un service orienté requêtes : <b>Rate</b> (requêtes par seconde), <b>Errors</b> (débit ou fraction de requêtes en échec), <b>Duration</b> (distribution de latence). Si le trafic dépasse le débit soutenable, la durée augmente avant les refus dans beaucoup de systèmes à file. Il faut prendre la mesure à un point précis, par exemple l’entrée du service, puis interpréter les métriques de dépendance séparément.</p>
+  <p>Les quatre signaux d’or sont latence, trafic, erreurs et saturation. La saturation relie le symptôme applicatif aux limites d’un composant. Choisis un indicateur qui porte une action : profondeur de file de paiement, concurrence maximale, espace libre ou pression d’une ressource. Sur un graphique, indique la charge actuelle et la référence précédemment vérifiée.</p>
+  <p>Un taux de 2 % se lit avec son volume. Deux erreurs sur cent requêtes produisent la même fraction que deux mille erreurs sur cent mille, avec des conséquences et une incertitude différentes. Conserve le nombre de requêtes et la fraction ensemble. Un système peut compter une tentative à chaque réessai, alors que le métier suit une commande unique.</p>`),
+  sort('Choisir la famille de signaux',['USE · Ressource','RED · Service'],[
+    ['File d’attente d’un disque',0,'La file représente la saturation du stockage.'],
+    ['Réservations par seconde',1,'Le débit porte sur le trafic du service.'],
+    ['Latence du parcours de paiement',1,'La durée est vue par la transaction.'],
+    ['Trames en erreur',0,'Les erreurs sont attachées à l’interface et à son support.'],
+    ['Taux de 5xx du service',1,'La fraction décrit les échecs HTTP du service.'],
+    ['Coeurs occupés en proportion',0,'Cette mesure représente l’utilisation du CPU.']
+  ]),
+  say('De la mesure au contrôle',`<p>Un contrôle mon01 associe un hôte, un profil, une unité et des seuils. Pour le HTTPS de web01, définis d’abord ce qui dégrade la promesse : par exemple, une requête de statut dépassant 650 ms. Utilise Warning comme zone d’enquête avec du temps de manœuvre. L’état Critical doit avoir un sens opérationnel distinct : restauration, bascule contrôlée ou décision d’escalade.</p>
+  <p>Les doubles unités sont une source fréquente d’incidents. Dans le simulateur, le profil Web affiche 350 ms et 750 ms par défaut. Le plugin <code>check_http</code> prend des secondes pour ses seuils de durée. Une saisie de 350 vise 350 secondes pour le plugin, alors qu’elle représente 350 millisecondes dans la fiche. Vérifie aussi si le seuil concerne le temps de connexion, le temps de réponse ou une transaction complète.</p>
+  ${cfg('check_http -H web01 -w 0.3 -c 0.65\ncheck_ping -H web01 -w 60,20% -c 120,60%\nmonctl show web01/http')}
+  <p>Dans cet atelier, <code>monctl</code> est une commande de configuration de la simulation. Les plugins constituent un contrôle depuis mon01 à l’instant présent. Leurs mesures et leurs codes restent distincts de l’état confirmé par le planificateur.</p>`),
+  quiz('Une file de paiement grossit alors que le CPU reste à 45 %. Quelle décision est cohérente ?',[
+    'Relever uniquement le seuil CPU','Comparer l’arrivée et le traitement des paiements, les timeouts et la dépendance prestataire','Déclarer la capacité du service suffisante'],
+    1,'La file indique une demande non traitée. Compare son rythme d’arrivée et de vidage, puis vérifie où les transactions attendent. Le CPU peut rester bas pendant une attente réseau ou applicative.'),
+  say('Mesurer les extrêmes correctement',`<p>Une moyenne décrit mal une population à plusieurs régimes. Sur mille requêtes, une poignée de timeouts peut peser sur la moyenne sans déplacer fortement la médiane. Le p95 sert à regarder la queue de la distribution. Pour un indicateur contractuel exprimé « 95 % sous 500 ms », calcule directement la fraction sous 500 ms si le seuil figure dans les classes instrumentées.</p>
+  <p>Compare les répliques avec des intervalles et des unités identiques. Une moyenne des p95 locaux donne un résultat biaisé lorsque leurs volumes diffèrent. Si un service reçoit dix fois plus de requêtes que l’autre, il doit contribuer au dénominateur en proportion. Un histogramme agrégé permettra de recomposer cette distribution au chapitre PromQL.</p>
+  <p>Quand tu relies une alerte à un seuil, valide-la sur un exemple passé. Observe sa durée, le coût d’une fausse alerte et le délai maximal pour être utile. Une longue temporisation sur une file très courte peut rater une panne réelle, alors qu’une réaction instantanée à un dépassement de quelques millisecondes peut saturer l’astreinte.</p>`),
+  quiz('Le ping répond et le parcours HTTPS expire. Quel test exécuter ensuite ?', ['check_http en TLS','check_load sur mon01','Un nouveau ping'], 0, 'Le plugin HTTPS exerce la négociation TLS et le service web. La charge de mon01 renseigne le poller. Le ping ne mesure que le trajet ICMP.', true),
+  mission(1,'Un contrôle pour la billetterie','Déploie les seuils HTTPS avec Centreon CLAPI et vérifie la transition dans le journal.')
+],[
+  ['Que signifie USE ?', 'Utilization, Saturation, Errors : utilisation, saturation et erreurs par ressource.'],
+  ['Que signifie RED ?', 'Rate, Errors, Duration : débit, erreurs et durée des requêtes d’un service.'],
+  ['Quels sont les quatre signaux d’or ?', 'Latence, trafic, erreurs et saturation.'],
+  ['Comment comparer deux taux d’erreur ?', 'Vérifier leurs fenêtres, leurs dénominateurs et le périmètre observé.'],
+  ['Quelle est l’unité des seuils de durée de check_http ?', 'La seconde. Le profil de contrôle de l’atelier affiche des millisecondes.']
+],['Une ressource et un service appellent des signaux différents.','Un seuil porte une unité et une décision opérationnelle.','Les mesures agrégées gardent la fenêtre et le dénominateur visibles.']),
+
+chapter(2,'SNMP : lire l’objet et son instance',17,
+  'Sofiane remplace un profil communautaire par une collecte authentifiée et chiffrée.',
+  ['Identifier MIB, OID et instance','Comparer v2c et v3','Calculer un débit avec des compteurs haut débit'],[
+  say('Agent, gestionnaire et MIB',`<p>Un agent SNMP expose des objets structurés pour un équipement. Le gestionnaire envoie des lectures à l’agent. La MIB décrit les noms, types et unités des objets dans l’arbre. Elle permet de traduire un nom comme <code>IF-MIB::ifHCInOctets</code> en OID numérique. L’agent renvoie les valeurs et leur type. Le gestionnaire peut interpréter un OID même si le module MIB correspondant n’est pas chargé localement, en utilisant le nombre et la documentation.</p>
+  <p>Un scalaire prend typiquement une instance <code>.0</code> : <code>sysName.0</code> correspond à <code>1.3.6.1.2.1.1.5.0</code>. Dans un tableau, les suffixes d’instance représentent la clé de la ligne. Dans IF-MIB, l’instance de <code>ifHCInOctets</code> finit par l’index de l’interface. Les index ne doivent pas être déduits d’un libellé physique sans vérification, particulièrement après remplacement d’équipement ou changement de carte.</p>
+  <p>GET lit les instances explicitement demandées. Le parcours d’une branche progresse dans l’ordre des OID, en GETNEXT pour <code>snmpwalk</code>. Avec un agent compatible, GETBULK peut récupérer plusieurs successeurs dans une requête. Une lecture abusive d’une table pleine doit aussi être évaluée côté charge agent et taille des échanges.</p>
+  ${ref('https://www.rfc-editor.org/rfc/rfc3416','RFC 3416, opérations SNMP')}`),
+  say('v2c, v3 et chemins de gestion',`<p>SNMPv2c envoie une communauté associée à des droits de lecture ou d’écriture selon l’agent. Elle est visible sur le chemin réseau. Les droits doivent être limités aux objets utiles et l’accès réduit aux pollers autorisés. Pour une bascule, vérifie d’abord que le v3 délivre les mêmes objets dans la vue en lecture, puis retire l’ancien profil selon la procédure de changement.</p>
+  <p>SNMPv3 offre plusieurs niveaux, dont <code>authPriv</code> pour authentifier et chiffrer. Dans ce cours, l’agent connaît le compte de lecture <code>mon-read</code>, SHA-256 et AES. L’authentification vérifie l’origine déclarée et l’intégrité selon le modèle USM. La confidentialité protège le contenu. L’agent et le gestionnaire négocient la découverte et vérifient les paramètres de l’engine. Une erreur de vue ou de clé ne doit pas être diagnostiquée comme une panne générale sans un contrôle de joignabilité.</p>
+  <p>Le port courant d’interrogation UDP est 161 et celui de réception de notifications UDP est 162. Le sens du trafic est inversé entre une interrogation et un trap. Utilise un réseau de gestion, une politique explicite de filtrage et des identifiants propres à la collecte. Les valeurs d’atelier figurent dans les exemples pour permettre la simulation.</p>
+  ${ref('https://www.rfc-editor.org/rfc/rfc3414','RFC 3414, modèle USM de SNMPv3')}`),
+  quiz('Pourquoi la requête GET sur sysName s’exécute-t-elle avec sysName.0 ?',[
+    'Le 0 choisit le port UDP','Le 0 adresse l’instance du scalaire','Le 0 sélectionne SNMPv2c'],
+    1,'Le nom de l’objet et l’instance ont des OID différents. Dans un tableau, l’instance porte l’index de ligne. La version s’indique par -v et le port appartient à l’adresse de transport.'),
+  say('Examiner la table IF-MIB',`<p>Ouvre la fiche de fw01. Repère <code>ifName</code>, <code>ifAlias</code>, <code>ifOperStatus</code> et l’index du transit. L’état administratif exprime une décision de configuration. L’état opérationnel décrit l’état observé du port. Un port désactivé intentionnellement peut rester visible dans l’inventaire sans déclencher le même diagnostic qu’un port attendu actif.</p>
+  ${cfg('snmpget -v 2c -c aurora-read-lab fw01 sysName.0\nsnmpwalk -v 3 -l authPriv -u mon-read -a SHA-256 -A atelier-auth -x AES -X atelier-priv fw01 IF-MIB::ifXTable\nsnmptranslate -On IF-MIB::ifHCInOctets.1')}
+  <p>Pour un débit entrant : calcule la différence des compteurs d’octets, multiplie par huit et divise par le temps entre mesures. Utilise les compteurs 64 bits pour les liens rapides. Avec 32 bits, un compteur d’octets sur 1 Gbit/s peut boucler en environ 34,4 secondes au débit maximal. Une fenêtre de minute peut alors couvrir plusieurs tours possibles et rendre le delta ambigu.</p>
+  <p>Une discontinuité de compteur ou un redémarrage invalide une paire de points à travers l’événement. Compare <code>ifCounterDiscontinuityTime</code> et le temps de fonctionnement de l’agent. Reprends deux mesures après l’événement. Garde aussi la même interface et le même sens. Pour l’utilisation, divise par la capacité documentée du sens observé.</p>
+  ${ref('https://www.rfc-editor.org/rfc/rfc2863','RFC 2863, Interfaces Group MIB')}`),
+  game('supWireRate','Calculer un débit depuis IF-MIB','Calcule un débit valide ou signale une discontinuité.'),
+  explore(2,'Lire un scalaire','La page SNMP permet de lire avec le profil de laboratoire.','Sur fw01, lance GET/2c sur sysName.0.',L=>X.api.observation(L,'snmp','fw01/2c/1.3.6.1.2.1.1.5.0')),
+  say('Gérer les erreurs de lecture',`<p>Un <i>timeout</i> peut venir du routage, d’une ACL, d’une communauté inconnue, d’un agent surchargé ou d’une adresse erronée. Reviens à une instance simple et une adresse connue. Si le MIB est absent du poste, essaie l’OID numérique. Un message <i>No Such Instance</i> indique que l’échange a obtenu une réponse, mais que l’instance demandée est absente dans la vue consultée. Vérifie le suffixe et les droits.</p>
+  <p>Augmenter trop fortement le nombre de réessais en parallèle peut charger le collecteur et les agents, surtout en incident massif. Les tâches doivent avoir un budget de durée et un intervalle compatibles avec la taille de l’inventaire. Sur Aurora, les contrôles critiques sont prioritaires et les relevés d’inventaire s’étalent hors des pics du stade.</p>
+  <p>Quand la migration v3 est terminée, sauvegarde la référence de configuration et documente les objets critiques. Garde une preuve de lecture depuis mon01 et une preuve de couverture dans la console. L’équipe distingue ainsi un agent accessible d’un contrôle déjà migré.</p>`),
+  quiz('Comment distinguer une erreur de nom de MIB d’un refus de l’agent ?', ['Augmenter le délai SNMP','Traduire le nom localement avec snmptranslate -On','Interroger sysName à la place'], 1, 'La traduction travaille sur les MIB locales sans joindre l’agent. Un délai plus long aide sur un réseau lent. sysName utilise un autre objet et ne valide pas le nom recherché.', true),
+  mission(2,'Identifier le port de transit','Compare GET, WALK et BULKWALK avant de déployer le profil SNMPv3 de fw01.')
+],[
+  ['Que décrit une MIB ?', 'Le schéma des objets SNMP, dont nom, OID, type et signification.'],
+  ['Quel suffixe identifie l’instance d’un scalaire comme sysName ?', '.0.'],
+  ['Que fournit authPriv en SNMPv3 ?', 'Authentification, intégrité et confidentialité selon les paramètres retenus.'],
+  ['Comment calculer le débit à partir des octets ?', '8 × delta d’octets ÷ durée en secondes.'],
+  ['Pourquoi vérifier ifCounterDiscontinuityTime ?', 'Une discontinuité invalide un delta qui la traverse.']
+],['Un OID d’instance combine l’objet et son suffixe.','SNMPv3 authPriv protège les échanges et complète le filtrage de gestion.','Utilise des compteurs haut débit et vérifie leur continuité.']),
+
+chapter(3,'Contrôles actifs, passifs et traps',16,
+  'Le rapport NPS se tait tandis qu’un port du stade change d’état.',
+  ['Définir une règle de fraîcheur pour une collecte passive','Expliquer l’intérêt et les limites des notifications SNMP','Séparer maintenance, instabilité et résultat du contrôle'],[
+  say('Qui déclenche la mesure ?',`<p>En supervision active, mon01 planifie un contrôle et attend sa réponse. L’équipe choisit la périodicité, le point de départ et les délais de relance. En supervision passive, un producteur pousse le résultat quand le calcul s’achève ou quand un événement survient. Le producteur peut être un service batch, un agent ou un collecteur de notifications.</p>
+  <p>Un test externe voit l’accessibilité depuis son point de départ, même si le composant ne peut plus émettre. Un producteur passif connaît mieux les étapes internes, par exemple la réussite de la dernière sauvegarde. Ces deux signaux se complètent : un contrôle réseau peut être vert pendant qu’une tâche planifiée échoue, et un dernier message de tâche réussi devient ancien quand le producteur disparaît.</p>
+  <p>Choisis un contrat de fraîcheur : cadence nominale de 60 s, marge de livraison et d’ordonnancement, puis âge maximal compatible avec la détection. Dans l’atelier, 150 s laissent deux cycles et 30 s de marge. Un résultat périmé passe à UNKNOWN après évaluation. L’absence de données doit être visible, même si la dernière valeur connue était OK.</p>`),
+  say('Traps et informs',`<p>Un trap signale un événement en SNMP sans attendre d’accusé de réception SNMP. Il peut être perdu, dupliqué ou arriver en retard. Un inform attend une réponse du destinataire et peut être réessayé. Ni l’un ni l’autre ne garantit à lui seul un état final exact du système. Un trap <code>linkDown</code> peut déclencher une vérification par lecture d’<code>ifOperStatus</code> et une corrélation avec les contrôles du service aval.</p>
+  <p>La notification contient des variables, par exemple <code>sysUpTime.0</code>, <code>snmpTrapOID.0</code> et des identifiants d’instance. Le collecteur choisit une règle selon l’équipement, le type d’événement et l’index de l’interface. Il doit aussi gérer les événements non associés et les rejets. L’horodatage de réception reste distinct de l’instant déclaré par l’agent.</p>
+  <p>Sur Aurora, le commutateur du stade alimente un service passif pour son interface critique. Un contrôle actif du lien complète ce mécanisme. Planifie la collecte dans la voie de gestion et évite de déduire qu’une notification est authentique à partir de sa seule adresse source. Dans le simulateur, la sélection de version représente la politique du récepteur et les clés d’accès demeurent propres à l’atelier.</p>
+  ${ref('https://www.rfc-editor.org/rfc/rfc3416','RFC 3416, SNMPv2-Trap et InformRequest')}`),
+  quiz('Le dernier résultat NPS est OK mais date de quatre minutes pour un contrat de 150 s. Quel statut est adapté ?',[
+    'OK confirmé','UNKNOWN pour la collecte passive périmée','CRITICAL avec preuve d’arrêt du processus'],
+    1,'Après expiration, le résultat ne renseigne plus l’état présent. UNKNOWN rend visible le défaut de couverture. Un contrôle indépendant peut ensuite confirmer une panne ou un incident de transmission.'),
+  say('Contrôle, état et notification',`<p>Le plugin produit un code de sortie. Dans la convention des plugins de supervision, 0 représente OK, 1 Warning, 2 Critical et 3 Unknown. Le texte donne le diagnostic lisible. Les données de performance après <code>|</code> alimentent des séries. Pour un contrôle externe, un délai expiré peut produire un échec du test, alors qu’une erreur de configuration du plugin peut indiquer UNKNOWN.</p>
+  <p>Un état SOFT correspond à une tentative en cours de confirmation. Un état HARD est le dernier état confirmé. Dans le modèle de cette console, des résultats consécutifs de même état atteignent le nombre de tentatives demandé, et un retour OK rétablit immédiatement le service. Un contrôle déjà confirmé continue à être exécuté. Vérifie les détails de comportement lors du déploiement d’un produit réel.</p>
+  <p>Un acquittement rend visible la prise en charge. La maintenance borne une suppression prévue sur une cible et une durée. Le flapping indique une succession rapide de changements. L’atelier mesure les transitions sur les dernières tentatives avec un seuil haut d’entrée et un seuil bas de sortie, ce qui apporte de l’hystérésis. L’instabilité reste visible et doit devenir un motif d’enquête.</p>`),
+  game('supAttempts','Suivre les tentatives','Qualifie chaque résultat avant de décider si l’état confirmé change.'),
+  explore(3,'Voir pourquoi une donnée est inconnue','Le contrôle NPS passif n’a pas de résultat frais.','Ouvre la fiche de srv-nps01/agent, puis soumets un résultat OK.',L=>L.services['srv-nps01/agent'].passive?.state==='OK'),
+  say('Traiter une oscillation',`<p>Une oscillation à la limite du seuil peut venir d’une granularité mal choisie ou d’un changement réseau réel. Compare le signal brut et l’historique des résultats. Une temporisation et une marge de rétablissement préviennent des transitions inutiles lorsque le signal est juste à la frontière. Si la variation est importante, documente la cause et l’impact au lieu de libérer l’astreinte avec un seuil irréaliste.</p>
+  <p>Pour une notification répétée de lien, compte les changements et distingue les interfaces. Un câble, une configuration d’agrégation ou une renégociation peuvent produire des symptômes proches. L’équipe réseau doit vérifier l’erreur physique et les journaux du port. Pour NPS, l’équipe système vérifie d’abord le transport et la date du dernier résultat.</p>
+  <p>Si tu prévois une maintenance, limite-la au service concerné. Sur sw-stade01, le contrôle du lien passe en maintenance pendant la mesure optique. La perte et les autres contrôles restent observables. Préviens l’équipe suivante de l’échéance afin de vérifier qu’aucune suppression n’a été prolongée par erreur.</p>`),
+  mission(3,'Le silence de la collecte passive','Rétablis le signal NPS et préserve le diagnostic du stade.')
+],[
+  ['Que surveille la fraîcheur d’un résultat passif ?', 'Le temps écoulé depuis sa dernière réception.'],
+  ['Quel statut indique une donnée passive devenue trop ancienne ?', 'UNKNOWN, après évaluation du contrôle.'],
+  ['Un trap SNMP attend-il une réponse SNMP ?', 'Un trap n’en attend pas. Un inform reçoit une réponse du destinataire.'],
+  ['Quel est le sens du code de sortie 2 des plugins standard ?', 'CRITICAL.'],
+  ['Quel effet a une maintenance dans l’atelier ?', 'Elle inhibe les notifications de sa cible pendant la fenêtre en conservant les contrôles.']
+],['Dans une collecte passive, configure une fraîcheur et un signal de couverture.','Une notification SNMP est à corréler avec un état vérifiable.','Les états et leurs notifications ont des cycles de vie distincts.']),
+
+chapter(4,'La hiérarchie du poller Centreon',16,
+  'Le contrôle amont indique la panne du stade et change la lecture des anomalies aval.',
+  ['Modéliser les hôtes et services de mon01','Distinguer parent réseau et dépendance de notification','Diagnostiquer l’effet d’un contrôle sur le journal et l’astreinte'],[
+  say('Un hôte est un point de rattachement',`<p>Dans Centreon, l’hôte rattache les contrôles de connectivité et de services à une entité identifiable. Chez Aurora, une convention durable utilise le nom d’inventaire, l’adresse de gestion, un site, un groupe et une équipe. Le service décrit un contrôle précis : <code>web01/http</code> et <code>web01/queue</code> portent des signaux différents sur le même hôte. Modifie le profil d’un service avec connaissance de son unité et de sa période.</p>
+  <p>Un modèle de services standardise les commandes et seuils de départ. Sur un équipement critique, documente les exceptions. L’objectif est de reconnaître la même famille de mesures d’un site à l’autre sans masquer les différences de capacité. Une notion de propriété rattache chaque alerte à un responsable et à une action.</p>
+  <p>Un poller régional peut améliorer la précision du point de mesure. L’équipe doit suivre ses files d’exécution, ses erreurs réseau et son propre état. Un poller en panne laisse les sources normales sans observations. Une supervision indépendante peut détecter ce défaut de mesure et diriger l’alerte vers l’équipe Plateforme.</p>`),
+  explore(3,'Lire la hiérarchie du stade','La topologie reflète le chemin réseau de mon01.','Ouvre la vue Dépendances.',L=>opened(L,'topology')),
+  say('Parent réseau et relation métier',`<p>Un parent réseau représente le chemin jusqu’à un hôte. Si <code>sw-stade01</code> devient inaccessible, un hôte derrière lui peut être UNREACHABLE pour mon01. Cet état dit que le collecteur ne peut plus isoler l’état de l’hôte à travers ce chemin. Si le parent répond et que seul l’hôte échoue, l’hypothèse se déplace vers cet équipement ou son segment direct.</p>
+  <p>Une dépendance de service route la notification. Dans l’atelier, le contrôle parent non OK inhibe l’appel de l’enfant, mais le contrôle de l’enfant continue. La dépendance n’est utile que si la relation de cause vaut pour le scénario. Rendre HTTPS dépendant du CPU parce que les deux métriques varient est une inférence fragile. Donner la priorité au contrôle d’un lien réellement traversé est plus défendable.</p>
+  <p>Une boucle entre deux services prive l’équipe d’une cause amont crédible. La console refuse les cycles. En prod, vérifie aussi le graphe logique qui réunit plusieurs outils. Deux systèmes externes peuvent se bloquer sans boucle visible dans chaque console locale.</p>`),
+  match('Qualifier les relations',[
+    ['fw01 sur le chemin de sw-stade01','Parent réseau'],
+    ['Perte du stade qui inhibe le ping aval','Dépendance de notification'],
+    ['Faible latence mesurée depuis Internet','Contrôle d’un parcours'],
+    ['Tâche de sauvegarde pousse son verdict','Collecte passive']
+  ]),
+  say('Diagnostic guidé',`<p>Commence par le dernier état confirmé et le dernier résultat. Le premier dit ce que la supervision a retenu, le second donne le point frais. Regarde ensuite la tentative, la prochaine échéance et l’état du chemin. Identifie la plage de contrôle et la plage de notification. Un service peut être vérifié toute la journée, mais l’alerte peut n’être envoyée que pendant le créneau du match.</p>
+  <p>Une dépendance peut inhiber les messages d’un ensemble d’enfants. Garde néanmoins un indicateur d’impact utilisateur affiché dans le tableau, afin que le coordinateur voie la portée réelle. Des chemins redondants rendent la relation plus subtile : une dépendance unique peut être excessive quand l’enfant reste joignable par un autre point de mesure. Modélise alors plusieurs sondes ou un contrôle de service agrégé.</p>
+  <p>Vérifie ensuite les filtres de console : l’équipe, l’état, le site et le mode de collecte déterminent le contenu du tableau. Pour une analyse postérieure, le journal doit donner le timestamp, la source et le résultat. Utilise l’horodatage du changement pour choisir une fenêtre cohérente dans Métriques et Flux.</p>`),
+  quiz('sw-stade01 est en panne et web01 devient injoignable depuis mon01. Qu’est-ce qui aide le plus l’astreinte ?',[
+    'Pages distinctes pour tous les ping aval','Prioriser le parent réseau et garder visibles les symptômes aval','Retirer web01 de l’inventaire'],
+    1,'Le parent apporte la première piste exploitable. Les symptômes aval restent nécessaires pour comprendre la portée. Des appels indépendants pour chaque enfant consommeraient du temps sans localiser la cause.'),
+  say('Vérifier un changement de contrôle',`<p>Avant d’appliquer un modèle à un groupe d’équipements, compare un exemplaire avec la commande brute et examine les données de performance. Après application, attends la cadence prévue et inspecte le résultat. Utilise une seule modification par hypothèse : si tu changes seuil, protocole et période en même temps, un nouveau résultat ne permet pas de reconnaître le facteur déterminant.</p>
+  <p>Dans l’atelier, une modification est enregistrée immédiatement dans le même état que le terminal. En exploitation, la configuration saisie et la configuration active peuvent suivre un cycle d’export et de rechargement du poller. Le contrôle final consiste à voir l’état réellement appliqué par le moteur puis à retrouver un résultat produit sous cette configuration.</p>
+  <p>Pour une reprise d’astreinte, documente l’ID du service, l’heure, la valeur, l’état HARD, la raison d’inhibition et le prochain contrôle. Cette synthèse suffit souvent à expliquer pourquoi un message a été acheminé ou retenu. Ne retire pas un contrôle en défaut pour effacer une courbe d’incident.</p>`)
+],[
+  ['Quel rôle joue un parent réseau ?', 'Il représente une dépendance de joignabilité depuis le poller.'],
+  ['Quelle différence entre parent réseau et dépendance de service ?', 'Le parent explique un chemin. La dépendance de service peut inhiber une notification aval.'],
+  ['Quel état une panne amont peut-elle entraîner sur un hôte aval ?', 'UNREACHABLE du point de vue du poller.'],
+  ['Pourquoi séparer période de contrôle et de notification ?', 'Le moteur peut mesurer en continu et acheminer les alertes dans un créneau approprié.'],
+  ['Pourquoi interdire un cycle dans les dépendances ?', 'Une boucle rend les décisions d’inhibition et la remontée de cause incohérentes.']
+],['Les hôtes et services ont des identifiants stables et des propriétaires.','Un état aval se lit depuis le point de collecte et la topologie.','Une inhibition de notification conserve des preuves utiles à l’analyse.'])
+];
+G.CHAPTERS.push(
+chapter(5,'Exportateurs et séries temporelles',17,
+  'Le relais de Paris doit rejoindre la collecte sans perdre le sens des étiquettes.',
+  ['Expliquer exposition, cible et scrape','Différencier jauge, compteur et histogramme','Évaluer une expression PromQL simple'],[
+  say('Le chemin d’un échantillon',`<p>L’application expose des métriques ou un exportateur les traduit dans un format lisible. Prometheus tire les données par HTTP à intervalles réguliers. Une cible réunit une adresse, un port, un chemin et des étiquettes. Le job regroupe des cibles apparentées. Chaque série évolue avec son nom et son ensemble d’étiquettes complet. Deux instances qui exposent le même compteur constituent deux séries.</p>
+  <p>Un scrape a un résultat propre : <code>up</code> vaut 1 lorsque le dernier scrape de la cible réussit et 0 en cas d’échec. La disparition d’une série n’équivaut pas à la valeur zéro. Une configuration peut omettre la cible. Un réseau peut la rendre inaccessible. Un exportateur peut répondre correctement pendant que l’application métier reste en panne. Compare <code>up</code>, la présence de la métrique attendue et un contrôle synthétique du service.</p>
+  ${cfg('curl -fsS http://web01:9187/metrics\ncurl -fsS http://api-paris01:9187/metrics\nmonctl targets\npromql \'up{job="billetterie"}\'')}
+  <p>Sur le vrai serveur, l’API de requête courante se trouve sous <code>/api/v1/query</code>. Dans l’atelier, <code>promql</code> appelle le moteur local et produit une sortie textuelle ou JSON. La console et le terminal partagent les mêmes cibles.</p>`),
+  explore(4,'Vérifier la cible actuelle','La configuration et l’exposition brute sont consultables depuis Exportateurs.','Ouvre web01:9187 et lis /metrics.',L=>X.api.observation(L,'exporter','web01:9187')),
+  say('Jauge, compteur et distribution',`<p>Une jauge augmente ou diminue. Elle peut mesurer les octets disponibles, la profondeur d’une file ou la mémoire libre. Un compteur cumule des événements depuis un point de départ. Il augmente et peut repartir après redémarrage. Pour le débit de requêtes, dérive un taux sur une fenêtre avec <code>rate(http_requests_total[5m])</code>. Une soustraction manuelle nécessite de traiter le reset et la cadence d’échantillonnage.</p>
+  <p>Un histogramme classique rassemble des compteurs de classes cumulatives <code>_bucket</code> avec une étiquette <code>le</code>, un compteur global <code>_count</code> et une somme <code>_sum</code>. Une observation de 200 ms incrémente toutes les classes dont la limite est supérieure ou égale à 200 ms. <code>+Inf</code> inclut toutes les observations. La moyenne peut découler de la pente de la somme divisée par celle du compte. Le p95 se déduit des classes avec une estimation d’interpolation.</p>
+  <p>Le choix des classes influence la précision. Si une promesse est exprimée « sous 500 ms », place une limite à 0,5 s. Publie les mêmes limites pour toutes les répliques qui doivent être agrégées. Affiche l’unité et garde le nom stable afin que le tableau de bord survive aux redéploiements. Les sorties de l’atelier ne couvrent que les histogrammes classiques.</p>
+  ${ref('https://prometheus.io/docs/concepts/metric_types/','Prometheus, types de métriques')}`),
+  match('Reconnaître le type',[
+    ['Taille libre de /srv','Jauge en octets'],
+    ['Requêtes cumulées depuis le démarrage','Compteur de requêtes'],
+    ['Classes cumulatives le + _count','Histogramme classique'],
+    ['Dernier scrape à 0 ou 1','Jauge de collecte']
+  ]),
+  say('Écrire une requête qui s’agrège',`<p>Le sélecteur <code>http_requests_total{job="billetterie",status=~"5.."}</code> isole les erreurs 5xx du job concerné. Dans cet atelier, les statuts sont portés par l’étiquette <code>status</code>. Une évaluation instantanée donne un résultat à l’instant demandé. Une évaluation sur plage répète l’expression à chaque pas. Le range vector <code>[5m]</code> est une fenêtre interne à l’expression, distincte du pas du graphe.</p>
+  ${cfg('sum by (job) (rate(http_requests_total[5m]))\n100 * sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))\nhistogram_quantile(0.95, sum by (job, le) (rate(http_request_duration_seconds_bucket[5m])))')}
+  <p>Applique <code>rate</code> avant de sommer pour préserver la détection des remises à zéro par série. Pour le taux global, calcule la somme des erreurs sur la somme des requêtes. Pour une ventilation par job, garde <code>job</code> des deux côtés de la division. Pour l’histogramme, conserve <code>le</code> ainsi que les dimensions voulues dans le résultat, puis appelle <code>histogram_quantile</code>.</p>
+  <p>Une requête avec un dénominateur nul doit être affichée comme indéterminée ou traitée explicitement. Les tableaux responsables ne convertissent pas l’absence de trafic en réussite mesurée. En période d’activité réduite, montre le nombre d’observations pour permettre une comparaison prudente.</p>
+  ${ref('https://prometheus.io/docs/prometheus/latest/querying/functions/','Prometheus, fonctions de requête')}`),
+  quiz('Pourquoi calculer rate avant sum lorsqu’on combine des compteurs de plusieurs répliques ?',[
+    'Pour reconnaître les remises à zéro propres à chaque série','Pour supprimer le besoin d’une fenêtre','Pour transformer chaque jauge en histogramme'],
+    0,'Lorsqu’une réplique redémarre, son compteur baisse. Après agrégation des valeurs brutes, la hausse d’une autre réplique peut cacher cette baisse. rate doit donc intervenir série par série.'),
+  say('Séries, cardinalité et rétention',`<p>Une seule étiquette très variable peut créer autant de séries que de requêtes. Un chemin avec ID de commande doit être normalisé en route, par exemple <code>/billets/:id</code>. Garde un nombre borné de routes, statuts et répliques. Le taux de nouvelles séries et le coût mémoire du serveur font partie de la santé de la collecte.</p>
+  <p>Le choix de la rétention dépend des fenêtres opérationnelles. Une revue de capacité de 90 jours demande des points assez longs et une granularité qui permet encore d’isoler les pics pertinents. Une équipe peut agréger à long terme tout en gardant les détails récents. Vérifie que le passage au stockage historique ne modifie pas les étiquettes ou le sens des unités.</p>
+  <p>Dans un atelier isolé tu peux comparer directement une sortie /metrics et une requête. En exploitation, limite l’accès à l’exportateur et réserve les détails qui exposent l’environnement aux identités de collecte autorisées. Vérifie la bibliothèque et les noms réellement exposés avant de reprendre une expression d’exemple.</p>`),
+  quiz('Quand recharger Prometheus après une modification des alertes ?', ['Après promtool check rules et check config','Dès que curl lit /metrics','Après avoir redémarré le relais'], 0, 'Les deux validations couvrent les règles et leur chargement depuis la configuration. La lecture de /metrics vérifie l’exportateur. Un redémarrage du relais ne vérifie aucun fichier du serveur.', true),
+  mission(4,'Mesurer le chemin des requêtes','Inscris le relais Paris, valide les fichiers avec promtool et interroge le taux d’erreur et le p95 via HTTP.')
+],[
+  ['Comment une cible Prometheus est-elle interrogée ?', 'Le serveur fait un scrape HTTP périodique de l’endpoint de métriques.'],
+  ['Que vaut up quand le scrape échoue ?', '0 pour la cible collectée qui échoue. Une cible absente n’émet pas de série correspondante.'],
+  ['Quelle fonction transforme un compteur en taux par seconde ?', 'rate sur une fenêtre contenant suffisamment d’échantillons.'],
+  ['Quelle étiquette conserver pour agréger les buckets classiques ?', 'le, en plus des dimensions de regroupement voulues.'],
+  ['Pourquoi normaliser les chemins HTTP avec paramètres ?', 'Pour éviter une série par identifiant concret et limiter la cardinalité.']
+],['Un endpoint joignable, une cible configurée et un service sain sont trois verdicts distincts.','Calcule les taux avant d’agréger les compteurs.','Les histogrammes instrumentés permettent des fractions ou des quantiles sur des classes comparables.']),
+
+chapter(6,'NetFlow, IPFIX et sFlow',17,
+  'La file de paiement monte pendant une sauvegarde. Sofiane doit établir ce que les flux démontrent.',
+  ['Différencier les mécanismes NetFlow, IPFIX et sFlow','Choisir une fenêtre et un point d’observation','Interpréter le classement avec les limites d’échantillonnage'],[
+  say('Un flux est une observation portant sur des paquets',`<p>Un exportateur de flux agrège les paquets qui partagent des propriétés à un point d’observation. Le quintuplet courant combine adresse source, adresse destination, ports et protocole. Les champs additionnels décrivent par exemple l’interface, la direction, le volume, les temps de début et de fin. Les durées d’expiration active et inactive influencent la façon dont un transfert long apparaît en plusieurs enregistrements.</p>
+  <p>NetFlow v9 utilise des modèles, eux-mêmes exportés, pour décrire les champs des enregistrements. IPFIX standardise une famille de mécanismes apparentés avec des éléments d’information et des domaines d’observation. Pour décoder une donnée, le collecteur doit avoir reçu le modèle applicable dans le bon contexte. Une perte de modèle ou un changement d’exportateur peut créer une fenêtre sans décodage utile.</p>
+  <p>sFlow échantillonne des paquets et peut envoyer des compteurs périodiques d’interfaces. Le collecteur peut reconstituer des volumes approximatifs. Les gros transferts apparaissent plus souvent, les petits peuvent passer entre les échantillons. La console du cours présente des estimations reproductibles pour permettre des comparaisons, en conservant le ratio exposé.</p>
+  ${ref('https://www.rfc-editor.org/rfc/rfc7011','RFC 7011, protocole IPFIX')}`),
+  quiz('Un modèle IPFIX manque au collecteur. Quelle question poser en premier ?',[
+    'Le collecteur peut-il décoder les champs pour cet exportateur, ce domaine et ce modèle ?','Faut-il déclarer tous les octets égaux à zéro ?','La taille des paquets a-t-elle doublé ?'],
+    0,'La donnée peut exister sur le réseau tout en restant ininterprétable sans modèle. Vérifie réception, contexte et expiration du modèle avant de conclure à une absence de trafic.'),
+  say('Définir le point de mesure',`<p>Une même sauvegarde peut traverser sw-core01, fw01 et un autre point opérateur. Additionner leurs compteurs compterait le trajet plusieurs fois. Analyse d’abord un seul exportateur et un seul sens. Si tu compares deux points, affiche les séries séparément et vérifie s’ils observent la même plage temporelle, le même réseau et le même sens.</p>
+  <p>La traduction d’adresse modifie ce que le flux affiche selon où il est observé. L’équipe doit pouvoir remonter d’une adresse traduite à un équipement côté interne avec une source autorisée. Un port 443 indique du trafic vers une application chiffrée, avec des usages variés. Le classement du collecteur n’identifie donc pas à lui seul une fonction métier ou un contenu.</p>
+  <p>Les données représentent des métadonnées et doivent avoir un accès et une rétention adaptés. L’équipe peut partager un classement par groupe, application ou site sans exposer excessivement les adresses à un public de direction. Conserve les détails techniques pour l’enquête et explicite le périmètre dans la passation.</p>`),
+  game('supFlowLens','Classer les flux au bon endroit','Choisis l’exportateur, le sens et l’agrégation avant de lire les volumes.'),
+  say('Corréler débit, volume et impact',`<p>Les flux indiquent la contribution au trafic. Les compteurs SNMP indiquent le volume ou le débit de l’interface dans un sens. Les signaux applicatifs montrent si le parcours se dégrade. Sur Aurora, superpose à la même fenêtre l’augmentation des octets de sauvegarde, l’utilisation de la sortie et les erreurs de paiement. Vérifie la séquence : le volume doit précéder ou coïncider avec la dégradation si on le soupçonne.</p>
+  <p>Compare avec des périodes de trafic comparable. Le lot de sauvegarde peut être normal tous les samedis et devenir problématique seulement lorsque le stade ouvre ses portes plus tôt. Un échantillonnage de 1 sur 256 réduit le volume de télémétrie et augmente l’incertitude sur les petits flux. Marque les valeurs estimées et cherche une confirmation côté interface.</p>
+  ${cfg('monctl flows --exporter fw01 --minutes 15 --by src\nmonctl flows --exporter fw01 --minutes 15 --by conversation\nmonctl collector sw-stade01 --protocol sFlow --sample 256 --enable')}
+  <p>Dans la console, applique le filtre et inspecte la liste des enregistrements. La barre en tête donne un groupe, pas la raison de son volume. Cherche ensuite la destination, le port et les tranches horaires. Évite de modifier le réseau avant d’avoir partagé les preuves avec l’équipe propriétaire du lot.</p>`),
+  quiz('Pourquoi comparer sFlow et les compteurs d’interface avant d’affirmer qu’un petit flux est absent ?',[
+    'Le petit flux peut n’avoir laissé aucun échantillon','sFlow agrège toutes les requêtes applicatives sans perte','Les compteurs SNMP contiennent le contenu de chaque paquet'],
+    0,'Le tirage peut manquer des communications peu fréquentes. Les compteurs d’interface ne donnent que le total et un test ciblé peut aider à vérifier la communication attendue.'),
+  say('Responsabiliser l’utilisation des classements',`<p>Une note d’enquête doit indiquer l’exportateur, la fenêtre, le groupe classé et la métrique de classement. Exemple : « Sur fw01, sortie sur 15 minutes, la source 10.20.0.50 arrive en tête par octets ». Ajoute la destination observée et le niveau de confiance. La sauvegarde est un candidat solide lorsque sa destination connue et son horaire concordent.</p>
+  <p>Propose ensuite une vérification qui peut invalider l’hypothèse : comparer le même créneau sans lot, lire la file de sortie ou contrôler le prestataire. La recommandation peut être de déplacer l’heure du lot avec son propriétaire. Mesure ensuite l’effet sur le service et sur le respect de la fenêtre de sauvegarde. La preuve se construit sur les deux effets.</p>
+  <p>Pour maintenir la qualité de collecte, surveille les volumes reçus, les erreurs de décodage, les sauts de séquence situés dans le contexte correct, les changements de modèles et le stockage du collecteur. Une heure silencieuse en plein match mérite un contrôle du capteur autant qu’une hypothèse de trafic nul.</p>`),
+  mission(5,'Qui remplit le lien ?','Isole les captures par exportateur avec nfdump et identifie la sauvegarde.')
+],[
+  ['Quelles informations forment le quintuplet classique ?', 'Adresses et ports source et destination, plus protocole de transport.'],
+  ['À quoi sert un modèle IPFIX ?', 'À définir la structure et les éléments d’information des enregistrements.'],
+  ['Quel effet a l’échantillonnage de paquets sur les petits flux ?', 'Certains petits flux n’apparaissent dans aucun échantillon.'],
+  ['Pourquoi filtrer un seul exportateur pour classer un trafic ?', 'Pour éviter le double comptage du même trafic observé en plusieurs points.'],
+  ['Que faut-il donner avec un top talker ?', 'Fenêtre, exportateur, sens, regroupement, unité et indication du caractère estimé.']
+],['Les flux déclarent un volume observé en un point.','Le modèle de décodage et la couverture du collecteur affectent le classement.','Une hypothèse de saturation se valide avec les signaux du lien et du service.']),
+
+chapter(7,'Alerter sans fatiguer l’astreinte',18,
+  'Hugo reçoit plusieurs appels sur le même incident et cherche une règle qui déclenche une action.',
+  ['Construire une alerte orientée action','Tester persistance, inhibition et escalade','Organiser une passation d’astreinte vérifiable'],[
+  say('Quelqu’un doit pouvoir agir',`<p>Une notification a besoin d’un problème, d’une équipe en mesure d’agir, d’un lien vers les preuves et d’une prochaine action. Réserver les appels aux cas qui demandent un geste dans le créneau de réponse réduit la fatigue. Une tendance de consommation qui appelle une commande dans deux mois relève en général d’un ticket ou d’une revue de capacité. Une file qui menace la vente à l’ouverture du stade mérite une réaction plus courte.</p>
+  <p>Envisage trois canaux : appel ou astreinte pour action immédiate, ticket pour action planifiée, tableau pour lecture et investigation. Le symptôme utilisateur rend souvent une meilleure alerte que les nombreuses causes possibles. Ajoute exceptionnellement une alerte de cause si l’équipe peut agir avant l’impact et si le délai est établi par des observations.</p>
+  <p>Rédige une consigne courte. « Vérifie si le prestataire répond et compare le débit de vidage à l’arrivée sur la file » donne un départ concret. La notification doit pointer vers la fenêtre de l’incident et identifier l’objet. Pour tester la qualité, demande à une personne externe au projet de retrouver la première mesure en quelques minutes.</p>`),
+  say('Persistance et budget de délai',`<p>Le contrôle a d’abord une cadence et un délai de confirmation. La règle peut ensuite attendre une persistance. Le transport de la notification et la disponibilité de l’opérateur ajoutent leur propre délai. Pour trois tentatives espacées de trente secondes, le délai de confirmation peut dépasser une minute selon le moment où le défaut commence. Avec 120 secondes de persistance, regarde la somme de ces délais avant de promettre une réponse rapide.</p>
+  <p>La temporisation évite un appel sur un pic bref. Une condition toujours vraie peut envoyer lors de l’ouverture du créneau si les autres conditions le permettent. L’escalade intervient après un délai d’absence de prise en charge selon le modèle retenu. Dans l’atelier, l’envoi initial doit déjà exister. Une raison d’inhibition comme un acquittement suspend l’escalade tant qu’elle reste applicable.</p>
+  <p>Un redémarrage de l’outil ou un changement de règle peut réinitialiser une temporisation selon le produit. Teste le comportement réel avec une fenêtre maîtrisée. Mets aussi une règle de réception permettant de vérifier, indépendamment du flux d’alertes métiers, que le canal ou le service de notification fonctionne toujours.</p>`),
+  quiz('Une règle passe de 120 s de persistance à 600 s. Quelle conséquence faut-il vérifier ?',[
+    'Le délai global de réaction par rapport à l’impact','L’index des objets SNMP','L’unité utilisée pour les octets'],
+    0,'Un délai plus long filtre davantage de pics et repousse la première notification. Compare le délai de réaction total au temps dont l’équipe dispose avant que le dommage augmente.'),
+  say('Réduire le bruit d’un incident',`<p>La déduplication regroupe les copies de la même alerte, par exemple une combinaison service, état et périmètre. Le regroupement permet d’envoyer un résumé pour plusieurs alertes liées. L’inhibition retient un enfant quand une condition de cause est active. Un silence programmé concerne un intervalle prévu. Enregistre le motif et la durée de ces politiques afin que l’opérateur comprenne les alertes absentes.</p>
+  <p>L’acquittement annonce que quelqu’un a pris la main. Le service reste visible avec son état et ses données. Une résolution est observée quand la condition décroche ou qu’un état OK est confirmé. Un point de situation doit décrire les changements, les vérifications, la personne en charge et le prochain rendez-vous, y compris si l’acquittement doit expirer à une heure précise.</p>
+  <p>La fatigue se mesure à partir des envois réels : appels par astreinte, répétitions, alertes non actionnées, délais de prise en charge et nombre d’incidents ayant commencé par un signal utilisateur. Révise les règles qui sollicitent l’équipe sans décision possible, en gardant le signal de diagnostic dans le tableau.</p>`),
+  kindOrder(),
+  say('Conserver la chaîne de responsabilité',`<p>Le titulaire d’astreinte doit être joignable, connaître le service et disposer d’un accès de diagnostic. Le suppléant couvre une absence ou un incident qui change de nature. La règle indique l’équipe, l’outil d’astreinte connaît le titulaire. Chez Aurora, Plateforme prend la file de paiement et DSI rejoint le traitement quand le délai et l’impact justifient un arbitrage.</p>
+  <p>Une bascule de nuit demande une procédure de communication. Léa transmet l’impact client, Sofiane relève l’état du réseau et Quentin vérifie taux d’erreur et file. Karim reçoit un état bref et une demande de décision : conserver le lot, décaler le lot, ou déclencher une procédure de secours approuvée. Le journal de mon01 date les envois et la passation donne le contexte humain.</p>
+  <p>Pour tester une escalade, observe l’envoi initial puis laisse expirer le délai avant d’acquitter. Valide aussi le scénario de prise en charge rapide, où l’équipe attend que l’escalade ne soit pas envoyée. Déclenche ces tests sur un récepteur de test et associe chaque événement aux bons identifiants de règle et d’incident.</p>`),
+  quiz('L’astreinte acquitte une file critique dans la console. Que doit voir l’équipe suivante ?',[
+    'Le service toujours critique, une prise en charge et son expiration','Le service forcé à OK','L’historique effacé et reconstruit au prochain relevé'],
+    0,'L’acquittement indique qui intervient et borne la suppression. L’état reste la preuve du problème. La résolution nécessite une observation de retour à la normale.'),
+  mission(6,'Une alerte qui mérite un appel','Définis et teste un canal et une escalade sur le symptôme opérationnel.')
+],[
+  ['Quelles informations minimales contient une alerte ?', 'Objet, état, impact ou gravité, périmètre, responsable et première action.'],
+  ['À quoi sert une temporisation de persistance ?', 'À retenir les conditions trop brèves avant d’envoyer un appel.'],
+  ['Quand une escalade de l’atelier peut-elle partir ?', 'Après l’envoi initial, à échéance du délai, si la condition et les règles d’acheminement restent valides.'],
+  ['Quelle trace fournit un acquittement ?', 'Une prise en charge commentée et bornée dans le temps.'],
+  ['Quel signal utiliser pour surveiller la fatigue d’alerte ?', 'Par exemple, appels par astreinte et proportion d’appels sans action possible.']
+],['Le canal dépend du délai d’action utile.','Les délais de contrôle, confirmation, persistance et escalade s’additionnent.','Évalue la qualité d’une règle avec ses envois effectifs et son action.'])
+);
+function kindOrder(){
+  return game('order','Tester l’acheminement','Place les étapes dans l’ordre du test en laboratoire.',{items:[
+    'Identifier le service, le responsable et la condition persistante',
+    'Appliquer la règle et le calendrier',
+    'Observer l’envoi initial après persistance',
+    'Vérifier l’escalade après le délai',
+    'Acquitter et vérifier que l’état reste visible'
+  ]});
+}
+G.CHAPTERS.push(
+chapter(8,'SLI, SLO et SLA',17,
+  'Karim demande un indicateur partagé de la fiabilité, adossé à un périmètre et à une fenêtre.',
+  ['Formuler un indicateur de niveau de service','Calculer un budget d’erreur et sa consommation','Expliquer l’écart entre objectif interne et engagement contractuel'],[
+  say('Définir l’événement éligible',`<p>Un SLI mesure le service. Exemple de succès : « nombre de requêtes éligibles réussies / nombre de requêtes éligibles ». Donne la source de mesure, les codes considérés comme succès et les exclusions voulues. Un refus métier attendu peut être un succès technique du parcours. Un timeout côté client peut ne pas atteindre le serveur. Une mesure côté navigateur ou un test externe complète la vue du backend.</p>
+  <p>Un SLO est une cible appliquée à un SLI sur une fenêtre, par exemple 99,9 % de requêtes réussies sur 30 jours glissants. Exprime les heures, les sites et les actions incluses. Une métrique d’infrastructure liée au service aide au diagnostic. La cible utilisateur se fonde sur un critère du parcours.</p>
+  <p>Un SLA est un engagement entre parties, généralement avec conditions de mesure, responsabilités, exclusions et conséquences définies. La cible interne peut être plus exigeante pour conserver une marge d’action. L’équipe publie ses conventions de mesure et rapproche les deux vues avant la revue. Pour Aurora, le SLO de billetterie aide à décider de priorités, tandis que le contrat du prestataire définit ses propres événements et périodes.</p>`),
+  explore(7,'Vérifier le SLO actuel','Un objectif de succès est déjà enregistré pour la billetterie.','Ouvre la fiche Succès billetterie depuis Objectifs de service.',L=>opened(L,'slo/billets-dispo')),
+  say('Le budget en événements',`<p>Avec 100 000 requêtes éligibles et une cible à 99,9 %, 100 requêtes peuvent être mauvaises. Si 68 ont échoué, il reste 32 et 68 % du budget est consommé. La cible est satisfaite lorsque la mesure est au moins égale à l’objectif. Un reste négatif indique un dépassement. Un volume différent change le budget en nombre d’événements.</p>
+  <p>Sur un indicateur de disponibilité basé sur le temps, 99,9 % sur 30 jours de 24 heures laisse 43,2 minutes. Ce calcul convient à un dénominateur de durée. Un SLO construit sur les requêtes ne se convertit pas directement en minutes : une minute au pic représente plus d’événements qu’une minute la nuit. Compare toujours l’expression de l’indicateur avec son unité de budget.</p>
+  <p>Définis le traitement des périodes sans observations. Si l’échantillon est vide, affiche une mesure indéterminée et un indicateur de couverture. Des trous systématiques peuvent occulter une panne réseau ou une défaillance du collecteur. L’équipe doit examiner les lacunes avant de décider que le niveau de service est atteint.</p>`),
+  game('supBudget','Calculer le budget d’erreur','Entre le nombre d’événements restants et le pourcentage consommé.'),
+  say('La vitesse de consommation',`<p>Le burn rate d’une fenêtre est la fraction mauvaise observée divisée par la fraction mauvaise permise par la cible. Avec un objectif à 99,9 %, une fraction mauvaise de 1 % correspond à un burn rate de 10. À trafic et qualité constants, ce rythme épuise le budget dix fois plus vite que le rythme admis à long terme. Sur Aurora, le rythme change fortement entre jour de match et heures creuses.</p>
+  <p>Deux fenêtres peuvent prévenir deux classes de défaut. Une courte fenêtre détecte une dégradation récente et une fenêtre plus longue confirme qu’elle persiste. Choisis des seuils qui captent une fraction significative du budget et un minimum de volume. Une chute éphémère au faible trafic mérite souvent une observation avant un appel.</p>
+  <p>Le budget sert à arbitrer. Quand la consommation dépasse la politique convenue, concentre les changements sur la fiabilité. Une réponse pertinente peut être un contrôle supplémentaire du prestataire, le déplacement d’un lot ou une consolidation du réseau. Le budget, les preuves d’impact et les risques du changement doivent figurer dans le point de décision.</p>
+  ${ref('https://sre.google/workbook/alerting-on-slos/','Google SRE Workbook, Alerting on SLOs')}`),
+  quiz('Le service a un SLO de 99,9 % de succès et 1 % d’échecs sur une fenêtre. À quel rythme consomme-t-il le budget sur cette fenêtre ?',[
+    '0,1 fois','1 fois','10 fois'],2,'Le taux permis est 0,1 %. Le taux mesuré est 1 %. Le rapport des deux vaut 10. La projection à plus long terme suppose un rythme et une activité comparables.'),
+  say('Latence sous borne et populations',`<p>Un SLO de latence peut compter les événements en dessous d’une borne instrumentée : 95 % sous ou à 500 ms. Avec un histogramme classique, lis le compteur cumulatif correspondant à la limite 0,5 et rapporte son augmentation à l’augmentation du compteur total. Assure-toi que les observations éligibles se retrouvent dans le dénominateur et que le caractère inclusif de la borne est connu.</p>
+  <p>Le p95 présente un inverse : à quelle durée correspond le 95e centile estimé ? Un objectif sous borne préserve la lecture en fraction et permet de calculer directement un budget. Il est possible de tenir le taux de succès avec beaucoup de réponses lentes ou d’avoir une latence faible parce qu’un backend refuse rapidement. Le tableau doit donc conserver les deux vues.</p>
+  <p>Un objectif de service a un propriétaire et une date de revue. Garde son identifiant lorsque tu ajustes la rédaction, mais trace les changements de définition pour éviter de juxtaposer des mesures incompatibles. Les équipes qui répondent aux guichets et à la direction doivent se mettre d’accord sur la définition avant la période de forte activité.</p>`)
+],[
+  ['Que mesure un SLI ?', 'Une propriété observable du service sur un périmètre défini.'],
+  ['Qu’est-ce qu’un SLO ?', 'Une cible de niveau de service appliquée à un SLI et à une fenêtre.'],
+  ['Qu’est-ce qu’un SLA ?', 'Un engagement entre parties qui précise conditions, responsabilités et conséquences.'],
+  ['Quel budget donne 99,9 % pour 100 000 événements éligibles ?', '100 événements mauvais admissibles.'],
+  ['Comment calculer le burn rate ?', 'Fraction mauvaise observée divisée par la fraction mauvaise autorisée.']
+],['Le chiffre de fiabilité dépend de la définition des bons et mauvais événements.','Le budget a l’unité du dénominateur.','Le burn rate indique la vitesse de consommation sur la fenêtre mesurée.']),
+
+chapter(9,'Tableaux et planification de capacité',17,
+  'La direction attend une décision de financement tandis que l’équipe cherche où investiguer.',
+  ['Adapter les panneaux au public','Transformer une pente de stockage en marge de décision','Documenter les échéances et les hypothèses'],[
+  say('Le tableau d’exploitation',`<p>La vue d’astreinte doit répondre rapidement : quels services sont touchés, depuis quand, quel contrôle amont donne la première piste et quelle action est déjà en cours ? Garde un aperçu des états confirmés, des lacunes de collecte, de la dernière notification et des signaux en tendance. Les liens vont vers les hôtes, services, requêtes, journaux et flux avec un périmètre lisible.</p>
+  <p>Dans un graphique, indique l’unité, le pas et l’horizon, puis l’origine de la référence. Si un seuil est représenté, donne le sens du dépassement. La couleur accompagne des libellés, un symbole ou une valeur. Une lacune de mesure doit produire un trou ou un statut de couverture, évitant de donner la même impression qu’une activité nulle.</p>
+  <p>Segmente les panneaux par question. Pour qualifier une dégradation, relève le trafic, les erreurs, la latence et la saturation. Pour attribuer un volume, affiche le point d’observation et ouvre le détail des flux. Pour expliquer la règle d’alerte, ouvre la condition, le délai, les inhibitions et l’historique des envois. Garde l’accès au clavier et des tables lisibles lorsque le graphe est indisponible.</p>`),
+  sort('Adapter la lecture au public',['Équipe d’exploitation','Direction'],[
+    ['Dernières tentatives du plugin et état SOFT',0,'La fiche sert à enquêter sur un contrôle.'],
+    ['Objectif de succès sur 30 jours et évolution du budget',1,'Cette synthèse soutient les arbitrages du service.'],
+    ['Classement des conversations avec ports et exportateur',0,'L’équipe relève le point de mesure et l’impact technique.'],
+    ['Risque à 90 jours et décision de financement',1,'La décision doit porter une échéance et un responsable.'],
+    ['Point de collecte en échec et chemin HTTP',0,'Le détail du scrape aide à réparer la collecte.']
+  ]),
+  say('Le tableau de direction',`<p>Karim veut connaître le résultat produit, l’évolution, les risques et les décisions. Présente la disponibilité et la latence dans leurs fenêtres, le périmètre, un verdict et le budget. Ajoute les incidents structurants et la prochaine décision. La direction peut revenir à la preuve par un lien, mais la vue principale doit rester lisible dans une revue de quinze minutes.</p>
+  <p>Une moyenne mensuelle peut dissimuler l’incident de l’ouverture des portes. Mets côte à côte une période d’activité comparable et le détail du jour de match. Relève aussi l’échantillon et la couverture. Évite de mettre les compteurs d’interfaces et les séries individuelles dans la synthèse, sauf lorsqu’ils documentent un arbitrage.</p>
+  <p>Un tableau se maintient comme un produit d’exploitation. Renomme ou retire les panneaux qui n’ont plus de propriétaire. Valide les requêtes avec les mêmes conventions de mesure que les SLO. Lorsque les menus et graphes pointent vers des sources dynamiques, vérifie la navigation et explique les cas de liste vide, de données inconnues ou de droits d’accès limités.</p>`),
+  quiz('Une projection donne 70 jours avant 85 % de stockage. Le délai de mise en service est 90 jours. Quel message transmettre ?',[
+    'La marge est déjà inférieure de 20 jours au délai ; lancer une décision et étudier une mesure transitoire','Le seuil n’est pas franchi donc aucune action','Attendre la hausse du CPU avant d’en parler'],
+    0,'La commande doit tenir compte du délai complet, validation et installation incluses. Si la projection est crédible, la fenêtre d’action est déjà négative. Une mesure transitoire réduit le risque en attendant.'),
+  say('Du niveau courant à l’horizon',`<p>Mesure la capacité utile, le niveau courant, les pics et la tendance par période comparable. Sur un stockage, utilise la capacité réellement allouable et juge la marge qui doit rester pour les maintenances et la réplication. Sur un lien, compare les pointes aux invariants de délai et de perte. Une moyenne faible peut masquer les heures régulières de blocage.</p>
+  <p>Une pente de 0,22 point de pourcentage par jour avec une dernière mesure de 65 % donne environ (85 – 65) / 0,22, soit 91 jours avant 85 % si la tendance tient. L’outil trace une régression sur les points disponibles et donne un écart résiduel. Un changement de rétention, une importation ou une suppression massive casse les hypothèses de cette projection. Vérifie la distribution et les dates de changement.</p>
+  <p>Le p95 indique une valeur représentative du haut de la distribution. Le maximum conserve le pic observé. Ces valeurs doivent partager une plage et un pas, car un relevé lent peut manquer une poussée courte. Pour planifier, évalue également un scénario de croissance forte et le coût d’une capacité temporaire.</p>`),
+  explore(7,'Calculer une projection','La fiche Capacité possède les paramètres de l’analyse.','Sur srv-fichiers01/disk, calcule 30 jours et un garde-fou de 85 %.',L=>{
+    const r=L.observed['capacity:srv-fichiers01/disk'];return r?.days===30&&r.limit===85;
+  }),
+  say('Écrire la note de décision',`<p>Commence avec le service : partages métiers d’Aurora. Donne le signal : stockage de srv-fichiers01, fenêtre 30 jours et garde-fou 85 %. Rapporte la pente et l’intervalle estimé de franchissement. Donne le délai d’achat, de livraison et d’intégration de 90 jours, puis l’écart à la marge. Indique la personne qui peut traiter le chiffrage et la date du prochain point.</p>
+  <p>Mentionne les hypothèses sensibles : saisonnalité des fichiers, campagnes de billetterie, copies de sauvegarde et évolution des rétentions. Ajoute une vérification qui peut modifier la décision avant le financement. Un transfert ou une relocalisation récente explique parfois la pente. La capacité future doit aussi prendre en compte les reconstructions, les mises à niveau et la marge de fonctionnement dégradé.</p>
+  <p>Le tableau de direction garde le résultat et la décision, tandis que le tableau d’exploitation expose la mesure détaillée, la source et les contrôles. Le carnet relie les deux. Dans l’atelier, le délai calculé n’engage pas une commande réelle, mais il force l’opérateur à anticiper la décision en fonction du délai d’exécution.</p>`),
+  mission(7,'Présenter le risque de capacité','Publie les vues de l’équipe et de Karim avec la note de stockage.')
+],[
+  ['Quelle information distingue un tableau de direction ?', 'Résultat du service, évolution, risque et décision, avec source et fenêtre.'],
+  ['Que signifie une pente de 0,22 point par jour ?', 'La part utilisée progresse d’environ 0,22 point de pourcentage par jour.'],
+  ['Comment approximer le délai jusqu’à un garde-fou ?', 'Écart jusqu’au garde-fou divisé par la pente positive, sous hypothèse de tendance stable.'],
+  ['Pourquoi présenter p95 et maximum ensemble ?', 'Le p95 situe le haut courant de la distribution et le maximum garde le pic observé.'],
+  ['Quand lancer une décision de capacité ?', 'Avant que l’horizon projeté soit inférieur au délai total de mise en service.']
+],['L’audience décide quels panneaux et quel niveau de détail sont nécessaires.','La prévision porte une période, une pente et des hypothèses.','La prévision devient une décision lorsqu’on la compare au délai disponible.']),
+
+chapter(10,'Enquêter et transmettre avec des preuves',16,
+  'Le responsable de quart reconstitue la séquence et prépare les vérifications pour la relève.',
+  ['Construire une chronologie vérifiable','Distinguer lacune de collecte et absence de trafic','Écrire une passation et définir un signal de retour à la normale'],[
+  say('Aligner les horloges',`<p>Prends la chronologie du premier appel et sélectionne une fenêtre de cinq à quinze minutes qui l’entoure. Dans mon01, les transitions confirmées suivent les tentatives. Dans les flux, l’heure d’export peut être postérieure à la fin de la conversation. Dans le prestataire, l’heure peut être en UTC alors que l’astreinte parle heure de Paris. Note les fenêtres et normalise avant d’établir l’ordre des causes possibles.</p>
+  <p>Une alerting rule déclenchée plus tard que le premier appel peut rester correctement configurée si elle devait confirmer une persistance. Vérifie latence de collecte, durée de vérification, périodes et destinataires. Ajoute la preuve qu’un signal de couverture était disponible. Une chronologie fiable mentionne la première observation de chaque signal, puis le moment de sa confirmation et celui de l’action.</p>`),
+  explore(8,'Première lecture de la soirée','Les journaux, les règles et les vues du collecteur partagent une même horloge.','Ouvre Journaux depuis le menu.',L=>opened(L,'journals')),
+  say('Valider la couverture',`<p>Pour chaque hypothèse, repère une preuve indépendante. Un agent SNMP peut répondre alors que l’export de flux est coupé. Un endpoint de métriques peut répondre alors que son job est désactivé. Un contrôle actif peut être normal alors que l’émetteur des résultats passifs s’est arrêté. Le tableau de couverture aide à distinguer le silence du capteur d’un signal opérationnel stable.</p>
+  <p>Vérifie si l’absence vient de la source, du transport, du collecteur, de l’agrégation ou du tableau. Une requête PromQL vide peut provenir d’un filtre trop strict. Un historique vide d’un service peut provenir d’une règle ajoutée tardivement. Une lecture sur un autre point d’observation teste une autre hypothèse. Documente la différence de périmètre entre les deux prélèvements.</p>`),
+  match('Choisir la preuve indépendante',[
+    ['Pas de flux dans le filtre sFlow','Vérifier exportateur, ratio et compteur d’interface'],
+    ['PromQL renvoie un vecteur vide','Vérifier cible, scrape et étiquettes'],
+    ['Dernier résultat passif très ancien','Vérifier producteur et âge de réception'],
+    ['Aucune notification bien que CRITICAL','Vérifier période, dépendance, délai et acquittement']
+  ]),
+  say('Tracer la validation',`<p>Sur web01, compare le nombre de requêtes, l’erreur et le volume sur la même fenêtre. Sur fw01, sépare le volume du lot et l’utilisation de sortie. Sur sw-stade01, relève la perte et l’état du lien. Pour le relais Paris, attache le SLI de collecte et le SLI de service aux jobs corrects. Le dossier d’incident doit permettre de retrouver les résultats et les hypothèses invalidées.</p>
+  <p>Une note de passation utile contient l’impact, les mesures datées, les changements réalisés, les responsables et la prochaine vérification. Pour le retour à la normale, donne un critère mesurable : trois contrôles stables, une file qui revient sous son niveau d’enquête avec trafic normal, et un taux d’erreur acceptable sur une fenêtre récente. L’heure de surveillance et la condition d’escalade évitent les confusions entre les relèves.</p>`),
+  quiz('La sortie IPFIX ne montre aucun trafic à cause d’un modèle absent. Quel libellé est approprié dans le bilan ?',[
+    'Trafic nul','Couverture de collecte insuffisante sur cette fenêtre','Lien déclaré disponible par SNMPv3'],
+    1,'L’absence de modèle empêche d’interpréter les enregistrements. Le bilan doit conserver la lacune de couverture. La santé du lien et son trafic se vérifient indépendamment.'),
+  say('Fermer la boucle',`<p>Une fois le service rétabli, observe la reprise du trafic et le signal de résolution. Compare avec la demande initiale du guichet et confirme que les transactions aboutissent. Les acquittements peuvent disparaître au rétablissement. Les fenêtres de maintenance doivent expirer. Si une configuration temporaire était nécessaire, assigne sa révision et choisis le ticket où son retrait sera suivi.</p>
+  <p>La revue examine quelle alerte a été utile, laquelle est arrivée tard, comment la collecte a réagi et quels contrôles gagneraient à devenir plus précis. Actualise les tableaux et le runbook, puis rejoue un cas contrôlé. Une décision d’amélioration a un propriétaire, une preuve attendue et une date de vérification.</p>`)
+],[
+  ['Pourquoi normaliser les horodatages avant corrélation ?', 'Les systèmes utilisent des fuseaux et des moments d’émission différents.'],
+  ['Que fournit la preuve indépendante dans une enquête ?', 'Un autre signal ou point de mesure pour confirmer ou invalider l’hypothèse.'],
+  ['Quel est le risque d’un vecteur PromQL vide assimilé à zéro ?', 'Une rupture de collecte ou un filtre erroné peut être interprété comme une absence d’erreurs.'],
+  ['Que contient une passation de quart ?', 'Impact, preuves datées, actions, responsables et prochaine vérification.'],
+  ['Quand la restauration est-elle établie ?', 'Lorsque des observations pertinentes confirment durablement la reprise du parcours et la normalité des signaux.']
+],['La chronologie distingue détection, confirmation, notification et action.','Une lacune de collecte s’affiche comme une lacune.','La passation fixe les conditions mesurables de la prochaine décision.']),
+
+chapter(11,'Soirée de match',42,
+  'Les premières lenteurs arrivent avant le pic. Tu prends en charge la billetterie avec une astreinte distribuée.',
+  ['Réunir preuves réseau, synthétiques et applicatives','Appliquer la chaîne de notification et sa vérification','Assembler tableau de situation et passation exploitable'],[
+  say('20 h 30 : décision de quart',`<p>Léa confirme que les paiements ralentissent aux guichets. La page d’accueil répond toujours. Sofiane inspecte le lien de stade et voit des pertes. Quentin soupçonne un lot de sauvegarde au même moment. Karim demande un point avant le pic. Ton premier rôle est d’aligner les mesures et de donner à chaque équipe un signal qu’elle peut vérifier.</p>
+  <p>Prends une preuve de défaut HTTPS depuis mon01. Compare au contrôle planifié et au signal métier connu. Fixe l’adresse et le point de collecte avant d’explorer les flux. La source dominante n’explique pas automatiquement toutes les plaintes. Vérifie si les erreurs 5xx, les files et la saturation changent dans le même intervalle.</p>`),
+  game('order','Prioriser les actions du quart','Remets en ordre la démarche de coordination.',{items:[
+    'Confirmer l’impact du parcours et fixer la fenêtre d’enquête',
+    'Relever les preuves indépendantes du réseau et de l’application',
+    'Appliquer les dépendances et la règle de notification ciblée',
+    'Vérifier l’envoi puis consigner la prise en charge',
+    'Publier la vue et transmettre les prochaines vérifications'
+  ]}),
+  say('Conserver des périmètres indépendants',`<p>Le ping de web01 dépend, pour sa notification dans cette mission, de la perte constatée sur le commutateur du stade. Le HTTPS reste un signal propre. Au relais Paris, vérifie le scrape et isole les séries avec <code>job</code>. Ne compare pas les latences d’un job dont le trafic est entièrement différent sans afficher les volumes et la couverture.</p>
+  <p>La règle de billetterie porte le symptôme, un délai de persistance et une chaîne d’astreinte. Une fois la première notification visible, acquitte avec un commentaire et une durée. Dans la passation, indique le service, le premier destinataire, l’heure de reprise et les conditions qui justifieraient l’escalade. Le journal de simulation conserve la trace des envois qui ont réellement été produits.</p>`),
+  quiz('Le relais Paris a up = 1 et le paiement reste lent. Quelle conclusion peux-tu formuler ?',[
+    'Le scrape du relais fonctionne. Il faut encore comparer son trafic, ses erreurs et sa latence.',
+    'Le paiement de tous les utilisateurs fonctionne.',
+    'Le commutateur du stade ne perd aucun paquet.'
+  ],0,'up décrit le résultat de la collecte. Les mesures d’expérience et de réseau répondent à d’autres questions. Relève chacune dans son périmètre.'),
+  say('Le point de Karim',`<p>Le tableau d’exploitation affiche incidents, flux, objectifs et couverture. La note nomme le transfert de sauvegarde dominant sur fw01, le contrôle du stade et le relais. Assigne à Réseau la validation du trajet et du taux de perte, à Plateforme la comparaison du parcours et l’analyse de la file, et au support la vérification auprès des guichets.</p>
+  <p>La suite immédiate est mesurable : observer le débit de vidage de la file, la qualité au relais, l’évolution des octets de sauvegarde et les retours du support. Après une décision de réduction de charge, vérifie que le pic de latence retombe à volume équivalent. Quand les conditions du service se stabilisent, décris le retour à la normale et précise l’heure du prochain contrôle.</p>`),
+  sort('Transmettre le bon signal',['Réseau','Plateforme','Service Desk'],[
+    ['Perte du port de transit et volume de sauvegarde',0,'Réseau vérifie les chemins, interfaces et volumes.'],
+    ['Durée du paiement et file de traitement',1,'Plateforme vérifie le service et ses dépendances.'],
+    ['Guichets touchés et confirmation de reprise',2,'Le support collecte l’impact utilisateur et le retour.'],
+    ['Scrape du relais et taux de 5xx par job',1,'Plateforme compare les signaux applicatifs après validation de la collecte.']
+  ]),
+  mission(8,'Finale · la billetterie en soirée','Remets l’exploitation sous contrôle et prépare la passation de l’astreinte.')
+],[
+  ['Quelle première mesure confirme la plainte métier ?', 'Un contrôle du parcours utilisateur ou de ses transactions réelles.'],
+  ['Pourquoi garder un signal HTTPS indépendant du ping aval ?', 'Il décrit un symptôme applicatif, avec une action qui peut rester utile malgré une cause amont.'],
+  ['Que vérifie le premier envoi de règle ?', 'La condition, sa persistance, le calendrier, le routage et la consigne au bon moment.'],
+  ['Quels panneaux conduisent l’astreinte du symptôme vers sa preuve ?', 'Incidents, flux, objectifs et couverture avec liens vers les mesures détaillées.'],
+  ['Quand finir la passation ?', 'Après avoir consigné les responsables, les preuves, l’action et l’heure du prochain point.']
+],['Corrèle les mesures à la même fenêtre et en tenant compte des points de collecte.','Teste l’action de la notification et relève l’état confirmé.','La décision et sa preuve doivent être réutilisables par l’équipe suivante.'])
+);
+})(typeof window !== 'undefined' ? window : globalThis);

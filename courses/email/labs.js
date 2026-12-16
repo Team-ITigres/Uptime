@@ -10,7 +10,10 @@
   const stsName = '_mta-sts.' + domain;
   const authDestination = domain + '._report._dmarc.rapports.example';
   const dmarcPolicy = mode => 'v=DMARC1; p=' + mode + '; rua=mailto:collecte@rapports.example';
-  const reportExternal = 'mailto:collecte@rapports.example';
+  const initialPolicy = 'v=DMARC1; p=none; rua=mailto:dmarc@' + domain;
+  const initialBulkSPF = 'v=spf1 ~all';
+  const ns = '@ns01.aurora.local';
+  const stsURL = 'https://mta-sts.' + domain + '/.well-known/mta-sts.txt';
   const objective = (t, c) => ({ t, c });
   const evt = (L, kind, condition) => L.ev.some(e => e.kind === kind && condition(e));
   const row = (L, name, type, value) => L.records.some(r => r.name === name && r.type === type && r.value === value);
@@ -34,6 +37,48 @@
   const tlsaName = '_25._tcp.' + depotMX;
   const tlsaValue = '3 1 1 ' + 'a7'.repeat(32);
   const admin = 'adm-ql01';
+  const script = (...lines) => ({ [admin]: lines.join('\n') });
+  const update = (zone, ...changes) => ['nsupdate', 'server ' + ns.slice(1), 'zone ' + zone + '.',
+    ...changes.map(change => 'update ' + change), 'send', 'quit'];
+  const flush = 'rndc -s resolver.aurora.local flush';
+  const addTXT = (name, value) => 'add ' + name + '. 300 TXT "' + value + '"';
+  const replaceTXT = (name, old, value) => ['delete ' + name + '. TXT "' + old + '"', addTXT(name, value)];
+  const enableBulk = update(bulk, ...replaceTXT(bulk, initialBulkSPF, authorizedBulk));
+  const publishKey = update(bulk, addTXT(selectorName, A.key));
+  const authorizeReports = update('rapports.example', addTXT(authDestination, 'v=DMARC1'));
+  const replacePolicy = (old, value) => update(domain, ...replaceTXT(policyName, old, value));
+  const testSPF = (name, ip) => 'spfquery --scope mfrom --identity retours@' + name + ' --ip-address ' + ip;
+  const tls = host => 'openssl s_client -starttls smtp -connect ' + host + ':25 -servername ' + host;
+  const publishSts = [
+    "printf '%s\\n' 'version: STSv1' 'mode: enforce' 'mx: " + relay + "' 'max_age: 86400' > " +
+      '/var/www/mta-sts.' + domain + '/.well-known/mta-sts.txt',
+    ...update(domain, addTXT(stsName, stsValue), addTXT(tlsReport, tlsValue))
+  ];
+  const dkimPath = '/etc/opendkim/keys/' + bulk + '/';
+  const configureDkim = [
+    'opendkim-genkey -b 2048 -s 2026 -d ' + bulk + ' -D ' + dkimPath,
+    'cat ' + dkimPath + '2026.txt',
+    "printf '%s\\n' '" + selectorName + ' ' + bulk + ':2026:' + dkimPath + "2026.private' >> /etc/opendkim/KeyTable",
+    "printf '%s\\n' '*@" + bulk + ' ' + selectorName + "' >> /etc/opendkim/SigningTable",
+    'systemctl restart opendkim'
+  ];
+  const inspectMailbox = "grep -Ei '^(From:|Subject:|Message-ID:|Authentication-Results:| dmarc=)' /var/spool/mail/M301.eml";
+  const contain = [
+    'mailctl report M301 paiement',
+    'Connect-ExchangeOnline',
+    'New-TransportRule -Name "Campagne RIB décembre" -Priority 10 -SenderAddressLocation Header ' +
+      "-FromAddressMatchesPatterns '@" + near.replace(/\./g, '\\.') + "$' -Quarantine $true",
+    'postqueue -i M302',
+    'postqueue -i M201',
+    'Get-QuarantineMessage -RecipientAddress comptabilite@' + domain,
+    'Connect-IPPSSession -EnableSearchOnlySession',
+    'New-ComplianceSearch -Name RIB-Decembre -ExchangeLocation daf@' + domain +
+      " -ContentMatchQuery '(From:\"facturation@" + near + "\") AND (Subject:\"Signalement BEC • dossier de formation\")'" +
+      ' -Description "Retrait ciblé de la campagne rib-decembre après confirmation."',
+    'Start-ComplianceSearch -Identity RIB-Decembre',
+    'Get-ComplianceSearch -Identity RIB-Decembre',
+    'New-ComplianceSearchAction -SearchName RIB-Decembre -Purge -PurgeType SoftDelete -Confirm:$false'
+  ];
   function setSPF(L, name, value) { A.updateTXT(L, name, parseSPF, value); }
   function setPolicy(L, mode) { A.updateTXT(L, policyName, parseDMARC, dmarcPolicy(mode)); }
   function setBulkKey(L) { A.updateTXT(L, selectorName, parseDKIM, A.key); }
@@ -47,6 +92,9 @@
   }
   function quarantineRule(L) {
     A.saveRule(L, { label: 'Campagne RIB décembre', priority: 10, field: 'domain', value: near, action: 'quarantine' });
+  }
+  function defer(L, ...ids) {
+    for (const id of ids) msg(L, id).status = 'deferred';
   }
   function terminal(L, lines) {
     const S = G.ENGINE.session(L, admin);
@@ -78,8 +126,21 @@
         'Dans Zones DNS, sélectionne la zone principale et repère les entrées MX. Un poids numérique plus faible est préféré par SMTP.',
         'Ajoute une ligne MX au même nom propriétaire. Dans Résolveur, compare Autorité et Résolveur récursif pour le type MX.',
         'Le cache contient déjà la réponse initiale. « Vider le cache local » ou une avance de 300 secondes permet de relire le jeu publié.',
-        'Depuis le terminal, <code>swaks --to support@' + domain + ' --quit-after RCPT</code> teste l’enveloppe sans transmettre de corps. Dans En-têtes, sélectionne M201 puis Analyser.'
+        'Depuis le terminal, <code>swaks --to support@' + domain + ' --quit-after RCPT</code> teste l’enveloppe sans transmettre de corps. Dans En-têtes, sélectionne M201 puis Analyser.',
+        'Au terminal, <code>help nsupdate</code> donne le point d’entrée pour publier le MX. Utilise <code>rndc -s resolver.aurora.local flushname</code> avec le nom du domaine pour vider sa réponse en cache. Pour comparer autorité et cache, utilise <code>dig</code> avec puis sans serveur explicite.'
       ],
+      solution: script(
+        'dig ' + domain + ' MX +short',
+        ...update(domain, 'add ' + domain + '. 300 MX 20 mx02.' + domain + '.'),
+        'dig ' + ns + ' ' + domain + ' SOA +short',
+        'dig ' + ns + ' ' + domain + ' MX +short',
+        'dig ' + domain + ' MX +short',
+        'rndc -s resolver.aurora.local flushname ' + domain,
+        'dig ' + domain + ' MX +short',
+        'getent hosts mx02.' + domain,
+        'swaks --to support@' + domain + ' --quit-after RCPT',
+        'postcat -q -eh M201'
+      ),
       solutionSteps: [
         'Dans Zones DNS, crée pour aurora-sport.fr un MX de TTL 300, valeur 20 mx02.aurora-sport.fr.',
         'Dans Résolveur, interroge aurora-sport.fr en MX côté Autorité. Vide le cache local et répète côté Résolveur récursif.',
@@ -88,14 +149,14 @@
       ],
       solve(L) {
         A.putRecord(L, domain, 'MX', '20 mx02.' + domain);
-        terminal(L, ['dig @ns01.aurora.local ' + domain + ' MX +short', 'dnsctl flush',
+        terminal(L, ['dig @ns01.aurora.local ' + domain + ' MX +short', flush,
           'dig ' + domain + ' MX +short', 'swaks --to support@' + domain + ' --quit-after RCPT', 'postcat -q M201']);
       }
     }),
     lab(2, 'Autoriser la billetterie sans élargir le siège', 'Fondation', 18, {
       brief: `<p>Ondalis expédie les transactions de la billetterie depuis <code>198.51.100.40</code>. Cette source est documentée et déjà autorisée par le domaine prestataire <code>${supplier}</code>. Le flux du siège reste limité à <code>203.0.113.10</code>.</p>
       <p>Modifie la politique du sous-domaine <code>${bulk}</code> pour réutiliser celle du prestataire via <code>include</code>, puis termine-la par <code>-all</code>. Au siège, conserve exactement l’adresse autorisée et adopte <code>-all</code>. Le siège et la billetterie doivent évoluer indépendamment.</p>
-      <p>Tu peux interroger et éditer le DNS depuis la console. L’outil local <code>spfcheck DOMAINE IP</code> montre la trace et le compteur. Termine par un aperçu SPF du message M102.</p>`,
+      <p>Tu peux interroger et éditer le DNS depuis la console. Interroge le TXT du sous-domaine puis celui d’Ondalis avec <code>dig</code>. Compte le seul <code>include</code>, puis teste les deux adresses avec le <code>spfquery</code> de Mail::SPF. Termine par un aperçu SPF du message M102.</p>`,
       objectives: [
         objective('Publier un seul SPF pour la billetterie, avec include Ondalis et -all.',
           L => sole(L, bulk, parseSPF, authorizedBulk)),
@@ -111,20 +172,34 @@
         'Pars de MAIL FROM dans M102. Le domaine à corriger n’est pas déduit du sujet ni du serveur qui reçoit le mail.',
         'Édite le TXT SPF existant. Ajouter un second TXT contenant v=spf1 entraîne permerror.',
         'Le mécanisme include correspond si l’évaluation de la politique incluse renvoie pass. Utilise ondalis.example et limite la portée au sous-domaine.',
-        'Utilise <code>spfcheck ' + bulk + ' 198.51.100.90</code> après publication et expiration ou purge du cache.'
+        'Utilise <code>spfquery --scope mfrom --identity retours@' + bulk + ' --ip-address 198.51.100.90</code> après expiration ou purge du cache.',
+        'Au terminal, relève la valeur exacte et le TTL avec <code>dig</code>. Dans <code>nsupdate</code>, prépare ensemble <code>update delete NOM TXT "ancien"</code> et <code>update add NOM TTL TXT "nouveau"</code>, puis valide avec <code>send</code>.'
       ],
+      solution: script(
+        'dig ' + ns + ' ' + bulk + ' TXT +short',
+        'dig +short TXT ' + supplier,
+        ...enableBulk,
+        ...update(domain, ...replaceTXT(domain, 'v=spf1 ip4:203.0.113.10 ~all', enforceSPF)),
+        flush,
+        'dig +short TXT ' + bulk,
+        'dig +short TXT ' + supplier,
+        'dig +short TXT ' + domain,
+        testSPF(bulk, '198.51.100.40'),
+        testSPF(bulk, '198.51.100.90'),
+        'postcat -q -eh M102'
+      ),
       solutionSteps: [
         'Dans Zones DNS, choisis billetterie.aurora-sport.fr. Édite le TXT existant en v=spf1 include:ondalis.example -all.',
         'Dans la zone aurora-sport.fr, édite le TXT SPF en v=spf1 ip4:203.0.113.10 -all. Garde les autres TXT.',
         'Vide le cache du résolveur si un diagnostic a déjà mis les anciennes réponses en mémoire.',
-        'Lance spfcheck billetterie.aurora-sport.fr 198.51.100.90. Le verdict attendu est fail.',
+        'Lance spfquery --scope mfrom --identity retours@billetterie.aurora-sport.fr --ip-address 198.51.100.90. Le verdict attendu est fail.',
         'Analyse M102 et relève le SPF pass associé au domaine d’enveloppe de la billetterie.'
       ],
       solve(L) {
         setSPF(L, bulk, authorizedBulk);
         setSPF(L, domain, enforceSPF);
         A.flush(L);
-        terminal(L, ['spfcheck ' + bulk + ' 198.51.100.90', 'postcat -q M102']);
+        terminal(L, [testSPF(bulk, '198.51.100.90'), 'postcat -q M102']);
       }
     }),
     lab(3, 'Publier le sélecteur DKIM de la billetterie', 'Intermédiaire', 18, {
@@ -146,8 +221,21 @@
         'Dans la signature DKIM, le champ d= fournit le domaine signataire. Le champ s= fournit le sélecteur.',
         'Le nom DNS suit le motif <code>&lt;s&gt;._domainkey.&lt;d&gt;</code>. La zone billetterie est distincte de la zone principale dans cet atelier.',
         'Copie le TXT public inerte indiqué dans le brief. Ne modifie pas 2025._domainkey.aurora-sport.fr.',
-        'Interroge le TXT depuis Résolveur en mode Autorité, puis clique Analyser sur M102 et M101, après expiration du cache négatif éventuel.'
+        'Interroge le TXT depuis Résolveur en mode Autorité, puis clique Analyser sur M102 et M101, après expiration du cache négatif éventuel.',
+        'Au terminal, publie le TXT avec <code>nsupdate</code>, après lecture du fichier public créé par <code>opendkim-genkey</code>. Recharge la configuration avec <code>systemctl restart opendkim</code>, puis utilise <code>opendkim-testkey</code> pour vérifier la clé et <code>postcat -q -h</code> pour vérifier les signatures des deux messages.'
       ],
+      solution: script(
+        'postcat -q -h M102',
+        'dig ' + selectorName + ' TXT +noall +answer +authority',
+        ...configureDkim,
+        ...publishKey,
+        'dig ' + ns + ' ' + selectorName + ' TXT +short',
+        flush,
+        'opendkim-testkey -d ' + bulk + ' -s 2026 -k ' + dkimPath + '2026.private -vvv',
+        'opendkim-testkey -d ' + domain + ' -s 2025 -vvv',
+        'postcat -q -h M102',
+        'postcat -q -h M101'
+      ),
       solutionSteps: [
         'Dans Zones DNS, sélectionne billetterie.aurora-sport.fr. Ajoute le TXT 2026._domainkey.billetterie.aurora-sport.fr.',
         'Renseigne v=DKIM1; k=rsa; p=QUVST1JBLVNJTQ== et publie avec le TTL 300.',
@@ -181,8 +269,23 @@
         'Repère le domaine visible de M103 et compare-le avec smtp.mailfrom et header.d. Un verdict SPF pass peut rester non aligné.',
         'Édite _dmarc.aurora-sport.fr. Commence en p=none et remplace rua par le collecteur Rapports demandé.',
         'Dans rapports.example, le nom d’autorisation commence par le domaine de politique et contient ._report._dmarc.',
-        'Dans Rapports DMARC, génère la journée et ouvre le détail de la source Ondalis. Ensuite édite la même politique en p=quarantine.'
+        'Dans Rapports DMARC, génère la journée et ouvre le détail de la source Ondalis. Ensuite édite la même politique en p=quarantine.',
+        'Au terminal, ajoute le TXT de délégation avec <code>nsupdate</code> et remplace la politique dans une transaction distincte sur la zone Aurora. <code>mailctl aggregate</code> simule la journée de trafic et la réception du rapport. Lis le XML avec <code>unzip -p</code>.'
       ],
+      solution: script(
+        'dig +short TXT ' + policyName,
+        'postcat -q -eh M103',
+        ...authorizeReports,
+        ...replacePolicy(initialPolicy, dmarcPolicy('none')),
+        flush,
+        'dig +short TXT ' + authDestination,
+        'mailctl aggregate',
+        'unzip -p /var/spool/dmarc/aggregate.zip aggregate.xml | grep -E "source_ip|count|policy_evaluated|disposition|spf|dkim|header_from|result"',
+        'postcat -q -h M102',
+        ...replacePolicy(dmarcPolicy('none'), dmarcPolicy('quarantine')),
+        flush,
+        'dig +short TXT ' + policyName
+      ),
       solutionSteps: [
         'Dans rapports.example, publie aurora-sport.fr._report._dmarc.rapports.example en TXT avec v=DMARC1.',
         'Dans aurora-sport.fr, édite _dmarc.aurora-sport.fr avec v=DMARC1; p=none; rua=mailto:collecte@rapports.example.',
@@ -205,7 +308,7 @@
       brief: `<p>Le relais <code>transit.example</code> est géré et audité par Aurora. M202 est un compte rendu acheminé par ce relais. Sa liste de diffusion a changé l’objet et le corps du message. Le DMARC du message arrivé échoue, mais le scelleur a enregistré un succès avant modification.</p>
       <p>Confirme l’échec sur M202, ajoute uniquement <code>transit.example</code> aux scelleurs approuvés et relance l’analyse. Le verdict DMARC local doit rester visible. En parallèle, active l’isolation des pièces jointes et la réécriture des URLs, puis traite M303. Ce message provient d’un domaine authentifié et contient un échantillon de formation inerte associé à un verdict de sandbox dangereux.</p>
       <p>Termine avec un M202 distribué selon la dérogation locale et un M303 réellement retenu. La bascule de protection ne vaut pas sans vérification de ces deux chemins.</p>`,
-      setup(L) { setPolicy(L, 'quarantine'); setReports(L); },
+      setup(L) { setPolicy(L, 'quarantine'); setReports(L); defer(L, 'M202', 'M303'); },
       objectives: [
         objective('Limiter la liste de confiance ARC à transit.example.', L => L.arcTrust.length === 1 && L.arcTrust[0] === 'transit.example'),
         objective('Observer DMARC fail et une dérogation ARC sur M202.', L => L.analysis.M202?.auth.dmarc.status === 'fail' &&
@@ -221,8 +324,20 @@
         'Dans En-têtes, examine M202. La signature DKIM du message actuel échoue à cause des modifications de la liste.',
         'Dans Protection, ajoute transit.example à la confiance ARC. Une chaîne pass sans scelleur approuvé ne suffit pas.',
         'Active les deux protections dans Protection et clique Enregistrer. Dans Messages, Traiter applique la décision aux messages en attente.',
-        'M202 doit être distribué. M303 doit rester visible dans Quarantaine, même si son domaine et sa signature sont authentiques.'
+        'M202 doit être distribué. M303 doit rester visible dans Quarantaine, même si son domaine et sa signature sont authentiques.',
+        'Au terminal, connecte-toi au tenant avec <code>Connect-ExchangeOnline</code>. Le tenant de l’atelier possède déjà les politiques Aurora assignées aux destinataires. Modifie-les avec <code>Set-SafeAttachmentPolicy</code> et <code>Set-SafeLinksPolicy</code>. <code>postqueue -i</code> relance une livraison différée par identifiant de file.'
       ],
+      solution: script(
+        'postcat -q -h M202',
+        'Connect-ExchangeOnline',
+        'Set-ArcConfig -Identity Default -ArcTrustedSealers transit.example',
+        'Set-SafeAttachmentPolicy -Identity Aurora -Enable $true -Action Block',
+        'Set-SafeLinksPolicy -Identity Aurora -EnableSafeLinksForEmail $true -DisableUrlRewrite $false',
+        'postqueue -i M202',
+        'postqueue -i M303',
+        'Get-QuarantineMessage -RecipientAddress daf@' + domain,
+        'grep -E "M202|M303" /var/log/mail.log'
+      ),
       solutionSteps: [
         'Dans En-têtes, analyse M202 et note les identités ainsi que l’échec DMARC.',
         'Dans Protection, ajoute transit.example à la confiance ARC. Active isolation des pièces jointes et réécriture des URLs.',
@@ -260,8 +375,31 @@
         'MTA-STS nécessite un TXT court sous _mta-sts et un fichier HTTPS distinct. L’activation d’un seul des deux ne suffit pas.',
         'Dans Transport TLS, édite la politique du domaine principal et publie la destination TLS-RPT. Vérifie que le TXT utilise v=TLSRPTv1.',
         'Le nom du TLSA est attaché au relais SMTP et au port. Il contient _25._tcp suivi de mx.depot.example.',
-        'Passe la zone depot.example à l’état DNSSEC Validé, purge le cache récursif si nécessaire, et lance le test pour le domaine depot.example avec son propre MX.'
+        'Passe la zone depot.example à l’état DNSSEC Validé, purge le cache récursif si nécessaire, et lance le test pour le domaine depot.example avec son propre MX.',
+        'Au terminal, écris la politique dans <code>/var/www/mta-sts.aurora-sport.fr/.well-known/mta-sts.txt</code> et publie les enregistrements avec <code>nsupdate</code>. Vérifie STARTTLS avec OpenSSL, puis la décision de l’expéditeur simulé avec <code>mailctl probe DOMAINE MX</code>. <code>mailctl dnssec</code> règle le scénario de validation de la zone fictive.'
       ],
+      solution: script(
+        'dig ' + domain + ' MX +short',
+        "postconf -e 'smtpd_tls_security_level = may'",
+        'postconf -n',
+        'postfix check',
+        'postfix reload',
+        ...publishSts,
+        flush,
+        'dig ' + ns + ' ' + stsName + ' TXT +short',
+        'curl -fsS ' + stsURL,
+        'dig +short TXT ' + tlsReport,
+        tls(relay) + ' -verify_hostname ' + relay + ' -brief',
+        'mailctl probe ' + domain + ' ' + relay,
+        'mailctl probe ' + domain + ' mx02.' + domain,
+        tls(depotMX) + ' -showcerts < /dev/null > /tmp/depot-cert.txt',
+        'openssl x509 -pubkey -noout < /tmp/depot-cert.txt | openssl pkey -pubin -outform DER | openssl dgst -sha256',
+        ...update(depot, 'add ' + tlsaName + '. 300 TLSA ' + tlsaValue),
+        'mailctl dnssec ' + depot + ' secure',
+        flush,
+        'dig TLSA ' + tlsaName + ' +dnssec',
+        'mailctl probe ' + depot + ' ' + depotMX
+      ),
       solutionSteps: [
         'Dans la zone aurora-sport.fr, publie _mta-sts.aurora-sport.fr en TXT avec v=STSv1; id=aurora-20261214.',
         'Dans Transport TLS, édite la politique HTTPS. Choisis enforce, ajoute uniquement mx01.aurora-sport.fr, fixe max_age à 86400 et coche le service HTTPS valide.',
@@ -280,9 +418,10 @@
       }
     }),
     lab(7, 'Contenir la campagne RIB', 'Avancé', 25, {
-      brief: `<p>Léa a reçu un signalement de la DAF. La campagne <code>rib-decembre</code> utilise le domaine proche <code>${near}</code>. Le message M301 est visible dans une boîte et M302 attend dans la file. Le flux M201 d’Ondalis reste légitime.</p>
+      brief: `<p>Léa a reçu un signalement de la DAF. La campagne <code>rib-decembre</code> utilise le domaine proche <code>${near}</code>. Le message M301 est visible dans une boîte et M302 attend dans la file différée de Postfix. Le flux M201 d’Ondalis reste légitime.</p>
       <p>Enregistre le signalement pour demande de paiement et analyse M301. Une authentification du domaine proche peut parfaitement réussir. Consigne ce fait, mets M302 en quarantaine par une règle ciblée et retire M301 de la boîte avec une justification. Conserve une trace et vérifie que M201 est distribué sous la même politique.</p>
       <p>La demande de paiement est un libellé de dossier simulé. Le geste métier à recommander est une confirmation par coordonnées préexistantes, à partir de la fiche fournisseur officielle. Le scénario ne transmet aucune donnée à des systèmes réels.</p>`,
+      setup(L) { defer(L, 'M302', 'M201'); },
       objectives: [
         objective('Enregistrer un signalement paiement lié au message M301.', L => L.tickets.some(t => t.id === 'M301' && t.reason === 'paiement')),
         objective('Constater un DMARC pass pour le domaine proche à partir du message M301.',
@@ -297,8 +436,19 @@
         'Retrouve M301 dans Messages et ouvre son analyse. Un vrai domaine voisin est capable de publier sa propre politique et ses clés.',
         'Clique Signaler sur M301 et sélectionne Demande de paiement. Le tableau Signalements permet de retrouver le lien avec le message.',
         'Dans Règles, cible Domaine From en correspondance exacte et choisis Quarantaine. La priorité demandée est 10.',
-        'Traite M302 et M201 depuis Messages, puis ouvre M301 dans En-têtes pour le purger en justifiant la campagne et la portée.'
+        'Traite M302 et M201 depuis Messages, puis ouvre M301 dans En-têtes pour le purger en justifiant la campagne et la portée.',
+        'Au terminal, <code>postsuper -h</code> suspend M302 pendant la configuration. Crée la règle avec <code>New-TransportRule</code> et cible le domaine From exact avec un motif ancré. Dans Purview, vérifie le périmètre et le résultat de la recherche avant le <code>SoftDelete</code>.'
       ],
+      solution: script(
+        'postqueue -p',
+        'postsuper -h M302',
+        inspectMailbox,
+        'postcat -q -eh M302',
+        ...contain.slice(0, 3),
+        'postsuper -H M302',
+        ...contain.slice(3),
+        'grep -E "M301|M302|M201" /var/log/mail.log'
+      ),
       solutionSteps: [
         'Analyse M301. Relève son From, le verdict DMARC et l’indication de domaine proche.',
         'Signale M301 avec le motif Demande de paiement. Le signalement conserve le lien avec l’ID de message.',
@@ -319,6 +469,7 @@
       brief: `<p>Le soir d’un match à guichets fermés, la DSI suspend la réouverture des notifications : le prestataire de sondage n’est plus utilisé, la billetterie ne signe plus correctement, et la campagne RIB circule. Karim n’accepte <code>p=reject</code> qu’après une preuve pour les flux autorisés et un contrôle de la file entrante.</p>
       <p>Certifie les flux M101 et M102. Sur la billetterie, publie un SPF <code>${authorizedBulk}</code> et la clé publique inerte du sélecteur 2026 <code>${A.key}</code>. Mets le domaine central en <code>p=reject</code> avec l’adresse <code>collecte@rapports.example</code> correctement autorisée. Génère la journée et confirme que M103, l’ancien flux, ne survit pas à la politique.</p>
       <p>Publie MTA-STS pour le seul MX principal avec le TXT <code>${stsValue}</code>, une politique HTTPS enforce et <code>max_age=86400</code>. Publie TLS-RPT et teste le flux principal. En parallèle, traite la campagne RIB par une règle ciblée et purge M301, puis confirme que M201 atteint le service desk.</p>`,
+      setup(L) { defer(L, 'M302', 'M201'); },
       objectives: [
         objective('Rétablir SPF et DKIM billetterie et vérifier les succès DMARC M101 et M102.',
           L => sole(L, bulk, parseSPF, authorizedBulk) && row(L, selectorName, 'TXT', A.key) &&
@@ -341,8 +492,30 @@
         'Distingue les trois chantiers. Les TXT d’identité sont dans les zones Aurora et Rapports. Les politiques de transport sont dans Transport TLS. Le confinement s’applique à la file et aux boîtes.',
         'Valide d’abord M101 et M102. Vérifie les deux résultats DKIM et l’alignement. Un pass SPF peut cacher une signature absente.',
         'La déclaration rua externe dépend d’un TXT chez le domaine récepteur. Purge le cache local après publication si les diagnostics ont déjà lu les anciens enregistrements.',
-        'Traite les messages seulement après avoir contrôlé les nouvelles politiques. Pour M103 vérifie rejected, pour M302 quarantined et pour M201 delivered.'
+        'Traite les messages seulement après avoir contrôlé les nouvelles politiques. Pour M103 vérifie rejected, pour M302 quarantined et pour M201 delivered.',
+        'Au terminal, combine <code>nsupdate</code>, <code>curl</code> et les cmdlets Exchange Online et Purview. Le journal Postfix permet de suivre le sort des messages rejoués dans l’atelier.'
       ],
+      solution: script(
+        ...enableBulk,
+        ...publishKey,
+        flush,
+        'postcat -q -h M101',
+        'postcat -q -h M102',
+        ...authorizeReports,
+        ...replacePolicy(initialPolicy, dmarcPolicy('reject')),
+        flush,
+        'mailctl aggregate',
+        'unzip -p /var/spool/dmarc/aggregate.zip aggregate.xml | grep -E "policy_evaluated|disposition"',
+        'mailctl replay M103',
+        ...publishSts,
+        flush,
+        'curl -fsS ' + stsURL,
+        tls(relay) + ' -verify_hostname ' + relay + ' -brief',
+        'mailctl probe ' + domain + ' ' + relay,
+        inspectMailbox,
+        ...contain,
+        'grep -E "M103|M301|M302|M201" /var/log/mail.log'
+      ),
       solutionSteps: [
         'Rétablis le TXT SPF du domaine billetterie et publie le TXT DKIM 2026._domainkey.billetterie.aurora-sport.fr selon le brief.',
         'Valide M101 et M102 après purge du cache, puis autorise le collecteur par le TXT aurora-sport.fr._report._dmarc.rapports.example.',

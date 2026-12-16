@@ -12,10 +12,13 @@ const padTable = rows => {
   return rows.map(row => row.map((field, i) => i === row.length - 1 ? field : String(field).padEnd(widths[i])).join('  ')).join('\n');
 };
 
-function shellTokens(source, S) {
+function shellTokens(source) {
   const tokens = [];
-  let word = '', quote = '', touched = false;
-  function flush() { if (touched) tokens.push({ value: word, op: false }); word = ''; touched = false; }
+  let word = '', quote = '', touched = false, chunks = [];
+  function flush() {
+    if (touched) tokens.push({ value: [...chunks,word], op: false });
+    word = ''; chunks = []; touched = false;
+  }
   for (let i = 0; i < source.length; i++) {
     const c = source[i];
     if (quote === "'") {
@@ -43,7 +46,8 @@ function shellTokens(source, S) {
       const match = /^(\?|[A-Za-z_][\w]*|\{[A-Za-z_][\w]*\})/.exec(source.slice(i+1));
       if (match) {
         const name = match[1].replace(/[{}]/g,'');
-        word += name === '?' ? S.last : S.env[name] || '';
+        chunks.push(word,{name,raw:'$'+match[1]});
+        word = '';
         i += match[1].length; touched = true; continue;
       }
     }
@@ -71,7 +75,7 @@ function shellPlan(tokens) {
     else {
       const operand = tokens[++i];
       if (!operand || operand.op) throw Error('bash: syntax error near unexpected token ' + (operand?.value || 'newline'));
-      redirects.push({ op, file: operand.value });
+      redirects.push({ op, file: op.startsWith('<<') ? operand.value.map(part=>typeof part==='string'?part:part.raw).join('') : operand.value });
     }
   }
   if (words.length || redirects.length || stages.length) job(';');
@@ -86,7 +90,9 @@ const fileTree = {
   '/etc/centreon/poller.conf': 'address=10.20.0.45\nname=central\ntimezone=Europe/Paris\n',
   '/etc/snmp/snmp.conf': 'defVersion 3\n'
 };
-const directories = ['/', '/tmp', '/var', '/var/log', '/home', '/home/quentin', '/etc', '/etc/prometheus', '/etc/centreon', '/etc/snmp'];
+const promConfig = '/etc/prometheus/prometheus.yml';
+const ruleFile = '/etc/prometheus/atelier.rules.yml';
+const directories = ['/var/cache','/var/cache/nfdump','/var/cache/nfdump/fw01','/var/cache/nfdump/sw-stade01','/', '/tmp', '/var', '/var/log', '/home', '/home/quentin', '/etc', '/etc/prometheus', '/etc/centreon', '/etc/snmp'];
 function session(L, name) {
   const fs = L.workspace || (L.workspace = {});
   const router = String(name || 'mon01');
@@ -108,14 +114,31 @@ function read(S, name) {
   const p = path(S,name);
   if (own(S.fs,p)) return S.fs[p];
   if (p === '/var/log/messages') return S.L.ev.map(r => lineLog(r)).join('\n') + '\n';
+  if (p === '/etc/prometheus/prometheus.yml') {
+    const jobs=new Map();
+    for (const t of Object.values(S.L.targets).filter(t=>t.enabled)) {
+      const key=JSON.stringify([t.job,t.path,t.interval]);
+      if (!jobs.has(key)) jobs.set(key,{...t,addresses:[]});
+      jobs.get(key).addresses.push(t.id);
+    }
+    const lines=['global:','  scrape_interval: 30s','rule_files:','  - '+ruleFile];
+    if (!jobs.size) return lines.concat('scrape_configs: []','').join('\n');
+    lines.push('scrape_configs:');
+    for (const config of jobs.values()) {
+      lines.push('  - job_name: '+JSON.stringify(config.job),'    metrics_path: '+JSON.stringify(config.path),
+        '    scrape_interval: '+config.interval+'s','    static_configs:','      - targets: '+JSON.stringify(config.addresses));
+    }
+    return lines.concat('').join('\n');
+  }
+  if (p === ruleFile) return 'groups: []\n';
   if (own(fileTree,p)) return fileTree[p];
   throw Error('cat: ' + name + ': No such file or directory');
 }
 function write(S, file, value, append) {
   const p = path(S,file);
   if (directories.includes(p)) throw Error('bash: ' + file + ': Is a directory');
-  if (!(p.startsWith('/tmp/') || p.startsWith('/home/quentin/'))) throw Error('bash: ' + file + ': Permission denied');
-  const previous = append && (S.fs[p] ?? fileTree[p]) || '';
+  if (!(p.startsWith('/tmp/') || p.startsWith('/home/quentin/') || [promConfig,ruleFile].includes(p))) throw Error('bash: ' + file + ': Permission denied');
+  const previous = append && (p === promConfig ? read(S,p) : S.fs[p] ?? fileTree[p]) || '';
   if (previous.length + value.length > 200000) throw Error('bash: ' + file + ': File too large');
   S.fs[p] = previous + value;
   S.L.ver++;
@@ -173,6 +196,10 @@ function monitoring(S, args) {
     return status(padTable([['SERVICE','MODE','HARD','SOFT','ATTEMPT'],...rows.map(s => [s.id,s.mode,s.hard,s.soft,s.count + '/' + s.attempts])]));
   }
   if (op === 'show') return status(JSON.stringify(A.serviceView(L,entry(S,rest[0])),null,2));
+  if (op === 'queue') {
+    const host=targetHost(S,rest[0]);
+    return status(JSON.stringify(A.probeQueue(L,host.id),null,2));
+  }
   if (op === 'rules') return status(padTable([['RULE','TARGET','WHEN','TEAM','ACTIVE'],...Object.values(L.rules).map(r => [r.id,r.target,r.state,r.team,L.alerts[r.id] ? 'yes' : 'no'])]));
   if (op === 'targets') return status(padTable([['INSTANCE','JOB','HTTP','INTERVAL'],...Object.values(L.targets).map(t => [
     t.id,t.job,t.enabled ? A.endpoint(L,t.host,t.port,t.path).status : 'disabled',t.interval+'s'
@@ -182,9 +209,30 @@ function monitoring(S, args) {
     return status(JSON.stringify(A.sloReport(L,s),null,2));
   }
   if (op === 'capacity') {
-    const c = A.capacity(L,entry(S,rest[0]),int(rest[1],30,1,90),int(rest[2],85,1,100));
+    const service=entry(S,rest[0]), days=int(rest[1],30,1,90), limit=int(rest[2],85,1,100), lead=int(rest[3],60,1,365);
+    const c = A.capacity(L,service,days,limit);
+    A.observe(L,'capacity',service.id,{days,limit,lead,daysUntil:c.daysUntil});
     const { series, ...summary } = c;
     return status(JSON.stringify(summary,null,2));
+  }
+  if (op === 'counters') {
+    const host=targetHost(S,rest[0]), index=int(rest[1],1,1,2147483647);
+    const r=A.counterTimeline(L,host.id,index);
+    return status(padTable([['TIME','INTERFACE','IN-OCTETS','OUT-OCTETS','DISCONTINUITY'],...r.readings.map(p=>[
+      timestamp(p.time),p.name,p.inOctets,p.outOctets,p.discontinuity])])+'\n'+
+      padTable([['TIME','IN-MBIT/S','OUT-MBIT/S','RESULT'],...r.deltas.map(d=>[
+        timestamp(d.time),d.inbound==null?'—':(d.inbound/1e6).toFixed(2),d.outbound==null?'—':(d.outbound/1e6).toFixed(2),d.reason || d.status])]));
+  }
+  if (op === 'coverage') {
+    const host=rest[0] ? targetHost(S,rest[0]) : null;
+    const data=host ? A.compareCoverage(L,host.id).channels : A.coverageReport(L);
+    return status(padTable([['SIGNAL','HOST','SOURCE','STATE','DETAIL'],...data.map(r=>[r.id,r.host,r.source,r.status,r.detail])]));
+  }
+  if (op === 'traps') {
+    const {flags}=options(rest,['--host','--status','--event']);
+    const data=A.trapView(L,{host:flags['--host'],status:flags['--status'],event:flags['--event']});
+    return status(padTable([['TIME','AGENT','NOTIFICATION','INDEX','RESULT','SERVICE'],...data.map(r=>[
+      timestamp(r.time),r.host,r.event,r.index??'—',r.status,r.target??'—'])]));
   }
   if (op === 'flows') {
     const { flags } = options(rest,['--by','--exporter','--minutes','--port','--limit','--order']);
@@ -250,6 +298,8 @@ function monitoring(S, args) {
       enabled:flags['--enable'] || (!flags['--disable'] && c.enabled) },'terminal'));
   }
   const ops = {
+    capture: () => ['counterCapture',{host:rest[0],index:rest[1] || 1}],
+    'trap-replay': () => ['trapReceive',{host:rest[0],event:rest[1],index:rest[2] || 1,version:rest[3] || '3',delay:rest[4] || 0}],
     check: () => ['check',{ id:rest[0] }],
     passive: () => ['passive',{ id:rest[0],code:rest[1],output:join(rest.slice(2)) }],
     ack: () => ['ack',{ id:rest[0],duration:rest[1],text:join(rest.slice(2)) }],
@@ -265,7 +315,9 @@ function monitoring(S, args) {
   return status('OK: ' + A.act(L,name,payload,'terminal'));
 }
 const monitorHelp = {
-  hosts:'', services:'[HOST]', show:'HOST/SERVICE', rules:'', targets:'', slo:'ID', capacity:'HOST/SERVICE [DAYS] [LIMIT]',
+  hosts:'', queue:'HOST', services:'[HOST]', show:'HOST/SERVICE', rules:'', targets:'', slo:'ID', capacity:'HOST/SERVICE [DAYS] [LIMIT] [LEAD_DAYS]',
+  counters:'HOST [INDEX]', capture:'HOST [INDEX]', coverage:'[HOST]', traps:'[--host HOST] [--status STATE] [--event NAME]',
+  'trap-replay':'HOST EVENT [INDEX] [VERSION] [DELAY]',
   flows:'[--exporter HOST] [--by src|dst|app|conversation|exporter] [--minutes N] [--port N] [--limit N]',
   logs:'[--kind TYPE] [--level LEVEL] [--source HOST] [--search TEXT] [-n N] [--json]',
   service:'ID [--warning N --critical N --depends ID --mode active|passive --attempts N --interval N --retry N --freshness N --period NAME]',
@@ -307,8 +359,19 @@ function snmp(S, args, walk) {
 const snmpHelp = 'Usage: snmpget|snmpwalk [OPTIONS] AGENT OID\n  -v 2c -c COMMUNITY\n  -v 3 -l authPriv -u USER -a SHA-256 -A AUTH -x AES -X PRIV\n  -On numeric OIDs · -Oqv values only · -t timeout · -r retries';
 function probe(S, args, profile, label) {
   if (!args.length || args.includes('--help') || args.includes('-h')) return status('Usage: ' + label + ' -H HOST [-w WARNING] [-c CRITICAL] [-t TIMEOUT]');
-  const { flags } = options(args,['-H','--hostname','-w','--warning','-c','--critical','-t','-I','-p','-u','-s','-S','-C','-o','-P'],['-4','-6']);
+  const { flags } = options(args,['-H','--hostname','-w','--warning','-c','--critical','-t','-I','-p','-u','-s','-C','-o','-P'],['-4','-6','-S']);
   const h = targetHost(S,flags['-I'] || flags['-H'] || flags['--hostname']);
+  if (label === 'check_http' && flags['-C']) {
+    const limits = /^(\d+)(?:,(\d+))?$/.exec(flags['-C']);
+    if (!limits || +(limits[2] || 0) > +limits[1]) throw Error('check_http: invalid certificate expiration thresholds');
+    if (A.hostState(S.L,h) !== 'UP') return fail('CRITICAL - Socket timeout',2);
+    const expires = S.L.tlsExpiry?.[h.id];
+    if (!expires) return fail('CRITICAL - Cannot retrieve server certificate',2);
+    const remaining = Math.floor((expires-S.L.now)/86400);
+    const code = remaining < +(limits[2] || 0) ? 2 : remaining < +limits[1] ? 1 : 0;
+    A.observe(S.L,'certificate',h.id,{expires,remaining,code});
+    return status('SSL_CERT '+X.states[code]+' - Certificate '+h.id+' expires in '+remaining+' day(s) ('+timestamp(expires)+')',code);
+  }
   let selected = profile;
   if (profile === 'snmp') {
     const version = flags['-P'] || '2c';
@@ -352,6 +415,19 @@ function probe(S, args, profile, label) {
   A.observe(S.L,'plugin',label+'/'+h.id,{ code,value:result.value });
   return status(name+' '+result.state+' - '+result.output+'|value='+(result.value ?? 'U')+';'+warning+';'+critical,code);
 }
+function loadCheck(S,args) {
+  if (!args.length || args.includes('-h') || args.includes('--help')) return status('Usage: check_load -w W1,W5,W15 -c C1,C5,C15 [-r]');
+  const {flags,pos}=options(args,['-w','--warning','-c','--critical'],['-r','--percpu']);
+  if (pos.length) throw Error('unexpected argument '+pos[0]);
+  const warning=flags['-w']??flags['--warning'], critical=flags['-c']??flags['--critical'];
+  if (!warning||!critical) throw Error('Warning and critical ranges are required');
+  const result=A.pluginLoadResult(S.L,S.router,warning,critical,!!(flags['-r']||flags['--percpu']));
+  A.observe(S.L,'plugin','check_load/'+S.router,{code:result.code,values:result.values,perCpu:result.normalise});
+  if (!result.values) return fail('LOAD UNKNOWN - '+result.reason,3);
+  const fmt=result.values.map(value=>value.toFixed(2));
+  const data=fmt.map((value,i)=>'load'+[1,5,15][i]+'='+value+';'+result.warning[i]+';'+result.critical[i]+';0;');
+  return status('LOAD '+X.states[result.code]+' - load average: '+fmt.join(', ')+'|'+data.join(' '),result.code);
+}
 function ping(S,args) {
   const { flags,pos } = options(args,['-c','-W','-i'],['-n','-4','-q']);
   const count = int(flags['-c'],4,1,20);
@@ -377,25 +453,46 @@ function query(S,args) {
   const out = result.rows.map(r => (r.name || '')+'{'+A.labelString(r.labels)+'}  '+(r.points ? r.points.map(([t,v]) => '['+t+','+v+']').join(' ') : r.value));
   return status(out.join('\n'));
 }
+function parseHttpUrl(raw) {
+  const match=/^(?:(https?):\/\/)?([a-z0-9.-]+)(?::(\d{1,5}))?(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i.exec(raw);
+  if (!match || +(match[3] || 0)>65535) throw Error('Malformed URL');
+  const [,scheme,hostname,port,pathname,search]=match;
+  const query=new Map();
+  const decode=value=>decodeURIComponent(value.replace(/\+/g,' '));
+  for (const pair of (search || '').split('&').filter(Boolean)) {
+    const split=pair.indexOf('=');
+    const key=decode(split<0?pair:pair.slice(0,split));
+    if (!query.has(key)) query.set(key,decode(split<0?'':pair.slice(split+1)));
+  }
+  return {protocol:(scheme || 'http').toLowerCase()+':',hostname:hostname.toLowerCase(),port,pathname:pathname||'/',query};
+}
 function curl(S,args) {
   const { flags,pos } = options(args,['--data-urlencode','-o','--output','-w','--write-out','--max-time','-m','-X'],['-s','--silent','-S','-f','--fail','-i','-I','-G','--get','-v']);
   if (pos.length !== 1) return fail('curl: no URL specified or multiple URLs unsupported',2);
   let u;
-  try { u = new URL(pos[0].includes('://') ? pos[0] : 'http://'+pos[0]); } catch { return fail('curl: (3) URL rejected: Malformed input to a URL function',3); }
+  try { u = parseHttpUrl(pos[0]); } catch { return fail('curl: (3) URL rejected: Malformed input to a URL function',3); }
   if (!['http:','https:'].includes(u.protocol)) return fail('curl: (1) Protocol not supported',1);
   const hostName = u.hostname.replace(/\.aurora\.local$/i,'');
   const h = A.hostBy(S.L,hostName);
-  if (!h && !['localhost','127.0.0.1'].includes(hostName)) return fail('curl: (6) Could not resolve host: '+u.hostname,6);
+  if (!h && !['localhost','127.0.0.1','prom'].includes(hostName)) return fail('curl: (6) Could not resolve host: '+u.hostname,6);
   const host = h?.id || 'mon01';
   const port = Number(u.port || (u.protocol === 'https:' ? 443 : 80));
-  const params = new URLSearchParams(u.search);
+  const params = u.query;
   for (const data of flags['--data-urlencode'] || []) {
     const ix = data.indexOf('=');
-    if (ix >= 0) params.append(data.slice(0,ix),data.slice(ix+1));
+    if (ix >= 0) params.set(data.slice(0,ix),data.slice(ix+1));
   }
   let body = '', http = 0;
   if ((port === 9090 && host === 'mon01') || (port === 80 && host === 'mon01' && u.pathname.startsWith('/api/v1/'))) {
-    if (['/api/v1/query','/api/v1/query_range'].includes(u.pathname)) {
+    if (u.pathname === '/-/reload' && flags['-X'] === 'POST') {
+      try {
+        const candidate = prometheusConfig(S,promConfig);
+        for (const target of candidate.targets) A.act(S.L,'target',target,'terminal');
+        S.L.prometheusRules = candidate.rules;
+        S.L.ver++;
+        http = 200;
+      } catch (error) { http = 400; body = 'failed to reload config: '+error.message; }
+    } else if (['/api/v1/query','/api/v1/query_range'].includes(u.pathname)) {
       try {
         const expression = params.get('query');
         const end = params.has('end') ? Number(params.get('end')) : params.has('time') ? Number(params.get('time')) : S.L.now;
@@ -409,6 +506,14 @@ function curl(S,args) {
         http = 400;
         body = JSON.stringify({ status:'error',errorType:'bad_data',error:error.message });
       }
+    } else if (u.pathname === '/api/v1/rules') {
+      http = 200;
+      const groups = new Map();
+      for (const rule of S.L.prometheusRules || []) {
+        if (!groups.has(rule.group)) groups.set(rule.group,[]);
+        groups.get(rule.group).push({type:'alerting',name:rule.alert,query:rule.expr,duration:rule.hold});
+      }
+      body = JSON.stringify({status:'success',data:{groups:[...groups].map(([name,rules])=>({name,rules}))}});
     } else if (u.pathname === '/api/v1/targets') {
       http = 200;
       body = JSON.stringify({ status:'success',data:{ activeTargets:Object.values(S.L.targets).filter(t=>t.enabled)
@@ -452,17 +557,144 @@ function journal(S,args) {
   const map = { 'centengine':'check','centreon-engine':'check','prometheus':'system','snmptrapd':'trap','flow-collector':'network' };
   const unit = String(flags['-u'] || flags['--unit'] || '').replace(/\.service$/,'');
   const priority = flags['-p'] || flags['--priority'];
-  const since = flags['--since'] ? Date.parse(flags['--since']) / 1000 : undefined;
+  const relative = /^(\d+) min ago$/.exec(flags['--since'] || '');
+  const since = relative ? S.L.now - Number(relative[1])*60 : flags['--since'] ? Date.parse(flags['--since']) / 1000 : undefined;
   if (Number.isNaN(since)) return fail('Failed to parse timestamp: '+flags['--since']);
   if (unit && !own(map,unit)) return status('-- No entries --');
   const rows = A.logSearch(S.L,{ kind:map[unit],level:priority==='err'?'error':priority,start:since }).slice(0,int(flags['-n'] || flags['--lines'],30,1,500));
   if (!(flags['-r'] || flags['--reverse'])) rows.reverse();
   return status(rows.length ? rows.map(r => lineLog(r,(flags['-o'] || flags['--output']) === 'json')).join('\n') : '-- No entries --');
 }
+function centreon(S,args) {
+  const {flags,pos}=options(args,['-u','-p','-o','-a','-v']);
+  const L=S.L;
+  if (pos.length || flags['-u'] !== 'admin' || flags['-p'] !== 'atelier') return fail('Authentication failed',1);
+  const object=(flags['-o'] || '').toUpperCase(), action=(flags['-a'] || '').toUpperCase();
+  const [host,name,param,value]=(flags['-v'] || '').split(';');
+  const pending=L.centreonPending || (L.centreonPending=[]);
+  if (!object && action==='APPLYCFG' && host==='Central') {
+    // Validate the entire candidate before deploying any of it to the active poller.
+    const candidate=X.restore({id:L.lab},X.snapshot(L));
+    for (const [kind,fields] of pending) apply(candidate,kind,fields);
+    for (const [kind,fields] of pending) apply(L,kind,fields);
+    pending.length=0;
+    return status('Configuration files generated and deployed for Central');
+  }
+  if (action==='SHOW' && object==='INSTANCE') return status('id;name;localhost;ip address;activate\n1;Central;1;127.0.0.1;1');
+  if (action==='SHOW' && object==='HOST') return status('id;name;alias;address\n'+Object.values(L.hosts).map((h,i)=>[i+1,h.id,h.label,h.ip].join(';')).join('\n'));
+  if (action==='SHOW' && object==='SERVICE') return status('host name;description;normal check interval;retry check interval;max check attempts\n'+Object.values(L.services).map(s=>[s.host,s.name,s.interval/30,s.retry/30,s.attempts].join(';')).join('\n'));
+  const candidate=X.restore({id:L.lab},X.snapshot(L));
+  for (const [kind,fields] of pending) apply(candidate,kind,fields);
+  const next=[object+'/'+action,[host,name,param,value,(flags['-v'] || '').split(';').slice(4)]];
+  apply(candidate,...next);
+  pending.push(next);
+  L.ver++;
+  return status();
+
+  function apply(state,kind,[host,name,param,value,rest]) {
+    const put=(name,fields)=>A.act(state,name,fields,'terminal');
+    if (kind==='HOST/ADD' && value==='generic-host' && rest[0]==='Central') {
+      if (state.hosts[host]) throw Error('Object already exists');
+      put('host',{id:host,label:name,ip:param,site:'Paris',team:'Plateforme',enabled:true});
+      return;
+    }
+    if (!state.hosts[host]) throw Error('Host not found');
+    if (kind==='HOST/APPLYTPL' && !name) return; // generic-host has no linked services.
+    if (kind==='HOST/SETPARAM' && name==='snmp_version') {
+      put('snmp',{host,version:param});
+      return;
+    }
+    if (kind==='SERVICE/ADD' && X.profiles[param]) {
+      if (state.services[host+'/'+name]) throw Error('Object already exists');
+      const {warning,critical}=X.profiles[param];
+      put('service',{host,name,profile:param,warning,critical,mode:'active',period:'24x7',attempts:3,interval:60,retry:30,freshness:180});
+      return;
+    }
+    const current=state.services[host+'/'+name];
+    if (kind==='SERVICE/SETPARAM' && current) {
+      const field={max_check_attempts:'attempts',normal_check_interval:'interval',retry_check_interval:'retry'}[param];
+      if (field && /^\d+$/.test(value)) {
+        put('service',{...current,[field]:Number(value)*(field==='attempts'?1:30)});
+        return;
+      }
+      const thresholds=/^!(\d+(?:\.\d+)?)!(\d+(?:\.\d+)?)$/.exec(value);
+      if (param==='check_command_arguments' && thresholds && ['http','link'].includes(current.profile)) {
+        const scale=current.profile==='http'?1000:1;
+        put('service',{...current,warning:+thresholds[1]*scale,critical:+thresholds[2]*scale});
+        return;
+      }
+    }
+    throw Error('Unknown action or invalid parameters: '+kind);
+  }
+}
+function systemctl(S,[action,unit]) {
+  const name=String(unit || '').replace(/\.service$/,'');
+  if (!['centengine','prometheus','snmpd','snmptrapd','nfcapd'].includes(name)) return fail('Unit '+unit+' could not be found.',4);
+  const started=S.L.units?.[name] ?? S.L.started ?? S.L.now;
+  if (action==='status') return status('● '+name+'.service - '+name+'\n     Active: active (running) since '+timestamp(started));
+  if (action!=='restart') return fail('Unknown command verb '+action+'.');
+  if (name==='prometheus') {
+    const config=prometheusConfig(S,promConfig);
+    for (const target of config.targets) A.act(S.L,'target',target,'terminal');
+    S.L.prometheusRules=config.rules;
+  }
+  (S.L.units ||= {})[name]=S.L.now;
+  S.L.ver++;
+  return status();
+}
+function nfdump(S,args) {
+  const {flags,pos}=options(args,['-R','-s','-n']);
+  const match=/^\/var\/cache\/nfdump(?:\/(fw01|sw-stade01))?\/?$/.exec(flags['-R'] || '');
+  if (!match) return fail('No such file or directory: '+flags['-R']);
+  const filter=/^dst port (\d+)$/.exec(pos.join(' '));
+  if (pos.length && !filter) return fail('Filter syntax error',254);
+  const exporter=match[1];
+  const rows=A.flowRecords(S.L,{exporter,port:filter?.[1]});
+  const limit=int(flags['-n'],10,1,1000);
+  if (!flags['-s']) return status(padTable([['Date first seen','Src IP Addr:Port','Dst IP Addr:Port','Packets','Bytes'],
+    ...rows.slice(0,limit).map(r=>[timestamp(r.time),r.src+':'+r.sport,r.dst+':'+r.dport,r.packets,r.bytes])]));
+  if (!['ip/bytes','srcip/bytes','dstip/bytes'].includes(flags['-s'])) return fail('Unknown statistic: '+flags['-s']);
+  const by=flags['-s']==='dstip/bytes'?'dst':'src';
+  const data=A.topTalkers(flags['-s']==='ip/bytes'?rows.concat(rows.map(r=>({...r,src:r.dst}))):rows,by);
+  if (exporter && !filter && by==='src' && flags['-s']!=='ip/bytes') A.observe(S.L,'flows',exporter,{first:data[0]?.key,count:rows.length});
+  return status(padTable([['IP Addr','Flows','Packets','Bytes'],...data.slice(0,limit).map(r=>[r.key,r.records,r.packets,r.bytes])]));
+}
+function prometheusRules(S,file) {
+  const source=read(S,file).trim();
+  if (source==='groups: []') return [];
+  const group=/^groups:\n  - name: ([\w-]+)\n    rules:\n([\s\S]+)$/.exec(source);
+  if (!group) throw Error('error parsing '+file+': expected a rules group');
+  return group[2].split(/\n(?=      - alert:)/).map(block=>{
+    const rule=/^      - alert: (\w+)\n        expr: (.+)\n        for: (\d+)([smh])$/.exec(block);
+    if (!rule) throw Error('error parsing '+file+': expected alert, expr and for');
+    const [,alert,expr,hold,unit]=rule;
+    A.promQuery(S.L,expr,{end:S.L.now});
+    return {group:group[1],alert,expr,hold:Number(hold)*{s:1,m:60,h:3600}[unit]};
+  });
+}
+function prometheusConfig(S,file) {
+  const source=read(S,file);
+  const sections=/^global:\n  scrape_interval: \d+s\nrule_files:\n  - (\/[^\n]+)\nscrape_configs:(?: \[\]|\n([\s\S]*))\n?$/.exec(source);
+  if (!sections) throw Error('error loading config: unsupported YAML structure');
+  const targets=[];
+  for (const block of (sections[2] || '').trimEnd().split(/\n(?=  - job_name:)/).filter(Boolean)) {
+    const job=/^  - job_name: "?([\w-]+)"?\n    metrics_path: "?([/\w-]+)"?\n    scrape_interval: (\d+)s\n    static_configs:\n      - targets: (\[.*\])$/.exec(block);
+    if (!job) throw Error('error loading config: invalid scrape job');
+    for (const address of JSON.parse(job[4])) {
+      const endpoint=/^([\w-]+):(\d+)$/.exec(address);
+      if (!endpoint) throw Error('invalid target address: '+address);
+      targets.push({host:endpoint[1],port:+endpoint[2],job:job[1],path:job[2],interval:+job[3]});
+    }
+  }
+  const candidate=X.restore({id:S.L.lab},X.snapshot(S.L));
+  for (const target of targets) A.act(candidate,'target',target,'terminal');
+  return {targets,rules:prometheusRules(S,sections[1])};
+}
+
 const commands = {
   help: (S,a) => status(a.length && own(usage,a[0]) ? usage[a[0]] : 'Commandes de l’atelier mon01\n'+Object.keys(commands).sort().join('  ')+'\nUtilise help COMMANDE ou monctl help.'),
   monctl: monitoring,
-  snmpget: (S,a) => snmp(S,a,false), snmpwalk: (S,a) => snmp(S,a,true),
+  snmpget: (S,a) => snmp(S,a,false), snmpwalk: (S,a) => snmp(S,a,true), snmpbulkwalk: (S,a) => snmp(S,a,true),
   snmptranslate: (S,a) => {
     const { flags,pos } = options(a,[],['-On','-IR','-Td']);
     if (pos.length !== 1) return fail('Usage: snmptranslate [-On|-Td] OID',2);
@@ -472,7 +704,20 @@ const commands = {
   },
   check_ping: (S,a) => probe(S,a,'ping','check_ping'), check_http: (S,a) => probe(S,a,'http','check_http'),
   check_tcp: (S,a) => probe(S,a,'tcp','check_tcp'), check_snmp: (S,a) => probe(S,a,'snmp','check_snmp'),
-  check_load: (S,a) => probe(S,a,'cpu','check_load'),
+  check_load: loadCheck,
+  centreon, nfdump, systemctl,
+  sleep: (S,a) => status(A.act(S.L,'time',{seconds:int(a[0],undefined,1,3600)},'terminal') && ''),
+  ss: (S,a) => a.join(' ') === '-ulnp' ? status(padTable([
+    ['State','Recv-Q','Send-Q','Local Address:Port','Peer Address:Port','Process'],
+    ['UNCONN',0,0,'0.0.0.0:161','0.0.0.0:*','users:(("snmpd",pid=410,fd=6))'],
+    ['UNCONN',0,0,'0.0.0.0:162','0.0.0.0:*','users:(("snmptrapd",pid=411,fd=6))'],
+    ['UNCONN',0,0,'0.0.0.0:2055','0.0.0.0:*','users:(("nfcapd",pid=412,fd=6))']
+  ])) : fail('Usage: ss -ulnp',2),
+  promtool: (S,[action,kind,file]) => {
+    if(action !== 'check' || !['config','rules'].includes(kind) || !file) return fail('usage: promtool check config|rules FILE',2);
+    const rules = kind === 'config' ? prometheusConfig(S,file).rules : prometheusRules(S,file);
+    return status('Checking '+file+'\n  SUCCESS: '+rules.length+' rules found');
+  },
   curl, ping, promql: query, journalctl: journal, grep,
   hostname: S => status(S.router),
   whoami: S => status(S.env.USER),
@@ -495,7 +740,7 @@ const commands = {
   wc: (S,a,input) => {
     const {flags,pos}=options(a,[],['-l','-w','-c']);
     const data=pipelineInput(S,pos,input);
-    const rows=[['-l',data?data.replace(/\n$/,'').split('\n').length:0],['-w',data.trim()?data.trim().split(/\s+/).length:0],['-c',new TextEncoder().encode(data).length]];
+    const rows=[['-l',data?data.replace(/\n$/,'').split('\n').length:0],['-w',data.trim()?data.trim().split(/\s+/).length:0],['-c',Array.from(data).reduce((bytes,c)=>bytes+(c.codePointAt(0)<128?1:c.codePointAt(0)<2048?2:c.codePointAt(0)<65536?3:4),0)]];
     return status(rows.filter(r=>!Object.keys(flags).length || flags[r[0]]).map(r=>r[1]).join(' '));
   },
   sort: (S,a,input) => {
@@ -533,18 +778,23 @@ const usage = {
   monctl:'monctl help · outil de configuration propre au simulateur',
   check_ping:'check_ping -H HOST -w RTA,LOSS% -c RTA,LOSS%'
 };
+function expandWord(S,chunks) {
+  return chunks.map(part=>typeof part==='string'?part:part.name==='?'?String(S.last):S.env[part.name] || '').join('');
+}
 function runStage(S, stage, stdin, here) {
   let input=stdin;
   const redirects=[];
   for(const r of stage.redirects) {
-    if(r.op==='<') input=read(S,r.file);
+    if(r.op==='<') input=read(S,expandWord(S,r.file));
     else if(r.op.startsWith('<<')) input=here[r.file] || '';
-    else if(r.op!=='2>&1') redirects.push(r);
+    else if(r.op!=='2>&1') redirects.push({...r,file:expandWord(S,r.file)});
   }
-  const [name,...args]=stage.words;
+  const [name,...args]=stage.words.map(chunks=>expandWord(S,chunks));
   let result;
   if(!name) result=status();
-  else if(own(commands,name)) {
+  else if (name.startsWith('/usr/lib/nagios/plugins/') && /^check_(ping|http|tcp|snmp|load)$/.test(name.split('/').at(-1))) {
+    return runStage(S,{...stage,words:[[name.split('/').at(-1)],...stage.words.slice(1)]},stdin,here);
+  } else if(own(commands,name)) {
     try { result=commands[name](S,args,input); } catch(error) { result=fail((name.startsWith('snmp')?'':name+': ')+error.message,name.startsWith('check_')?3:1); }
   } else if(/^\w+=/.test(name) && !args.length) result=commands.export(S,[name]);
   else result=fail('bash: '+name+': command not found',127);
@@ -571,12 +821,12 @@ function exec(S, raw) {
   if(!line.trim())return status();
   if(line.length>2000)return fail('bash: command line too long',2);
   S.history ||= [];
-  const sensitive=/(?:^|\s)-(?:A|X|c)(?:\s|\S).*?/.test(line) && /snmp/.test(line);
+  const sensitive=/(?:^|\s)-(?:A|X|c)(?:\s|\S).*?/.test(line) && /snmp/.test(line) || /^\s*centreon\s/.test(line) && /\s-p/.test(line);
   if(!sensitive) S.history.push(line);
   if(S.history.length>100)S.history.shift();
   try {
     const chunks=line.split('\n'), command=chunks.shift();
-    const jobs=shellPlan(shellTokens(command,S));
+    const jobs=shellPlan(shellTokens(command));
     const queue=jobs.flatMap(j=>j.stages.flatMap(s=>s.redirects.filter(r=>r.op.startsWith('<<'))));
     if(queue.length){
       S.here={ jobs,queue,data:Object.create(null) };

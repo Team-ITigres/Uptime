@@ -7,7 +7,13 @@
     ({ k: 'explore', lab: 'backup-' + n, console: 'backup', t, b, goal: { t: instruction, c } });
   const mission = n => {
     const lab = G.LABS[n - 1];
-    return { k: 'mission', lab: lab.id, t: lab.title, b: 'Exerce le scénario dans la console de sauvegarde Aurora.' };
+    const terminal = {
+      1: 'Configure Object Lock avec la CLI AWS, puis relève la rétention de la version écrite.',
+      2: 'Construis la chaîne SQL et contrôle les empreintes des relevés exportés.',
+      3: 'Depuis la console locale de repo01, monte le volume XFS et ouvre SSH le temps du contrôle depuis le bastion.',
+      4: 'Éprouve la rotation, puis restaure un fichier témoin avec tar dans un dossier isolé.',
+    };
+    return { k: 'mission', lab: lab.id, t: lab.title, b: terminal[n] || 'Exerce le scénario dans la console de sauvegarde Aurora.' };
   };
   const recap = (...pts) => ({ k: 'recap', pts });
   const visit = route => L => L.ui.route === route;
@@ -83,6 +89,8 @@
         'Le dépôt distant doit contenir sa propre image lisible. Le journal de succès du principal prouve uniquement la première écriture. Corrige le défaut, matérialise la copie puis relis-la.'),
       say('Anticiper le premier échec', `<p>La DAF représente 620 Gio dans l’exercice. La première complète demande ce volume au coffre et la copie indépendante demande l’équivalent au dépôt distant. Un coffre chiffré sans clé de secours peut survivre physiquement et rester illisible. Un verrou sur un manifeste seul ne protège pas les blocs qu’il référence.</p>
 <p>En quart, relève la dernière capture réussie sur les deux supports. Si la copie distante glisse régulièrement, compare sa file d’attente au contrat de perte admissible. Dans l’exploitation réelle, une copie terminée à 2 h peut porter une capture de 22 h. C’est l’état de 22 h que tu rends. Cette distinction entre en jeu dès que tu annonces une perte de données maximale.</p>`),
+      quiz('La CLI S3 liste la clé de la copie. Que te manque-t-il pour prouver sa rétention ?', ['Le résultat GetObjectRetention pour la version écrite', 'La taille et le nom de la clé', 'La seule politique par défaut du bucket'], 0,
+        'GetObjectRetention donne le mode et l’échéance de la version désignée. La taille et la clé confirment sa présence. La politique du bucket fixe un défaut pour les nouvelles écritures et peut avoir changé depuis la copie.', true),
       mission(1),
       recap('Compte trois exemplaires, dont la production, dans des domaines effectivement distincts.', 'Une copie externe protégée doit avoir un chemin de lecture indépendant.', 'Vérifie le résultat sur chaque support et traite les écarts.')
     ], [
@@ -111,6 +119,8 @@ ${cfg('Incrémental   Lun complète → Mar incr. → Mer incr. → Jeu incr.\nD
       explore(2, 'Ouvrir les paramètres de la billetterie', 'Dans Protection, ouvre Tâches puis la fiche de la charge SQL. Cherche le cycle, le CBT et les journaux.', 'Ouvre la tâche SQL01.', visit('job/sql')),
       say('Trois points successifs en laboratoire', `<p>Configure SQL01 en incrémentale, dépôt Linux, cadence de 60 minutes, cycle de 6, traitement SQL, chiffrement et CBT. Renseigne 15 minutes pour les journaux. Enregistre et lance le premier passage pour créer la base. Dans Horloge, avance de 60 minutes deux fois. Laisse la planification créer les deux incréments et relève leurs heures de capture.</p>
 <p>Ouvre le troisième point et examine la section Chaîne requise. Chaque référence doit correspondre au cycle que tu viens de créer. Vérifie puis analyse le point. Une chaîne vérifiée doit rester lisible avec les clés qui ont réellement protégé chaque pièce. Examine la vue Capacité si tu veux comparer la charge source d’une complète et celle du cycle incrémental.</p>`),
+      quiz('Une empreinte SHA-256 du rapport SQL correspond. Que peux-tu conclure ?', ['Les données ont été restaurées', 'Le rapport correspond aux octets relevés lors du calcul de l’empreinte', 'Le rapport provient forcément de Sofiane'], 1,
+        'La correspondance contrôle l’intégrité du fichier par rapport à une empreinte de confiance. La réussite de la restauration demande un essai sur une cible et l’identité de l’émetteur demande une signature ou un canal authentifié.', true),
       mission(2),
       recap('Une chaîne incrémentale dépend de tous ses parents jusqu’à la complète.', 'Une différentielle référence la base du cycle et une synthétique devient une nouvelle base.', 'Le CBT optimise la collecte et la cadence des journaux doit être vérifiée séparément.')
     ], [
@@ -168,12 +178,14 @@ ${cfg('Incrémental   Lun complète → Mar incr. → Mer incr. → Jeu incr.\nD
         items: [['Rétention Compliance', 0, 'La version reste protégée et potentiellement lisible en ligne.'], ['Bande retirée du lecteur', 1, 'Son accès nécessite une action physique.'], ['Compte de secours hors AD de production', 2, 'Le chemin d’administration survit à la panne de l’annuaire.'], ['Gel posé sur la version', 0, 'Le gel subsiste jusqu’à sa levée autorisée.'], ['Bastion exclusivement dédié au coffre', 2, 'Un chemin d’administration séparé réduit les dépendances partagées.']]
       }),
       explore(3, 'Relever les contrôles du coffre', 'Dans Infrastructure, trouve Hôte Linux. Compare l’état courant de repo01 avec les commandes de lecture proposées à côté des mesures.', 'Ouvre Hôte Linux.', visit('host')),
-      say('Séquence de maintenance de repo01', `<p>À la console locale, commence par <code>findmnt /srv/vault</code> et <code>stat -c '%U:%G %a' /srv/vault</code>. Vérifie pour le compte vault la propriété et le mode attendus. Dans l’atelier, le volume est monté. Si la lecture de montage échoue dans une situation réelle, identifie le périphérique et son point déclaré avant de changer les permissions.</p>
-${cfg('sudo chown vault:vault /srv/vault\nsudo chmod 700 /srv/vault\nsudo timedatectl set-ntp true\nsudo systemctl enable --now vault-agent\nsudo systemctl disable --now ssh')}
-<p><code>vault-agent</code> est le service générique du laboratoire. Le nom de l’unité SSH dépend de la distribution. Vérifie que le canal de maintenance local de l’exercice est accessible, puis coupe SSH. Contrôle les deux dimensions avec <code>systemctl is-active</code> et <code>systemctl is-enabled</code>. Relis <code>timedatectl status</code> puis le journal de l’agent. En production, activer la synchronisation demande d’en vérifier la santé réelle et les sources de temps.</p>
+      say('Séquence de maintenance de repo01', `<p>À la console locale, commence par <code>findmnt /srv/vault</code> et <code>stat -c '%U:%G %a' /srv/vault</code>. Vérifie pour le compte vault la propriété et le mode attendus. Dans l’atelier, le volume attend son montage. Lis <code>/etc/fstab</code>, monte <code>/srv/vault</code> et contrôle <code>reflink=1</code> avec <code>xfs_info /srv/vault</code>. Le reflink est une caractéristique du XFS créé, vérifiée après montage. Crée le compte système avec <code>useradd -r -U -s /usr/sbin/nologin vault</code> et verrouille son mot de passe.</p>
+${cfg('sudo chown vault:vault /srv/vault\nsudo chmod 700 /srv/vault\nsudo timedatectl set-ntp true\nsudo systemctl enable --now vault-agent\nsudo systemctl disable --now sshd')}
+<p><code>vault-agent</code> est le service générique du laboratoire. Le nom de l’unité SSH dépend de la distribution. Vérifie que le canal de maintenance local de l’exercice est accessible, puis coupe SSH. Avant toute réouverture, configure UFW avec refus entrant par défaut et autorisation SSH du seul bastion. Conserve le flux de l’agent. Démarre SSH sans l’activer au démarrage, vérifie l’écoute avec <code>ss -tlnp</code> puis arrête-le. Contrôle les deux dimensions avec <code>systemctl is-active</code> et <code>systemctl is-enabled</code>. Relis <code>timedatectl status</code> puis le journal de l’agent. En production, activer la synchronisation demande d’en vérifier la santé réelle et les sources de temps.</p>
 <p>Retourne dans Dépôts, ouvre Coffre Linux, sélectionne Linux et au moins 21 jours. La santé du verrou dépend des contrôles que tu viens d’effectuer. Lance la tâche SRV-AD01 déjà préparée. Ouvre la nouvelle image et vérifie que la date de protection est inscrite dans le point avant de relire la chaîne.</p>`),
       quiz('La durée par défaut d’Object Lock passe de 30 à 14 jours. Quel contrôle fais-tu sur les anciennes copies ?', ['Je relis la rétention effective de chaque version représentative', 'Je suppose que toutes les anciennes échéances baissent', 'Je me contente de vérifier le nom du bucket'], 0,
         'La configuration par défaut règle les nouvelles écritures. Les anciennes versions conservent leurs protections propres. Vérifie notamment les parents nécessaires, les gels et les clés.'),
+      quiz('Le fichier témoin porte l’attribut immuable. Quel contrôle reste nécessaire ?', ['Aucun, root ne peut jamais retirer cet attribut', 'Un contrôle des privilèges capables d’enlever le drapeau', 'Changer son mode Unix suffit pour permettre sa suppression'], 1,
+        'Un compte doté de la capacité CAP_LINUX_IMMUTABLE peut retirer le drapeau. Le mode Unix règle des droits distincts. Un chmod ne retire pas l’attribut immuable et l’attribut seul n’arrête pas un administrateur qui peut le retirer.', true),
       mission(3),
       recap('L’immuabilité s’évalue au niveau de la version et des dépendances de lecture.', 'Un support retiré et un objet verrouillé protègent contre des pannes différentes.', 'Le coffre Linux se valide par son état système et la protection effectivement portée par un nouveau point.')
     ], [

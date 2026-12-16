@@ -2,6 +2,18 @@
   "use strict";
   const N = G.NAC;
   const commands = [
+    { mode: "exec", syntax: "test aaa group radius <username> <secret> new-code", action: "testRadius",
+      help: "Teste RADIUS avec un compte fictif absent du serveur." },
+    { mode: "exec", syntax: "lab mab approve <device> interface <interface> expires <days>", action: "mabApprove",
+      help: "Enregistre une dérogation confirmée par le propriétaire, avec échéance en J+n." },
+    { mode: "exec", syntax: "lab lldp <device> telephone", action: "labLldp",
+      help: "Simule une annonce LLDP de type téléphone observée sur la prise." },
+    { mode: "exec", syntax: "lab segmentation <layer> <object> services <services>", action: "labSegmentation",
+      help: "Modifie les services d’un objet de segmentation du laboratoire." },
+    { mode: "exec", syntax: "lab policy <policy> session-timeout <seconds>", action: "labTimeout",
+      help: "Règle Session-Timeout dans une stratégie du serveur de laboratoire." },
+    { mode: "exec", syntax: "lab dhcp renew <device>", action: "labDhcp",
+      help: "Relance l’obtention d’un bail DHCP sur le terminal simulé." },
     {
       mode: "exec",
       syntax: "show authentication sessions",
@@ -834,6 +846,8 @@
   }
   function choices(L, name) {
     const allowed = {
+      layer: ["acls", "segments", "tags"],
+      username: ["sonde-inconnue"],
       source: ["Vlan20", "Vlan10"],
       domain: ["single-host", "multi-domain", "multi-auth"],
       interface: Object.values(L.ports)
@@ -881,6 +895,18 @@
       const d = N.list(L).find((x) => normalizeMac(x.mac) === normalizeMac(value));
       if (!d) fail("MAC address not found");
       return d.mac;
+    }
+    if (name === "policy") {
+      const row = L.policies.find((p) => p.name.toLowerCase() === value.toLowerCase());
+      if (!row) fail("Unknown RADIUS policy");
+      return row.id;
+    }
+    if (name === "services") {
+      const services = value.split(",").map((part) =>
+        Object.keys(N.services).find((service) => service.toLowerCase() === part.toLowerCase())
+      );
+      if (services.some((service) => !service)) fail("Unknown service");
+      return [...new Set(services)];
     }
     if (name === "list") {
       const numbers = new Set();
@@ -1409,6 +1435,32 @@
       case "wait":
         N.advance(L, v.seconds);
         return N.clock(L) + " UTC";
+      case "testRadius": {
+        if (!w.aaa) fail("AAA is not enabled");
+        const reply = N.radiusTest(L);
+        return reply === "Timeout"
+          ? "User authentication request was not answered."
+          : "User rejected by server (Access-Reject).";
+      }
+      case "mabApprove":
+        if (device.wifi || device.supplicant || device.profile === "Inconnu" ||
+            device.port !== v.interface || !device.owner.trim())
+          fail("MAB exception requires a verified device on its assigned interface");
+        if (v.days * 86400 <= L.time) fail("The exception expiry must be in the future");
+        return modify(() => Object.assign(device, {
+          registered: true, approvedPort: v.interface, expires: v.days,
+        }));
+      case "labLldp":
+        if (!device.voice || !device.online) fail("No active phone on this interface");
+        return modify(() => { device.lldp = "Telephone"; });
+      case "labSegmentation":
+        if (!Object.hasOwn(L[v.layer], v.object)) fail("Unknown segmentation object");
+        return modify(() => { L[v.layer][v.object] = v.services; });
+      case "labTimeout":
+        return modify(() => { L.policies.find((p) => p.id === v.policy).timeout = v.seconds; });
+      case "labDhcp":
+        if (!N.flow(L, device, "DHCP").ok) fail("DHCP request timed out");
+        return modify(() => { device.lease = true; });
       case "probe": {
         const r = N.businessTest(L, device, v.service);
         return lines(
@@ -1741,7 +1793,11 @@
         S.pending = tokens;
         return { ask: "Shared key: ", secret: true };
       }
-      S.history.push(/\bkey\b/i.test(input) ? "[key redacted]" : input);
+      const sensitive = tokens.some((token, i) =>
+        /^(?:k|ke|key|server-key)$/i.test(token) ||
+        (/^t(?:e(?:s(?:t)?)?)?$/i.test(token) && /^a(?:a(?:a)?)?$/i.test(tokens[i + 1] || ""))
+      );
+      S.history.push(sensitive ? "[secret redacted]" : input);
       if (S.history.length > 60) S.history.shift();
       let batch = [],
         operator = ";",

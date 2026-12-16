@@ -334,6 +334,32 @@
       };
     });
   }
+  const radiusSource = (L, wifi) =>
+    wifi ? L.wifi.address : L.switch.source === "Vlan20" ? L.switch.address : "10.10.0.11";
+
+  function radiusPath(L, wifi = false) {
+    const w = L.switch, a = wifi ? L.wifi : w, c = L.clients[wifi ? radio : host];
+    const s = L.server, n = L.network;
+    return [
+      ["Route vers le serveur", n.route && a.radius === s.ip, "ROUTE"],
+      ["Service RADIUS", s.up, "DOWN"],
+      ["Port UDP", n.auth && (wifi ? 1812 : w.auth) === s.auth, "UDP"],
+      ["Client déclaré", c.enabled && radiusSource(L, wifi) === c.ip, "CLIENT"],
+      ["Secret partagé", a.key === c.key, "SECRET"],
+      ["Intégrité", !s.integrity || c.integrity, "INTEGRITY"],
+    ];
+  }
+
+  function radiusTest(L) {
+    const reason = radiusPath(L).find(([, ok]) => !ok)?.[2];
+    const reply = reason ? "Timeout" : "Access-Reject";
+    const src = radiusSource(L), code = reason || "ACCOUNT";
+    record(L, "Test AAA", { nas: host, src, reply, reason: code });
+    if (L.switch.debug.includes("radius"))
+      L.R[host]?.out.push("RADIUS " + src + " -> " + L.switch.radius + " " + reply + " (" + code + ")");
+    return reply;
+  }
+
   function evaluate(L, d) {
     const p = port(L, d),
       c = nas(L, d),
@@ -342,7 +368,7 @@
       a = d.wifi ? L.wifi : w,
       n = L.network,
       method = effectiveMethod(L, d);
-    const src = d.wifi ? a.address : w.source === "Vlan20" ? w.address : "10.10.0.11";
+    const src = radiusSource(L, d.wifi);
     const result = {
       device: d.id,
       mac: d.mac,
@@ -418,12 +444,7 @@
     result.request = true;
     for (const [stage, ok, code] of [
       ["Liste AAA", d.wifi || w.login, "AAA"],
-      ["Route vers le serveur", n.route && a.radius === s.ip, "ROUTE"],
-      ["Service RADIUS", s.up, "DOWN"],
-      ["Port UDP", n.auth && (d.wifi ? 1812 : w.auth) === s.auth, "UDP"],
-      ["Client déclaré", c.enabled && src === c.ip, "CLIENT"],
-      ["Secret partagé", a.key === c.key, "SECRET"],
-      ["Intégrité", !s.integrity || c.integrity, "INTEGRITY"],
+      ...radiusPath(L, d.wifi),
     ])
       if ((fail = check(stage, ok, code, "Timeout"))) return fail;
     const reject = (stage, ok, code) => check(stage, ok, code, "Access-Reject");
@@ -2049,6 +2070,7 @@
   }
   Object.assign(N, {
     admissionReport,
+    radiusTest,
     inventory,
     businessTest,
     evidence,

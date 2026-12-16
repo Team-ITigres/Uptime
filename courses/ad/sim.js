@@ -25,6 +25,7 @@
     Support: ['lea', 'hugo', 'thomas'],
     'Protected Users': [],
     'Reset-Boutique': [],
+    'Groupe-Recette': [],
     'Lecture-LAPS': ['Support'],
     'Ops-T0': ['adm-ql01'],
     'Ops-T1': ['sofiane'],
@@ -168,6 +169,10 @@
     if (r.account) L.people[r.account][2] = val === 'Enabled';
     else L.v[r.key] = val;
     if (r.key === 'service') L.people['svc-vente'][2] = val !== 'gMSA';
+    if (L.policy && ['laps', 'encrypt', 'reader'].includes(r.key)) {
+      if (r.key !== 'laps' || val !== 'Off') A.seedLapsPolicy(L, r.key);
+      if (r.key === 'reader') A.setOpsLapsRead(L, val === 'Ops-T2');
+    }
     A.record(
       L,
       r.key,
@@ -288,6 +293,12 @@
   A.restore = (spec, s) => {
     const L = JSON.parse(s);
     if (!L.directoryState) A.initialize(L);
+    const policy = L.policy.items.find((x) => x.DisplayName === 'Windows-LAPS');
+    if (policy?.key === 'encrypt' && L.v.laps !== 'Off' &&
+        !policy.registry.some((x) => A.same(x.Key, lapsRegistryKey))) {
+      for (const control of Object.keys(lapsValues)) A.seedLapsPolicy(L, control);
+      if (L.v.reader === 'Ops-T2') A.setOpsLapsRead(L, true);
+    }
     return L;
   };
   A.stats = (rows, field) => {
@@ -510,6 +521,7 @@
     L.policy = A.initialPolicy(L);
     L.zone = A.initialZone();
     L.laps = { grants: [], machines: {}, age: 30, history: 4, delay: 8 };
+    if (L.v.reader === 'Ops-T2') A.setOpsLapsRead(L, true);
     L.ca = A.initialCA();
     L.cloud = A.initialCloud(L);
     L.collection = { tests: [], minutes: 5, retention: 90, saved: [] };
@@ -580,6 +592,7 @@
     A.hosts.map(([Name, ou, Tier, Description], i) =>
       directoryRow(L, Name, ou, 'computer', 3000 + i, {
         Tier,
+        TrustedForDelegation: Name === 'SRV-VENTE01',
         Description,
         DNSHostName: Name + '.' + domain,
         Enabled: true,
@@ -666,7 +679,7 @@
         'LockedOut',
         'PasswordNeverExpires',
       ],
-      computer: ['Location'],
+      computer: ['Location', 'TrustedForDelegation'],
       group: ['ManagedBy'],
     };
     for (const k of Object.keys(values)) {
@@ -731,7 +744,7 @@
     for (const member of seen) for (const g of A.parents(L, member)) seen.add(g);
     return [...seen];
   };
-  A.membership = (L, id, members, add) => {
+  A.membership = (L, id, members, add, server) => {
     const rows = A.objects(L),
       group = A.find(rows, id);
     requireThat(group.ObjectClass === 'group', 'The specified object is not a group.');
@@ -740,7 +753,14 @@
     for (const name of names) A.member(draft, group.Name, name, add);
     L.groups = draft.groups;
     L.rev = draft.rev;
-    L.ev.push(...draft.ev);
+    const dc = /^SRV-AD02(?:\.aurora\.local)?$/i.test(server) ? 'SRV-AD02' : 'SRV-AD01';
+    for (const event of draft.ev) {
+      L.ev.push({ ...event, DC: dc });
+      if (L.v.audit === 'Both' && L.v.sacl === 'Groups' && A.gpoActive(L, dc, 'GPO-DC')) {
+        A.record(L, group.Name, event.Before, event.After, 5136);
+        L.ev.at(-1).DC = dc;
+      }
+    }
   };
   A.acl = (L) => {
     const rows = [
@@ -759,9 +779,7 @@
     if (L.v.write === 'Self')
       rows.push(['SELF', 'Pilote', 'LapsWrite', 'computer', 'write']);
     rows.push(['Lecture-LAPS', 'Pilote', 'LapsRead', 'computer', 'oldread']);
-    if (L.v.reader === 'Ops-T2')
-      rows.push(['Ops-T2', 'Pilote', 'LapsRead', 'computer', 'reader']);
-    else rows.push(['Everyone', 'Pilote', 'LapsRead', 'computer', 'reader']);
+
     return [
       ...rows.map(([Trustee, Target, Right, AppliesTo, Control]) => ({
         Trustee,
@@ -859,11 +877,33 @@
       version: 1,
     };
   }
-  A.initialPolicy = () => {
+  const lapsRegistryKey = 'HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\LAPS';
+  const lapsValues = {
+    laps: ['BackupDirectory', 'DWord', () => 2],
+    encrypt: ['ADPasswordEncryptionEnabled', 'DWord', (L) => Number(L.v.encrypt === 'On')],
+    reader: ['ADPasswordEncryptionPrincipal', 'String', (L) =>
+      L.v.reader === 'Ops-T2' ? 'AURORA\\Ops-T2' : 'AURORA\\Domain Admins'],
+  };
+  function lapsEntry(L, control) {
+    const [ValueName, Type, value] = lapsValues[control];
+    return { Key: lapsRegistryKey, ValueName, Type, Value: value(L) };
+  }
+  A.seedLapsPolicy = (L, control) => {
+    const item = L.policy.items.find((x) => x.DisplayName === 'Windows-LAPS') ||
+      A.addPolicy(L, 'Windows-LAPS', 'Sauvegarde dans AD DS sur le pilote');
+    const entry = lapsEntry(L, control);
+    item.registry = [...item.registry.filter((x) =>
+      !A.same(x.Key, entry.Key) || !A.same(x.ValueName, entry.ValueName)), entry];
+  };
+  A.initialPolicy = (L) => {
     const items = [],
       links = [];
     for (const [name, target, key, description] of builtinGpo) {
-      items.push(gpoRecord(name, description, key, items.length + 1));
+      if (name === 'Windows-LAPS' && L.n === 3) continue;
+      const item = gpoRecord(name, description, key, items.length + 1);
+      if (name === 'Windows-LAPS' && L.v.laps !== 'Off')
+        item.registry = Object.keys(lapsValues).map((control) => lapsEntry(L, control));
+      items.push(item);
       if (target)
         links.push({
           DisplayName: name,
@@ -1027,7 +1067,7 @@
       ...other.map((x, i) => ({ ...x, Order: i + 1 })),
     ];
     if (laps)
-      A.set(L, 'laps', mode === 'remove' ? 'Off' : Target === root ? 'Domain' : 'Pilote');
+      A.change(L, 'Windows-LAPS', L.v, { laps: mode === 'remove' ? 'Off' : Target === root ? 'Domain' : 'Pilote' });
     L.policy.links = links;
     const show = (x) =>
       x
@@ -1105,7 +1145,6 @@
       if (item.key) rows.unshift({ Setting: item.key, Value: L.v[item.key] });
       if (item.DisplayName === 'Windows-LAPS')
         rows.push(
-          { Setting: 'BackupDirectory', Value: 'AD DS' },
           { Setting: 'PasswordAgeDays', Value: L.laps.age },
         );
       let won = 0;
@@ -1124,7 +1163,7 @@
   A.registry = (L, name, key, valueName, values) => {
     const item = A.policy(L, name);
     requireThat(
-      /^HK(LM|CU)\\Software\\Policies\\[\w .\\-]+$/i.test(key),
+      (/^(HKLM|HKCU)\\Software\\Policies\\[\w .\\-]+$/i.test(key) || A.same(key, lapsRegistryKey)),
       'Use a path under HKLM\Software\Policies or HKCU\Software\Policies.',
     );
     const matches = (r) =>
@@ -1154,6 +1193,8 @@
       });
     }
     A.change(L, name, item, { registry, version: item.version + 1 }, 5136);
+    if (item.DisplayName === 'Windows-LAPS' && A.same(key, lapsRegistryKey))
+      A.updateLapsControls(L);
   };
   A.backupPolicy = (L, name, path, comment) => {
     const item = A.policy(L, name);
@@ -1293,6 +1334,25 @@
       x.RecordType === 'CNAME' ? [x, ...A.dnsRows(L, x.RecordData, 'A')] : [x],
     );
   };
+  function lapsPolicyValue(L, control) {
+    const item = L.policy.items.find((x) => x.DisplayName === 'Windows-LAPS');
+    return item?.registry.find((x) =>
+      A.same(x.Key, lapsRegistryKey) && A.same(x.ValueName, lapsValues[control][0]))?.Value;
+  }
+  A.setOpsLapsRead = (L, enabled) => {
+    const grants = L.laps.grants.filter((x) => x.Trustee !== 'Ops-T2' || x.Right !== 'LapsRead');
+    if (enabled)
+      grants.push({ Trustee: 'Ops-T2', Target: 'Pilote', Right: 'LapsRead',
+        AppliesTo: 'computer', Control: 'lapsGrant' });
+    L.laps.grants = grants;
+  };
+  A.updateLapsControls = (L) => {
+    const encrypt = lapsPolicyValue(L, 'encrypt') === 1 ? 'On' : 'Off';
+    const opsRead = L.laps.grants.some((x) => x.Trustee === 'Ops-T2' && x.Right === 'LapsRead');
+    const reader = opsRead && A.same(lapsPolicyValue(L, 'reader'), 'AURORA\\Ops-T2') ?
+      'Ops-T2' : 'Everyone';
+    A.change(L, 'Windows-LAPS', L.v, { encrypt, reader }, 5136);
+  };
   A.grantLaps = (L, unit, principal, right, remove = false) => {
     const Target = A.unit(L, unit);
     requireThat(L.v.schema === 'Ready', 'Windows LAPS schema attributes were not found.');
@@ -1314,6 +1374,7 @@
         Control: 'lapsGrant',
       });
     A.change(L, Target, L.laps, { grants }, 5136);
+    if (right === 'LapsRead' && Trustee === 'Ops-T2') A.updateLapsControls(L);
   };
   A.lapsStatus = (L, id) => {
     const { host, links } = A.rsop(L, id);
@@ -1323,7 +1384,8 @@
       ['Droit SELF sur l’OU', acl.some((x) => x.Right === 'LapsWrite'), 'write'],
       [
         'Stratégie ordinateur',
-        links.some((x) => x.Applied && x.DisplayName === 'Windows-LAPS'),
+        links.some((x) => x.Applied && x.DisplayName === 'Windows-LAPS') &&
+          lapsPolicyValue(L, 'laps') === 2,
         'laps',
       ],
       ['Chiffrement AD DS', L.v.encrypt === 'On', 'encrypt'],

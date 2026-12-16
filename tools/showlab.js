@@ -1,0 +1,13 @@
+const fs=require('fs'),vm=require('vm'),path=require('path');const [cid,n]=process.argv.slice(2);
+const strip=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+const ctx={console:{log(){},warn(){}},setTimeout,clearTimeout,setInterval,clearInterval,performance:{now:()=>0},matchMedia:()=>({matches:false}),requestAnimationFrame:()=>0,document:{createElement:()=>({}),createElementNS:()=>({}),head:{appendChild(){}},addEventListener(){}},navigator:{},localStorage:{getItem:()=>null,setItem(){}}};
+ctx.window=ctx.globalThis=ctx.self=ctx;vm.createContext(ctx);
+for(const f of ['catalog.js','kit/widgets.js','kit/games.js','kit/vgames.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
+const cat=ctx.Uptime.catalog.courses.find(c=>c.id===cid);ctx.GAMES=Object.create(ctx.GAMES);
+for(const f of cat.files.filter(f=>f.endsWith('.js')))vm.runInContext(fs.readFileSync(path.join('courses',cid,f),'utf8'),ctx);
+const l=ctx.LABS[n-1];process.stdout.write('## '+cid+' '+l.id+' '+l.title+' ['+l.level+'] routers='+Object.keys(l.routers||{}).join(',')+'\n');
+process.stdout.write('BRIEF: '+strip(l.brief).slice(0,450)+'\n');l.objectives.forEach(o=>process.stdout.write(' - '+o.t+'\n'));
+process.stdout.write('HINT2: '+strip(l.hints[1]).slice(0,250)+'\n');
+if(l.solution)for(const r in l.solution)process.stdout.write('SOL '+r+': '+String(l.solution[r]).split('\n').slice(0,8).join(' ⏎ ')+'\n');
+if(l.solutionSteps)process.stdout.write('STEPS: '+l.solutionSteps.slice(0,4).map(strip).join(' | ').slice(0,400)+'\n');
+process.exit(0);

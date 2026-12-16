@@ -40,6 +40,9 @@
       'Get-AuroraStaff': 'Get-AuroraStaff | Group-Object Department',
     },
     PowerShell: {
+      quser: 'quser /server:PC-LEA',
+      logoff: 'logoff 3 /server:PC-LEA',
+      dsacls: 'dsacls "CN=Ops-T0,OU=Groupes,DC=aurora,DC=local"',
       'Get-Command': 'Get-Command -Module GroupPolicy',
       'Get-Help': 'Get-Help Get-ADUser -Examples',
       'Import-Module': 'Import-Module ActiveDirectory',
@@ -82,7 +85,7 @@
     'New-ADOrganizationalUnit':
       'New-ADOrganizationalUnit -Name Recette -Path "DC=aurora,DC=local"',
     'Set-ADUser': 'Set-ADUser -Identity thomas -Office Siège -Description Commerce',
-    'Set-ADComputer': 'Set-ADComputer -Identity PC-TEST -Location Laboratoire',
+    'Set-ADComputer': 'Set-ADComputer -Identity SRV-VENTE01 -TrustedForDelegation $false',
     'Set-ADGroup': 'Set-ADGroup -Identity Support -Description "Assistance locale"',
     'Set-ADAccountControl':
       'Set-ADAccountControl -Identity ondalis -AccountNotDelegated $true',
@@ -147,7 +150,7 @@
     'ConvertTo-Csv': 'Get-ADComputer -Filter * | ConvertTo-Csv -NoTypeInformation',
     'Out-File': 'Get-AuroraHealth | Out-File -FilePath bilan.txt',
     'Test-Path': 'Test-Path comptes.csv',
-    'Get-WinEvent': 'Get-WinEvent -LogName Security -MaxEvents 20',
+    'Get-WinEvent': "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4776} -MaxEvents 20",
   });
   const entries = Object.entries(manual).flatMap(([Module, m]) =>
     Object.keys(m).map((Name) => ({ Name, Module })),
@@ -392,6 +395,27 @@
     }
     return 'C:\\' + stack.join('\\');
   }
+  function eventFilter(value) {
+    if (!value.startsWith('@'))
+      fail('Cannot bind parameter FilterHashtable. Supply a hashtable literal.');
+    const filter = Object.create(null);
+    for (const entry of value.slice(1).split(';').filter((x) => x.trim())) {
+      const match = /^\s*(LogName|Id)\s*=\s*(.+?)\s*$/i.exec(entry);
+      if (!match) fail('FilterHashtable supports the keys LogName and Id in this lab.');
+      const key = lower(match[1]);
+      if (Object.hasOwn(filter, key)) fail('Duplicate key in FilterHashtable: ' + key);
+      const values = match[2].split(',').map((x) => x.trim().replace(/^(['"])(.*)\1$/, '$2'));
+      if (key === 'id') {
+        if (values.some((x) => !/^\d+$/.test(x)))
+          fail('The Id value must be an integer.');
+        filter.id = values.map(Number);
+      } else {
+        if (values.length !== 1) fail('Specify one log name.');
+        filter.logname = values[0];
+      }
+    }
+    return filter;
+  }
   function mutation(S, n, p, action) {
     if (p.whatif)
       return [
@@ -449,11 +473,51 @@
     if (!['PowerShell', 'Aurora'].includes(entries.find((x) => x.Name === n).Module))
       return moduleCommand(S, n, p, pos, input);
     switch (n) {
+      case 'quser':
+      case 'logoff': {
+        const [server, ...extra] = pos.filter((x) => /^\/server:/i.test(x));
+        const values = pos.filter((x) => !/^\/server:/i.test(x));
+        if (extra.length || !same(server, '/server:PC-LEA') || values.length > 1)
+          fail('The supported Remote Desktop Session Host is PC-LEA.');
+        if (n === 'quser' && !values.length && L.v.session === 'Closed')
+          return ['No users exist for PC-LEA.'];
+        if (L.v.session !== 'Open' || (values.length && !['3', 'adm-ql01', 'rdp-tcp#1'].some(
+          (value) => same(value, values[0]))))
+          fail('The specified session does not exist.');
+        if (n === 'quser')
+          return [{ USERNAME: 'adm-ql01', SESSIONNAME: 'rdp-tcp#1', ID: 3, STATE: 'Active' }];
+        if (!values.length) fail('Specify a remote session ID or name.');
+        A.set(L, 'session', 'Closed');
+        return [];
+      }
+      case 'dsacls': {
+        const [target, option, trustee] = pos;
+        const root = same(target, A.dn);
+        const object = root ? null : A.object(L, target);
+        const name = root ? A.root : object.Name;
+        if (option) {
+          if (!same(option, '/R') || !same(trustee, 'AURORA\\Support') ||
+              pos.length !== 3 || (!root && name !== 'Ops-T0'))
+            fail('The lab supports removing the explicit Support entries on the domain or Ops-T0.');
+          A.set(L, root ? 'inherit' : 'acl', root ? 'Boutique' : 'None');
+        }
+        return A.acl(L).filter((row) => row.Target === name);
+      }
       case 'Get-WinEvent': {
-        if (!same(p.logname, 'Security'))
+        if (p.filterhashtable && p.logname)
+          fail('Parameter set cannot be resolved using the specified named parameters.');
+        const filter = p.filterhashtable ? eventFilter(p.filterhashtable) : {};
+        const log = filter.logname || p.logname;
+        if (!same(log, 'Security'))
           fail('There is not an event log that matches the specified log name.');
+        const computer = p.computername?.replace(/\.aurora\.local$/i, '');
+        if (computer && !A.hosts.some(([name]) => same(name, computer)))
+          fail('The RPC server is unavailable.');
         return A.securityRows(L)
-          .filter((x) => typeof x.Event === 'number')
+          .filter((x) => typeof x.Event === 'number' && x.Event !== 10018)
+          .filter((x) => !computer || same(x.DC, computer))
+          .filter((x) => !filter.id || filter.id.includes(x.Event))
+          .sort((a, b) => b.Time.localeCompare(a.Time))
           .slice(0, A.numberIn(p.maxevents || 5000, 1, 100000))
           .map((x) => ({
             TimeCreated: x.Time,
@@ -799,7 +863,7 @@
     'Set-ADUser':
       'Identity DisplayName Description Office Department EmailAddress UserPrincipalName Enabled PasswordNeverExpires AccountNotDelegated',
     'Set-ADGroup': 'Identity Description ManagedBy',
-    'Set-ADComputer': 'Identity Location Description',
+    'Set-ADComputer': 'Identity Location Description TrustedForDelegation',
     'Set-ADAccountControl': 'Identity Enabled PasswordNeverExpires AccountNotDelegated',
     'Set-ADOrganizationalUnit': 'Identity ProtectedFromAccidentalDeletion Description',
     'Move-ADObject': 'Identity TargetPath',
@@ -833,7 +897,7 @@
     'Resolve-DnsName': 'Name Type Server',
     'Get-Command': 'Module Name',
     'Get-Help': 'Name Examples',
-    'Get-WinEvent': 'LogName MaxEvents',
+    'Get-WinEvent': 'LogName FilterHashtable ComputerName MaxEvents',
     'Get-AuroraControl': 'Name',
     'Set-AuroraControl': 'Name Value',
     'Select-Object': 'Property First Last Skip ExpandProperty Unique',
@@ -1107,7 +1171,7 @@
       case 'Remove-ADGroupMember': {
         const members = required(p.members || pos[1]).split(',');
         return mutation(S, n, p, () => {
-          A.membership(L, id, members, n.startsWith('Add'));
+          A.membership(L, id, members, n.startsWith('Add'), p.server);
           return p.passthru ? [A.object(L, id)] : [];
         });
       }
@@ -1140,6 +1204,8 @@
       if (p[lower(k)] !== undefined) values[k] = p[lower(k)];
     for (const k of ['PasswordNeverExpires', 'AccountNotDelegated'])
       if (p[lower(k)] !== undefined) values[k] = bool(p[lower(k)]);
+    if (n === 'Set-ADComputer' && p.trustedfordelegation !== undefined)
+      values.TrustedForDelegation = bool(p.trustedfordelegation);
     if (n === 'New-ADUser' || n === 'New-ADGroup') {
       if (n === 'New-ADUser' && p.samaccountname && !p.displayname && p.name)
         values.DisplayName = p.name;
@@ -1286,6 +1352,9 @@
             Sequence: L.rev + 1,
           });
           A.record(L, host.Name, '—', 'GPUpdate · ' + delay + ' min');
+          const laps = A.lapsStatus(L, host.Name);
+          if (delay === 0 && laps.ready && (!laps.version || laps.expired))
+            A.lapsAction(L, host.Name, 'rotate');
         });
       case 'Get-GPOReport':
       case 'Get-GPResultantSetOfPolicy': {

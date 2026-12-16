@@ -33,12 +33,12 @@
       setup(L) {
         L.ui.route = 'clients';
         L.switch.source = 'Vlan10';
-        L.switch.account = false;
+        Object.assign(L.switch, { account: false, authorize: false, acct: 1814 });
         L.ports[2].mode = 'monitor';
       },
       brief: `<p>Vendredi matin, Quentin pose son portable sur la prise du pilote. Le navigateur finit par répondre sur le poste de Thomas, pourtant le Service Desk ne voit aucune admission réussie pour le commutateur. Le contrôleur radio, lui, continue d’envoyer des accords. Sofiane a déplacé l’interface source pendant la préparation de la supervision.</p>
-      <p>La documentation de brassage désigne explicitement <b>Vlan20</b> comme interface de gestion et <b>10.20.0.11</b> comme client filaire. Ramène le commutateur sur cette référence. Conserve la configuration du contrôleur et la vérification d’intégrité. Rétablis le suivi AAA et renouvelle les deux postes témoins. Le port de Thomas reste en observation pour cette première intervention.</p>
-      <ul><li>Compare <code>show aaa servers</code> et <code>show radius statistics</code> avec Clients RADIUS. Dans Journaux, isole les demandes de la prise 1 et de la tablette.</li><li>Contrôle les nouvelles sessions par <code>show authentication sessions details</code>. Sur la tablette, la session de départ peut rester en place.</li><li>Depuis la fiche de Quentin, ouvre Test de flux et teste Admin. Depuis la fiche de Thomas, teste CRM. Les journaux doivent relier ces preuves à leurs sessions actuelles.</li></ul>
+      <p>La documentation de brassage désigne explicitement <b>Vlan20</b> comme interface de gestion et <b>10.20.0.11</b> comme client filaire. Ramène le commutateur sur cette référence. Conserve la configuration du contrôleur et la vérification d’intégrité. Rétablis l’autorisation réseau et le suivi AAA sur UDP 1813, puis renouvelle les deux postes témoins. Le port de Thomas reste en observation pour cette première intervention.</p>
+      <ul><li>Compare <code>show aaa servers</code> et <code>show radius statistics</code> avec Clients RADIUS. Dans Journaux, isole les demandes de la prise 1 et de la tablette.</li><li>Contrôle les nouvelles sessions par <code>show authentication sessions details</code>. Sur la tablette, la session de départ peut rester en place.</li><li>Teste Admin depuis Quentin et CRM depuis Thomas avec <code>lab probe</code> ou la vue Test de flux. Les journaux doivent relier ces preuves à leurs sessions actuelles.</li></ul>
       <div class="tip">Un poste qui navigue en observation peut encore être sur le VLAN initial. Des résultats applicatifs obtenus à ce stade ne prouvent pas qu’un échange EAP-TLS s’est terminé.</div>`,
       objectives: [
         objective('RADIUS reconnaît la source de gestion attendue sur Vlan20', L => L.switch.source === 'Vlan20' && L.switch.address === '10.20.0.11' && L.clients[R].enabled && L.clients[R].ip === L.switch.address && L.clients[R].key === L.switch.key && L.server.integrity),
@@ -50,17 +50,43 @@
       hints: [
         'Commence par comparer les demandes du filaire et du Wi-Fi. Une panne de l’autorité de confiance toucherait également la tablette si elle recevait le même certificat.',
         'Ouvre le détail du client <b>sw-acces</b>. Compare la source réellement choisie par le NAS et la déclaration déjà correctement enregistrée sur le serveur.',
-        'En mode configuration, saisis <code>ip radius source-interface Vlan20</code> et <code>aaa accounting dot1x default start-stop group radius</code>, puis termine par <code>end</code>.',
+        'En configuration, fixe <code>ip radius source-interface Vlan20</code>, rétablis <code>aaa authorization network default group radius</code> et le suivi <code>aaa accounting dot1x default start-stop group radius</code>. Sous <code>radius server NPS01</code>, conserve 10.20.0.21 et 1812, puis fixe le port de suivi à 1813.',
         'Relance <code>Gi1/0/1</code> et <code>Gi1/0/2</code> séparément. Les sondes <code>lab probe adm-ql01 Admin</code> et <code>lab probe LT-Thomas CRM</code> correspondent aux mêmes actions dans Test de flux.'
       ],
+      solution: { [R]: `enable
+show aaa servers
+show aaa method-lists
+show radius statistics
+show access-session interface Gi1/0/1 details
+ping 10.20.0.21 source Vlan20
+debug radius authentication
+test aaa group radius sonde-inconnue factice new-code
+conf t
+ ip radius source-interface Vlan20
+ radius server NPS01
+  address ipv4 10.20.0.21 auth-port 1812 acct-port 1813
+ exit
+ aaa authorization network default group radius
+ aaa accounting dot1x default start-stop group radius
+end
+test aaa group radius sonde-inconnue factice new-code
+clear access-session interface Gi1/0/1
+clear access-session interface Gi1/0/2
+undebug all
+show aaa servers
+show authentication sessions
+show access-session interface Gi1/0/2 details
+lab accounting
+lab probe adm-ql01 Admin
+lab probe LT-Thomas CRM` },
       solutionSteps: [
         'Dans Clients RADIUS, ouvre sw-acces et note l’adresse déclarée. Dans Commutateur, vérifie que l’interface source indique Vlan10 alors que le chemin de gestion est Vlan20.',
-        'Dans Commutateur → AAA et transport, sélectionne Vlan20 et coche Envoyer Start et Stop. Examine la projection, puis enregistre. Le client et le serveur utilisent déjà le même secret de laboratoire.',
+        'Dans Commutateur → AAA et transport, sélectionne Vlan20, fixe le port comptable à 1813 et active l’autorisation réseau et l’envoi de Start et Stop. Examine la projection, puis enregistre. Le client et le serveur utilisent déjà le même secret de laboratoire.',
         'Dans Terminaux, ouvre adm-ql01, puis Réauthentifier et confirme. Répète pour LT-Thomas. Compare les nouvelles sessions avec la tablette avant de lancer les tests.',
         'Dans Test de flux, sélectionne Admin sur Quentin, puis CRM sur Thomas. Dans Comptabilité, rapproche chaque Start de l’identifiant observé dans Sessions. Laisse la prise 2 en mode observation.'
       ],
       solve(L) {
-        Object.assign(L.switch, { source: 'Vlan20', account: true });
+        Object.assign(L.switch, { source: 'Vlan20', account: true, authorize: true, acct: 1813 });
         admit(L, 1, 2);
         probe(L, 1, 'Admin');
         probe(L, 2, 'CRM');
@@ -110,11 +136,11 @@
 
     make({
       n: 3, title: 'Les exceptions du guichet', level: 'Intermédiaire', mins: 27,
+      firstWindow: 't:' + R,
       setup(L) {
         L.ui.route = 'exceptions';
         for(const id of [3,4,7]) L.ports[id].mode = 'monitor';
-        L.ports[3].mab = false;
-        L.ports[4].mab = false;
+        for (const id of [3,4]) Object.assign(L.ports[id], { auto: false, pae: false, mab: false });
         L.ports[4].domain = 'single-host';
         L.devices[3].registered = false;
         L.devices[3].expires = 0;
@@ -122,7 +148,7 @@
         L.devices[4].lldp = 'Station';
       },
       brief: `<p>La billetterie ouvre à midi. Hugo a recensé <b>PRN-BIL</b> au guichet et Sofiane a retrouvé le téléphone <b>TEL-04</b>, déplacé sur la prise 4. Le poste <b>PC-04</b> est derrière ce téléphone. Le constructeur de l’imprimante et le micrologiciel du téléphone ne fournissent aucun supplicant utilisable dans cette vague.</p>
-      <p>Le registre doit rendre compte de la vérification physique par les propriétaires. L’imprimante reçoit une dérogation de <b>14 jours</b> sur la prise 3. Le téléphone rejoint son dossier existant avec l’annonce <b>Telephone</b> et l’emplacement 4. La prise 4 garde le VLAN voix <b>50</b> et doit accueillir les identités voix et données en parallèle. Commence la négociation par dot1x.</p>
+      <p>Le registre doit rendre compte de la vérification physique par les propriétaires. L’imprimante reçoit une dérogation jusqu’à <b>J+14</b> sur la prise 3. Le téléphone conserve son échéance à J+30. Le téléphone rejoint son dossier existant avec l’annonce <b>Telephone</b> et l’emplacement 4. La prise 4 garde le VLAN voix <b>50</b> et doit accueillir les identités voix et données en parallèle. Active le contrôle automatique et le rôle authenticator sur les prises 3 et 4. Commence la négociation par dot1x.</p>
       <p>Conserve le mode observation sur les prises 3 et 4 pendant la recette de cette vague. Sur la prise 7, place le témoin inconnu en mode fermé en gardant MAB disponible, pour qu’il obtienne un refus explicite du registre. Sa tentative doit rester sans service métier. Sur les prises 3 et 4, les droits installés doivent limiter les accès au besoin de chaque identité.</p>
       <ul><li>Sonde Impression depuis l’imprimante, Voix depuis le téléphone et CRM depuis le poste aval.</li><li>Sonde Admin depuis l’inconnu. Vérifie l’absence d’accord et l’échec de ce flux dans l’état renouvelé.</li></ul>`,
       objectives: [
@@ -134,21 +160,51 @@
       ],
       hints: [
         'Regarde la prise 4 dans Interfaces. Deux équipements y sont reliés. Réparer la seule identité voix laisserait potentiellement le poste aval sans contrôle.',
-        'La lecture du registre précède le choix du rôle. Pour l’imprimante, vérifie la case approbation et l’échéance. Pour le téléphone, rapproche la prise et l’annonce observées.',
-        'Active MAB avec ordre dot1x puis mab sur les prises 3 et 4. Configure le mode multi-domain et le VLAN voix 50 sur la prise 4.',
+        'La lecture du registre précède le choix du rôle. Utilise <code>lab mab approve &lt;device&gt; interface &lt;interface&gt; expires &lt;days&gt;</code> après confirmation du propriétaire. <code>lab lldp TEL-04 telephone</code> simule l’annonce du téléphone après correction du profil de l’équipement.',
+        'Sur les prises 3 et 4, utilise <code>authentication port-control auto</code>, <code>dot1x pae authenticator</code> puis <code>authentication order dot1x mab</code> et <code>mab</code>. Configure <code>authentication host-mode multi-domain</code> sur la prise 4 et contrôle le VLAN voix 50.',
         'En mode configuration d’interface, <code>no authentication open</code> ferme la prise 7. Après renouvellement, le code UNKNOWN doit apparaître et la sonde Admin doit échouer.'
       ],
+      solution: { [R]: `enable
+show interfaces status
+show lldp neighbors detail
+show mac address-table interface Gi1/0/4
+lab mab approve PRN-BIL interface Gi1/0/3 expires 14
+lab lldp TEL-04 telephone
+lab mab approve TEL-04 interface Gi1/0/4 expires 30
+conf t
+ interface range Gi1/0/3 - 4
+  authentication port-control auto
+  dot1x pae authenticator
+  authentication order dot1x mab
+  mab
+ exit
+ interface Gi1/0/4
+  authentication host-mode multi-domain
+  switchport voice vlan 50
+ exit
+ interface Gi1/0/7
+  no authentication open
+end
+clear access-session interface Gi1/0/3
+clear access-session interface Gi1/0/4
+clear access-session interface Gi1/0/7
+show access-session interface Gi1/0/4 details
+show authentication sessions
+lab probe PRN-BIL Impression
+lab probe TEL-04 Voix
+lab probe PC-04 CRM
+lab probe Inconnu Admin` },
       solutionSteps: [
         'Dans PRN-BIL → Dérogation MAB, active l’approbation, fixe la fin à J+14 et confirme la prise 3 ainsi que le profil Imprimante. Dans TEL-04, corrige la prise approuvée à 4 et l’annonce LLDP à Telephone.',
-        'Dans Interfaces, configure la prise 3 avec MAB et dot1x mab. Sur la prise 4, active MAB, sélectionne cet ordre puis multi-domain. Le VLAN voix doit rester 50.',
+        'Dans Interfaces, active le contrôle automatique, le rôle authenticator et MAB sur les prises 3 et 4, avec l’ordre dot1x mab. Sur la prise 4, sélectionne multi-domain. Le VLAN voix doit rester 50.',
         'Renouvelle les prises 3 et 4. La seconde affiche alors deux sessions. Sonde les trois destinations métier depuis les dossiers correspondants.',
         'Ferme la prise 7 avec MAB disponible, renouvelle Inconnu et teste Admin. Contrôle le code UNKNOWN, le refus de service et l’absence de dérogation dans le dossier.'
       ],
       solve(L) {
         Object.assign(L.devices[3], { registered: true, expires: 14 });
         Object.assign(L.devices[4], { approvedPort: 4, lldp: 'Telephone' });
-        L.ports[3].mab = true;
-        Object.assign(L.ports[4], { mab: true, domain: 'multi-domain' });
+        for (const id of [3,4]) Object.assign(L.ports[id], { auto: true, pae: true, mab: true });
+        Object.assign(L.ports[4], { domain: 'multi-domain' });
         L.ports[7].mode = 'closed';
         admit(L, 3, 4, 5, 7);
         probe(L,3,'Impression');
@@ -182,9 +238,29 @@
       hints: [
         'Compare le verdict RADIUS et la sonde applicative. Le premier s’arrête au droit accordé, la seconde suit le trajet réseau.',
         'En CLI, compare <code>show vlan id 60</code> et <code>show interfaces trunk</code>. En console, ces deux listes figurent dans Commutateur.',
-        'Dans Segmentation, ouvre trois objets différents, POS dans les filtres, 60 dans le routage et 60 dans la matrice des groupes. Enlève le joker avant de choisir les services souhaités.',
-        'Modifie Session-Timeout dans Monétique, puis renouvelle POS-06. Attache les trois sondes aux identifiants encore actifs.'
+        'Dans Segmentation, ouvre trois objets différents, POS dans les filtres, 60 dans le routage et 60 dans la matrice des groupes. En CLI, utilise <code>lab segmentation &lt;layer&gt; &lt;object&gt; services &lt;services&gt;</code> avec les couches <code>acls</code>, <code>segments</code> et <code>tags</code>. Sépare les services par des virgules sans espaces.',
+        'Modifie Session-Timeout dans Monétique avec <code>lab policy "Monétique" session-timeout 1800</code>, puis renouvelle POS-06. Attache les trois sondes aux identifiants encore actifs.'
       ],
+      solution: { [R]: `enable
+show access-session interface Gi1/0/6 details
+show vlan id 60
+show interfaces trunk
+show ip access-lists POS
+show cts role-based sgt-map all
+conf t
+ interface GigabitEthernet1/0/24
+  switchport trunk allowed vlan add 60
+end
+lab segmentation acls POS services DHCP,DNS,Temps,PKI,Paiement
+lab segmentation segments 60 services Paiement
+lab segmentation tags 60 services Paiement
+lab policy "Monétique" session-timeout 1800
+clear access-session interface Gi1/0/6
+show interfaces trunk
+show access-session interface Gi1/0/6 details
+lab probe POS-06 Paiement
+lab probe POS-06 Admin
+lab probe LT-Thomas Paiement` },
       solutionSteps: [
         'Sous Commutateur → Autorisation dynamique et distribution, complète la liste des VLAN transportés par 60 en gardant le reste. La CLI équivalente de cet atelier configure le trunk Gi1/0/24 avec switchport trunk allowed vlan add 60.',
         'Dans Segmentation, ouvre POS. Décoche Tous les services. Coche DHCP, DNS, Temps, PKI, Paiement. Vérifie la liste dans la projection et valide.',
@@ -299,6 +375,7 @@
 
     make({
       n: 7, title: 'Fermer par vagues', level: 'Avancé', mins: 32,
+      firstWindow: 't:' + R,
       setup(L) {
         L.ui.route = 'rollout';
         for(const n of [3,4,6,7]) L.ports[n].mode = 'monitor';
@@ -319,10 +396,41 @@
       ],
       hints: [
         'Prends le point de retour avant de modifier le lot. Comparer permet de vérifier ensuite que la sauvegarde contient bien les modes initiaux.',
-        'Le VLAN critique représente la panne du serveur. Le filtre préalable BOOT couvre la préparation de la caisse dans son mode de déploiement.',
-        'Vérifie le bail dans Identité et parc pour POS-06. Modifie l’échéance de PRN-BIL avant de relancer les prises. Utilise Déploiement pour projeter les modes de chaque lot.',
+        'Sur Gi1/0/6, conserve <code>authentication open</code> et applique <code>ip access-group BOOT in</code> pour l’impact limité. Fixe le VLAN critique avec <code>authentication event server dead action authorize vlan 80</code>.',
+        'Avant de relancer les prises, prolonge PRN-BIL via <code>lab mab approve</code>. Après admission sur la prise 6, utilise <code>lab dhcp renew POS-06</code>, puis <code>lab outage</code> pour projeter une panne RADIUS.',
         'Réalise deux vagues séparées pour les modes closed et low. Après validation, relance les prises puis teste les cinq flux. La panne projetée n’a pas à être injectée sur le serveur actif.'
       ],
+      solution: { [R]: `enable
+show authentication sessions
+lab backup "Avant fermeture"
+lab mab approve PRN-BIL interface Gi1/0/3 expires 14
+conf t
+ interface Gi1/0/6
+  ip access-group BOOT in
+  authentication event server dead action authorize vlan 80
+end
+show running-config interface Gi1/0/6
+clear access-session interface Gi1/0/6
+lab dhcp renew POS-06
+lab outage
+lab probe POS-06 Paiement
+conf t
+ interface range Gi1/0/3 - 4
+  no authentication open
+ exit
+ interface Gi1/0/7
+  no authentication open
+end
+clear access-session interface Gi1/0/3
+clear access-session interface Gi1/0/4
+clear access-session interface Gi1/0/7
+show authentication sessions
+show access-session interface Gi1/0/4 details
+show access-session interface Gi1/0/7 details
+lab probe PRN-BIL Impression
+lab probe TEL-04 Voix
+lab probe PC-04 CRM
+lab probe Inconnu Admin` },
       solutionSteps: [
         'Dans Sauvegardes, crée Avant fermeture. Dans PRN-BIL → Dérogation MAB, règle J+14. Dans POS-06 → Identité et parc, rétablis Bail IP obtenu.',
         'Dans la fiche Gi1/0/6, choisis BOOT comme filtre préalable et 80 comme secours. Déploie l’impact limité sur la seule prise 6 et relance sa session.',

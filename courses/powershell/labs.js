@@ -348,7 +348,7 @@ G.LABS = [
         <li>Exporte la liste des anomalies constatées avant remédiation dans <code>C:\\Reports\\services-arretes.csv</code> (avec <code>PSComputerName</code>, <code>Name</code>, <code>Status</code>, <code>StartType</code>).</li>
         <li>Redémarre à distance les services automatiques tombés sur <code>SRV-FILE01</code> (<code>AuroraSyncAgent</code>) et <code>SRV-APP01</code> (<code>AuroraErpBridge</code>).</li>
         <li>Vérifie en <b>PowerShell Remoting sur SSH</b> (<code>-HostName WEB01 -UserName quentin</code>) la santé des services Linux de <code>WEB01</code>.</li>
-        <li>Collecte via <code>Get-CimInstance -ClassName Win32_LogicalDisk</code> l'espace disque des 4 serveurs Windows dans <code>C:\\Reports\\disques-infra.csv</code> (colonnes incluant <code>PSComputerName</code>, <code>DeviceID</code> et <code>FreeGB</code>).</li>
+        <li>Collecte via <code>Get-CimInstance -ClassName Win32_LogicalDisk</code> l'espace disque des 4 serveurs Windows dans <code>C:\\Reports\\disques-infra.csv</code> (colonnes incluant <code>PSComputerName</code>, <code>DeviceID</code> et <code>FreeGB</code> et <code>FreePct</code>, le pourcentage libre arrondi à une décimale, pour chaque volume).</li>
       </ul>`,
     objectives: [
       {
@@ -379,12 +379,25 @@ G.LABS = [
           return ['SRV-AD01', 'SRV-FILE01', 'SRV-APP01', 'SRV-NPS01'].every(h => hosts.has(h)) && rows.every(r => r.DeviceID && Number.isFinite(+r.FreeGB) && +r.FreeGB > 0);
         },
       },
+      {
+        t: 'Exporter le pourcentage libre exact (FreePct) de chaque volume Windows, arrondi à une décimale',
+        c: (L, api) => {
+          const disks = ['SRV-AD01', 'SRV-FILE01', 'SRV-APP01', 'SRV-NPS01'].flatMap(host =>
+            PW.queryCimClass(L, host, 'Win32_LogicalDisk'));
+          const rows = api.csv(L, 'C:\\Reports\\disques-infra.csv');
+          return rows.length === disks.length && disks.every(disk => {
+            const row = rows.find(r => r.PSComputerName === disk.PSComputerName && r.DeviceID === disk.DeviceID);
+            const freePct = Math.round(disk.FreeSpace / disk.Size * 1000) / 10;
+            return row && row.FreePct?.trim() && Number(row.FreePct) === freePct;
+          });
+        },
+      },
     ],
     hints: [
       'Ouvre un tableau de sessions WinRM réutilisables : <code>$sWin = New-PSSession -ComputerName SRV-AD01,SRV-FILE01,SRV-APP01,SRV-NPS01</code>. Chaque objet retourné par <code>Invoke-Command -Session $sWin</code> porte automatiquement la propriété <code>PSComputerName</code>.',
       'Exporte <code>C:\\Reports\\services-arretes.csv</code> <b>avant</b> de relancer les deux services tombés (<code>AuroraSyncAgent</code> et <code>AuroraErpBridge</code>).',
       '<code>WEB01</code> tourne sous Debian 13 : WinRM (port 5985) y est fermé. Utilise le paramètre SSH de PowerShell 7 : <code>Invoke-Command -HostName WEB01 -UserName quentin -ScriptBlock { Get-Service nginx, aurora-api }</code>.',
-      'Pour les disques via WS-Man : <code>Get-CimInstance -ClassName Win32_LogicalDisk -ComputerName SRV-AD01,SRV-FILE01,SRV-APP01,SRV-NPS01</code> puis calcule <code>@{Name="FreeGB";Expression={[math]::Round($_.FreeSpace / 1GB, 1)}}</code>.',
+      'Pour les disques via WS-Man : <code>Get-CimInstance -ClassName Win32_LogicalDisk -ComputerName SRV-AD01,SRV-FILE01,SRV-APP01,SRV-NPS01</code> puis calcule <code>@{Name="FreeGB";Expression={[math]::Round($_.FreeSpace / 1GB, 1)}}</code>. Calcule aussi <code>FreePct</code> en arrondissant <code>($_.FreeSpace / $_.Size) * 100</code> à une décimale.',
     ],
     solution: SOL_2,
     solutionSteps: [
@@ -441,6 +454,11 @@ G.LABS = [
         },
       },
       {
+        t: 'Renseigner l’UPN de connexion des quatre recrues sous la forme prenom.nom@aurora-sport.fr',
+        c: (L, api) => ['camille.rousseau', 'mehdi.ziani', 'clara.fontaine', 'baptiste.morel'].every(sam =>
+          api.adUser(L, sam)?.upn === sam + '@aurora-sport.fr'),
+      },
+      {
         t: 'Affecter chaque recrue à son groupe AD métier (GRP-Logistique, GRP-Billetterie, GRP-Boutique)',
         c: (L, api) =>
           api.adGroupHas(L, 'GRP-Logistique', 'camille.rousseau') &&
@@ -461,7 +479,7 @@ G.LABS = [
     hints: [
       'Utilise <code>Get-Content</code> sur <code>C:\\Scripts\\arrivants-decembre.csv</code> pour voir les colonnes exactes : <code>Prenom,Nom,Service,Fonction,Site,Manager</code>.',
       'Pour supporter <code>-WhatIf</code> dans ton script, entoure la création de <code>if ($PSCmdlet.ShouldProcess($upn, "New-ADUser")) { ... }</code> (ou propage <code>SupportsShouldProcess</code> aux cmdlets AD).',
-      'Pour l\'idempotence, vérifie avant de créer : <code>$u = Get-ADUser -Filter "SamAccountName -eq \'$sam\'" -ErrorAction Stop</code>. Si <code>-not $u</code>, appelle <code>New-ADUser</code> avec <code>-Path "OU=$($r.Service),OU=Utilisateurs,OU=Aurora,DC=aurora,DC=local" -Enabled $true</code>.',
+      'Pour l\'idempotence, vérifie avant de créer : <code>$u = Get-ADUser -Filter "SamAccountName -eq \'$sam\'" -ErrorAction Stop</code>. Si <code>-not $u</code>, appelle <code>New-ADUser</code> avec <code>-Path "OU=$($r.Service),OU=Utilisateurs,OU=Aurora,DC=aurora,DC=local" -Enabled $true</code>. Renseigne <code>-UserPrincipalName "$sam@aurora-sport.fr"</code>.',
       'Exécute le script avec <code>-WhatIf</code>, vérifie les cibles puis relance sans ce commutateur.',
     ],
     solution: SOL_3,
@@ -713,6 +731,14 @@ G.LABS = [
         },
       },
       {
+        t: 'Activer le traitement de la règle dynamique qui sélectionne le service Événementiel par égalité',
+        c: (L, api) => {
+          const group = api.mgGroup(L, 'GRP-Evenementiel');
+          return group?.processingState === 'On' &&
+            /^\s*user\.department\s+-eq\s+"Événementiel"\s*$/i.test(group.membershipRule);
+        },
+      },
+      {
         t: 'Exporter dans C:\\Reports\\entra-secrets-alerte.csv les 2 applications dont le secret est expiré ou expire sous 30 jours',
         c: (L, api) => {
           const rows = api.csv(L, 'C:\\Reports\\entra-secrets-alerte.csv');
@@ -725,6 +751,7 @@ G.LABS = [
       'Ouvre la session Graph avec <code>Connect-MgGraph -Scopes "User.ReadWrite.All","Group.ReadWrite.All","Organization.Read.All","Application.Read.All" -NoWelcome</code>.',
       'Attention au piège classique de Graph : <code>Get-MgUser</code> ne charge ni <code>UsageLocation</code> ni <code>AssignedLicenses</code> par défaut ! Passe <code>-All -Property Id,DisplayName,UserPrincipalName,Department,UsageLocation,AssignedLicenses</code>.',
       '<code>Set-MgUserLicense</code> exige un tableau de hashtables pour <code>-AddLicenses @(@{ SkuId = $skuE3 })</code> <b>et</b> le paramètre obligatoire <code>-RemoveLicenses @()</code> (même vide). Sans <code>UsageLocation = "FR"</code> préalable sur Inès et Zoé, Graph renvoie une erreur <code>400 BadRequest</code>.',
+      'Pour le groupe, passe <code>-MembershipRule</code> avec la règle du service et <code>-MembershipRuleProcessingState On</code> pour activer son évaluation.',
       'Pour les secrets d\'applications : parcours <code>Get-MgApplication -All</code>, puis sa propriété <code>PasswordCredentials</code> en comparant <code>$s.EndDateTime -lt (Get-Date).AddDays(30)</code>.',
     ],
     solution: SOL_7,

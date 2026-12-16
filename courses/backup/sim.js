@@ -228,9 +228,21 @@
     const r = L.repo[repo];
     return !!r && r.online && (repo !== "local" || (L.host.mounted && L.host.service));
   }
+  function sshRestricted(L) {
+    const fw = L.host.firewall;
+    const ssh = fw?.rules.filter((rule) => rule.port === 22);
+    return fw?.enabled && fw.incoming === "deny" && ssh.length === 1 &&
+      ["10.40.8.10", "10.40.8.10/32"].includes(ssh[0].from);
+  }
+  function maintenanceReady(L) {
+    const h = L.host;
+    return h.vaultAccount && h.vaultPasswordLocked && h.vaultShell === "/usr/sbin/nologin" &&
+      sshRestricted(L) && h.firewall.rules.some((rule) => rule.port === 7443 && rule.from === "10.40.8.0/24");
+  }
   function hardened(L) {
     let h = L.host;
     return (
+      (L.n !== 3 || maintenanceReady(L)) &&
       h.service &&
       h.boot &&
       !h.ssh &&
@@ -717,6 +729,8 @@
     used,
     ready,
     hardened,
+    sshRestricted,
+    maintenanceReady,
     locked,
     chain,
     reason,

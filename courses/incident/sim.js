@@ -1709,7 +1709,7 @@
         }
         return H.map((n) => (n >>> 0).toString(16).padStart(8, '0')).join('');
     }
-    function acquire(L, host, kind) {
+    function acquire(L, host, kind, artifact) {
         const h = getHost(L, host);
         requireThat(h.agent && h.power, 'Canal d’acquisition indisponible.');
         requireThat(
@@ -1737,7 +1737,7 @@
                       memory: { transaction: 'T42', mode: h.network },
                   };
         const id = 'P' + (L.pieces.length + 1);
-        const raw = JSON.stringify(
+        const raw = artifact?.raw ?? JSON.stringify(
             { id, host, kind, at: t.time, tool: 'Aurora Collect 2.1', payload },
             null,
             2,
@@ -1751,6 +1751,7 @@
             hash: sha256(raw),
             holder: 'Quentin',
             chain: [],
+            ...(artifact ? { artifact: artifact.path } : {}),
         };
         piece.chain.push({
             at: L.now,
@@ -1759,6 +1760,13 @@
             purpose: 'Acquisition ' + kind,
             hash: piece.hash,
         });
+        if (artifact) {
+            for (const [from, to, purpose] of [
+                [artifact.source, artifact.source, 'SHA-256 avant copie'],
+                [artifact.source, artifact.path, 'Copie sur support de preuve'],
+                [artifact.path, artifact.path, 'SHA-256 après copie'],
+            ]) piece.chain.push({ at: L.now, from, to, purpose, hash: piece.hash });
+        }
         L.pieces.push(piece);
         h.evidence.push({ id, kind });
         entry(L, 'Acquisition', id, host + ' · ' + kind + ' · SHA-256 ' + piece.hash);
@@ -1986,7 +1994,7 @@
             'Décision déjà exécutée. Ajoute une correction à la main courante.',
         );
     }
-    function decide(L, id, decision, target, control, comment = '') {
+    function decide(L, id, decision, target, control, comment = '', artifacts) {
         available(L, id);
         const r = rules[id];
         requireThat(decision === r.decision, 'Mesure à revoir. ' + r.explanation);
@@ -2079,7 +2087,7 @@
                 break;
             case 'volatile':
             case 'logs':
-                acquire(L, 'web01', id);
+                acquire(L, 'web01', id, artifacts?.[id]);
                 break;
             case 'seal':
                 verify(L, 'web01');
@@ -2115,6 +2123,7 @@
                 break;
             case 'revoke':
                 L.account.sessions = false;
+                L.account.providerSessions = false;
                 sample(L, 'web01', 'audit', 'Sessions svc-export invalidées');
                 break;
             case 'observe':
@@ -2173,7 +2182,7 @@
             case 'archive':
                 for (const kind of ['volatile', 'logs'])
                     if (!post.evidence.some((x) => x.kind === kind))
-                        acquire(L, 'poste01', kind);
+                        acquire(L, 'poste01', kind, artifacts?.[kind]);
                 verify(L, 'poste01');
                 if (!status(L).preserved) transfer(L, 'poste01');
                 break;
@@ -2227,10 +2236,10 @@
         );
         return r.result;
     }
-    function execute(L, id, comment) {
+    function execute(L, id, comment, artifacts) {
         available(L, id);
         const r = rules[id];
-        return decide(L, id, r.decision, r.checks.target, r.checks.control, comment);
+        return decide(L, id, r.decision, r.checks.target, r.checks.control, comment, artifacts);
     }
     Object.assign(IR, {
         create: start,

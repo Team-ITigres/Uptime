@@ -9,10 +9,13 @@ const routeGroups = [
   ['Vue d’ensemble', [['overview', 'Synthèse', 'grid'], ['metrics', 'Indicateurs', 'chart']]],
   ['Accès privé', [['apps', 'Applications', 'box'], ['connectors', 'Connecteurs', 'link'],
     ['policies', 'Politiques', 'shield'], ['identities', 'Identités', 'user'], ['devices', 'Postes', 'screen']]],
+  ['Réseau et trajectoire', [['fabric', 'Chemins SASE', 'branch'], ['capacity', 'Plans de capacité', 'chart'],
+    ['dependencies', 'Dépendances', 'box'], ['portfolio', 'Portefeuille VPN', 'layers']]],
   ['Sécurité web', [['web', 'SWG · CASB · DLP', 'globe'], ['tls', 'Inspection TLS', 'lock']]],
   ['Exploitation', [['decision', 'Simulation', 'branch'], ['matrix', 'Matrice de validation', 'check'],
     ['logs', 'Journal', 'list'], ['sessions', 'Sessions', 'clock'], ['changes', 'Publications', 'layers'],
-    ['segments', 'Flux intercharges', 'branch'], ['migration', 'Migration VPN', 'link'], ['services', 'Services', 'pulse']]]
+    ['segments', 'Flux intercharges', 'branch'], ['assurance', 'Assurance de politique', 'shield'],
+    ['evidence', 'Dossier de preuves', 'list'], ['migration', 'Migration VPN', 'link'], ['services', 'Services', 'pulse']]]
 ];
 const routes = new Set(routeGroups.flatMap(([, links]) => links.map(([route]) => route)));
 const ICONS = {
@@ -50,7 +53,8 @@ const statusTone = value => ({
   allow: 'good', active: 'good', compliant: 'good', up: 'good',
   deny: 'bad', revoked: 'bad', unavailable: 'bad', down: 'bad',
   challenge: 'warn', managed: 'warn', expired: 'warn', monitor: 'warn',
-  draft: 'info', browser: 'info', unknown: 'warn'
+  draft: 'info', browser: 'info', unknown: 'warn',
+  good: 'good', bad: 'bad', warn: 'warn', info: 'info'
 })[value] ?? 'neutral';
 const badge = (value, text = label(value)) => '<span class="zt-badge zt-badge-' + statusTone(value) +
   '"><span class="zt-status-dot" aria-hidden="true"></span>' + esc(text) + '</span>';
@@ -184,7 +188,7 @@ function mount(el, ctx) {
   let webProbe = { device: 'adm-ql01', destination: 'espace', operation: 'visit', data: 'public' };
   let flow = { from: 'billetterie', to: 'tickets-db', port: 5432 };
   let matrixDraft = false;
-  let matrixRows = [
+  let matrixRows = L.ui.matrixRows ?? [
     { user: 'lea', device: 'sd-lea01', app: 'billetterie', expected: 'allow', mfa: true, context: 'stade' },
     { user: 'thomas', device: 'pc-th01', app: 'billetterie', expected: 'deny', mfa: true, context: 'distance' }
   ];
@@ -253,7 +257,7 @@ function mount(el, ctx) {
   }
   function table(key, rows, columns, options = {}) {
     const query = filters[key] ?? '';
-    const requested = sort[key];
+    const requested = options.static ? null : sort[key];
     let matches = query ? rows.filter(item => matchText(item, query)) : rows;
     if (requested) {
       const field = columns[requested.index].value;
@@ -264,7 +268,7 @@ function mount(el, ctx) {
           String(av ?? '').localeCompare(String(bv ?? ''), 'fr', { numeric: true })) * requested.direction;
       });
     }
-    const size = options.size ?? PAGE_SIZE;
+    const size = options.static ? Math.max(matches.length, 1) : options.size ?? PAGE_SIZE;
     const max = Math.max(0, Math.ceil(matches.length / size) - 1);
     const page = Math.max(0, Math.min(pages[key] ?? 0, max));
     pages[key] = page;
@@ -274,16 +278,16 @@ function mount(el, ctx) {
       const sorted = requested?.index === index;
       const sortState = sorted ? (requested.direction === 1 ? 'ascending' : 'descending') : 'none';
       return '<th scope="col"' + (column.value ? ' aria-sort="' + sortState + '"' : '') + '>' +
-        (column.value ? button('sort', column.title, { key: key + ':' + index, kind: 'column', glyph: sorted ?
+        (column.value && !options.static ? button('sort', column.title, { key: key + ':' + index, kind: 'column', glyph: sorted ?
           (requested.direction === 1 ? 'up' : 'down') : undefined }) : esc(column.title)) + '</th>';
     }).join('');
     const body = visible.map(row => '<tr>' + columns.map(column => '<td>' +
       (column.cell ? column.cell(row) : esc(column.value(row) ?? blank)) + '</td>').join('') + '</tr>').join('');
     return '<div class="zt-table-scroll" tabindex="0" role="region" aria-label="' + esc(options.caption ?? 'Tableau de résultats') +
-      '"><table class="zt-table"><thead><tr>' + headings + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '"><table class="zt-table"><thead><tr>' + headings + '</tr></thead><tbody>' + body + '</tbody></table></div>' + (options.static ? '' :
       '<footer class="zt-table-footer"><span>' + (page * size + 1) + '–' + (page * size + visible.length) +
       ' sur ' + matches.length + '</span><div>' + button('paginate', 'Précédent', { key: key + ':-1', disabled: page === 0 }) +
-      button('paginate', 'Suivant', { key: key + ':1', disabled: page === max }) + '</div></footer>';
+      button('paginate', 'Suivant', { key: key + ':1', disabled: page === max }) + '</div></footer>');
   }
   function open(spec) {
     focusReturn = el.ownerDocument.activeElement;
@@ -382,7 +386,7 @@ function mount(el, ctx) {
   }
   function click(event) {
     const item = event.target.closest('[data-zt-action]');
-    if (!item || !el.contains(item)) return;
+    if (!item || item.disabled || !el.contains(item)) return;
     if (item.dataset.ztAction === 'backdrop') {
       if (event.target === item) close();
       return;
@@ -821,11 +825,15 @@ function mount(el, ctx) {
         required(existing || matrixRows.length < 30, 'La matrice accepte 30 cas.');
         if (existing) matrixRows[index] = row;
         else matrixRows.push(row);
+        L.ui.matrixRows = matrixRows;
       }, 'Cas de validation enregistré.');
   }
   actions['matrix-add'] = () => editMatrix();
   actions['matrix-edit'] = key => editMatrix(Number(key));
-  actions['matrix-remove'] = key => { matrixRows.splice(Number(key), 1); paint(); };
+  actions['matrix-remove'] = key => mutate(() => {
+    matrixRows.splice(Number(key), 1);
+    L.ui.matrixRows = matrixRows;
+  });
   actions['matrix-run'] = () => mutate(() => {
     matrixResult = Z.saveMatrix(L, matrixRows, matrixDraft);
     return matrixResult;
@@ -1216,7 +1224,7 @@ function mount(el, ctx) {
   };
   actions['capture-metrics'] = () => {
     const report = Z.metrics(L, range);
-    mark('metrics', { minutes: range, report });
+    mark('metrics', { minutes: range, report, version: L.version });
     toast('Relevé de ' + report.total + ' tentative(s) consigné.');
   };
 
@@ -1244,6 +1252,702 @@ function mount(el, ctx) {
       () => Z.updateHealth(L, id, next), next ? 'Service rétabli.' : 'Interruption simulée.');
   };
   submit.clock = persistInline('clock', 'Horloge avancée et sessions réévaluées.', data => Z.advance(L, Number(field(data, 'minutes'))));
+
+  const revisionOptions = () => [
+    ['active', 'Active · v' + L.version], ['draft', 'Brouillon'],
+    ...[...L.history].reverse().map(row => [String(row.version), 'v' + row.version + ' · ' + row.note])
+  ];
+  const catalogue = () => {
+    const rows = new Map([...L.active.apps, ...L.draft.apps].map(app => [app.id, app]));
+    return options([...rows.values()]);
+  };
+  const navTo = (id, description) => button('navigate', description, { key: id, glyph: 'arrow' });
+  const boolBadge = value => raw(badge(value ? 'good' : 'bad', value ? 'Validé' : 'À vérifier'));
+  const ms = value => value == null ? blank : value + ' ms';
+  const mbps = value => value == null ? blank : value + ' Mbit/s';
+  const fmtCount = value => Intl.NumberFormat('fr-FR').format(value);
+  const dec = value => Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(value);
+  const ageMinutes = value => value < Z.MIN ? (value / 1000).toFixed(0) + ' s' : dec(value / Z.MIN) + ' min';
+  const evidenceLink = row => link('show-log', '#' + row.id, row.id);
+
+  function diagnosticTable(key, rows, caption, staticTable = false) {
+    return table(key, rows, [
+      col('Contrôle', row => row.title),
+      col('État', row => Number(row.pass), row => badge(row.pass ? 'good' : 'warn', row.pass ? 'Validé' : 'À vérifier')),
+      col('Justificatif', row => row.detail)
+    ], { caption, static: staticTable });
+  }
+
+  let intent = { site: 'stade', profile: 'vente', mode: 'strict', endpoint: '', exclusions: [] };
+  let pathResult = null;
+  const pathMessages = { ...Z.fabricMessages, EDGE_EXCLUDED: 'Le point de présence est exclu de la portée de l’étude.' };
+  const pathMessage = code => pathMessages[code] ?? code;
+  const profileOptions = () => Z.serviceProfiles.map(profile => [
+    profile.id, profile.name + ' · ' + Z.queueClasses[profile.class] + ' · ' + profile.bandwidth + ' Mbit/s'
+  ]);
+  const siteOptions = options(Z.sites);
+  const edgeOptions = options(Z.edges);
+  const selectionModes = [['strict', 'Respect de tous les seuils'], ['degraded', 'Dégradé si capacité minimum']];
+
+  function intentFields(current, prefix = '') {
+    return formGrid(
+      select(prefix + 'site', 'Site de départ', siteOptions, current.site),
+      select(prefix + 'profile', 'Parcours de service', profileOptions(), current.profile),
+      select(prefix + 'mode', 'Sélection', selectionModes, current.mode),
+      input(prefix + 'bandwidth', 'Débit demandé (Mbit/s)', current.bandwidth ?? '',
+        { type: 'number', min: 1, max: 1000, help: 'Laisse vide pour le débit de référence du parcours.' }),
+      select(prefix + 'endpoint', 'Poste émetteur', [['', 'Poste de référence du parcours'], ...options(L.devices)], current.endpoint)
+    ) + checkboxes(prefix + 'exclusions', 'Points de présence à exclure', edgeOptions, current.exclusions ?? []);
+  }
+
+  function readPath(data, prefix = '') {
+    const bandwidth = field(data, prefix + 'bandwidth');
+    return {
+      site: field(data, prefix + 'site'), profile: field(data, prefix + 'profile'),
+      mode: field(data, prefix + 'mode'), endpoint: field(data, prefix + 'endpoint'),
+      exclusions: data.getAll(prefix + 'exclusions'), ...(bandwidth ? { bandwidth: Number(bandwidth) } : {})
+    };
+  }
+
+  function pathTable(key, candidates, showActions = false) {
+    return table(key, candidates, [
+      col('Liaison', row => row.link, row => code(row.link) + '<small class="zt-cell-sub">' + esc(row.carrier) + '</small>'),
+      col('Point de présence', row => row.edge, row => code(row.edge)),
+      col('Délai', row => row.latency, row => esc(ms(row.latency))),
+      col('Variation', row => row.jitter, row => esc(ms(row.jitter))),
+      col('Perte', row => row.loss, row => esc(dec(row.loss) + ' %')),
+      col('Disponible', row => row.headroom, row => esc(mbps(Math.max(0, row.headroom)))),
+      col('Éligibilité', row => Number(row.strictPass), row => {
+        const labels = [...row.blocks, ...row.serviceGaps];
+        return badge(row.strictPass ? 'good' : row.usable ? 'warn' : 'bad',
+          row.strictPass ? 'Dans les seuils' : row.usable ? 'Dégradé' : 'Écarté') +
+          (labels.length ? '<small class="zt-cell-sub">' + esc(labels.join(' · ')) + '</small>' : '');
+      }),
+      ...(showActions ? [col('Détail', null, row => link('show-candidate', 'Détail du trajet', row.link))] : [])
+    ], { caption: 'Chemins évalués' });
+  }
+
+  function pathDetails(result, key, inspect = false) {
+    const selected = result.chosen;
+    const profile = byId(Z.serviceProfiles, result.intent.profile);
+    return '<div class="zt-count-grid">' +
+      countCard('Autorisation applicative', label(result.application.verdict), result.application.code,
+        result.application.verdict === 'allow' ? 'good' : 'warn') +
+      countCard('État du chemin', label(result.network), selected ? selected.link + ' · ' + selected.edge : 'Aucune liaison retenue',
+        result.network === 'allow' ? 'good' : result.network === 'monitor' ? 'warn' : 'bad') +
+      countCard('Débit alloué', mbps(result.allocated), mbps(result.demand) + ' demandé') +
+      countCard('Délai de parcours', ms(selected?.latency), 'Objectif ≤ ' + ms(profile.maxLatency)) + '</div>' +
+      detail([
+        ['Parcours', result.profile], ['Responsable', result.owner], ['Poste de référence', result.intent.endpoint],
+        ['Trajet distant', selected?.remote ?? blank], ['Version de politique', 'v' + result.policyVersion],
+        ['Révision de réseau', result.fabricRevision], ['Verdict global', raw(badge(result.verdict, result.code))]
+      ]) + pathTable(key, result.candidates, inspect);
+  }
+
+  V.fabric = () => {
+    const state = Z.fabric(L);
+    const linksUp = state.links.filter(row => row.online).length;
+    const edgesUp = state.points.filter(row => row.online).length;
+    const obsolete = pathResult && (pathResult.fabricRevision !== state.revision || pathResult.policyVersion !== L.version);
+    return head('Chemins SASE', 'Évalue ensemble les conditions réseau d’un trajet et l’autorisation du service.',
+      navTo('capacity', 'Plans de capacité')) +
+      '<div class="zt-count-grid">' +
+      countCard('Liaisons en ligne', linksUp + '/' + state.links.length, 'Fibre, Internet secondaire et cellulaire') +
+      countCard('Points de présence', edgesUp + '/' + state.points.length, 'Paris et Francfort') +
+      countCard('Politique active', 'v' + L.version, 'L’autorisation SSE est évaluée séparément') +
+      countCard('Configuration réseau', state.revision, 'Révision incrémentée par modification') + '</div>' +
+      '<div class="zt-split">' +
+      panel('Essai de trajet', submitForm('fabric-probe', intentFields(intent), 'Évaluer le trajet')) +
+      panel('Résultat de l’essai', pathResult ? pathDetails(pathResult, 'fabric-paths', true) :
+        empty('Aucun trajet évalué', 'Choisis un site et un parcours puis lance l’essai.')) + '</div>' +
+      (obsolete ? note('Mesure antérieure', 'La politique ou le réseau a changé depuis cet essai. Rejoue-le pour le comparer à l’état courant.', 'warn') : '') +
+      panel('Liaisons des sites', toolbar('fabric-links', 'Filtrer par site, liaison, opérateur') +
+        table('fabric-links', state.links, [
+          col('Liaison', row => row.id, row => code(row.id) + '<small class="zt-cell-sub">' + esc(Z.linkTypes[row.type]) + '</small>'),
+          col('Site', row => row.site, row => esc(byId(Z.sites, row.site).name)),
+          col('Présence', row => row.edge), col('Opérateur', row => row.carrier),
+          col('État', row => Number(row.online), row => badge(row.online ? 'good' : 'bad', row.online ? 'En ligne' : 'Hors ligne')),
+          col('Capacité', row => row.capacity, row => esc(mbps(row.capacity))),
+          col('Arrière-plan', row => row.busy, row => esc(mbps(row.busy))),
+          col('Mesure', row => row.latency, row => esc(ms(row.latency))),
+          col('Actions', null, row => link('fabric-link-edit', 'Modifier', row.id))
+        ], { caption: 'Liaisons SASE' })) +
+      panel('Points de présence', table('fabric-edges', state.points, [
+        col('Présence', row => row.id, row => esc(byId(Z.edges, row.id).name)),
+        col('Région', row => byId(Z.edges, row.id).region, row => code(byId(Z.edges, row.id).region)),
+        col('État', row => row.online, row => badge(row.online ? 'good' : 'bad', row.online ? 'Disponible' : 'Indisponible')),
+        col('Inspection', row => row.inspected, row => yesNo(row.inspected)),
+        col('Charge', row => row.load, row => esc(row.load + ' %')),
+        col('Actions', null, row => link('fabric-edge-edit', 'Modifier', row.id))
+      ], { caption: 'Points de présence' }));
+  };
+  submit['fabric-probe'] = persistInline('fabric-probe', 'Trajet consigné dans les essais réseau.', data => {
+    const request = readPath(data);
+    pathResult = Z.observeFabric(L, request).result;
+    intent = { ...request };
+  });
+  actions['show-candidate'] = id => {
+    const row = pathResult?.candidates.find(candidate => candidate.link === id);
+    if (!row) return;
+    information('Chemin ' + row.link, row.carrier + ' · ' + row.edge,
+      detail([
+        ['Délai', ms(row.latency)], ['Variation', ms(row.jitter)], ['Perte', dec(row.loss) + ' %'],
+        ['Capacité restante', mbps(row.headroom)], ['Liaison d’arrivée', row.remote]
+      ]) + (row.blocks.length ? note('Blocages', row.blocks.map(pathMessage).join(' '), 'bad') : '') +
+      (row.serviceGaps.length ? note('Seuils de qualité', row.serviceGaps.map(pathMessage).join(' '), 'warn') : ''));
+  };
+  actions['fabric-link-edit'] = id => {
+    const row = byId(Z.fabric(L).links, id);
+    changeDialog('Modifier ' + id, row.carrier + ' · ' + Z.linkTypes[row.type],
+      checkbox('online', 'Liaison disponible', row.online) + formGrid(
+        input('capacity', 'Capacité (Mbit/s)', row.capacity, { type: 'number', min: 1, max: 10000, required: true }),
+        input('busy', 'Charge de fond (Mbit/s)', row.busy, { type: 'number', min: 0, max: 10000, required: true }),
+        input('latency', 'Délai observé (ms)', row.latency, { type: 'number', min: 1, max: 4000, required: true }),
+        input('jitter', 'Variation (ms)', row.jitter, { type: 'number', min: 0, max: 2000, required: true }),
+        input('loss', 'Perte (%)', row.loss, { required: true, help: 'Nombre entre 0 et 100, décimales acceptées.' })
+      ), 'Appliquer', data => Z.linkPatch(L, id, {
+        online: data.has('online'), capacity: Number(field(data, 'capacity')), busy: Number(field(data, 'busy')),
+        latency: Number(field(data, 'latency')), jitter: Number(field(data, 'jitter')),
+        loss: Number(field(data, 'loss').replace(',', '.'))
+      }), 'L’état de la liaison a changé.');
+  };
+  actions['fabric-edge-edit'] = id => {
+    const row = byId(Z.fabric(L).points, id);
+    const edge = byId(Z.edges, id);
+    changeDialog('Modifier le point de présence ' + edge.name, edge.region,
+      checkbox('online', 'Point de présence disponible', row.online) +
+      checkbox('inspected', 'Service d’inspection disponible', row.inspected, 'Les trajets exigeant l’inspection sont écartés si ce service est indisponible.') +
+      input('load', 'Charge de traitement (%)', row.load, { type: 'number', min: 0, max: 100, required: true }),
+      'Appliquer', data => Z.edgePatch(L, id, {
+        online: data.has('online'), inspected: data.has('inspected'), load: Number(field(data, 'load'))
+      }), 'Le point de présence a été mis à jour.');
+  };
+
+  let currentPlan = '';
+  let planRuns = null;
+  let planConfig = { links: [], edges: [] };
+  function planFlowColumns(id) {
+    return [
+      col('Demande', row => row.id, row => code(row.id)),
+      col('Site', row => row.site, row => esc(byId(Z.sites, row.site).name)),
+      col('Service', row => row.profile, row => esc(byId(Z.serviceProfiles, row.profile).name)),
+      col('Débit', row => row.bandwidth, row => esc(mbps(row.bandwidth))),
+      col('Mode', row => row.mode, row => row.mode === 'strict' ? 'Strict' : 'Dégradé'),
+      col('Actions', null, row => '<div class="zt-row-actions">' +
+        link('fabric-flow-edit', 'Modifier', id + ':' + row.id) +
+        iconButton('fabric-flow-remove', 'close', 'Retirer la demande ' + row.id, id + ':' + row.id) + '</div>')
+    ];
+  }
+  function comparisonRows(base, degraded) {
+    return table('capacity-delta', Z.compareFabricReports(base, degraded), [
+      col('Demande', row => row.id, row => code(row.id)), col('Avant', row => row.before, row => badge(row.before)),
+      col('Incident', row => row.after, row => badge(row.after)), col('Chemin initial', row => row.from, row => code(row.from)),
+      col('Chemin d’incident', row => row.to, row => code(row.to)),
+      col('Écart de latence', row => row.latencyDelta, row => esc(ms(row.latencyDelta))),
+      col('Écart alloué', row => row.allocationDelta, row => esc(mbps(row.allocationDelta)))
+    ], { caption: 'Conséquences par demande' });
+  }
+  function formatReservations(report) {
+    const entries = Object.entries(report.reservations);
+    return entries.length ? '<ul class="zt-clean-list">' + entries.map(([id, value]) =>
+      '<li>' + code(id) + ' · ' + esc(mbps(value)) + '</li>').join('') + '</ul>' :
+      empty('Aucune réservation', 'Aucun trajet réseau autorisé ne satisfait la simulation.');
+  }
+  V.capacity = () => {
+    const state = Z.fabric(L);
+    const plan = byId(state.plans, currentPlan) ?? state.plans[0];
+    currentPlan = plan?.id ?? '';
+    return head('Plans de capacité', 'Compare la concurrence sur les liens en régime normal et sous incident.',
+      primary('fabric-plan-new', 'Nouveau plan') + navTo('fabric', 'État du réseau')) +
+      panel('Scénarios enregistrés', table('capacity-plans', state.plans, [
+        col('Identifiant', row => row.id, row => link('fabric-plan-select', row.id, row.id)),
+        col('Description', row => row.description), col('Demandes', row => row.flows.length),
+        col('Révisé le', row => row.updated, row => esc(date(row.updated))),
+        col('Actions', null, row => '<div class="zt-row-actions">' +
+          link('fabric-plan-edit', 'Modifier', row.id) + iconButton('fabric-plan-delete', 'close', 'Retirer ' + row.id, row.id) + '</div>')
+      ], { caption: 'Scénarios de capacité' })) +
+      (plan ? panel('Demandes de ' + plan.id, table('capacity-flows', plan.flows, planFlowColumns(plan.id),
+        { caption: 'Demandes du scénario ' + plan.id }), primary('fabric-flow-new', 'Ajouter une demande', plan.id)) +
+        '<div class="zt-split">' +
+        panel('Incident à simuler', submitForm('fabric-run',
+          checkboxes('links', 'Liaisons indisponibles', state.links.map(link => [link.id, link.id]), planConfig.links) +
+          checkboxes('edges', 'Points indisponibles', edgeOptions, planConfig.edges), 'Comparer normal et incident')) +
+        panel('Ordre de traitement', detail([
+          ['Interactif', 'Vente et administration'],
+          ['Standard', 'Parcours Web et supervision'],
+          ['Volumineux', 'Synchronisation de fichiers'],
+          ['Capacité consommée', 'Sur les liaisons retenues, dans l’ordre des files']
+        ])) + '</div>' : empty('Aucun plan sélectionné', 'Crée un scénario avec sa première demande.')) +
+      (planRuns ? '<div class="zt-count-grid">' +
+        countCard('Plan évalué', planRuns.base.plan, 'Révision réseau ' + planRuns.base.fabricRevision) +
+        countCard('Régime normal', mbps(planRuns.base.totalAllocated), mbps(planRuns.base.totalRequested) + ' demandé') +
+        countCard('Incident', mbps(planRuns.degraded.totalAllocated), mbps(planRuns.degraded.totalRequested) + ' demandé',
+          planRuns.degraded.totalAllocated < planRuns.base.totalAllocated ? 'warn' : 'info') + '</div>' +
+        panel('Écarts sur le plan ' + planRuns.base.plan, comparisonRows(planRuns.base, planRuns.degraded)) +
+        '<div class="zt-split">' + panel('Réservations normales', formatReservations(planRuns.base)) +
+        panel('Réservations en incident', formatReservations(planRuns.degraded)) + '</div>' : '') +
+      note('Limites de la mesure', 'Le plan réserve un débit par demande sur un modèle de files. La charge réelle dépend des flux, des protocoles et des mécanismes de l’équipement.');
+  };
+  function editPlan(id) {
+    const row = id ? byId(Z.fabric(L).plans, id) : null;
+    const body = formGrid(
+      input('id', 'Identifiant', row?.id ?? '', { locked: !!row, required: true }),
+      input('description', 'Description', row?.description ?? '', { required: true })
+    );
+    changeDialog(row ? 'Modifier le scénario' : 'Nouveau scénario', 'Le libellé et les demandes sont enregistrés dans le laboratoire.',
+      body + (row ? '' : '<h3>Première demande</h3>' + intentFields(intent, 'first-')), 'Enregistrer',
+      data => {
+        const result = Z.fabricPlan(L, {
+          id: field(data, 'id'), description: field(data, 'description'),
+          flows: row ? row.flows : [{ id: 'demande-1', ...readPath(data, 'first-') }]
+        });
+        currentPlan = result.id;
+        planRuns = null;
+      }, 'Scénario enregistré.');
+  }
+  actions['fabric-plan-new'] = () => editPlan();
+  actions['fabric-plan-edit'] = editPlan;
+  actions['fabric-plan-select'] = id => { currentPlan = id; planRuns = null; paint(); };
+  actions['fabric-plan-delete'] = id => changeDialog('Retirer ' + id, 'Confirme le retrait du scénario.',
+    note('Relevés déjà capturés', 'Les anciens essais figurent dans les observations du laboratoire.'),
+    'Retirer', () => { Z.removeFabricPlan(L, id); if (planRuns?.base.plan === id) planRuns = null; }, 'Scénario retiré.');
+  function editFabricFlow(key) {
+    const [planId, flowId] = key.split(':');
+    const plan = byId(Z.fabric(L).plans, planId);
+    const row = byId(plan.flows, flowId);
+    const next = plan.flows.length + 1;
+    changeDialog(row ? 'Modifier ' + row.id : 'Ajouter une demande', 'Scénario ' + plan.id,
+      input('id', 'Identifiant de la demande', row?.id ?? 'demande-' + next, { locked: !!row, required: true }) +
+      intentFields(row ?? intent), 'Enregistrer', data => {
+        const result = { id: field(data, 'id'), ...readPath(data) };
+        const items = row ? plan.flows.map(flow => flow.id === row.id ? result : flow) : [...plan.flows, result];
+        Z.fabricPlan(L, { ...plan, flows: items });
+        currentPlan = plan.id;
+        planRuns = null;
+      }, 'Demande enregistrée.');
+  }
+  actions['fabric-flow-new'] = editFabricFlow;
+  actions['fabric-flow-edit'] = editFabricFlow;
+  actions['fabric-flow-remove'] = key => {
+    const [planId, flowId] = key.split(':');
+    const plan = byId(Z.fabric(L).plans, planId);
+    changeDialog('Retirer la demande ' + flowId, plan.description, '', 'Retirer', () => {
+      Z.fabricPlan(L, { ...plan, flows: plan.flows.filter(flow => flow.id !== flowId) });
+      planRuns = null;
+    }, 'Demande retirée.');
+  };
+  submit['fabric-run'] = persistInline('fabric-run', 'Comparaison de capacité consignée.', data => {
+    planConfig = { links: data.getAll('links'), edges: data.getAll('edges') };
+    const base = Z.runFabricPlan(L, currentPlan);
+    const degraded = Z.captureFabricPlan(L, currentPlan, planConfig).report;
+    planRuns = { base, degraded };
+  });
+
+  let portfolioApp = 'billetterie';
+  const checkLabels = Object.entries(Z.migrationChecks);
+  V.portfolio = () => {
+    const report = Z.migrationReport(L);
+    const chosen = byId(report.rows, portfolioApp) ?? report.rows[0];
+    const gates = chosen?.gates ?? [];
+    const waves = Object.keys(Z.migrationWaves);
+    const waveIndex = chosen ? waves.indexOf(chosen.wave) : -1;
+    return head('Portefeuille de migration', 'Contrôle les jalons par application et rapproche-les du périmètre VPN actif.',
+      navTo('migration', 'Configuration du VPN')) +
+      '<div class="zt-count-grid">' +
+      countCard('Ressources suivies', report.target, 'Applications actives et candidates') +
+      countCard('Dossiers vérifiés', report.verified, 'Critères de retrait satisfaits dans le dossier', 'good') +
+      countCard('Routes retirées et validées', report.retired, 'Jalon Retirée et état effectif', 'good') +
+      countCard('Chemins VPN actuels', report.residual, 'Chemins encore joignables par le VPN', 'warn') + '</div>' +
+      panel('Applications du portefeuille', toolbar('portfolio-apps', 'Filtrer par propriétaire, vague ou application') +
+        table('portfolio-apps', report.rows, [
+          col('Application', row => row.id, row => link('portfolio-select', row.id, row.id)),
+          col('Responsable', row => row.owner), col('Vague', row => row.wave, row => esc(Z.migrationWaves[row.wave])),
+          col('VPN', row => Number(row.vpn), row => badge(row.vpn ? 'warn' : 'good', row.vpn ? 'Accessible' : 'Sans route')),
+          col('Dossier', row => Number(row.ready), row => badge(row.ready ? 'good' : 'warn', row.ready ? 'Vérifié' : 'À compléter')),
+          col('Ticket', row => row.ticket, row => code(row.ticket || blank))
+        ], { caption: 'Portefeuille de migration' })) +
+      (chosen ? '<div class="zt-split">' +
+        panel('Dossier ' + chosen.id, detail([
+          ['Responsable', chosen.owner], ['Ticket', monospaced(chosen.ticket || blank)],
+          ['Vague', Z.migrationWaves[chosen.wave]], ['Retour', chosen.fallback || 'À décrire'],
+          ['Dépendances', chosen.dependencies.join(' · ') || 'À inventorier'], ['Actualisé', date(chosen.updated)]
+        ]) + '<div class="zt-portfolio-actions">' +
+          button('portfolio-wave', waveIndex > 0 ? Z.migrationWaves[waves[waveIndex - 1]] : 'Reculer',
+            { key: chosen.id + ':' + waves[waveIndex - 1], disabled: waveIndex < 1 }) +
+          button('portfolio-wave', waveIndex < waves.length - 1 ? Z.migrationWaves[waves[waveIndex + 1]] : 'Avancer',
+            { key: chosen.id + ':' + waves[waveIndex + 1], disabled: waveIndex >= waves.length - 1 }) +
+          '</div>', link('portfolio-edit', 'Modifier', chosen.id)) +
+        panel('Critères vérifiés', diagnosticTable('portfolio-gates', gates, 'Critères de jalon'),
+          link('portfolio-proof', 'Associer une preuve', chosen.id)) + '</div>' +
+        panel('Justificatifs déclarés', table('portfolio-proofs',
+          Object.entries(chosen.checks).map(([id, check]) => ({ id, ...check })), [
+            col('Contrôle', row => row.id, row => esc(Z.migrationChecks[row.id])),
+            col('Version', row => row.version, row => code('v' + row.version)),
+            col('Heure', row => row.time, row => esc(date(row.time))),
+            col('Référence', row => row.reference, row => row.reference ? evidenceLink({ id: row.reference }) : blank),
+            col('Commentaire', row => row.comment)
+          ], { caption: 'Justificatifs du dossier' })) : '') +
+      panel('Franchissements de jalon', table('portfolio-history', [...(L.migration?.checkpoints ?? [])].reverse(), [
+        col('Instant', row => row.time, row => esc(date(row.time))), col('Application', row => row.app, row => code(row.app)),
+        col('Précédent', row => row.from, row => esc(Z.migrationWaves[row.from])),
+        col('Suivant', row => row.to, row => esc(Z.migrationWaves[row.to])),
+        col('Détail', null, row => link('portfolio-checkpoint', 'Afficher', row.id))
+      ], { caption: 'Historique des vagues' }));
+  };
+  actions['portfolio-select'] = id => { portfolioApp = id; paint(); };
+  actions['portfolio-edit'] = id => {
+    const row = Z.migrationDetail(L, id);
+    changeDialog('Modifier le dossier ' + id, 'Le dossier documente la procédure et les responsables.',
+      formGrid(input('owner', 'Responsable', row.owner, { required: true }),
+        input('ticket', 'Ticket', row.ticket, { placeholder: 'CHG-4107' })) +
+      input('fallback', 'Procédure de retour', row.fallback, { help: 'Révision, condition de retour et validation.' }) +
+      input('dependencies', 'Dépendances', row.dependencies.join(' / '),
+        { help: 'Sépare les dépendances par une barre oblique entourée d’espaces.' }),
+      'Enregistrer', data => Z.updateMigration(L, id, {
+        owner: field(data, 'owner'), ticket: field(data, 'ticket'), fallback: field(data, 'fallback'),
+        dependencies: field(data, 'dependencies').split(/\s+\/\s+/)
+      }), 'Dossier de migration mis à jour.');
+  };
+  actions['portfolio-proof'] = id => {
+    const transactions = L.log.filter(row => row.kind === 'access' && row.app === id && ['allow', 'deny'].includes(row.verdict));
+    const references = [['', 'Aucune référence'], ...transactions.slice(-30).reverse().map(row => [
+      String(row.id), '#' + row.id + ' · ' + row.device + ' · ' + label(row.verdict) + ' · v' + row.version
+    ])];
+    changeDialog('Associer une preuve à ' + id, 'Les cas positifs et négatifs nécessitent une transaction journalisée.',
+      formGrid(select('check', 'Contrôle', checkLabels, 'inventory'),
+        select('reference', 'Transaction du Journal', references, '')) +
+      input('comment', 'Compte rendu de la vérification', '', { help: 'Décris la source ou la procédure utilisée.' }),
+      'Consigner', data => Z.migrationProof(L, id, field(data, 'check'), {
+        reference: field(data, 'reference'), comment: field(data, 'comment')
+      }), 'Preuve enregistrée.');
+  };
+  actions['portfolio-wave'] = key => {
+    const [id, wave] = key.split(':');
+    changeDialog('Passer à « ' + Z.migrationWaves[wave] + ' »', 'Application ' + id,
+      diagnosticTable('portfolio-dialog-gates', Z.migrationGates(L, id), 'Critères actuels', true),
+      'Changer de jalon', () => Z.advanceMigration(L, id, wave), 'Jalon enregistré.');
+  };
+  actions['portfolio-checkpoint'] = key => {
+    const row = (L.migration?.checkpoints ?? []).find(item => String(item.id) === key);
+    if (!row) return;
+    information('Jalon ' + row.app, Z.migrationWaves[row.from] + ' → ' + Z.migrationWaves[row.to],
+      diagnosticTable('portfolio-checkpoint-gates', row.gates, 'Critères à la date du changement', true));
+  };
+
+  let mapQuery = { root: 'billetterie', view: 'active', depth: 3 };
+  let workloadResult = null;
+  let workloadDraft = [
+    { from: 'billetterie', to: 'tickets-db', port: 5432, expected: 'allow' },
+    { from: 'maintenance', to: 'tickets-db', port: 5432, expected: 'deny' },
+    { from: 'billetterie', to: 'mon01', port: 443, expected: 'allow' }
+  ];
+  function pathDisplay(path) {
+    return path.nodes.map((node, index) => {
+      const leading = index ? '<span aria-label="Vers"> → </span>' : '';
+      return leading + code(node);
+    }).join('');
+  }
+  function dependencyReport(report) {
+    const isolated = report.isolated.length ? report.isolated.join(', ') : 'Aucune parmi les charges du laboratoire';
+    return '<div class="zt-count-grid">' +
+      countCard('Dépendances atteignables', report.dependencies.length - 1, 'Orientées depuis ' + report.root) +
+      countCard('Flux entrants directs', report.incoming.length, 'Origines autorisées vers la charge') +
+      countCard('Cycles repérés', report.loops.length, 'Dans la profondeur demandée', report.loops.length ? 'warn' : 'info') +
+      '</div>' + detail([['Racine', monospaced(report.root)], ['Version', 'v' + report.version + ' · ' + report.view],
+        ['Charges hors des chemins énumérés', isolated]]) +
+      (report.truncated ? note('Calcul limité', 'Les 500 premiers chemins ou cycles sont affichés. Réduis la profondeur pour isoler les sauts utiles.', 'warn') : '') +
+      table('dependency-paths', report.paths, [
+        col('Trajet', row => row.nodes.join(' '), row => pathDisplay(row)),
+        col('Règles', row => row.transitions.join(), row => esc(row.transitions.join(' · '))),
+        col('Ports successifs', row => row.ports.join(), row => code(row.ports.join(' → ')))
+      ], { caption: 'Parcours de dépendances' }) +
+      (report.loops.length ? '<ul class="zt-clean-list">' + report.loops.map(loop =>
+        '<li>' + pathDisplay(loop) + '</li>').join('') + '</ul>' : '');
+  }
+
+  V.dependencies = () => {
+    const report = Z.workloadMap(L, mapQuery.view, mapQuery.root, mapQuery.depth);
+    const difference = Z.workloadDiff(L, 'active', 'draft').filter(row => row.state !== 'stable');
+    return head('Dépendances entre charges', 'Cartographie les chemins déclarés et vérifie les cas de recette.',
+      navTo('segments', 'Éditer les flux')) +
+      '<div class="zt-split">' +
+      panel('Périmètre du graphe', submitForm('dependency-map', formGrid(
+        select('root', 'Charge de départ', opts(Z.workloads), mapQuery.root),
+        select('view', 'Configuration', revisionOptions(), mapQuery.view),
+        input('depth', 'Profondeur maximale', mapQuery.depth, { type: 'number', min: 1, max: 5 })
+      ), 'Afficher les dépendances') + note('Lecture du parcours',
+        'Chaque saut est une relation déclarée. Un chemin composé décrit des dépendances successives entre charges et ne donne aucun droit de traversée au premier sujet.')) +
+      panel('Carte calculée', dependencyReport(report)) + '</div>' +
+      panel('Différences de flux entre actif et brouillon', table('dependency-diff', difference, [
+        col('Source', row => row.from, row => code(row.from)), col('Destination', row => row.to, row => code(row.to)),
+        col('Port', row => row.port), col('Active', row => row.before, row => code(row.before)),
+        col('Brouillon', row => row.after, row => code(row.after)),
+        col('Écart', row => row.state, row => esc({ added: 'Ajout', removed: 'Retrait', renamed: 'Renommage' }[row.state]))
+      ], { caption: 'Différences de flux' })) +
+      panel('Matrice intercharges', table('dependency-matrix', workloadDraft.map((row, id) => ({ ...row, id })), [
+        col('Source', row => row.from, row => code(row.from)), col('Destination', row => row.to, row => code(row.to)),
+        col('Port', row => row.port), col('Attendu', row => row.expected, row => badge(row.expected)),
+        col('Actions', null, row => '<div class="zt-row-actions">' +
+          link('dependency-edit', 'Modifier', row.id) +
+          iconButton('dependency-remove', 'close', 'Retirer le cas', row.id) + '</div>')
+      ], { caption: 'Cas attendus' }) + submitForm('dependency-run',
+        formGrid(select('view', 'Version à évaluer', revisionOptions(), mapQuery.view),
+          input('ticket', 'Référence de recette', 'REC-VENTE', { required: true })), 'Consigner la recette'),
+        primary('dependency-add', 'Ajouter un cas')) +
+      (workloadResult ? panel('Résultats de ' + workloadResult.tag, table('dependency-results', workloadResult.rows, [
+        col('Source', row => row.from), col('Destination', row => row.to), col('Port', row => row.port),
+        col('Attendu', row => row.expected, row => badge(row.expected)), col('Observé', row => row.verdict, row => badge(row.verdict)),
+        col('Règle', row => row.rule, row => code(row.rule)),
+        col('Conclusion', row => Number(row.pass), row => badge(row.pass ? 'good' : 'bad', row.pass ? 'Conforme' : 'Écart'))
+      ], { caption: 'Résultats de recette intercharges' }), badge('info', 'v' + workloadResult.configVersion + ' · ' + workloadResult.view)) : '');
+  };
+  submit['dependency-map'] = persistInline('dependency-map', '', data => {
+    const config = { root: field(data, 'root'), view: field(data, 'view'), depth: Number(field(data, 'depth')) };
+    Z.workloadMap(L, config.view, config.root, config.depth);
+    mapQuery = config;
+  });
+  function dependencyEdit(key) {
+    const value = key === undefined ? null : workloadDraft[Number(key)];
+    const row = value ?? { from: 'maintenance', to: 'tickets-db', port: 5432, expected: 'deny' };
+    changeDialog(value ? 'Modifier le cas de recette' : 'Ajouter un cas de recette', 'Définis le flux initié et son résultat.',
+      formGrid(select('from', 'Charge à l’origine du flux', opts(Z.workloads), row.from),
+        select('to', 'Charge destinataire', opts(Z.workloads), row.to),
+        input('port', 'Port TCP', row.port, { type: 'number', min: 1, max: 65535 }),
+        select('expected', 'Résultat attendu', opts(['allow', 'deny']), row.expected)),
+      'Enregistrer', data => {
+        const test = {
+          from: field(data, 'from'), to: field(data, 'to'), port: Number(field(data, 'port')),
+          expected: field(data, 'expected')
+        };
+        required(test.from !== test.to && test.port >= 1 && test.port <= 65535, 'Vérifie les charges et le port.');
+        required(value || workloadDraft.length < 30, 'Un maximum de 30 tests est disponible.');
+        if (value) workloadDraft[Number(key)] = test;
+        else workloadDraft.push(test);
+      }, 'Cas mis à jour.');
+  }
+  actions['dependency-add'] = () => dependencyEdit();
+  actions['dependency-edit'] = dependencyEdit;
+  actions['dependency-remove'] = key => { workloadDraft.splice(Number(key), 1); paint(); };
+  submit['dependency-run'] = persistInline('dependency-run', 'Recette consignée.', data => {
+    workloadResult = Z.workloadRecipe(L, field(data, 'view'), workloadDraft, field(data, 'ticket'));
+  });
+
+  const deltaNames = {
+    stable: 'Stable', granted: 'Autorisation ajoutée', removed: 'Autorisation retirée',
+    regression: 'Service dégradé', restored: 'Service rétabli', decision: 'Motif modifié', path: 'Chemin ou règle modifié'
+  };
+  let comparison = null;
+  let comparisonScope = { before: 'active', after: 'draft', apps: [], devices: [], contexts: ['actual'], mfa: 'actual' };
+  let auditTarget = 'draft';
+  function auditNotes(report) {
+    return [
+      ...report.errors.map(row => ({ app: row.scope, code: 'Configuration', severity: 'bad', text: row.text })),
+      ...report.warnings.map(row => ({ app: row.scope, code: 'Validation', severity: 'warn', text: row.text })),
+      ...report.findings
+    ];
+  }
+  function auditDelta(report) {
+    return table('assurance-compare', report.deltas, [
+      col('Application', row => row.request.app, row => code(row.request.app)),
+      col('Sujet · Poste', row => row.request.user, row => esc(row.request.user) + '<small class="zt-cell-sub">' + esc(row.request.device) + '</small>'),
+      col('Variation', row => row.type, row => esc(deltaNames[row.type])),
+      col('Avant', row => row.before.verdict, row => badge(row.before.verdict) + '<small class="zt-cell-sub">' + esc(row.before.code) + '</small>'),
+      col('Après', row => row.after.verdict, row => badge(row.after.verdict) + '<small class="zt-cell-sub">' + esc(row.after.code) + '</small>'),
+      col('Action', null, row => link('assurance-detail', 'Signaux et règles', row.id))
+    ], { caption: 'Variations de décision', empty: 'Les décisions sont équivalentes dans le périmètre calculé.' });
+  }
+  V.assurance = () => {
+    const audit = Z.auditPolicy(L, auditTarget);
+    const findings = auditNotes(audit);
+    const reviews = [...(L.changeReviews ?? [])].reverse();
+    return head('Assurance de politique', 'Compare les décisions et prépare une publication à partir de cas vérifiés.',
+      navTo('matrix', 'Matrice de validation') + navTo('changes', 'Publications')) +
+      '<div class="zt-split">' +
+      panel('Recherche d’écarts', submitForm('assurance-scope',
+        select('target', 'Configuration à relire', revisionOptions(), auditTarget), 'Analyser') +
+        detail([['Modèle évalué', audit.key], ['Signaux utilisés', 'État courant'],
+          ['Validation du chemin', 'Connecteurs éligibles au moment de la mesure']])) +
+      panel('Portée de comparaison', submitForm('assurance-compare',
+        formGrid(select('before', 'Avant', revisionOptions(), comparisonScope.before),
+          select('after', 'Après', revisionOptions(), comparisonScope.after),
+          select('mfa', 'Preuve MFA', [['actual', 'Observe la preuve réelle'], ['both', 'Compare sans preuve et avec preuve']], comparisonScope.mfa)) +
+        checkboxes('apps', 'Applications', catalogue(), comparisonScope.apps, 'Sans sélection, utilise toutes les applications.') +
+        checkboxes('devices', 'Postes', options(L.devices), comparisonScope.devices, 'Sans sélection, utilise tous les postes.') +
+        checkboxes('contexts', 'Contextes', [['actual', 'Observé'], ...opts(Z.contexts)], comparisonScope.contexts),
+      'Comparer')) + '</div>' +
+      panel('Constats de vigilance', toolbar('assurance-audit', 'Filtrer par code, application, règle') +
+        table('assurance-audit', findings, [
+          col('Gravité', row => row.severity, row => badge(row.severity, row.severity === 'bad' ? 'Critique' : 'Vigilance')),
+          col('Contrôle', row => row.code, row => code(row.code)),
+          col('Application', row => row.app, row => code(row.app)),
+          col('Règle', row => row.rule, row => code(row.rule)),
+          col('Détail', row => row.text, row => esc(row.text) +
+            (row.users?.length ? '<small class="zt-cell-sub">' + esc(row.users.join(', ')) + '</small>' : ''))
+        ], { caption: 'Résultats de validation et d’assurance' })) +
+      (comparison ? panel('Changements de comportement · ' + comparison.before + ' → ' + comparison.after,
+        '<div class="zt-count-grid">' + countCard('Combinaisons', comparison.total, 'Avec signaux à heure identique') +
+        countCard('Stables', comparison.counts.stable ?? 0, 'Même règle, décision et chemin') +
+        countCard('Écarts', comparison.deltas.length, 'Décision ou chemin modifié', comparison.deltas.length ? 'warn' : 'good') + '</div>' +
+        toolbar('assurance-compare', 'Filtrer les variations') + auditDelta(comparison)) : '') +
+      panel('Sessions actives face à la configuration examinée', table('assurance-sessions', audit.activeAccess, [
+        col('Session', row => row.id, row => code(row.id)),
+        col('Application', row => row.app), col('Poste', row => row.device),
+        col('Verdict calculé', row => row.status, row => badge(row.status)), col('Motif', row => row.code, row => code(row.code)),
+        col('Temps restant', row => row.remaining, row => esc(ageMinutes(row.remaining)))
+      ], { caption: 'Effet potentiel sur les sessions' })) +
+      panel('Recettes de publication', table('assurance-qualify', reviews, [
+        col('Ticket', row => row.ticket, row => link('assurance-review', row.ticket, row.id)),
+        col('Version de départ', row => row.version, row => code('v' + row.version)),
+        col('Cas', row => row.cases.length), col('Prérequis', row => Number(row.ok),
+          row => badge(row.ok ? 'good' : 'warn', row.ok ? 'Satisfaits' : 'À compléter')),
+        col('Horodatage', row => row.time, row => esc(date(row.time))),
+        col('Action', null, row => button('assurance-publish', 'Publier après contrôle', {
+          key: row.id, disabled: !row.ok || row.version !== L.version
+        }))
+      ], { caption: 'Recettes associées aux brouillons' }) +
+      submitForm('assurance-qualify', input('ticket', 'Ticket pour les cas courants de la matrice', '', {
+        required: true, placeholder: 'CHG-4108'
+      }), 'Exécuter la recette du brouillon'));
+  };
+  submit['assurance-scope'] = persistInline('assurance-scope', '', data => { auditTarget = field(data, 'target'); });
+  submit['assurance-compare'] = persistInline('assurance-compare', 'Comparaison calculée.', data => {
+    const request = {
+      before: field(data, 'before'), after: field(data, 'after'), mfa: field(data, 'mfa'),
+      apps: data.getAll('apps'), devices: data.getAll('devices'), contexts: data.getAll('contexts')
+    };
+    comparison = Z.comparePolicy(L, request.before, request.after, request);
+    comparisonScope = request;
+  });
+  submit['assurance-qualify'] = persistInline('assurance-qualify', 'Recette évaluée. Ouvre la synthèse pour relire les écarts.', data =>
+    Z.qualifyDraft(L, matrixRows, field(data, 'ticket')));
+  actions['assurance-detail'] = key => {
+    const item = comparison?.deltas.find(row => row.id === Number(key));
+    if (!item) return;
+    const show = data => detail([
+      ['Autorisation', label(data.authorization)], ['Verdict', raw(badge(data.verdict))], ['Motif', monospaced(data.code)],
+      ['Posture', label(data.posture)], ['Règle', monospaced(data.rule)], ['Connecteur', monospaced(data.connector)],
+      ['Durée', data.ttl ? data.ttl + ' min' : blank]
+    ]);
+    information('Variation ' + item.request.app + ' · ' + item.request.device, deltaNames[item.type],
+      detail([['Sujet', item.request.user], ['Contexte', item.request.context ?? 'Observé'],
+        ['MFA', item.request.mfa === undefined ? 'Observée' : yesNo(item.request.mfa)]]) +
+      '<div class="zt-compare">' + panel(comparison.before, show(item.before)) + panel(comparison.after, show(item.after)) + '</div>', true);
+  };
+  actions['assurance-review'] = key => {
+    const row = (L.changeReviews ?? []).find(item => item.id === Number(key));
+    if (!row) return;
+    information('Recette ' + row.ticket, 'Version de départ v' + row.version,
+      detail([['Ressources modifiées', row.touched.join(' · ') || blank],
+        ['Ressources sans couple positif et négatif', row.uncovered.join(' · ') || 'Aucune'],
+        ['Publication admissible', boolBadge(row.ok)]]) +
+      table('assurance-cases', row.cases, [
+        col('Application', item => item.app), col('Poste', item => item.device), col('Attendu', item => item.expected, item => badge(item.expected)),
+        col('Observé', item => item.verdict, item => badge(item.verdict)), col('Motif', item => item.code, item => code(item.code))
+      ], { caption: 'Cas de recette', static: true }), true);
+  };
+  actions['assurance-publish'] = key => changeDialog('Appliquer la publication qualifiée',
+    'Les cas sont recalculés sur les signaux courants avant que le brouillon devienne actif.',
+    input('reason', 'Motif de publication', '', { required: true }), 'Publier',
+    data => Z.publishQualified(L, Number(key), field(data, 'reason')), version => 'Version ' + version + ' publiée.');
+
+  let evidenceScope = { minutes: 60, bucket: 10, version: '', app: '' };
+  function evidenceSummary(report, suffix) {
+    const active = report.timeline.filter(row => row.access || row.termination);
+    const total = active.reduce((sum, row) => sum + row.access, 0);
+    const allowed = active.reduce((sum, row) => sum + row.allow, 0);
+    return '<div class="zt-count-grid">' +
+      countCard('Tentatives', total, report.coverage.subjects + ' sujets · ' + report.coverage.devices + ' postes') +
+      countCard('Autorisations', allowed, total ? dec(100 * allowed / total) + ' % de ces tentatives' : 'Aucune tentative') +
+      countCard('p50', ms(report.delays.p50), report.delays.count + ' délais autorisés') +
+      countCard('p95', ms(report.delays.p95), 'Maximum ' + ms(report.delays.max)) +
+      '</div>' + (!report.complete ? note('Historique limité', 'Le début de la fenêtre précède les premières lignes conservées.', 'warn') : '') +
+      table('evidence-timeline-' + suffix, active, [
+        col('Début', row => row.from, row => esc(date(row.from))),
+        col('Fin', row => row.to, row => esc(date(row.to))),
+        col('Autorisations', row => row.allow), col('Refus', row => row.deny),
+        col('Défis MFA', row => row.challenge), col('Indisponibilités', row => row.unavailable),
+        col('Fins de session', row => row.termination)
+      ], { caption: 'Distribution temporelle des événements', static: suffix === 'saved', empty: 'Aucun intervalle ne comporte de transaction.' });
+  }
+  function evidenceTables(report, suffix) {
+    return '<div class="zt-split">' +
+      panel('Motifs associés', table('evidence-reasons-' + suffix, report.codes, [
+        col('Code', row => row.code, row => code(row.code)),
+        col('Verdict', row => row.verdict, row => badge(row.verdict)),
+        col('Occurrences', row => row.count),
+        col('Ressources', row => row.apps.join(), row => esc(row.apps.join(' · ')))
+      ], { caption: 'Motifs dans le périmètre', static: suffix === 'saved' })) +
+      panel('Révocations', table('evidence-revocations-' + suffix, report.revocations, [
+        col('Session', row => row.id, row => link('evidence-session', row.id, row.id)),
+        col('Application', row => row.app), col('Motif', row => row.code, row => code(row.code)),
+        col('Événement proche', row => row.trigger),
+        col('Écart observé', row => row.elapsed, row => esc(row.elapsed === null ? blank : ageMinutes(row.elapsed)))
+      ], { caption: 'Révocations liées à un événement', static: suffix === 'saved' })) + '</div>' +
+      panel('Parcours observés', (suffix === 'saved' ? '' : toolbar('evidence-actors-' + suffix, 'Filtrer par sujet, poste ou application')) +
+        table('evidence-actors-' + suffix, report.actors, [
+          col('Sujet', row => row.user), col('Appareil', row => row.device, row => code(row.device)),
+          col('Application', row => row.app, row => code(row.app)), col('Tentatives', row => row.count),
+          col('Autorisations', row => row.allowed), col('Dernière', row => row.last, row => esc(date(row.last))),
+          col('Motifs', row => row.reasons.join(), row => esc(row.reasons.join(' · ')))
+        ], { caption: 'Regroupement par sujet, appareil, application', static: suffix === 'saved' }));
+  }
+  V.evidence = () => {
+    const report = Z.evidenceOverview(L, evidenceScope);
+    return head('Dossier de preuves', 'Mesure l’accès dans une fenêtre définie et conserve un relevé de changement.',
+      navTo('logs', 'Journal détaillé') + navTo('sessions', 'Sessions')) +
+      panel('Fenêtre et version', submitForm('evidence-run', formGrid(
+        input('minutes', 'Fenêtre (minutes)', evidenceScope.minutes, { type: 'number', min: 1, max: 1440 }),
+        input('bucket', 'Intervalle (minutes)', evidenceScope.bucket, { type: 'number', min: 1, max: 1440 }),
+        select('version', 'Version de transaction', [['', 'Toutes'], ...L.history.map(row =>
+          [String(row.version), 'v' + row.version])], evidenceScope.version),
+        select('app', 'Application', [['', 'Toutes'], ...catalogue()], evidenceScope.app),
+        input('ticket', 'Référence de capture', '', { help: 'Laisse vide pour une lecture sans capture.' })
+      ), 'Actualiser le relevé')) +
+      panel('Synthèse de ' + date(report.start) + ' à ' + date(report.end), evidenceSummary(report, 'current')) +
+      evidenceTables(report, 'current') +
+      panel('Relevés conservés', table('evidence-saved', [...(L.evidence ?? [])].reverse(), [
+        col('Référence', row => row.ticket, row => link('evidence-open', row.ticket, row.id)),
+        col('Heure', row => row.time, row => esc(date(row.time))),
+        col('Version à la capture', row => row.evidence.version, row => code('v' + row.evidence.version)),
+        col('Tentatives', row => row.evidence.coverage.attempts),
+        col('Périmètre', row => row.evidence.scope.app, row => esc(row.evidence.scope.app ?? 'Toutes les applications')),
+        col('Fenêtre', row => row.evidence.scope.minutes, row => esc(fmtCount(row.evidence.scope.minutes) + ' minutes'))
+      ], { caption: 'Relevés capturés' })) +
+      note('Interprétation des rapprochements', 'Le dernier changement corrélé à une fermeture donne une piste de diagnostic. Sa proximité dans le journal ne démontre pas à elle seule une causalité.');
+  };
+  submit['evidence-run'] = persistInline('evidence-run', 'Vue de mesure actualisée.', data => {
+    const query = { minutes: Number(field(data, 'minutes')), bucket: Number(field(data, 'bucket')),
+      version: field(data, 'version'), app: field(data, 'app') };
+    const reference = field(data, 'ticket');
+    if (reference) Z.captureEvidence(L, query, reference);
+    else Z.evidenceOverview(L, query);
+    evidenceScope = query;
+  });
+  actions['evidence-open'] = key => {
+    const row = (L.evidence ?? []).find(item => item.id === Number(key));
+    if (!row) return;
+    const report = row.evidence;
+    information('Relevé ' + row.ticket, date(row.time) + ' · fenêtre de ' + report.scope.minutes + ' minutes',
+      evidenceSummary(report, 'saved') + evidenceTables(report, 'saved'), true);
+  };
+  actions['evidence-session'] = key => {
+    const report = Z.sessionEvidence(L, key);
+    information('Chronologie ' + key, report.item.user + ' · ' + report.item.app,
+      detail([
+        ['Poste', report.item.device], ['Chemin initial', report.item.connector],
+        ['Création', date(report.item.created)], ['Durée écoulée', ageMinutes(report.duration)],
+        ['Durée initiale', ageMinutes(report.expected)],
+        ['Fin de session', report.termination ? raw(code(report.termination.code)) : label(report.item.state)],
+        ['Politique initiale', report.provenance ? 'v' + report.provenance.version + ' · ' + report.provenance.note : blank],
+        ['Règle initiale', monospaced(report.opening?.rule)],
+        ['Posture courante', label(report.signals.posture.state)],
+        ['MFA courante', yesNo(report.signals.mfa)], ['Verdict si nouveau test', raw(badge(report.current.verdict))]
+      ]) + panel('Changements associés', table('evidence-session-changes', report.changes, [
+        col('Heure', row => row.time, row => esc(date(row.time))), col('Type', row => row.kind),
+        col('Objet', row => row.device ?? row.connector ?? row.user ?? row.service ?? row.version),
+        col('Champs', row => row.fields.join(', '))
+      ], { caption: 'Contrôles associés à la session', static: true })), true);
+  };
 
   function change(event) {
     const kind = event.target.dataset.ztChoice;

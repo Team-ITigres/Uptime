@@ -140,6 +140,9 @@ ${code(ps`Invoke-Command -ComputerName SRV-FILE01 -ScriptBlock { Get-Service -Na
 quiz('Tu envoies un résultat distant à Start-Service sur ton poste. Où le démarrage risque-t-il d’être tenté ?',
 ['Sur le poste local','Sur toutes les machines du domaine','Toujours sur la machine d’origine'],0,
 'La commande locale travaille localement et peut aussi refuser l’objet désérialisé. PSComputerName fournit une provenance, sans créer de routage automatique. Place Start-Service dans le bloc distant.'),
+quiz('Sur ADM-QL01, $nom contient AuroraSyncAgent. Comment passer sa valeur à Get-Service dans le bloc distant ?',
+['Écrire $nom dans le bloc et ouvrir une PSSession','Écrire $using:nom dans le bloc','Écrire $global:nom dans le bloc'],1,
+'$using:nom transmet au bloc distant la valeur du poste appelant. Une PSSession conserve les variables créées sur le serveur et un $nom ordinaire y est recherché. $global:nom vise la portée globale de la session distante, où une variable homonyme peut même avoir une autre valeur.',true),
 say('Une session pour plusieurs lectures',ps`<p>Une commande ponctuelle suffit pour une lecture. Une <b>PSSession</b> réutilisable garde un environnement distant entre plusieurs appels. Stocke les sessions dans une variable et vérifie leur état. Dans une vraie session, pour transmettre la valeur d’une variable locale, emploie <code>$using:nom</code> ou <code>param(...)</code> avec <code>-ArgumentList</code>.</p>
 ${code(ps`$parc = 'SRV-AD01','SRV-FILE01','SRV-APP01','SRV-NPS01'
 $s = New-PSSession -ComputerName $parc
@@ -198,6 +201,9 @@ C:\Scripts\Lire-Site.ps1 -Site Boutique`)}
 quiz('Une fonction renvoie trois nombres et écrit aussi « Début » comme expression isolée. Combien d’éléments peut recevoir la variable de sortie ?',
 ['Trois','Quatre','Un seul, le dernier'],1,
 'Les quatre expressions alimentent le flux de succès. Place les diagnostics sur le flux détaillé avec Write-Verbose pour conserver une sortie exploitable.'),
+quiz('Un script déclare SupportsShouldProcess et fait une écriture via une API externe. Comment faire fonctionner -WhatIf et -Confirm pour cette écriture ?',
+['Tester $PSCmdlet.ShouldProcess avant l’appel à l’API','Déclarer SupportsShouldProcess suffit','Ajouter -Confirm au lancement pour obtenir une simulation'],0,
+'ShouldProcess retourne faux en prévisualisation ou si l’opérateur refuse. En plaçant l’appel dans le bloc conditionnel, le script protège réellement l’écriture. L’attribut expose les paramètres mais ne détecte pas les appels externes. Avec -Confirm, une réponse positive autorise une écriture réelle.',true),
 say('Simuler une décision',ps`<p>Le paramètre <code>-WhatIf</code> demande une prévisualisation. Pour le proposer, ajoute <code>SupportsShouldProcess</code>. Pour le respecter, appelle <code>$PSCmdlet.ShouldProcess(cible, action)</code> avant chaque effet. En simulation, la méthode décrit l’action et retourne faux. Une lecture préparatoire reste possible.</p>
 ${code(ps`[CmdletBinding(SupportsShouldProcess)]
 param([Parameter(Mandatory)][string]$Chemin)
@@ -281,6 +287,9 @@ ${code(ps`function Get-AuroraLabel {
 quiz('Une erreur de lecture apparaît en rouge. Le bloc catch s’exécutera-t-il forcément ?',
 ['Oui, la couleur suffit','Non, certaines erreurs laissent la commande continuer','Seulement dans une fonction nommée Test'],1,
 'PowerShell distingue les erreurs avec arrêt et les erreurs sans arrêt. catch reçoit les erreurs avec arrêt. Le nom de la fonction et la couleur de la sortie ne changent pas cette règle.',true),
+quiz('Tu veux que seule la lecture CIM obligatoire envoie ses erreurs sans arrêt vers catch. Quel réglage choisir ?',
+['Fixer $ErrorActionPreference à Stop pour tout le script','Passer -ErrorAction SilentlyContinue à la lecture CIM','Passer -ErrorAction Stop à la lecture CIM'],2,
+'-ErrorAction Stop surcharge la préférence pour cette commande et transmet son erreur au bloc catch. Changer $ErrorActionPreference dans le script touche aussi les autres appels de cette portée. SilentlyContinue cache le message et permet à la commande de continuer.',true),
 say('Une panne de collecte doit se voir',ps`<p>Par défaut, certaines commandes signalent un problème et poursuivent. Pour une lecture obligatoire, ajoute <code>-ErrorAction Stop</code> à la commande concernée. Prends la décision au niveau d’un serveur. Un échec sur SRV-APP01 donnera ainsi une ligne d’erreur sans supprimer la mesure de SRV-NPS01.</p>
 ${code(ps`try {
     $os = Get-CimInstance -ClassName Win32_OperatingSystem -ComputerName $ComputerName -ErrorAction Stop
@@ -330,6 +339,9 @@ $cle = Get-Secret -Name ErpApiKey -Vault AuroraVault`)}
 quiz('Une clé exposée a été déplacée dans un coffre. Quel travail reste indispensable ?',
 ['Supprimer la variable locale uniquement','Redémarrer le terminal','Remplacer la valeur exposée et révoquer l’ancienne'],2,
 'Les copies du ticket peuvent toujours donner accès au service. Fermer une session ou effacer une variable ne révoque aucune clé chez le fournisseur.'),
+quiz('AllSigned est actif sur le poste. Quelle conclusion Hélène peut-elle en tirer ?',
+['Tout script signé est autorisé à administrer les serveurs','PowerShell applique une exigence de signature aux scripts, tandis que les droits restent à vérifier','La signature garantit que le script est sans risque'],1,
+'AllSigned impose une signature aux scripts locaux comme téléchargés et aide à éviter certaines exécutions accidentelles. Les droits sur les serveurs dépendent de l’identité et de ses autorisations, même pour un script signé. La signature permet de vérifier l’intégrité et d’identifier le signataire, sans valider le comportement du code.',true),
 say('Une politique effective sur Windows',ps`<p>Lis <code>Get-ExecutionPolicy -List</code> pour comprendre les portées. Une stratégie de groupe MachinePolicy ou UserPolicy peut primer sur Process, CurrentUser et LocalMachine. <code>Get-ExecutionPolicy</code> sans argument affiche le résultat effectif. Un paramètre de session ne remplace donc pas une stratégie imposée par l’organisation.</p>
 <div class="duo"><div><h4>RemoteSigned</h4><p>Les scripts marqués comme provenant d’Internet exigent normalement une signature approuvée. Un fichier local peut être non signé.</p></div><div><h4>AllSigned</h4><p>Les scripts locaux sont eux aussi concernés. Un éditeur encore inconnu peut déclencher une demande de confiance.</p></div></div>
 <p>L’ExecutionPolicy protège contre certaines exécutions accidentelles. Elle ne constitue pas une frontière de sécurité ni un contrôle d’autorisation. Le laboratoire reproduit le cas Windows avec un éditeur déjà approuvé.</p>`),
@@ -373,6 +385,9 @@ ${code(ps`$base = 'OU=Utilisateurs,OU=Aurora,DC=aurora,DC=local'
 $internes = Get-ADUser -Filter 'Enabled -eq $true' -SearchBase $base -Properties LastLogonDate,Department,Description
 $internes | Select-Object -First 3 SamAccountName,LastLogonDate,DistinguishedName`)}
 <p>Le filtre AD utilise son propre langage d’expression. Les apostrophes extérieures gardent <code>$true</code> dans la chaîne destinée au module. <code>-SearchBase</code> fixe le point de départ. <code>-Properties</code> demande les attributs supplémentaires. Recommence avec <code>OU=Prestataires,OU=Aurora,DC=aurora,DC=local</code> puis réunis les deux tableaux.</p>`),
+quiz('Dans une OU volumineuse, comment limiter les comptes renvoyés par AD aux comptes activés ?',
+['Ajouter Where-Object après Get-ADUser -Filter *','Sélectionner Enabled avec Select-Object','Utiliser Get-ADUser -Filter avec le critère Enabled'],2,
+'Le module transmet le critère de -Filter à AD, qui renvoie les comptes correspondants. Avec Where-Object après -Filter *, le poste reçoit d’abord tous les comptes du périmètre. Select-Object choisit les propriétés visibles sans appliquer de critère sur Enabled.'),
 say('Le seuil est un instant',ps`<p>Le jour de la revue, capture une seule référence. À 9 h 30, un compte vu il y a exactement 90 jours à 9 h 30 est à la frontière. « Plus de 90 jours » impose une date strictement antérieure. Compare des valeurs temporelles avant de produire un format lisible, sinon un tri par jour et mois déforme la chronologie.</p>
 ${code(ps`$seuil = (Get-Date).AddDays(-90)
 $lot = @($internes) + @($externes)
@@ -487,6 +502,9 @@ Register-ScheduledTask -TaskName 'Bilan' -TaskPath '\Aurora\' -Action $act -Trig
 quiz('Le script fonctionne manuellement mais la tâche ne trouve pas le lecteur R:. Quelle vérification faire en premier ?',
 ['Contrôler le chemin UNC et les droits de l’identité de tâche','Changer le tri du CSV','Supprimer -NoTypeInformation'],0,
 'Les lecteurs montés appartiennent à un contexte de connexion. Le format ou le tri du fichier ne rendent pas le partage accessible à une autre identité.'),
+quiz('La collecte Graph doit tourner chaque matin sans qu’une personne ouvre de session. Quel accès préparer ?',
+['Une identité applicative avec les permissions d’application requises et consenties','Les mêmes portées déléguées dans Connect-MgGraph -Scopes, sous SYSTEM','Un certificat pour convertir automatiquement les portées déléguées en permissions d’application'],0,
+'Une permission d’application permet à Graph d’autoriser une requête au nom de l’application sans utilisateur connecté. Les portées déléguées s’exercent au nom d’une personne, dont les droits comptent aussi. Le compte SYSTEM ne reprend pas la session de Quentin. Le certificat authentifie une application mais ne lui accorde aucune permission Graph.',true),
 say('Préparer une exécution sans dialogue',ps`<p><code>-NoProfile</code> évite la dépendance au profil interactif et <code>-NonInteractive</code> empêche d’attendre la réponse d’un humain. Utilise des chemins absolus, préinstalle les modules et prépare la confiance envers le signataire sous l’identité de tâche. En production, renseigne le chemin absolu de pwsh.exe et protège le dossier des scripts contre les écritures non autorisées.</p>
 <p>Une session Graph déléguée ouverte par Quentin ne suit pas SYSTEM. Pour une tâche réelle, prépare une identité applicative autorisée, par exemple avec un certificat dont la clé privée est accessible au seul compte prévu, ou une identité managée sur une ressource compatible. Vérifie séparément le contexte Graph, le partage, les autorisations distantes et l’accès au coffre.</p>
 <div class="tip">Le laboratoire simule les consentements et réutilise un contexte simplifié. Une ouverture de session déléguée interactive dans une tâche de production resterait bloquée ou échouerait.</div>`),

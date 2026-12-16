@@ -44,6 +44,15 @@
     chmod: "chmod MODE PATH",
     chown: "chown USER[:GROUP] PATH",
     chgrp: "chgrp GROUP PATH",
+    useradd: "useradd -r -U -s SHELL USER",
+    passwd: "passwd -l USER",
+    xfs_info: "xfs_info /srv/vault",
+    chattr: "chattr +i|-i FILE",
+    ufw: "ufw status [verbose] | default deny incoming | allow from CIDR to any port PORT proto tcp | --force enable",
+    aws: "aws s3 ls | s3api get-bucket-versioning|get-object-lock-configuration|put-object-lock-configuration|list-object-versions|get-object-retention [--endpoint-url URL]",
+    sha256sum: "sha256sum FILE… | sha256sum -c MANIFEST",
+    tar: "tar -cf ARCHIVE -C DIR FILE… | tar -tf ARCHIVE | tar -xf ARCHIVE -C DIR FILE…",
+    cmp: "cmp FILE FILE",
     lsattr: "lsattr [PATH]",
     find: "find PATH [-name PATTERN] [-type f|d]",
     mkdir: "mkdir [-p] DIR",
@@ -59,7 +68,9 @@
     false: "false",
     read: "read [-s] NAME",
     vaultctl:
-      "vaultctl status|list|alerts|jobs|run JOB|verify POINT|scan POINT|show POINT|lock DAYS|policy|report|keyring|schedule DAYS|capacity|events",
+      "vaultctl status|list|alerts|jobs|run JOB|verify POINT|scan POINT|show POINT|lock DAYS|policy|report|keyring|schedule DAYS|capacity|events\n" +
+      "vaultctl configure JOB --enable --encrypt --method METHOD --mode MODE --interval MIN [--cycle N --cbt --log-interval MIN --copy REPO]\n" +
+      "vaultctl advance MIN | set-policy DAYS WEEKS MONTHS YEARS | key escrow|test KEY | key rotate | media tape online|offline | copy POINT REPO\nshow, verify, scan et copy acceptent --latest JOB REPO à la place de POINT",
   };
   function resolve(S, path = ".") {
     if (path === "~" || path.startsWith("~/")) path = home + path.slice(1);
@@ -105,13 +116,14 @@
     directory(root, h.owner, h.mode, h.group);
     file("/dev/null", "");
     file("/etc/hostname", "repo01\n");
+    const account = h.vaultAccount !== false;
     file(
       "/etc/passwd",
       "root:x:0:0:root:/root:/bin/bash\nquentin:x:1000:1000:Quentin:" +
         home +
-        ":/bin/bash\nvault:x:990:990:Dépôt:/srv/vault:/usr/sbin/nologin\n",
+        ":/bin/bash\n" + (account ? "vault:x:990:990:Dépôt:/srv/vault:" + (h.vaultShell || "/usr/sbin/nologin") + "\n" : ""),
     );
-    file("/etc/group", "root:x:0:\nsudo:x:27:quentin\nvault:x:990:\nquentin:x:1000:\n");
+    file("/etc/group", "root:x:0:\nsudo:x:27:quentin\nquentin:x:1000:\n" + (account ? "vault:x:990:\n" : ""));
     file(
       "/etc/fstab",
       "UUID=af02-128e /srv/vault xfs defaults,nodev,nosuid,noexec 0 2\n",
@@ -194,7 +206,7 @@
     if (!fs[dirname(p)]?.dir) fail(path + ": No such file or directory");
     if (old?.immutable) fail(path + ": Operation not permitted");
     if (old?.dir) fail(path + ": Is a directory");
-    if (!p.startsWith(home + "/") && !p.startsWith("/tmp/"))
+    if (!p.startsWith(home + "/") && !p.startsWith("/tmp/") && !(admin && S.L.host.mounted && p.startsWith(root + "/")))
       fail(path + ": Read-only file system");
     if (old && old.owner !== "quentin" && !admin) fail(path + ": Permission denied");
     const body = (append && old ? old.body : "") + value;
@@ -221,7 +233,12 @@
     for (let i = 0; i < line.length; i++) {
       let c = line[i];
       if (c === "\\" && q !== "'") {
+        if (q === '"' && !['$', '"', '`', "\\", "\n"].includes(line[i + 1])) {
+          word += c;
+          continue;
+        }
         if (++i === line.length) fail("bash: unexpected end of file", 2);
+        if (line[i] === "\n") continue;
         word += line[i] === "$" ? "\u0001" : line[i];
         active = true;
         continue;
@@ -266,8 +283,52 @@
   }
   function vault(S, args, admin) {
     const L = S.L,
-      [action = "status", id] = args;
+      [action = "status", selector] = args;
+    let id = selector, values = args.slice(2);
+    if (selector === "--latest" && ["show", "verify", "scan", "copy"].includes(action)) {
+      id = B.latest(L, values[0], values[1])?.id;
+      if (!id) fail("vaultctl: no matching recovery point");
+      values = values.slice(2);
+    }
     switch (action) {
+      case "configure": {
+        if (!B.sources[id]) fail("vaultctl: unknown job");
+        const fields = {
+          "--interval": ["interval", Number], "--cycle": ["cycle", Number],
+          "--log-interval": ["log", Number], "--method": ["method", String],
+          "--copy": ["copy", String], "--repository": ["repo", String],
+          "--mode": ["mode", String], "--enable": ["enabled", () => true],
+          "--encrypt": ["crypto", () => true], "--cbt": ["cbt", () => true],
+        };
+        const patch = {};
+        for (let i = 0; i < values.length; i++) {
+          const field = fields[values[i]];
+          if (!field) fail("vaultctl: invalid option " + values[i]);
+          const [key, parse] = field;
+          patch[key] = parse.length ? parse(values[++i]) : parse();
+          if (patch[key] === "undefined" || Number.isNaN(patch[key]))
+            fail("vaultctl: missing value for " + key);
+        }
+        B.config(L, id, patch);
+        return "";
+      }
+      case "advance":
+        B.advance(L, id);
+        return B.date(L.now);
+      case "set-policy":
+        B.retention(L, { daily: id, weekly: values[0], monthly: values[1], yearly: values[2] });
+        return "";
+      case "key":
+        if (id === "rotate") B.rotate(L);
+        else B.keys(L, values[0], id);
+        return L.key.active;
+      case "media":
+        if (id !== "tape" || !["online", "offline"].includes(values[0]))
+          fail("Usage: vaultctl media tape online|offline");
+        B.setRepo(L, id, { online: values[0] === "online" });
+        return "";
+      case "copy":
+        return B.copy(L, id, values[0]).id;
       case "status":
         return Object.entries({
           ...L.host,
@@ -352,9 +413,10 @@
       );
     const units = {
       "vault-agent": ["service", "boot"],
-      ssh: ["ssh", "sshBoot"],
+      sshd: ["ssh", "sshBoot"],
       "systemd-timesyncd": ["sync", "sync"],
     };
+    if (name === "ssh") name = "sshd";
     if (op === "list-units" || !op)
       return Object.entries(units)
         .map(
@@ -384,6 +446,9 @@
       return start;
     }
     if (!admin) fail("Failed to manage " + name + ".service: Access denied");
+    if (name === "sshd" && (["start", "restart"].includes(op) || (op === "enable" && args.includes("--now"))) && L.n === 3) {
+      if (!h.ssh && B.sshRestricted(L)) h.maintenanceSsh = true;
+    }
     if (op === "enable" || op === "disable") {
       h[boot] = op === "enable";
       if (args.includes("--now")) h[active] = h[boot];
@@ -394,6 +459,156 @@
     } else fail("Unknown command verb " + op);
     B.entry(L, "systemd", name + ".service " + op);
     return "";
+  }
+  // FIPS 180-4, version synchrone pour le contrat ENGINE.exec.
+  const hashWords = [], hashRounds = [], hashPrimes = [];
+  for (let n = 2; hashRounds.length < 64; n++) {
+    if (hashPrimes.some((prime) => n % prime === 0)) continue;
+    hashPrimes.push(n);
+    if (hashWords.length < 8) hashWords.push((Math.sqrt(n) % 1) * 2 ** 32 | 0);
+    hashRounds.push((Math.cbrt(n) % 1) * 2 ** 32 | 0);
+  }
+  function sha256(body) {
+    const bytes = encodeURIComponent(body).replace(/%([a-f0-9]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    const size = bytes.length * 8;
+    const padded = bytes + "\x80" + "\x00".repeat((55 - bytes.length % 64 + 64) % 64) +
+      String.fromCharCode(0, 0, 0, 0, size >>> 24, size >>> 16 & 255, size >>> 8 & 255, size & 255);
+    const hash = hashWords.slice();
+    const rotate = (value, bits) => value >>> bits | value << (32 - bits);
+    for (let block = 0; block < padded.length; block += 64) {
+      const words = [];
+      for (let i = 0; i < 16; i++) {
+        const offset = block + i * 4;
+        words.push(padded.charCodeAt(offset) << 24 | padded.charCodeAt(offset + 1) << 16 |
+          padded.charCodeAt(offset + 2) << 8 | padded.charCodeAt(offset + 3));
+      }
+      for (let i = 16; i < 64; i++) {
+        const x = words[i - 15], y = words[i - 2];
+        words.push((words[i - 16] + (rotate(x, 7) ^ rotate(x, 18) ^ x >>> 3) +
+          words[i - 7] + (rotate(y, 17) ^ rotate(y, 19) ^ y >>> 10)) | 0);
+      }
+      let [a, b, c, d, e, f, g, h] = hash;
+      for (let i = 0; i < 64; i++) {
+        const t1 = h + (rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25)) +
+          (e & f ^ ~e & g) + hashRounds[i] + words[i];
+        const t2 = (rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22)) + (a & b ^ a & c ^ b & c);
+        [a, b, c, d, e, f, g, h] = [(t1 + t2) | 0, a, b, c, (d + t1) | 0, e, f, g];
+      }
+      [a, b, c, d, e, f, g, h].forEach((value, i) => { hash[i] = (hash[i] + value) | 0; });
+    }
+    return hash.map((value) => (value >>> 0).toString(16).padStart(8, "0")).join("");
+  }
+  function archive(S, args, admin) {
+    const [mode, file, ...operands] = args;
+    if (!["-cf", "-tf", "-xf"].includes(mode) || !file)
+      fail("tar: specify -cf, -tf or -xf and an archive file", 2);
+    const dir = operands[0] === "-C" ? resolve(S, operands[1]) : S.cwd;
+    const names = operands[0] === "-C" ? operands.slice(2) : operands;
+    if (mode === "-cf") {
+      if (!names.length) fail("tar: Cowardly refusing to create an empty archive", 2);
+      const entries = names.map((name) => {
+        if (!/^[\w.-]+$/.test(name) || name === "." || name === "..")
+          fail("tar: use a regular file name relative to -C", 2);
+        const [, node] = access(S, dir + "/" + name, admin, "tar");
+        if (node.dir) fail("tar: " + name + ": directory archiving is outside this exercise", 2);
+        return { name, body: node.body, mode: node.mode };
+      });
+      write(S, file, "USTAR-SIM\n" + JSON.stringify(entries), false, admin);
+
+      return "";
+    }
+    const [, node] = access(S, file, admin, "tar");
+    let entries;
+    try {
+      if (node.body?.startsWith("USTAR-SIM\n")) entries = JSON.parse(node.body.slice("USTAR-SIM\n".length));
+    } catch {}
+    if (!Array.isArray(entries) || !entries.every((item) =>
+      item && /^[\w.-]+$/.test(item.name) && ![".", ".."].includes(item.name) &&
+      typeof item.body === "string" && /^[0-7]{3}$/.test(item.mode)))
+      fail("tar: This does not look like a tar archive", 2);
+    if (mode === "-tf") return entries.map((item) => item.name).join("\n");
+    if (!filesystem(S.L)[dir]?.dir) fail("tar: " + dir + ": Cannot open: No such file or directory", 2);
+    if (names.some((name) => !entries.some((item) => item.name === name)))
+      fail("tar: requested member not found in archive", 2);
+    for (const item of entries.filter((entry) => !names.length || names.includes(entry.name))) {
+      const destination = dir + "/" + item.name;
+      write(S, destination, item.body, false, admin);
+      S.L.files[destination].mode = item.mode;
+    }
+    return "";
+  }
+  function firewall(L, args) {
+    const fw = L.host.firewall ||= { enabled: false, incoming: "allow", rules: [] };
+    const cmd = args.filter((arg) => arg !== "--force").join(" ");
+    if (cmd.startsWith("status")) return "Status: " + (fw.enabled ? "active\nDefault: " + fw.incoming +
+      " (incoming), allow (outgoing)\n" + fw.rules.map(({ from, port }) => port + "/tcp ALLOW IN " + from).join("\n") : "inactive");
+    if (cmd === "default deny incoming") fw.incoming = "deny";
+    else if (cmd === "enable" && args.includes("--force")) fw.enabled = true;
+    else if (cmd === "disable") fw.enabled = false;
+    else {
+      const match = /^allow from (\d+\.\d+\.\d+\.\d+(?:\/\d+)?) to any port (\d+) proto tcp$/.exec(cmd);
+      if (!match || Number(match[2]) < 1 || Number(match[2]) > 65535 ||
+          match[1].split("/")[0].split(".").some((part) => Number(part) > 255) ||
+          Number(match[1].split("/")[1]) > 32) fail("ERROR: Bad rule");
+      const [, from, port] = match;
+      if (!fw.rules.some((rule) => rule.from === from && rule.port === Number(port)))
+        fw.rules.push({ from, port: Number(port) });
+    }
+    return "Rules updated";
+  }
+  const bucket = "aurora-backup-paris";
+  const endpoint = "https://s3-paris.aurora.local";
+  function aws(S, args) {
+    const value = (key) => args[args.indexOf(key) + 1];
+    const [service, operation] = args;
+    const L = S.L, repo = L.repo.cloud;
+    const json = (object) => JSON.stringify(object, null, 2);
+    if (!args.includes("--endpoint-url") || value("--endpoint-url") !== endpoint || !repo.online)
+      fail("Could not connect to the endpoint URL: " + endpoint, 255);
+    if (service === "s3" && operation === "ls") {
+      if (args[2] !== "s3://" + bucket) fail("An error occurred (NoSuchBucket) when calling the ListObjectsV2 operation", 254);
+      return L.points.filter((p) => p.repo === "cloud").map((p) =>
+        B.date(p.time) + " " + p.size * 1024 ** 3 + " " + p.id + ".backup").join("\n");
+    }
+    if (service !== "s3api") fail("aws: error: invalid choice", 252);
+    if (value("--bucket") !== bucket)
+      fail("An error occurred (NoSuchBucket): The specified bucket does not exist", 254);
+    const configuration = {
+      ObjectLockEnabled: "Enabled",
+      ...(repo.days ? { Rule: { DefaultRetention: { Mode: repo.mode.toUpperCase(), Days: repo.days } } } : {}),
+    };
+    switch (operation) {
+      case "get-bucket-versioning":
+        return json({ Status: "Enabled" });
+      case "get-object-lock-configuration":
+        return json({ ObjectLockConfiguration: configuration });
+      case "put-object-lock-configuration": {
+        let config;
+        try { config = JSON.parse(value("--object-lock-configuration")); }
+        catch { fail("Error parsing parameter '--object-lock-configuration': Invalid JSON", 252); }
+        const rule = config?.Rule?.DefaultRetention;
+        if (config?.ObjectLockEnabled !== "Enabled" ||
+            (config.Rule && (!["COMPLIANCE", "GOVERNANCE"].includes(rule?.Mode) ||
+              !Number.isInteger(rule.Days) || rule.Days <= 0 || rule.Days > 3650)))
+          fail("An error occurred (InvalidRequest) when calling the PutObjectLockConfiguration operation", 254);
+        const mode = rule?.Mode === "COMPLIANCE" ? "Compliance" : rule ? "Governance" : "Aucun";
+        B.setRepo(L, "cloud", { mode, days: rule?.Days || 0 });
+        return "";
+      }
+      case "list-object-versions":
+        return json({ Versions: L.points.filter((p) => p.repo === "cloud").map((p) =>
+          ({ Key: p.id + ".backup", VersionId: "v-" + p.id, IsLatest: true })) });
+      case "get-object-retention": {
+        const point = L.points.find((p) => p.repo === "cloud" && p.id + ".backup" === value("--key"));
+        if (!point || (args.includes("--version-id") && value("--version-id") !== "v-" + point.id))
+          fail("An error occurred (NoSuchVersion) when calling the GetObjectRetention operation", 254);
+        return json({ Retention: point.until ? {
+          Mode: point.mode.toUpperCase(), RetainUntilDate: B.date(point.until).replace(" ", "T") + ":00Z",
+        } : {} });
+      }
+      default:
+        fail("aws: error: invalid choice", 252);
+    }
   }
   function command(S, words, input, admin = false) {
     let [cmd, ...args] = words,
@@ -487,7 +702,7 @@
         return admin ? "root" : "quentin";
       case "id": {
         let user = path || (admin ? "root" : "quentin");
-        if (!["root", "quentin", "vault"].includes(user))
+        if (!["root", "quentin", "vault"].includes(user) || (user === "vault" && h.vaultAccount === false))
           fail("id: '" + user + "': no such user");
         let id = user === "root" ? 0 : user === "vault" ? 990 : 1000;
         return has("u")
@@ -522,6 +737,59 @@
           : has("r")
             ? "6.12.0-amd64"
             : "Linux";
+      case "aws":
+        return aws(S, args);
+      case "ufw":
+        auth();
+        return firewall(L, args);
+      case "useradd":
+        auth();
+        if (rest.at(-1) !== "vault" || !has("r") || !has("U") || !option("-s"))
+          fail("Usage: useradd -r -U -s SHELL vault", 2);
+        if (h.vaultAccount !== false) fail("useradd: user 'vault' already exists", 9);
+        h.vaultAccount = true;
+        h.vaultShell = option("-s");
+        h.vaultPasswordLocked = true;
+        return modify("Compte système vault créé");
+      case "passwd":
+        auth();
+        if (!has("l") || path !== "vault" || h.vaultAccount === false)
+          fail("passwd: user '" + path + "' does not exist or option unsupported");
+        h.vaultPasswordLocked = true;
+        return "passwd: password changed.";
+      case "xfs_info":
+        if (!h.mounted || path !== root) fail("xfs_info: " + path + " is not a mounted XFS filesystem");
+        return "meta-data=/dev/vdb1              isize=512    agcount=4\ndata     =                       bsize=4096\nnaming   =version 2              bsize=4096    ftype=1\nrealtime =none\n         =                       reflink=1";
+      case "chattr": {
+        auth();
+        const [p, node] = access(S, args[1], admin, cmd);
+        if (!["+i", "-i"].includes(args[0]) || !L.files[p] || !p.startsWith(root + "/") || !h.mounted)
+          fail("chattr: Operation not supported while setting flags on " + p);
+        node.immutable = args[0] === "+i";
+        return "";
+      }
+      case "sha256sum": {
+        if (!has("c")) return rest.map((file) => sha256(read(file)) + "  " + file).join("\n");
+        const records = lines(read(path)).map((line) => /^([0-9a-f]{64}) [ *](.+)$/.exec(line)).filter(Boolean);
+        if (!records.length) fail("sha256sum: " + path + ": no properly formatted checksum lines found");
+        return records.map(([, digest, file]) => {
+          const node = filesystem(L)[resolve(S, file)];
+          if (!node || node.dir || sha256(read(file)) !== digest) {
+            S.status = 1;
+            return file + ": FAILED" + (!node || node.dir ? " open or read" : "");
+          }
+          return file + ": OK";
+        }).join("\n");
+      }
+      case "tar":
+        return archive(S, args, admin);
+      case "cmp":
+        if (rest.length !== 2) fail("cmp: missing operand", 2);
+        if (read(rest[0]) !== read(rest[1])) {
+          S.status = 1;
+          return rest.join(" ") + " differ";
+        }
+        return "";
       case "vaultctl":
         return vault(S, args, admin);
       case "systemctl":
@@ -558,12 +826,16 @@
             .join("\n") || "-- No entries --"
         );
       }
-      case "ss":
-        return (
-          "State Recv-Q Send-Q Local Address:Port Peer Address:Port\n" +
-          (h.ssh ? "LISTEN 0 128 10.40.8.12:22 0.0.0.0:*\n" : "") +
-          (h.service ? "LISTEN 0 128 10.40.8.12:7443 0.0.0.0:*" : "")
-        );
+      case "ss": {
+        const sockets = [
+          ...(h.ssh ? [[22, "sshd", 612]] : []),
+          ...(h.service ? [[7443, "vault-agent", 721]] : []),
+        ];
+        return ["State Recv-Q Send-Q Local Address:Port Peer Address:Port" + (has("p") ? " Process" : ""),
+          ...sockets.map(([port, name, pid]) => "LISTEN 0 128 10.40.8.12:" + port + " 0.0.0.0:*" +
+            (admin && has("p") ? ' users:(("' + name + '",pid=' + pid + ',fd=3))' : "")),
+        ].join("\n");
+      }
       case "ip":
         return path === "route"
           ? "10.40.8.0/24 dev ens18 proto kernel scope link src 10.40.8.12"
@@ -578,6 +850,7 @@
           (h.mounted ? root : "")
         );
       case "findmnt":
+        if (path && (path !== root || !h.mounted)) { S.status = 1; return ""; }
         return (
           "TARGET SOURCE FSTYPE OPTIONS\n" +
           (!path ? "/ /dev/vda1 ext4 rw\n" : "") +
@@ -625,7 +898,7 @@
           target.mode = path.slice(-3);
         } else {
           let [owner, group] = cmd === "chgrp" ? ["", path] : path.split(":");
-          if ([owner, group].some((x) => x && !["vault", "quentin", "root"].includes(x)))
+          if ([owner, group].some((x) => x && (!["vault", "quentin", "root"].includes(x) || (x === "vault" && h.vaultAccount === false))))
             fail(cmd + ": invalid user or group");
           if (owner) target.owner = owner;
           if (group) target.group = group;
@@ -728,13 +1001,17 @@
       case "mkdir":
       case "touch":
         if (!path) fail(cmd + ": missing operand");
-        if (cmd === "mkdir" && has("p")) {
-          let s = "";
-          for (const part of resolve(S, path).slice(1).split("/")) {
-            s += "/" + part;
-            if (!filesystem(L)[s]) write(S, s, "", false, admin, true);
-          }
-        } else write(S, path, "", true, admin, cmd === "mkdir");
+        for (const operand of rest) {
+          if (cmd === "mkdir" && has("p")) {
+            let current = "";
+            for (const part of resolve(S, operand).slice(1).split("/")) {
+              current += "/" + part;
+              const node = filesystem(L)[current];
+              if (node && !node.dir) fail("mkdir: cannot create directory '" + current + "': File exists");
+              if (!node) write(S, current, "", false, admin, true);
+            }
+          } else write(S, operand, "", true, admin, cmd === "mkdir");
+        }
         return "";
       case "tee":
         for (const file of rest) write(S, file, input, has("a"), admin);
@@ -744,6 +1021,8 @@
       case "rm": {
         if (!path) fail(cmd + ": missing operand");
         const p = resolve(S, path);
+        if (cmd !== "cp" && L.files[p]?.immutable)
+          fail(cmd + ": cannot " + (cmd === "rm" ? "remove" : "move") + " '" + path + "': Operation not permitted");
         if (cmd !== "cp" && !L.files[p]) {
           if (cmd === "rm" && has("f") && !filesystem(L)[p]) return "";
           fail(cmd + ": " + path + ": Operation not permitted");

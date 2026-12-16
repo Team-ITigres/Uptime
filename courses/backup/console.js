@@ -332,13 +332,16 @@ function host(){
  ['Temps synchronisé',h.sync,h.sync?'Oui':'Non','timedatectl status','sudo timedatectl set-ntp true'],
  ['Agent en service',h.service,h.service?'Actif':'Arrêté','systemctl is-active vault-agent','sudo systemctl start vault-agent'],
  ['Agent au démarrage',h.boot,h.boot?'Activé':'Désactivé','systemctl is-enabled vault-agent','sudo systemctl enable vault-agent'],
- ['SSH arrêté',!h.ssh,h.ssh?'En écoute':'Arrêté','systemctl is-active ssh','sudo systemctl stop ssh'],
- ['SSH désactivé',!h.sshBoot,h.sshBoot?'Activé':'Désactivé','systemctl is-enabled ssh','sudo systemctl disable ssh']
+ ['SSH arrêté',!h.ssh,h.ssh?'En écoute':'Arrêté','systemctl is-active sshd','sudo systemctl stop sshd'],
+ ...(L.n===3?[[
+ 'Compte et pare-feu',B.maintenanceReady(L),h.vaultAccount?'Compte présent':'Compte absent','id vault · sudo ufw status verbose','Voir les indices de la mission'
+ ]]:[]),
+ ['SSH désactivé',!h.sshBoot,h.sshBoot?'Activé':'Désactivé','systemctl is-enabled sshd','sudo systemctl disable sshd']
  ];
  return stack(section('repo01 · 10.40.8.12',stack(row(status(B.hardened(L),'Durci','Durcissement incomplet'),connection('local'),repoLink('local')),meter(checks.filter(c=>c[1]).length,checks.length,'Contrôles satisfaits'))),
  hint('Console de maintenance locale','Utilise le terminal repo01. Vérifie que le canal de secours fonctionne avant toute coupure de SSH. Les modifications du terminal sont visibles dans cette vue. Actualise au besoin.','warn'),
  section('État système',table('Durcissement',['Contrôle','Mesure','Verdict','Lecture','Correction possible'],checks.map(([name,ok,current,cmd,fix])=>[esc(name),mono(current),status(ok,'Conforme','Écart'),mono(cmd),ok?'—':mono(fix)]))),
- grid(section('Diagnostic rapide',list(['vaultctl status','df -hT /srv/vault','journalctl -u vault-agent -n 10','sudo lsattr /srv/vault'].map(mono))),section('Politique de conservation',text('Le verrou nécessite les huit contrôles. Configure la durée du dépôt puis crée un nouveau point. Les permissions observées sur un manifeste ne prouvent pas la capacité de restaurer la charge.')+link('repo/local','Configurer le verrou Linux'))),
+ grid(section('Diagnostic rapide',list(['vaultctl status','df -hT /srv/vault','journalctl -u vault-agent -n 10','sudo lsattr /srv/vault'].map(mono))),section('Politique de conservation',text('Le verrou exige que les contrôles de durcissement soient satisfaits. Configure la durée du dépôt puis crée un nouveau point. Les permissions observées sur un manifeste ne prouvent pas la capacité de restaurer la charge.')+link('repo/local','Configurer le verrou Linux'))),
  section('Événements de maintenance',eventRows(L.ev.filter(e=>['repo01','systemd','Dépôt'].includes(e.category)))))
 }
 function keys(){

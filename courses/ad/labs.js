@@ -83,16 +83,137 @@ const final=[
  ['Rétablis le périmètre approuvé du pont hybride.',(h,L)=>h.bridge&&!L.people['svc-sync'][2]],
  ['Valide portail, exception datée et reprise isolée sans interrompre les caisses.',(h,L)=>h.caisse&&['portal','legacy','recovery'].every(k=>A.good(L,k))]
 ];
+const scripts=[
+String.raw`Get-ADGroup -Filter {Name -like 'Domain*'} -Properties Members
+Get-ADGroupMember 'Domain Admins'
+Get-ADGroupMember 'Domain Admins' -Recursive | Select-Object Name,SamAccountName | Export-Csv -Path t0-avant.csv -NoTypeInformation
+Get-ADPrincipalGroupMembership thomas
+Get-ADUser -Filter {Enabled -eq $true} -SearchBase 'OU=Prestataires,DC=aurora,DC=local' -Properties LastLogonDate
+Remove-ADGroupMember 'Domain Admins' -Members Support -Confirm:$false
+Remove-ADGroupMember Support -Members thomas -Confirm:$false
+Set-ADUser -Identity thomas -Description 'Commerce, mobilité validée'
+Disable-ADAccount -Identity ondalis -Confirm:$false
+Add-ADGroupMember Reset-Boutique -Members Support
+dsacls 'DC=aurora,DC=local'
+dsacls 'DC=aurora,DC=local' /R 'AURORA\Support'
+Get-ADGroupMember 'Domain Admins' -Recursive | Select-Object Name,SamAccountName | Export-Csv -Path t0-apres.csv -NoTypeInformation
+Search-ADAccount -AccountDisabled -UsersOnly -SearchBase 'OU=Prestataires,DC=aurora,DC=local'
+Get-ADGroupMember Reset-Boutique -Recursive`,
+`Get-ADComputer -Filter * -SearchBase 'OU=Administration,DC=aurora,DC=local' -Properties OperatingSystem
+Get-ADUser -Identity adm-ql01 -Properties AccountNotDelegated
+Get-GPO -Name Aurora-logon
+quser /server:PC-LEA
+logoff 3 /server:PC-LEA
+Set-AuroraControl -Name logon -Value PAW
+Set-AuroraControl -Name aes -Value Verified
+Set-ADAccountControl -Identity adm-ql01 -AccountNotDelegated $true
+Add-ADGroupMember 'Protected Users' -Members adm-ql01
+Set-AuroraControl -Name deploy -Value Tier1
+Get-ADGroupMember 'Protected Users'
+Get-ADUser -Identity Secours -Properties Enabled
+Get-GPResultantSetOfPolicy -Computer PC-LEA -ReportType Html -Path connexions.html`,
+String.raw`Get-ADDomain | Select-Object DNSRoot,DomainMode
+Get-ADComputer -Filter * -SearchBase 'OU=Pilote,DC=aurora,DC=local' -Properties OperatingSystem
+Update-LapsADSchema
+Get-ADReplicationPartnerMetadata -Target SRV-AD02 | Select-Object Partition,LastReplicationResult
+Set-LapsADComputerSelfPermission -Identity 'OU=Pilote,DC=aurora,DC=local'
+New-GPO -Name Windows-LAPS -Comment 'Sauvegarde AD DS du pilote boutique'
+Set-GPRegistryValue -Name Windows-LAPS -Key 'HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\LAPS' -ValueName BackupDirectory -Type DWord -Value 2
+Set-GPRegistryValue -Name Windows-LAPS -Key 'HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\LAPS' -ValueName ADPasswordEncryptionEnabled -Type DWord -Value 1
+Set-GPRegistryValue -Name Windows-LAPS -Key 'HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\LAPS' -ValueName ADPasswordEncryptionPrincipal -Type String -Value 'AURORA\Ops-T2'
+Set-LapsADReadPasswordPermission -Identity 'OU=Pilote,DC=aurora,DC=local' -AllowedPrincipals 'AURORA\Ops-T2'
+New-GPLink -Name Windows-LAPS -Target 'OU=Pilote,DC=aurora,DC=local'
+Find-LapsADExtendedRights -Identity 'OU=Pilote,DC=aurora,DC=local'
+Remove-ADGroupMember Lecture-LAPS -Members Support -Confirm:$false
+Invoke-GPUpdate -Computer PC-TEST -RandomDelayInMinutes 0
+Get-GPResultantSetOfPolicy -Computer PC-TEST -ReportType Html -Path laps-pilote.html
+Get-GPResultantSetOfPolicy -Computer CAISSE-01 -ReportType Html -Path laps-hors-perimetre.html
+Get-LapsADPassword -Identity PC-TEST | Select-Object ComputerName,PasswordUpdateTime,ExpirationTimestamp,AuthorizedDecryptor`,
+`Get-DnsServerZone -Name aurora.local
+Get-DnsServerResourceRecord -ZoneName aurora.local -Name srv-vente01 -RRType A
+Resolve-DnsName -Name srv-vente01.aurora.local -Type A
+Get-WinEvent -ComputerName SRV-AD01 -FilterHashtable @{LogName='Security'; Id=4776} -MaxEvents 40 | Select-Object Id,TimeCreated,MachineName,Message | Export-Csv -Path ntlm-avant.csv -NoTypeInformation
+Set-AuroraControl -Name dns -Value FQDN
+Set-AuroraControl -Name observe -Value Cycle
+Set-AuroraControl -Name ntlm -Value Pilote
+Set-AuroraControl -Name firewall -Value Metier
+Get-ADServiceAccount -Identity gmsa-vente -Properties PrincipalsAllowedToRetrieveManagedPassword
+Set-AuroraControl -Name service -Value gMSA
+Get-ADComputer -Identity SRV-VENTE01 -Properties TrustedForDelegation
+Set-ADComputer -Identity SRV-VENTE01 -TrustedForDelegation $false
+Get-ADComputer -Filter {TrustedForDelegation -eq $true} -SearchBase 'OU=Serveurs,DC=aurora,DC=local' -Properties TrustedForDelegation
+Get-GPResultantSetOfPolicy -Computer PC-TEST -ReportType Html -Path ntlm-pilote.html`,
+String.raw`Get-ADGroup -Identity Ops-T0 -Properties Members
+Get-GPPermission -Name GPO-DC -TargetName Support -TargetType Group
+dsacls 'CN=Ops-T0,OU=Groupes,DC=aurora,DC=local'
+dsacls 'CN=Ops-T0,OU=Groupes,DC=aurora,DC=local' /R 'AURORA\Support'
+Set-GPPermission -Name GPO-DC -TargetName Support -TargetType Group -PermissionLevel GpoRead -Replace
+Set-AuroraControl -Name caedit -Value PKI
+Set-AuroraControl -Name enroll -Value NPS
+Set-AuroraControl -Name subject -Value Directory
+Set-AuroraControl -Name eku -Value Server
+Get-GPPermission -Name GPO-DC -All
+Get-GPOReport -Name GPO-DC -ReportType Xml -Path controleurs.xml
+Get-AuroraPath | Group-Object Source`,
+`Get-ADDomainController -Filter * | Select-Object HostName,Site
+Get-WinEvent -ComputerName SRV-AD01 -FilterHashtable @{LogName='Security'; Id=4728,4729,5136} -MaxEvents 40
+Set-AuroraControl -Name audit -Value Both
+Set-AuroraControl -Name sacl -Value Groups
+Set-AuroraControl -Name forward -Value TwoDC
+Set-AuroraControl -Name store -Value Append
+Set-AuroraControl -Name correlate -Value Bounded
+Add-ADGroupMember Groupe-Recette -Members hugo -Server SRV-AD02
+Remove-ADGroupMember Groupe-Recette -Members hugo -Server SRV-AD02 -Confirm:$false
+Get-WinEvent -ComputerName SRV-AD02 -FilterHashtable @{LogName='Security'; Id=4728,4729,5136} -MaxEvents 40 | Select-Object TimeCreated,Id,MachineName,Message | Export-Csv -Path traces-ad02.csv -NoTypeInformation
+Get-GPOReport -Name GPO-DC -ReportType Html -Path audit-controleurs.html`,
+`Get-ADUser -Filter {Enabled -eq $true} -SearchBase 'OU=Personnel,DC=aurora,DC=local' -Properties Department | Select-Object SamAccountName,Department | Export-Csv -Path personnel.csv -NoTypeInformation
+Get-ADComputer -Identity SRV-SYNC01 -Properties DNSHostName
+Get-ADUser -Identity svc-sync -Properties Enabled
+Set-AuroraControl -Name agent -Value Isolated
+Set-AuroraControl -Name identity -Value Managed
+Set-AuroraControl -Name anchor -Value Stable
+Set-AuroraControl -Name scope -Value Staff
+Set-AuroraControl -Name preview -Value Approved
+Disable-ADAccount -Identity svc-sync -Confirm:$false
+Get-ADUser -Identity svc-sync -Properties Enabled`,
+`Get-GPPermission -Name GPO-DC -TargetName Support -TargetType Group
+Get-ADGroupMember 'Domain Admins' -Recursive
+Remove-ADGroupMember 'Domain Admins' -Members Support -Confirm:$false
+quser /server:PC-LEA
+logoff 3 /server:PC-LEA
+Remove-ADGroupMember Lecture-LAPS -Members Support -Confirm:$false
+Set-GPPermission -Name GPO-DC -TargetName Support -TargetType Group -PermissionLevel GpoRead -Replace
+Set-AuroraControl -Name caedit -Value PKI
+Set-AuroraControl -Name forward -Value TwoDC
+Set-AuroraControl -Name scope -Value Staff
+Set-AuroraControl -Name preview -Value Approved
+Set-AuroraControl -Name portal -Value OIDC
+Set-AuroraControl -Name legacy -Value Dated
+Set-AuroraControl -Name recovery -Value Isolated
+Get-GPOReport -Name GPO-DC -ReportType Xml -Path controleurs-final.xml
+Get-ADComputer -Identity SRV-SYNC01 -Properties DNSHostName
+Get-ADReplicationPartnerMetadata -Target SRV-AD02 | Select-Object Partition,LastReplicationResult`,
+];
+const terminalHints=[
+ 'Compare les membres directs et récursifs avant les retraits. Exporte la liste effective avec <code>Select-Object</code> et <code>Export-Csv</code>.',
+ 'Repère la session de Quentin avec <code>quser</code> et vérifie <code>AccountNotDelegated</code> sur adm-ql01. Ajoute-le seul à Protected Users après la recette AES et la fermeture de session.',
+ 'Prépare le schéma et les droits SELF, puis crée Windows-LAPS. Configure <code>BackupDirectory</code>, le chiffrement et son principal avant de lier la GPO à Pilote.',
+ 'Filtre le journal Security sur l’événement 4776 avec <code>Get-WinEvent -FilterHashtable</code>. Vérifie séparément le nom DNS du service et la stratégie du pilote.',
+ 'Utilise <code>Get-GPPermission</code> pour identifier le droit de Support. Remplace-le par <code>GpoRead</code> avec <code>-Replace</code>.',
+ 'Interroge chaque contrôleur avec <code>Get-WinEvent -ComputerName</code>. Vérifie au collecteur que les événements locaux ont bien une copie centrale.',
+ 'Interroge l’OU Personnel avec <code>Get-ADUser -SearchBase</code> et compare la population avec la prévisualisation avant de suspendre svc-sync.',
+ 'Contrôle les membres effectifs, les permissions GPO et les sources du collecteur avant de valider la reprise.',
+];
 A.labs=G.LABS=chapters.map(([title,mins,context,scope,hint,close],i)=>{
  const n=i+1,rules=A.rules.filter(r=>r.n===n||n===8&&A.regressions.includes(r.key));
  const safe={inherit:'delegation',acl:'delegation',da:'direction',commercial:'support',protected:'admin',oldread:'rotation',ntlm:'caisse',firewall:'caisse',eku:'issuance',correlate:'archive',retire:'bridge'};
  return {id:'ad-'+n,n,title,mins,level:n<3?'Fondation':n<6?'Intermédiaire':'Avancé',routers:{'adm-ql01':{}},consoles:['ad'],firstWindow:'c:ad',
- brief:'<p>'+context+'</p><p>'+scope+'</p><div class="tip">'+close+' '+handover[i]+'</div><p>Dans Domaine, ouvre le lot '+n+'. Chaque fiche propose une recette. Les commandes Aurora représentent des procédures internes simulées.</p>',
- objectives:n===8?final.map(([t,f])=>({t,c:L=>f(A.health(L),L)})):rules.map(r=>({t:r.t,c:L=>A.ready(L,r)&&(!safe[r.key]||A.health(L)[safe[r.key]])})),
- hints:[hint,'Consulte les vues '+[...new Set(rules.map(r=>A.views[r.view]))].join(', ')+'. Les dépendances manquantes figurent dans chaque fiche.','Examine <code>Get-AuroraControl | Where-Object Effective -eq $false</code>. Les lots futurs sont visibles eux aussi.','Commence par <code>'+rules[0].command+'</code>. Relis la fiche et le journal avant de poursuivre.'],
- solutionSteps:rules.map(r=>A.views[r.view]+' → '+r.label+' → <b>'+r.goal+'</b>. '+r.test),
- solution:{'adm-ql01':rules.map(r=>r.command).join('\n')},
- solve(L){for(const r of rules)A.set(L,r.key,r.goal);}
+ brief:'<p>'+context+'</p><p>'+scope+'</p><div class="tip">'+close+' '+handover[i]+'</div><p>Dans Domaine, ouvre le lot '+n+'. Chaque fiche propose une recette. Le terminal PowerShell partage cet état avec la console. Les commandes Aurora représentent les procédures internes de la maquette.</p>',
+ objectives:n===8?final.map(([t,f])=>({t,c:L=>f(A.health(L),L)})):rules.map(r=>({t:r.t,c:L=>A.ready(L,r)&&(!safe[r.key]||A.health(L)[safe[r.key]])&&(r.key!=='oldread'||!!A.lapsStatus(L,'PC-TEST').version)})),
+ hints:[hint,'Consulte les vues '+[...new Set(rules.map(r=>A.views[r.view]))].join(', ')+'. Les dépendances manquantes figurent dans chaque fiche.',terminalHints[i],n===3?'Après le retrait de Support, traite la stratégie sur PC-TEST avec <code>Invoke-GPUpdate</code> ou lance la rotation depuis sa fiche LAPS. Compare ensuite les deux rapports de stratégie.':'Relis la fiche et le journal après chaque changement. <code>Get-AuroraControl</code> affiche les dépendances des procédures internes.'],
+ solutionSteps:rules.map(r=>A.views[r.view]+' → '+r.label+' → <b>'+r.goal+'</b>. '+r.test).concat(n===3?['Dans LAPS, ouvre PC-TEST et lance la rotation. Vérifie la date de sauvegarde.']:[]),
+ solution:{'adm-ql01':scripts[i]},
+ solve(L){for(const r of rules)A.set(L,r.key,r.goal);if(n===3)A.lapsAction(L,'PC-TEST','rotate');}
  };
 });
 })(typeof window !== 'undefined' ? window : globalThis);

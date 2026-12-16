@@ -445,7 +445,12 @@
     const rule = L.rules.filter(r => r.enabled && ruleMatch(r, message)).sort((a, b) => a.priority - b.priority)[0];
     const disposition = auth.arc.override ? 'none' : auth.dmarc.disposition;
     const reject = rule?.action === 'reject' || (L.settings.enforceDmarc && disposition === 'reject');
-    const quarantine = rule?.action === 'quarantine' || (L.settings.enforceDmarc && disposition === 'quarantine') ||
+    const senderBlocked = message.direction === 'in' && [message.from.toLowerCase(), mailDomain(message.from)].some(value => {
+      const block = own(L.tenantSenderBlocks || {}, value) && L.tenantSenderBlocks[value];
+      return block && (block.expires === null || block.expires > L.time);
+    });
+    if (senderBlocked) push('Expéditeur bloqué par le tenant Microsoft 365', 0);
+    const quarantine = senderBlocked || rule?.action === 'quarantine' || (L.settings.enforceDmarc && disposition === 'quarantine') ||
       score >= L.settings.threshold;
     const action = reject ? 'rejected' : quarantine ? 'quarantined' : 'delivered';
     return {
@@ -640,7 +645,7 @@
       zones: {}, records: [], cache: {}, stsCache: {}, sts: {}, suffixes: ['fr', 'example', 'net', 'com', 'co.uk'],
       settings: { threshold: 65, sandbox: false, rewrite: false, enforceDmarc: true },
       messages: [], hosts: {}, probes: [], analysis: {}, observations: [], rules: [], arcTrust: [],
-      tickets: [], ev: [], R: {}, ui: {}, seen: {}
+      tickets: [], ev: [], R: {}, ui: {}, seen: {}, operations: newOperations()
     };
     for (const zone of [domain, bulk, supplier, near, 'transit.example', 'rapports.example',
       'depot.example', '113.0.203.in-addr.arpa', '100.51.198.in-addr.arpa']) {
@@ -748,12 +753,926 @@
     event(L, 'rule-delete', { id });
   }
 
+  function newOperations() {
+    return {
+      changes: [], changeSequence: 0, incidents: [], caseSequence: 0, reportImports: [],
+      deliveries: {}, smtpResponses: {}, flows: []
+    };
+  }
+  function operations(L) {
+    return L.operations ??= newOperations();
+  }
+  function serialKey(record) {
+    return JSON.stringify([record.name, record.type, record.value, record.ttl, record.zone]);
+  }
+  function currentRecord(L, id) {
+    return L.records.find(record => record.id === id);
+  }
+  function namespace(L, name) {
+    return Object.keys(L.zones).filter(zone => below(name, zone)).sort((a, b) => b.length - a.length)[0];
+  }
+  function dnsPoint(L, name, type, authority) {
+    const response = lookup(L, name, type, authority);
+    return {
+      code: response.code,
+      ttl: response.ttl || 0,
+      cached: response.cached === true,
+      aliases: response.chain.map(item => item.name + ' → ' + item.value),
+      values: response.rows.map(row => row.value).sort(),
+      validation: L.zones[namespace(L, name)]?.dnssec || 'insecure'
+    };
+  }
+  function diagnoseDNS(L, name, type) {
+    name = fqdn(name);
+    type = String(type).toUpperCase();
+    requireCondition(validName(name), 'Nom de diagnostic invalide.');
+    requireCondition(types.includes(type) || type === 'ANY', 'Type de diagnostic inconnu.');
+    const recursive = dnsPoint(L, name, type, false);
+    const authority = dnsPoint(L, name, type, true);
+    const consistent = recursive.code === authority.code &&
+      JSON.stringify(recursive.values) === JSON.stringify(authority.values) &&
+      JSON.stringify(recursive.aliases) === JSON.stringify(authority.aliases);
+    const routes = type === 'MX' ? mxTargets(L, name, true).hosts.map(entry => {
+      const addresses = ['A', 'AAAA'].flatMap(ipType => lookup(L, entry.host, ipType, true).rows.map(row => row.value));
+      const alias = lookup(L, entry.host, 'CNAME', true).rows.length > 0;
+      return { ...entry, addresses, alias, known: Boolean(sourceHost(L, entry.host)) };
+    }) : [];
+    return { name, type, recursive, authority, consistent, routes };
+  }
+  function requireText(value, min, max, label) {
+    const text = String(value ?? '').trim();
+    requireCondition(text.length >= min && text.length <= max && !/\x00/.test(text),
+      label + ' doit contenir de ' + min + ' à ' + max + ' caractères.');
+    return text;
+  }
+  function createChange(L, input) {
+    const zone = fqdn(input.zone);
+    requireCondition(own(L.zones, zone), 'Zone du plan inconnue.');
+    const title = requireText(input.title, 5, 90, 'Intitulé');
+    const ticket = requireText(input.ticket, 3, 32, 'Référence de changement');
+    requireCondition(/^[A-Za-z0-9._-]+$/.test(ticket), 'Référence de changement invalide.');
+    const op = operations(L);
+    const change = {
+      id: 'CH' + ++op.changeSequence, title, ticket, zone, state: 'draft',
+      created: L.time, entries: [], applied: [], checks: [], approvedBy: ''
+    };
+    op.changes.push(change);
+    event(L, 'change-create', { id: change.id, zone, ticket });
+    return change;
+  }
+  function getChange(L, id) {
+    const change = operations(L).changes.find(change => change.id === id);
+    requireCondition(change, 'Plan de changement introuvable.');
+    return change;
+  }
+  function applyEntries(target, entries) {
+    // Deletions are applied first. This permits replacement of a null MX or a CNAME.
+    for (const entry of entries.filter(entry => entry.op === 'delete')) removeRecord(target, entry.id);
+    return entries.filter(entry => entry.op === 'put').map(entry => {
+      const row = putRecord(target, entry.name, entry.type, entry.value, entry.ttl, entry.id || null);
+      return clone(row);
+    });
+  }
+  function stageChange(L, id, input) {
+    const change = getChange(L, id);
+    requireCondition(change.state === 'draft', 'Seul un brouillon peut être modifié.');
+    if (input.op === 'unstage') {
+      const index = Number(input.index);
+      requireCondition(Number.isInteger(index) && index >= 0 && index < change.entries.length, 'Opération introuvable.');
+      change.entries.splice(index, 1);
+      change.checks = [];
+      event(L, 'change-unstage', { id, index });
+      return change;
+    }
+    const previous = input.id ? currentRecord(L, input.id) : null;
+    requireCondition(!input.id || previous?.zone === change.zone, 'Enregistrement absent de la zone du plan.');
+    requireCondition(!input.id || !change.entries.some(entry => entry.id === input.id), 'Cet enregistrement est déjà modifié par ce plan.');
+    requireCondition(change.entries.length < 50, 'Un plan peut contenir 50 opérations.');
+    let entry;
+    if (input.op === 'delete') {
+      requireCondition(previous, 'Sélectionne une ligne existante pour le retrait.');
+      entry = { op: 'delete', id: previous.id, before: clone(previous) };
+    } else {
+      requireCondition(input.op === 'put', 'Opération de plan inconnue.');
+      const name = fqdn(input.name);
+      const type = String(input.type).toUpperCase();
+      requireCondition(validName(name) && namespace(L, name) === change.zone, 'Nom hors zone du plan.');
+      requireCondition(types.includes(type), 'Type DNS non pris en charge.');
+      const ttl = Number(input.ttl);
+      requireCondition(Number.isInteger(ttl) && ttl >= 0 && ttl <= 2147483647, 'TTL hors plage.');
+      entry = { op: 'put', name, type, ttl, value: recordValue(type, input.value), id: previous?.id || '', before: previous ? clone(previous) : null };
+    }
+    change.entries.push(entry);
+    change.checks = [];
+    event(L, 'change-stage', { id, op: entry.op, name: entry.name || entry.before.name });
+    return change;
+  }
+  function changeCheck(level, name, detail) { return { level, name, detail }; }
+  function dnsChecks(L, zone) {
+    const findings = [];
+    const buckets = new Map();
+    for (const record of L.records.filter(record => record.zone === zone)) {
+      const rows = buckets.get(record.name) || [];
+      rows.push(record);
+      buckets.set(record.name, rows);
+    }
+    for (const [name, rows] of buckets) {
+      const find = (level, detail) => findings.push(changeCheck(level, name, detail));
+      const spfRows = rows.filter(row => row.type === 'TXT' && /^v=spf1(?:\s|$)/i.test(row.value));
+      if (spfRows.length > 1) find('error', 'Plusieurs politiques SPF au même nom produisent permerror.');
+      if (spfRows.length === 1 && /(?:^|\s)\+?all(?:\s|$)/i.test(spfRows[0].value)) {
+        find('warning', 'Le mécanisme all accorde pass à toute source atteignant ce terme.');
+      }
+      const dmarcRows = rows.filter(row => row.type === 'TXT' && /^v=DMARC1\s*(?:;|$)/.test(row.value));
+      if (name.startsWith('_dmarc.') && dmarcRows.length) {
+        const tags = dmarcRows.length === 1 && parseTags(dmarcRows[0].value);
+        if (!tags || !['none', 'quarantine', 'reject'].includes(tags.p)) find('error', 'Politique DMARC ambiguë ou p= invalide.');
+        if (tags?.p === 'reject') find('warning', 'Contrôle les flux historiques et compare les témoins avant la mise en application.');
+        if (tags?.pct) find('warning', 'Le champ historique pct ne figure plus dans le RFC 9989.');
+      }
+      if (name.includes('._domainkey.')) {
+        const keys = rows.filter(row => row.type === 'TXT').map(row => parseTags(row.value)).filter(Boolean);
+        if (keys.length > 1) find('error', 'Plusieurs clés DKIM TXT au même sélecteur.');
+        if (keys.length === 1 && !keys[0].p) find('warning', 'Ce sélecteur contient une clé absente ou révoquée.');
+      }
+      const mx = rows.filter(row => row.type === 'MX');
+      const policy = L.sts[name];
+      for (const record of mx) {
+        const host = record.value.split(' ')[1];
+        if (host === '.') continue;
+        if (lookup(L, host, 'CNAME', true).rows.length) find('error', 'Le MX ' + host + ' vise un alias CNAME.');
+        if (!['A', 'AAAA'].some(family => lookup(L, host, family, true).rows.length)) {
+          find('error', 'Aucune adresse publiée pour ' + host + '.');
+        }
+        if (policy?.mode === 'enforce' && !policy.mx.some(pattern =>
+          pattern === host || (pattern.startsWith('*.') && host.split('.').slice(1).join('.') === pattern.slice(2)))) {
+          find('warning', 'Le MX ' + host + ' reste hors de la politique MTA-STS enforce.');
+        }
+      }
+      for (const rr of rows.filter(row => row.type === 'TLSA')) {
+        const [usage, selector, match, data] = rr.value.split(' ');
+        if ((match === '1' && data.length !== 64) || (match === '2' && data.length !== 128)) {
+          find('error', 'Longueur de l’empreinte TLSA incohérente avec le type de correspondance.');
+        }
+        if (L.zones[zone].dnssec !== 'secure') find('warning', 'L’association TLSA exige DNSSEC validé pour être utilisée par DANE.');
+        if (usage !== '3' || selector !== '1' || match !== '1') find('warning', 'Le laboratoire ne vérifie que TLSA 3 1 1.');
+      }
+    }
+    return findings;
+  }
+  function validateChange(L, id, note = false) {
+    const change = getChange(L, id);
+    requireCondition(change.state === 'draft', 'Seul un brouillon peut être validé.');
+    const findings = [];
+    const target = clone(L);
+    if (!change.entries.length) findings.push(changeCheck('error', change.zone, 'Le plan ne contient aucune opération.'));
+    for (const entry of change.entries.filter(entry => entry.before)) {
+      const current = currentRecord(L, entry.id);
+      if (!current || serialKey(entry.before) !== serialKey(current)) {
+        findings.push(changeCheck('error', entry.before.name, 'La ligne a changé depuis sa mise en plan. Actualise le brouillon.'));
+      }
+    }
+    if (!findings.length) {
+      try {
+        applyEntries(target, change.entries);
+        const existing = new Set(dnsChecks(L, change.zone).map(item => JSON.stringify(item)));
+        for (const item of dnsChecks(target, change.zone)) {
+          // Existing nonconformities remain visible but do not prevent an independent repair.
+          findings.push(existing.has(JSON.stringify(item)) && item.level === 'error'
+            ? { ...item, level: 'warning', detail: 'Écart préexistant · ' + item.detail } : item);
+        }
+      } catch (error) {
+        findings.push(changeCheck('error', change.zone, error.message));
+      }
+    }
+    const valid = !findings.some(item => item.level === 'error');
+    if (note) {
+      change.checks = findings;
+      event(L, 'change-validate', { id, valid, findings: findings.length });
+    }
+    return { valid, findings, records: target.records.filter(record => record.zone === change.zone) };
+  }
+  function commitChange(L, id, person) {
+    const change = getChange(L, id);
+    const approvedBy = requireText(person, 3, 50, 'Responsable');
+    const result = validateChange(L, id);
+    requireCondition(result.valid, result.findings.find(item => item.level === 'error')?.detail);
+    const target = clone(L);
+    const rows = applyEntries(target, change.entries);
+    L.records = target.records;
+    L.recordSeq = target.recordSeq;
+    change.applied = rows;
+    change.state = 'committed';
+    change.approvedBy = approvedBy;
+    change.committed = L.time;
+    change.checks = result.findings;
+    event(L, 'change-commit', { id, approvedBy, zone: change.zone, count: change.entries.length });
+    return change;
+  }
+  function revertChange(L, id, reason) {
+    const change = getChange(L, id);
+    requireCondition(change.state === 'committed', 'Le plan doit être appliqué avant le retour arrière.');
+    reason = requireText(reason, 8, 250, 'Justification');
+    for (const row of change.applied) {
+      const current = currentRecord(L, row.id);
+      requireCondition(current && serialKey(current) === serialKey(row), 'Une ligne publiée a changé. Prépare un nouveau plan.');
+    }
+    const target = clone(L);
+    for (const row of change.applied) removeRecord(target, row.id);
+    for (const entry of change.entries.filter(entry => entry.before)) {
+      const before = entry.before;
+      const restored = putRecord(target, before.name, before.type, before.value, before.ttl);
+      restored.id = before.id;
+    }
+    L.records = target.records;
+    L.recordSeq = target.recordSeq;
+    change.state = 'reverted';
+    change.reverted = L.time;
+    event(L, 'change-revert', { id, reason, zone: change.zone });
+    return change;
+  }
+
+  function fixtureHeaders(L, id) {
+    const message = getMessage(L, id);
+    return messageHeaders(message, inspect(clone(L), id, false).auth, L.time);
+  }
+  function messageHeaders(message, info, time) {
+    const date = new Date(message.handled || time).toUTCString();
+    const authenticationLine = [
+      'Authentication-Results: mx01.aurora.local',
+      ' spf=' + info.spf.status + ' smtp.mailfrom=' + info.spf.domain,
+      ...info.dkim.map(item => ' dkim=' + item.status + ' header.d=' + item.domain + ' header.s=' + item.selector),
+      ' dmarc=' + info.dmarc.status + ' header.from=' + info.dmarc.author
+    ].join(';\r\n');
+    const received = ['Received: from ' + message.helo + ' ([' + message.ip + '])',
+      ' by mx01.aurora.local with ESMTP id ' + message.id + '; ' + date].join('\r\n');
+    return [received, authenticationLine, 'Return-Path: <' + (message.envelope || '') + '>',
+      'From: ' + message.from, 'To: ' + message.to, 'Subject: ' + message.subject,
+      ...(message.replyTo ? ['Reply-To: ' + message.replyTo] : []),
+      'Date: ' + date, 'Message-ID: <' + message.id.toLowerCase() + '@' + mailDomain(message.from) + '>',
+      ...message.signatures.map(signature => 'DKIM-Signature: v=1; a=rsa-sha256; d=' + signature.domain +
+        '; s=' + signature.selector + '; h=' + signature.headers.join(':')),
+      '', ''].join('\r\n');
+  }
+  function stripComments(text) {
+    let output = '';
+    let depth = 0;
+    let quote = false;
+    let escaped = false;
+    for (const ch of text) {
+      if (escaped) {
+        if (!depth) output += ch;
+        escaped = false;
+      } else if (ch === '\\') {
+        if (!depth) output += ch;
+        escaped = true;
+      } else if (ch === '"' && !depth) {
+        quote = !quote;
+        output += ch;
+      } else if (ch === '(' && !quote) {
+        depth++;
+      } else if (ch === ')' && depth) {
+        depth--;
+        if (!depth) output += ' ';
+      } else if (!depth) {
+        output += ch;
+      }
+    }
+    return output.trim();
+  }
+  function authSegments(value) {
+    const pieces = [];
+    let item = '';
+    let quoted = false;
+    let escaped = false;
+    for (const ch of stripComments(value)) {
+      if (escaped) {
+        item += ch;
+        escaped = false;
+      } else if (ch === '\\' && quoted) {
+        item += ch;
+        escaped = true;
+      } else if (ch === '"') {
+        quoted = !quoted;
+        item += ch;
+      } else if (ch === ';' && !quoted) {
+        pieces.push(item.trim());
+        item = '';
+      } else {
+        item += ch;
+      }
+    }
+    pieces.push(item.trim());
+    return pieces;
+  }
+  function parseAuthHeader(row, trustedIds) {
+    const [identifier, ...parts] = authSegments(row.value);
+    const host = fqdn(identifier.split(/\s+/, 1)[0]);
+    const results = [];
+    for (const part of parts) {
+      const m = /^([a-z0-9_-]+)(?:\/([0-9]+))?\s*=\s*([a-z0-9_-]+)/i.exec(part);
+      if (!m) continue;
+      const attrs = {};
+      for (const item of part.slice(m[0].length).matchAll(/(?:^|\s)(smtp\.[a-z]+|header\.[a-z]+|policy\.[a-z]+)\s*=\s*("(?:[^"\\]|\\.)*"|[^\s]+)/gi)) {
+        attrs[item[1].toLowerCase()] = item[2].replace(/^"|"$/g, '');
+      }
+      results.push({ method: m[1].toLowerCase(), version: m[2] || '', result: m[3].toLowerCase(), attrs });
+    }
+    return { host, line: row.line, recognized: trustedIds.includes(host), results };
+  }
+  function collectHeaders(raw, trustedIds = ['mx01.aurora.local']) {
+    raw = requireText(raw, 8, 65536, 'En-tête brut');
+    const lines = raw.replace(/\r\n/g, '\n').split('\n');
+    const rows = [];
+    const errors = [];
+    let previous = null;
+    let consumed = 0;
+    for (const [index, line] of lines.entries()) {
+      if (!line) break;
+      consumed++;
+      if (line.length > 998) errors.push('Ligne ' + (index + 1) + ' au-delà de 998 caractères.');
+      if (/^[ \t]/.test(line) && previous) {
+        previous.value += ' ' + line.trim();
+        continue;
+      }
+      const match = /^([!-9;-~]+):[ \t]*(.*)$/.exec(line);
+      if (!match) {
+        errors.push('Ligne ' + (index + 1) + ' sans champ RFC 5322 exploitable.');
+        previous = null;
+        continue;
+      }
+      previous = { name: match[1].toLowerCase(), value: match[2], line: index + 1 };
+      rows.push(previous);
+    }
+    const all = name => rows.filter(row => row.name === name);
+    const single = name => all(name).length === 1 ? all(name)[0].value : '';
+    const mailbox = value => {
+      const bare = stripComments(value).replace(/.*<([^<>]+)>\s*$/, '$1').trim();
+      return /^[^@\s,<>]+@[^@\s,<>]+$/.test(bare) ? bare : '';
+    };
+    if (all('from').length !== 1) errors.push('Le message doit présenter un seul champ From pour cette analyse.');
+    const author = mailbox(single('from'));
+    if (!author) errors.push('Adresse d’auteur absente ou syntaxe complexe non prise en charge.');
+    const received = all('received').map(row => {
+      const delimiter = row.value.lastIndexOf(';');
+      const trace = stripComments(delimiter < 0 ? row.value : row.value.slice(0, delimiter));
+      const from = /\bfrom\s+([^\s;]+)/i.exec(trace)?.[1] || '';
+      const by = fqdn(/\bby\s+([^\s;]+)/i.exec(trace)?.[1]);
+      const id = /\bid\s+([^\s;]+)/i.exec(trace)?.[1] || '';
+      const timestamp = delimiter < 0 ? NaN : Date.parse(row.value.slice(delimiter + 1));
+      return { from, by, id, line: row.line, time: Number.isFinite(timestamp) ? timestamp : null,
+        localName: trustedIds.includes(by), raw: row.value };
+    });
+    const firstExternal = received.findIndex(hop => !hop.localName);
+    const localTrace = firstExternal < 0 ? received.length : firstExternal;
+    const signed = all('dkim-signature').map(row => {
+      const tags = parseTags(row.value);
+      return { line: row.line, valid: Boolean(tags?.d && tags.s), domain: tags?.d || '',
+        selector: tags?.s || '', algorithm: tags?.a || '', signed: tags?.h?.split(':').map(item => item.trim()) || [] };
+    });
+    const auth = all('authentication-results').map(row => {
+      const result = parseAuthHeader(row, trustedIds);
+      // A matching authserv-id is only a textual hint, never a proof for pasted text.
+      return { ...result, backedByLocalTrace: received.slice(0, localTrace).some(hop => hop.by === result.host) };
+    });
+    const envelope = single('return-path');
+    const reply = mailbox(single('reply-to'));
+    if (reply && author && mailDomain(reply) !== mailDomain(author)) errors.push('Reply-To et From utilisent des domaines distincts.');
+    if (auth.length && !auth.some(row => row.recognized)) errors.push('Aucun authserv-id ne figure dans les noms locaux attendus.');
+    return { rows, errors, consumed, author, reply, envelope, messageId: single('message-id'), received, auth, signed };
+  }
+
+  function inventory(L) {
+    const entries = new Map();
+    for (const message of L.messages.filter(row => row.direction === 'out')) {
+      const sender = mailDomain(message.from);
+      const current = entries.get(sender) || { name: sender, fixtures: [], envelopes: [], selectors: [], ips: [] };
+      current.fixtures.push(message.id);
+      for (const [prop, value] of [['envelopes', mailDomain(message.envelope)], ['ips', message.ip]]) {
+        if (value && !current[prop].includes(value)) current[prop].push(value);
+      }
+      for (const signature of message.signatures) {
+        const name = signature.selector + '._domainkey.' + signature.domain;
+        if (!current.selectors.includes(name)) current.selectors.push(name);
+      }
+      entries.set(sender, current);
+    }
+    return Array.from(entries.values());
+  }
+  const providerIds = ['gmail', 'yahoo', 'outlook'];
+  function saveFlow(L, input) {
+    const fixture = getMessage(L, String(input.fixture));
+    requireCondition(fixture.direction === 'out', 'Choisis un témoin sortant.');
+    requireCondition(providerIds.includes(input.provider), 'Fournisseur inconnu.');
+    requireCondition(['transaction', 'marketing'].includes(input.kind), 'Catégorie du flux inconnue.');
+    const volume = Number(input.volume);
+    const spam = input.spam === '' || input.spam == null ? null : Number(input.spam);
+    requireCondition(Number.isInteger(volume) && volume >= 0 && volume <= 50000000, 'Volume journalier invalide.');
+    requireCondition(spam === null || (spam >= 0 && spam <= 100), 'Taux de plainte invalide.');
+    const flows = operations(L).flows;
+    const id = input.provider + '/' + fixture.id;
+    const flow = {
+      id, fixture: fixture.id, provider: input.provider, kind: input.kind, volume, spam,
+      transmissionTLS: input.transmissionTLS === true, oneClick: input.oneClick === true,
+      visibleOptout: input.visibleOptout === true, bulkYahoo: input.bulkYahoo === true,
+      responsible: requireText(input.responsible, 3, 70, 'Propriétaire'), at: L.time
+    };
+    const index = flows.findIndex(row => row.id === id);
+    if (index < 0) flows.push(flow);
+    else flows[index] = flow;
+    event(L, 'provider-flow', { id, volume, kind: flow.kind });
+    return flow;
+  }
+  function providerAudit(L, flow) {
+    const message = getMessage(L, flow.fixture);
+    const model = clone(L);
+    const info = inspect(model, message.id, false).auth;
+    const entries = operations(L).flows.filter(row => row.provider === flow.provider);
+    const aggregateVolume = flow.provider === 'gmail' ? entries.filter(entry =>
+      org(L, mailDomain(getMessage(L, entry.fixture).from)) === org(L, mailDomain(message.from)))
+      .reduce((sum, item) => sum + item.volume, 0) : flow.volume;
+    const bulkSender = flow.provider === 'yahoo' ? flow.bulkYahoo :
+      flow.provider === 'gmail' ? aggregateVolume >= 5000 : aggregateVolume > 5000;
+    const tests = [];
+    const put = (label, state, detail) => tests.push({ label, state, detail });
+    const spfPass = info.spf.status === 'pass';
+    const dkimPass = info.dkim.some(item => item.status === 'pass');
+    const requireBoth = bulkSender;
+    put(requireBoth ? 'SPF et DKIM' : 'SPF ou DKIM',
+      (requireBoth ? spfPass && dkimPass : spfPass || dkimPass) ? 'pass' : 'fail',
+      'SPF ' + info.spf.status + ', DKIM ' + info.dkim.map(item => item.status).join(', '));
+    if (bulkSender) put('DMARC aligné', info.dmarc.status === 'pass' ? 'pass' : 'fail',
+      'Politique ' + info.dmarc.requested + ', domaine auteur ' + info.dmarc.author);
+    const ptr = lookup(model, reverseName(message.ip), 'PTR').rows.map(row => row.value);
+    const version = ip(message.ip)?.bits === 128 ? 'AAAA' : 'A';
+    const forward = ptr.some(name => lookup(model, name, version).rows.some(row => row.value === message.ip));
+    if (flow.provider !== 'outlook') {
+      put('DNS direct et inverse', forward ? 'pass' : 'fail', ptr.join(', ') || 'Aucun PTR observé.');
+      put('Transport TLS', flow.transmissionTLS ? 'pass' : 'review',
+        flow.transmissionTLS ? 'Preuve de transport déclarée.' : 'Ajoute une preuve TLS du message distribué.');
+      put('Plaintes', flow.spam == null ? 'review' : flow.spam < 0.3 ? 'pass' : 'fail',
+        flow.spam == null ? 'Taux indisponible pour la période.' : flow.spam + ' % déclarés pour cette population.');
+      if (bulkSender && flow.kind === 'marketing') put('Désabonnement',
+        flow.oneClick && flow.visibleOptout ? 'pass' : 'fail', 'Le POST en un clic et le lien visible sont évalués séparément.');
+    }
+    put('Qualité de collecte', 'review', 'Contrôle la période de comptage, l’origine du volume et la preuve de réception.');
+    return { bulk: bulkSender, volume: aggregateVolume, info, tests,
+      verdict: tests.some(test => test.state === 'fail') ? 'fail' : 'review' };
+  }
+
+  function bimiStatus(L, author, selector = 'default', fixture = '') {
+    author = fqdn(author);
+    selector = fqdn(selector);
+    requireCondition(validName(author) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(selector), 'Auteur ou sélecteur BIMI invalide.');
+    const model = clone(L);
+    const name = selector + '._bimi.' + author;
+    const lookupResult = txt(model, name, /^v=BIMI1\s*(?:;|$)/);
+    const tags = lookupResult.records.length === 1 && parseTags(lookupResult.records[0]);
+    const direct = policyAt(model, author).tags;
+    const base = org(L, author);
+    const parent = policyAt(model, base).tags;
+    const policy = direct?.p || (parent?.sp || parent?.p || 'none');
+    const parentPolicy = parent?.p || 'none';
+    const enforcement = policy !== 'none' && parentPolicy !== 'none' && (parent?.sp || parentPolicy) !== 'none';
+    const uri = value => {
+      if (!value) return false;
+      try {
+        const u = new URL(value);
+        return u.protocol === 'https:' && !u.username && !u.password && !u.hash;
+      } catch (_) { return false; }
+    };
+    const logo = tags?.l || '';
+    const cert = tags?.a || '';
+    const message = fixture ? getMessage(L, fixture) : null;
+    const auth = message ? inspect(model, message.id, false).auth.dmarc : null;
+    return {
+      name, count: lookupResult.records.length, policy, parentPolicy, enforcement,
+      logo, cert, validLogo: uri(logo), validCert: uri(cert),
+      aligned: auth ? auth.author === author && auth.status === 'pass' : null,
+      legacyPct: direct?.pct || parent?.pct || '100',
+      findings: [
+        [Boolean(tags), 'Un seul TXT BIMI valide au nom du sélecteur.'],
+        [enforcement, 'Politique appliquée au domaine organisationnel et au domaine auteur.'],
+        [uri(logo), 'Le logo est référencé par un URL HTTPS. Son profil SVG Tiny PS reste à vérifier.'],
+        [uri(cert), 'Une attestation HTTPS est annoncée. Son type et sa chaîne restent à vérifier.'],
+        [auth?.author === author && auth.status === 'pass', 'Le témoin fourni est aligné avec le domaine demandé.']
+      ]
+    };
+  }
+
+  const caseOwners = ['soc', 'service-desk', 'daf', 'identite', 'infra'];
+  const caseStates = ['open', 'contained', 'monitoring', 'closed'];
+  const caseActions = ['observation', 'communication', 'identity', 'payment', 'filter', 'recovery'];
+  function createCase(L, input) {
+    const title = requireText(input.title, 6, 100, 'Intitulé');
+    const campaign = String(input.campaign || '').trim();
+    requireCondition(!campaign || L.messages.some(message => message.campaign === campaign), 'Campagne absente du journal.');
+    const subject = String(input.anchor || '').trim();
+    if (subject) getMessage(L, subject);
+    requireCondition(caseOwners.includes(input.owner), 'Équipe responsable inconnue.');
+    const priority = Number(input.priority);
+    requireCondition([1, 2, 3].includes(priority), 'Priorité attendue entre 1 et 3.');
+    const op = operations(L);
+    const incident = {
+      id: 'INC' + ++op.caseSequence, title, campaign, subject, owner: input.owner, priority,
+      created: L.time, status: 'open', evidence: [], actions: [], members: [], resolution: ''
+    };
+    if (subject) incident.members.push(subject);
+    op.incidents.push(incident);
+    event(L, 'case-create', { id: incident.id, campaign, owner: incident.owner });
+    return incident;
+  }
+  function getCase(L, id) {
+    const incident = operations(L).incidents.find(item => item.id === id);
+    requireCondition(incident, 'Dossier d’incident introuvable.');
+    return incident;
+  }
+  function caseSearch(L, input) {
+    const author = fqdn(input.domain);
+    const recipient = String(input.recipient || '').trim().toLowerCase();
+    const campaign = String(input.campaign || '').trim();
+    const status = String(input.status || '').trim();
+    const text = String(input.text || '').trim().toLowerCase();
+    const attachment = String(input.attachment || '').trim().toLowerCase();
+    const from = input.from ? Date.parse(input.from) : -Infinity;
+    const through = input.through ? Date.parse(input.through) : Infinity;
+    requireCondition(!author || validName(author), 'Domaine From invalide.');
+    requireCondition(!recipient || /^[^@\s]+@[^@\s]+$/.test(recipient), 'Destinataire de recherche invalide.');
+    requireCondition(!attachment || /^[a-f0-9]{64}$/.test(attachment), 'SHA-256 attendu sous forme de 64 chiffres hexadécimaux.');
+    requireCondition(!status || ['queued', 'deferred', 'delivered', 'quarantined', 'rejected', 'purged'].includes(status), 'État de message inconnu.');
+    requireCondition(from <= through, 'Intervalle de recherche invalide.');
+    return L.messages.filter(message => {
+      const handled = message.handled || baseTime;
+      return (!author || mailDomain(message.from) === author) &&
+        (!recipient || message.to.toLowerCase() === recipient) &&
+        (!campaign || message.campaign === campaign) &&
+        (!status || message.status === status) &&
+        (!text || [message.id, message.subject, message.from, message.replyTo].some(value =>
+          String(value || '').toLowerCase().includes(text))) &&
+        (!attachment || message.attachments.some(file => file.hash === attachment)) &&
+        from <= handled && handled <= through;
+    });
+  }
+  function updateCase(L, id, action, input) {
+    const incident = getCase(L, id);
+    requireCondition(incident.status !== 'closed', 'Le dossier est clôturé.');
+    if (action === 'attach') {
+      const message = getMessage(L, input.message);
+      if (!incident.members.includes(message.id)) incident.members.push(message.id);
+      event(L, 'case-member', { id, message: message.id });
+    } else if (action === 'assign') {
+      requireCondition(caseOwners.includes(input.owner), 'Équipe responsable inconnue.');
+      const before = incident.owner;
+      incident.owner = input.owner;
+      event(L, 'case-assign', { id, before, owner: input.owner });
+    } else {
+      requireCondition(caseActions.includes(action), 'Type d’action incident inconnu.');
+      const detail = requireText(input.detail, 8, 1000, 'Compte rendu');
+      requireCondition(caseOwners.includes(input.owner), 'Équipe chargée de l’action inconnue.');
+      incident.actions.push({ time: L.time, type: action, detail, owner: input.owner });
+      event(L, 'case-action', { id, type: action, owner: input.owner });
+    }
+    return incident;
+  }
+  function evidenceFingerprint(text) {
+    // A stable non-cryptographic identity for deduplication in this offline model.
+    let fingerprint = 2166136261;
+    for (const byte of text) fingerprint = Math.imul(fingerprint ^ byte.charCodeAt(0), 16777619) >>> 0;
+    return 'atelier-' + fingerprint.toString(16).padStart(8, '0');
+  }
+  function captureEvidence(L, id, messageId, note) {
+    const incident = getCase(L, id);
+    requireCondition(incident.status !== 'closed', 'Le dossier est clôturé.');
+    const message = getMessage(L, messageId);
+    note = requireText(note, 8, 250, 'Justification de collecte');
+    const original = {
+      fields: clone(message.fields), signatures: clone(message.signatures), ip: message.ip,
+      envelope: message.envelope, to: message.to, helo: message.helo, campaign: message.campaign,
+      attachments: clone(message.attachments), urls: clone(message.urls), body: message.body
+    };
+    const fingerprint = evidenceFingerprint(JSON.stringify(original));
+    const prior = incident.evidence.find(row => row.message === messageId && row.fingerprint === fingerprint);
+    if (prior) return prior;
+    const evidence = {
+      message: messageId, time: L.time, fingerprint, note,
+      original, disposition: message.status, analysis: clone(L.analysis[messageId] || null),
+      headers: fixtureHeaders(L, messageId)
+    };
+    incident.evidence.push(evidence);
+    if (!incident.members.includes(messageId)) incident.members.push(messageId);
+    event(L, 'case-capture', { id, message: messageId, fingerprint });
+    return evidence;
+  }
+  function resolveCase(L, id, input) {
+    const incident = getCase(L, id);
+    requireCondition(caseStates.indexOf(input.status) === caseStates.indexOf(incident.status) + 1,
+      'Transitions autorisées dans l’ordre Ouvert, Contenu, Sous surveillance et Clôturé.');
+    const note = requireText(input.note, 12, 1000, 'Motif de la transition');
+    if (input.status === 'contained') {
+      requireCondition(incident.evidence.length > 0, 'Conserve un original avant de qualifier le confinement.');
+      const active = incident.members.map(message => getMessage(L, message)).filter(message =>
+        ['queued', 'deferred', 'delivered'].includes(message.status));
+      requireCondition(!active.length, 'Des exemplaires associés restent actifs dans la file ou une boîte.');
+    } else if (input.status === 'monitoring') {
+      const witness = getMessage(L, input.witness);
+      requireCondition(!incident.members.includes(witness.id) && witness.status === 'delivered' &&
+        L.analysis[witness.id]?.auth.dmarc.status === 'pass', 'Un témoin distinct, distribué et aligné est requis.');
+      incident.witness = witness.id;
+    } else {
+      requireCondition(incident.actions.some(item => item.type === 'recovery'), 'Consigne les vérifications de reprise dans le dossier.');
+      incident.resolution = note;
+      incident.closed = L.time;
+    }
+    const before = incident.status;
+    incident.status = input.status;
+    incident.actions.push({ time: L.time, type: 'observation', detail: note, owner: incident.owner });
+    event(L, 'case-state', { id, before, state: input.status, witness: incident.witness || '' });
+    return incident;
+  }
+  function caseTimeline(L, id) {
+    const incident = getCase(L, id);
+    return L.ev.filter(e => (e.kind.startsWith('case-') && e.id === id) ||
+      (incident.members.includes(e.id) && ['delivery', 'disposition', 'user-report', 'inspect', 'smtp-attempt'].includes(e.kind)))
+      .sort((a, b) => a.seq - b.seq);
+  }
+
+  function routeDelivery(L, id) {
+    const message = getMessage(L, id);
+    requireCondition(message.direction === 'out', 'Les nouvelles tentatives SMTP concernent les flux sortants.');
+    const destination = mailDomain(message.to);
+    const mx = mxTargets(L, destination);
+    const routes = mx.hosts.map(row => {
+      const addresses = ['A', 'AAAA'].flatMap(type => lookup(L, row.host, type).rows.map(item => item.value));
+      const decision = transport(L, destination, row.host);
+      const response = operations(L).smtpResponses[row.host] || (decision.exists ? '250' : '');
+      const eligible = addresses.length > 0 && !decision.blocked && Boolean(response);
+      return {
+        ...row, addresses, eligible, response, decision,
+        reason: !addresses.length ? 'no-address' : decision.blocked ? decision.failure : !response ? 'connection-timeout' : ''
+      };
+    });
+    return { destination, code: mx.code, routes };
+  }
+  function deliveryQueue(L) {
+    return L.messages.filter(m => m.direction === 'out').map(m => {
+      const stored = operations(L).deliveries[m.id];
+      return { id: m.id, to: m.to, from: m.from, subject: m.subject, status: m.status,
+        next: stored?.next || 0, attempts: stored?.attempts || [] };
+    });
+  }
+  function changeQueueSchedule(L, host, code) {
+    host = fqdn(host);
+    requireCondition(sourceHost(L, host), 'Relais SMTP inconnu.');
+    requireCondition(['250', '421', '450', '451', '550', '554', ''].includes(code), 'Réponse de laboratoire inconnue.');
+    if (code) operations(L).smtpResponses[host] = code;
+    else delete operations(L).smtpResponses[host];
+    event(L, 'smtp-schedule', { host, code: code || 'default' });
+  }
+  function attemptDelivery(L, id) {
+    const message = getMessage(L, id);
+    requireCondition(['queued', 'deferred'].includes(message.status), 'Message hors file de transport.');
+    const state = operations(L).deliveries[id] || { attempts: [], next: 0 };
+    requireCondition(state.next <= L.time, 'L’intervalle de reprise n’est pas encore écoulé.');
+    const route = routeDelivery(L, id);
+    const attempt = { at: L.time, code: '', mx: '', routes: [] };
+    const failures = { NULLMX: '556', NXDOMAIN: '550', SERVFAIL: '451', FORMERR: '451' };
+    let code = failures[route.code] || '451';
+    for (const row of route.routes) {
+      attempt.routes.push({ host: row.host, code: row.eligible ? row.response : '', reason: row.reason });
+      if (!row.eligible) continue;
+      code = row.response;
+      attempt.mx = row.host;
+      if (!code.startsWith('4')) break;
+    }
+    attempt.code = code;
+    state.attempts.push(attempt);
+    operations(L).deliveries[id] = state;
+    if (code.startsWith('2')) {
+      message.status = 'delivered';
+      message.handled = L.time;
+      state.next = 0;
+      const analysis = inspect(L, id, false);
+      L.analysis[id] = analysis;
+      reportRow(L, message, analysis);
+    } else if (code.startsWith('5')) {
+      message.status = 'rejected';
+      message.handled = L.time;
+      state.next = 0;
+    } else {
+      message.status = 'deferred';
+      state.next = L.time + Math.min(21600, 300 * 2 ** (state.attempts.length - 1)) * 1000;
+    }
+    event(L, 'smtp-attempt', { id, code, host: attempt.mx, state: message.status, next: state.next });
+    return attempt;
+  }
+
+  function xmlEscape(text) {
+    return String(text ?? '').replace(/[&<>"']/g, ch =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[ch]);
+  }
+  function xmlTag(name, value, indent = '') {
+    return indent + '<' + name + '>' + xmlEscape(value) + '</' + name + '>';
+  }
+  function reportMetadata(L, name, day, reporter) {
+    requireCondition(validName(name), 'Domaine de rapport invalide.');
+    requireCondition(Number.isFinite(day) && dayStart(day) === day && Number.isFinite(new Date(day).valueOf()), 'Jour UTC de rapport invalide.');
+    const model = clone(L);
+    const policy = policyAt(model, name).tags;
+    requireCondition(policy, 'Aucune politique DMARC publiée au nom demandé.');
+    const available = observed(L, name, day);
+    const rows = reporter ? available.filter(row => row.reporter === reporter) : available;
+    requireCondition(rows.length > 0, 'Aucune ligne pour cette fenêtre et ce rapporteur.');
+    const source = reporter || 'atelier.aurora.local';
+    return {
+      policy, rows, source,
+      id: 'aurora-' + name + '-' + Math.floor(day / 86400000) + '-' + source,
+      begin: Math.floor(day / 1000), end: Math.floor(day / 1000) + 86399
+    };
+  }
+  function exportAggregate(L, name, day, reporter = '') {
+    const data = reportMetadata(L, name, day, reporter);
+    const { policy } = data;
+    const lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<feedback xmlns="urn:ietf:params:xml:ns:dmarc-2.0">',
+      '  <version>1.0</version>', '  <report_metadata>', xmlTag('org_name', data.source, '    '),
+      xmlTag('email', 'dmarc@aurora.local', '    '), xmlTag('report_id', data.id, '    '),
+      '    <date_range>', xmlTag('begin', data.begin, '      '), xmlTag('end', data.end, '      '),
+      '    </date_range>', '  </report_metadata>', '  <policy_published>',
+      xmlTag('domain', name, '    '), xmlTag('adkim', policy.adkim || 'r', '    '),
+      xmlTag('aspf', policy.aspf || 'r', '    '), xmlTag('p', policy.p, '    '),
+      ...(policy.sp ? [xmlTag('sp', policy.sp, '    ')] : []),
+      '  </policy_published>'];
+    for (const row of data.rows) {
+      lines.push('  <record>', '    <row>', xmlTag('source_ip', row.ip, '      '), xmlTag('count', row.count, '      '),
+        '      <policy_evaluated>', xmlTag('disposition', row.disposition, '        '),
+        xmlTag('dkim', row.dkim, '        '), xmlTag('spf', row.spf, '        '));
+      if (row.override) lines.push('        <reason>', xmlTag('type', row.override, '          '), '        </reason>');
+      lines.push('      </policy_evaluated>', '    </row>', '    <identifiers>');
+      if (row.spfDomain) lines.push(xmlTag('envelope_from', row.spfDomain, '      '));
+      lines.push(xmlTag('header_from', row.from, '      '), '    </identifiers>', '    <auth_results>');
+      if (row.dkimDomain) lines.push('      <dkim>', xmlTag('domain', row.dkimDomain, '        '),
+        ...(row.selector ? [xmlTag('selector', row.selector, '        ')] : []),
+        xmlTag('result', row.dkimResult, '        '), '      </dkim>');
+      if (row.spfDomain) lines.push('      <spf>', xmlTag('domain', row.spfDomain, '        '),
+        xmlTag('scope', 'mfrom', '        '), xmlTag('result', row.spfResult, '        '), '      </spf>');
+      lines.push('    </auth_results>', '  </record>');
+    }
+    return lines.concat('</feedback>').join('\n');
+  }
+  function xmlDecode(value) {
+    const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+    return value.replace(/&([^;]+);/g, (original, entity) => {
+      if (own(entities, entity)) return entities[entity];
+      const code = /^#\d+$/.test(entity) ? Number(entity.slice(1)) :
+        /^#x[\da-f]+$/i.test(entity) ? parseInt(entity.slice(2), 16) : NaN;
+      requireCondition(Number.isInteger(code) && code > 0 && code <= 0x10ffff &&
+        !(code >= 0xd800 && code <= 0xdfff), 'Entité XML inconnue ou invalide.');
+      return String.fromCodePoint(code);
+    });
+  }
+  function parseReportXML(input) {
+    const source = requireText(input, 20, 240000, 'Rapport XML').replace(/^<\?xml[^?]*\?>\s*/i, '');
+    requireCondition(!/<[!?]/.test(source), 'Les déclarations, entités externes, commentaires et CDATA ne sont pas pris en charge.');
+    const root = { name: '', children: [], text: '' };
+    const stack = [root];
+    const tokens = source.match(/<[^<>]+>|[^<>]+|[<>]/g) || [];
+    let nodes = 0;
+    for (const token of tokens) {
+      const current = stack.at(-1);
+      const opening = /^<([a-z][a-z0-9_-]*)(?:\s+xmlns\s*=\s*["']urn:ietf:params:xml:ns:dmarc-2\.0["'])?\s*(\/?)>$/i.exec(token);
+      const closing = /^<\/([a-z][a-z0-9_-]*)\s*>$/i.exec(token);
+      if (opening) {
+        requireCondition(++nodes <= 9000 && stack.length <= 16, 'Rapport trop complexe pour l’atelier.');
+        const node = { name: opening[1], children: [], text: '' };
+        current.children.push(node);
+        if (!opening[2]) stack.push(node);
+      } else if (closing) {
+        requireCondition(current.name === closing[1], 'Balises XML déséquilibrées.');
+        stack.pop();
+      } else {
+        requireCondition(!/[<>]/.test(token), 'Marqueur XML non reconnu.');
+        current.text += xmlDecode(token);
+      }
+    }
+    requireCondition(stack.length === 1 && root.children.length === 1 && !root.text.trim() &&
+      root.children[0].name === 'feedback', 'Élément feedback unique attendu.');
+    return root.children[0];
+  }
+  function child(node, name) {
+    const rows = node?.children.filter(item => item.name === name) || [];
+    requireCondition(rows.length <= 1, 'Champ XML répété · ' + name);
+    return rows[0] || null;
+  }
+  function childText(node, name) {
+    return child(node, name)?.text.trim() || '';
+  }
+  function collectAggregate(L, input) {
+    const root = parseReportXML(input);
+    const meta = child(root, 'report_metadata');
+    const policy = child(root, 'policy_published');
+    const date = child(meta, 'date_range');
+    const reportId = requireText(childText(meta, 'report_id'), 1, 150, 'Identifiant du rapport');
+    const reporter = requireText(childText(meta, 'org_name'), 1, 100, 'Nom du rapporteur');
+    const name = fqdn(childText(policy, 'domain'));
+    const begin = Number(childText(date, 'begin'));
+    const end = Number(childText(date, 'end'));
+    requireCondition(own(L.zones, name), 'Domaine du rapport hors des zones du laboratoire.');
+    requireCondition(childText(date, 'begin') && childText(date, 'end') && Number.isSafeInteger(begin) &&
+      Number.isSafeInteger(end) && begin > 0 && end >= begin && end - begin <= 31 * 86400 &&
+      Number.isFinite(new Date(end * 1000).valueOf()), 'Fenêtre de dates XML invalide.');
+    const imports = operations(L).reportImports;
+    const fingerprint = JSON.stringify([reporter, reportId, name]);
+    requireCondition(!imports.some(row => row.fingerprint === fingerprint), 'Rapport déjà collecté.');
+    const parsed = root.children.filter(node => node.name === 'record').map(item => {
+      const row = child(item, 'row');
+      const evaluated = child(row, 'policy_evaluated');
+      const identifiers = child(item, 'identifiers');
+      const results = child(item, 'auth_results');
+      const src = childText(row, 'source_ip');
+      const count = Number(childText(row, 'count'));
+      const disposition = childText(evaluated, 'disposition');
+      const spfStatus = childText(evaluated, 'spf');
+      const dkimStatus = childText(evaluated, 'dkim');
+      const author = fqdn(childText(identifiers, 'header_from'));
+      requireCondition(ip(src) && Number.isSafeInteger(count) && count > 0 && count <= 1000000000 &&
+        ['none', 'quarantine', 'reject'].includes(disposition) && [spfStatus, dkimStatus].every(s => ['pass', 'fail'].includes(s)) &&
+        validName(author), 'Ligne d’agrégat non valide.');
+      const auth = result => results?.children.filter(node => node.name === result)
+        .map(row => ({ domain: fqdn(childText(row, 'domain')), result: childText(row, 'result'),
+          selector: childText(row, 'selector') })) || [];
+      const spfItems = auth('spf');
+      const dkimItems = auth('dkim');
+      const spfRow = spfItems.find(row => row.result === 'pass') || spfItems[0];
+      const dkimRow = dkimItems.find(row => row.result === 'pass') || dkimItems[0];
+      return {
+        time: begin * 1000, end: end * 1000, reporter, domain: name, from: author,
+        ip: src, count, disposition, spf: spfStatus, dkim: dkimStatus,
+        spfDomain: spfRow?.domain || '', spfResult: spfRow?.result || 'none',
+        dkimDomain: dkimRow?.domain || '', dkimResult: dkimRow?.result || 'none', selector: dkimRow?.selector || '',
+        override: childText(evaluated.children.find(node => node.name === 'reason'), 'type'), importId: reportId
+      };
+    });
+    requireCondition(parsed.length > 0 && parsed.length <= 500, 'Un rapport doit contenir de 1 à 500 lignes.');
+    L.observations.push(...parsed);
+    const summary = { fingerprint, reporter, id: reportId, name, begin, end, rows: parsed.length,
+      volume: parsed.reduce((sum, row) => sum + row.count, 0), at: L.time };
+    imports.push(summary);
+    event(L, 'aggregate-import', { id: reportId, name, reporter, rows: parsed.length, volume: summary.volume });
+    return summary;
+  }
+
+  function transportReport(L, day = dayStart(L.time)) {
+    requireCondition(Number.isFinite(day) && dayStart(day) === day &&
+      Number.isFinite(new Date(day + 86400000).valueOf()), 'Jour UTC de rapport invalide.');
+    const aggregates = new Map();
+    for (const probe of L.probes.filter(item => dayStart(item.time) === day)) {
+      const type = probe.dane ? 'tlsa' : ['testing', 'enforce'].includes(probe.mode) ? 'sts' : 'no-policy-found';
+      const k = probe.recipient + '/' + type;
+      let group = aggregates.get(k);
+      if (!group) {
+        const cache = L.stsCache[probe.recipient];
+        group = {
+          policy: {
+            'policy-type': type, 'policy-domain': probe.recipient,
+            'policy-string': type === 'sts' && cache ? ['version: STSv1', 'mode: ' + cache.mode,
+              'max_age: ' + cache.maxAge, ...cache.mx.map(name => 'mx: ' + name)] : [],
+            'mx-host': []
+          },
+          summary: { 'total-successful-session-count': 0, 'total-failure-session-count': 0 }, 'failure-details': []
+        };
+        aggregates.set(k, group);
+      }
+      if (!group.policy['mx-host'].includes(probe.host)) group.policy['mx-host'].push(probe.host);
+      if (probe.failure) {
+        group.summary['total-failure-session-count']++;
+        const row = group['failure-details'].find(item => item['result-type'] === probe.failure &&
+          item['receiving-mx-hostname'] === probe.host);
+        if (row) row['failed-session-count']++;
+        else group['failure-details'].push({ 'result-type': probe.failure, 'receiving-mx-hostname': probe.host,
+          'failed-session-count': 1 });
+      } else {
+        group.summary['total-successful-session-count']++;
+      }
+    }
+    return {
+      'organization-name': 'Aurora · Simulation de sondes',
+      'date-range': { 'start-datetime': new Date(day).toISOString(), 'end-datetime': new Date(day + 86400000).toISOString() },
+      'contact-info': 'tlsrpt@' + domain,
+      'report-id': 'aurora-tls-sim-' + Math.floor(day / 86400000),
+      policies: Array.from(aggregates.values())
+    };
+  }
+
   const api = {
     domain, relay, supplier, bulk, near, key, esc, fqdn, mailDomain, validName, own, clone, requireCondition,
     ip, cidr, inNetwork, reverseName, types, ruleFields, ruleActions, event, putRecord, removeRecord, updateTXT,
     lookup, mxTargets, txt, flush, setDnssec, parseTags, normalizeBody, normalizeHeader, spf, dkim, dmarc,
     aggregateTarget, saveRule, deleteRule, ruleMatch, inspect, getMessage, processMessage, setStatus, reportUser,
     sourceHost, transport, probe, saveSTS, observed, generateTraffic, dayStart, setSetting, setTrust, timeShift,
+    diagnoseDNS, createChange, stageChange, validateChange, commitChange, revertChange,
+    collectHeaders, fixtureHeaders, messageHeaders, providerAudit, saveFlow, bimiStatus,
+    createCase, updateCase, captureEvidence, caseSearch, resolveCase, caseTimeline,
+    exportAggregate, transportReport, collectAggregate, inventory,
+    routeDelivery, attemptDelivery, deliveryQueue, changeQueueSchedule,
     createLab: init, snapshot: L => JSON.stringify(L),
     restore: (spec, data) => {
       try {

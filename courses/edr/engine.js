@@ -3648,7 +3648,7 @@
         : name.includes('BitLocker')
           ? 'BitLocker'
           : 'Windows';
-    const params = (syn.match(/-[a-zA-Z]+/g) || [])
+    const params = (syn.match(/-[a-zA-Z_]+/g) || [])
       .slice(1)
       .map((x) => x.slice(1).toLowerCase());
     DOC_BY_NAME[key] = { name, mod, syn, desc: d, ex: [ex] };
@@ -3657,16 +3657,18 @@
       try {
         const h = hostOf(S),
           L = S.L;
-        const invalid = Object.keys(b.named).find(
-          (k) =>
-            !params.includes(k) &&
+        const invalid = Object.keys(b.named).find((k) => {
+          const k2 = k.replace(/^__sw_/, '');
+          return (
+            !params.includes(k2) &&
             ![
               'verbose',
               'erroraction',
               'ea',
               ...(write ? ['whatif', 'confirm'] : []),
-            ].includes(k),
-        );
+            ].includes(k2)
+          );
+        });
         if (invalid)
           throw new Error(
             'A parameter cannot be found that matches parameter name ' + invalid + '.',
@@ -3828,6 +3830,7 @@
             Name: p.ProcessName + '.exe',
             ProcessId: p.Id,
             ParentProcessId: p.ParentId,
+            CommandLine: p.CommandLine || p.ProcessName + '.exe',
             CreationDate: p.StartTime,
           }));
         default:
@@ -3855,17 +3858,48 @@
     'Services de sécurité de la maquette.',
     'Get-Service -Name WinDefend',
     (L, h, a) => {
-      const rows = ['WinDefend', 'Sysmon64', 'AppIDSvc', 'Sense', 'mpssvc'].filter((n) =>
+      const rows = ['WinDefend', 'Sysmon64', 'AppIDSvc', 'Sense', 'mpssvc', 'Wecsvc', 'WinRM'].filter((n) =>
         compare('like', n, a('Name', 0, '*')),
       );
       if (!rows.length)
         throw new Error('Cannot find any service with the specified name.');
       return rows.map((Name) => ({
-        Status: 'Running',
+        Status: Name === 'Sense' && !PW.observed(L, h) ? 'Stopped' : 'Running',
         Name,
         StartType: Name === 'AppIDSvc' ? 'Manual' : 'Automatic',
       }));
     },
+  );
+  register(
+    'Start-Service -Name <String>',
+    'Démarre un service Windows local (ex. Sense pour le capteur EDR).',
+    'Start-Service -Name Sense',
+    (L, h, a) => {
+      const n = String(a('Name', 0) || '');
+      if (/^sense$/i.test(n)) {
+        PW.set(L, h, 'sensor', 'Actif');
+        return { Status: 'Running', Name: 'Sense', DisplayName: 'Windows Defender Advanced Threat Protection Service' };
+      }
+      if (/^(windefend|sysmon64|appidsvc|mpssvc|wecsvc|winrm)$/i.test(n)) {
+        return { Status: 'Running', Name: n };
+      }
+      throw new Error('Cannot find any service with service name ' + n + '.');
+    },
+    true,
+  );
+  register(
+    'Restart-Service -Name <String>',
+    'Redémarre un service Windows local.',
+    'Restart-Service -Name Sense',
+    (L, h, a) => {
+      const n = String(a('Name', 0) || '');
+      if (/^sense$/i.test(n)) {
+        PW.set(L, h, 'sensor', 'Actif');
+        return { Status: 'Running', Name: 'Sense' };
+      }
+      return { Status: 'Running', Name: n };
+    },
+    true,
   );
   register(
     'Get-WinEvent [-LogName <String>] [-FilterHashtable <Hashtable>] [-MaxEvents <Int32>]',
@@ -3986,6 +4020,596 @@
     'Redémarrage simulé pendant la fenêtre de maintenance.',
     'Restart-Computer',
     (L, h) => PW.restart(L, h),
+    true,
+  );
+  SWITCHES.add('close');
+  register(
+    'Set-MpPreference [-DisableTamperProtection <Boolean>] [-EnableTamperProtection <Boolean>]',
+    'Active la protection anti-falsification (Tamper Protection) de Microsoft Defender.',
+    'Set-MpPreference -DisableTamperProtection $false',
+    (L, h, a) => {
+      const dis = a('DisableTamperProtection', 0);
+      const ena = a('EnableTamperProtection', 1);
+      if (dis === false || /^false$/i.test(String(dis)) || ena === true || /^true$/i.test(String(ena))) {
+        PW.set(L, h, 'tamper', 'Actif');
+        return { TamperProtection: 'Actif', ComputerName: h.name };
+      }
+      throw new Error('Only enabling Tamper Protection is permitted in this lab.');
+    },
+    true,
+  );
+  register(
+    'Backup-BitLockerKeyProtector -MountPoint <String>',
+    'Vérifie et sauvegarde la clé de récupération BitLocker dans le séquestre externe.',
+    'Backup-BitLockerKeyProtector -MountPoint C:',
+    (L, h, a) => {
+      if (!/^c:\\?$/i.test(a('MountPoint', 0)))
+        throw new Error('Volume not found. Specify -MountPoint C:');
+      PW.set(L, h, 'escrow', 'Vérifié');
+      return { MountPoint: 'C:', EscrowStatus: 'Vérifié', ComputerName: h.name };
+    },
+    true,
+  );
+  register(
+    'Set-SmbClientConfiguration -RequireSecuritySignature <Boolean>',
+    'Exige la signature SMB sur le client Windows.',
+    'Set-SmbClientConfiguration -RequireSecuritySignature $true',
+    (L, h, a) => {
+      const req = a('RequireSecuritySignature', 0);
+      if (req !== true && !/^true$/i.test(String(req)))
+        throw new Error('Only enabling RequireSecuritySignature is permitted here.');
+      PW.set(L, h, 'smb', 'Requise');
+      return { RequireSecuritySignature: true, ComputerName: h.name };
+    },
+    true,
+  );
+  register(
+    'Set-ItemProperty -Path <String> -Name <String> -Value <Object>',
+    'Modifie une valeur de registre de durcissement (RunAsPPL, DeviceGuard, ScreenSaveTimeOut).',
+    'Set-ItemProperty -Path HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa -Name RunAsPPL -Value 1',
+    (L, h, a) => {
+      const p = String(a('Path', 0) || '');
+      const n = String(a('Name', 1) || '');
+      const v = a('Value', 2);
+      if (/\\Lsa$/i.test(p) && /^RunAsPPL$/i.test(n) && Number(v) === 1) {
+        PW.set(L, h, 'lsa', 'Actif');
+        return { Path: p, Name: n, Value: 1, Status: 'PendingReboot' };
+      }
+      if (/\\DeviceGuard$/i.test(p) && /^(EnableVirtualizationBasedSecurity|LsaCfgFlags)$/i.test(n) && Number(v) >= 1) {
+        PW.set(L, h, 'guard', 'Actif');
+        return { Path: p, Name: n, Value: Number(v), Status: 'PendingReboot' };
+      }
+      if (/\\Desktop$/i.test(p) && /^ScreenSaveTimeOut$/i.test(n) && Number(v) <= 600) {
+        PW.set(L, h, 'screen', '10 min');
+        return { Path: p, Name: n, Value: Number(v), Status: 'Applied' };
+      }
+      throw new Error('Unsupported registry path or value in this lab.');
+    },
+    true,
+  );
+  register(
+    'Install-WindowsUpdate',
+    'Installe les correctifs de sécurité mensuels en attente (redémarrage requis).',
+    'Install-WindowsUpdate',
+    (L, h) => {
+      PW.set(L, h, 'updates', 'Installés');
+      return { ComputerName: h.name, Updates: 'Installés', RebootRequired: true };
+    },
+    true,
+  );
+  register(
+    'Set-AppLockerPolicy -EnforcementMode <String>',
+    'Applique la stratégie AppLocker validée en recette.',
+    'Set-AppLockerPolicy -EnforcementMode Enabled',
+    (L, h, a) => {
+      const m = String(a('EnforcementMode', 0) || '').toLowerCase();
+      const target = m === 'enabled' || m === 'appliqué' ? 'Appliqué' : m === 'auditonly' || m === 'audit' ? 'Audit' : null;
+      if (!target) throw new Error('Invalid EnforcementMode. Use Enabled or AuditOnly.');
+      PW.set(L, h, 'applocker', target);
+      return { RuleCollections: 'Exe', EnforcementMode: target };
+    },
+    true,
+  );
+  register(
+    'ConvertFrom-CIPolicy -XmlFilePath <String> [-BinaryFilePath <String>]',
+    'Compile et applique une stratégie WDAC (App Control for Business) sur le poste.',
+    'ConvertFrom-CIPolicy -XmlFilePath C:\\Policies\\Aurora-WDAC.xml -BinaryFilePath C:\\Windows\\System32\\CodeIntegrity\\SIPolicy.p7b',
+    (L, h, a) => {
+      const xml = String(a('XmlFilePath', 0) || '');
+      if (!/\.xml$/i.test(xml)) throw new Error('Specify a valid .xml CI policy file.');
+      PW.set(L, h, 'wdac', 'Appliqué');
+      return { Policy: xml, Mode: 'Appliqué', RebootRequired: true };
+    },
+    true,
+  );
+  ['accepteula', 'q', 'status', 'userpes', 'delete'].forEach((sw) => SWITCHES.add(sw));
+  register(
+    'BackupToAAD-BitLockerKeyProtector -MountPoint <String> [-KeyProtectorId <String>]',
+    'Sauvegarde la clé de récupération BitLocker dans Microsoft Entra ID / séquestre externe.',
+    'BackupToAAD-BitLockerKeyProtector -MountPoint C:',
+    (L, h, a) => {
+      if (!/^c:\\?$/i.test(a('MountPoint', 0)))
+        throw new Error('Volume not found. Specify -MountPoint C:');
+      PW.set(L, h, 'escrow', 'Vérifié');
+      return { MountPoint: 'C:', EscrowStatus: 'Vérifié', ComputerName: h.name };
+    },
+    true,
+  );
+  register(
+    'Enable-BitLocker -MountPoint <String> [-EncryptionMethod <String>]',
+    'Active la protection BitLocker sur le volume système.',
+    'Enable-BitLocker -MountPoint C:',
+    (L, h, a) => {
+      if (!/^c:\\?$/i.test(a('MountPoint', 0)))
+        throw new Error('Volume not found. Specify -MountPoint C:');
+      PW.set(L, h, 'bitlocker', 'Protégé');
+      return PW.volume(h);
+    },
+    true,
+  );
+  register(
+    'Start-MpScan [-ScanType <String>]',
+    'Lance une analyse Microsoft Defender (QuickScan ou FullScan).',
+    'Start-MpScan -ScanType QuickScan',
+    (L, h, a) => ({ ComputerName: h.name, ScanType: a('ScanType', 0, 'QuickScan'), Status: 'Completed' }),
+  );
+  register(
+    'Get-MpThreat',
+    'Liste les menaces actives ou historiques détectées par Microsoft Defender.',
+    'Get-MpThreat',
+    (L, h) => [{ ThreatID: 2147735503, ThreatName: 'Trojan:PowerShell/AuroraMacro.A', IsActive: false, Resources: ['C:\\Users\\thomas\\Downloads\\Invitation.docm'] }],
+  );
+  register(
+    'Get-MpThreatDetection',
+    'Affiche les détections récentes de Microsoft Defender.',
+    'Get-MpThreatDetection',
+    (L, h) => [{ ThreatID: 2147735503, ProcessName: 'powershell.exe', ActionSuccess: true, ComputerName: h.name }],
+  );
+  register(
+    'Remove-MpThreat',
+    'Supprime les menaces en quarantaine détectées par Microsoft Defender.',
+    'Remove-MpThreat',
+    (L, h) => ({ ComputerName: h.name, Removed: true }),
+    true,
+  );
+  register(
+    'Get-NetTCPConnection [-State <String>] [-RemoteAddress <String>] [-OwningProcess <Int32>]',
+    'Affiche les connexions TCP actives ou récentes sur le poste.',
+    'Get-NetTCPConnection -State Established',
+    (L, h, a) => {
+      const state = a('State', 0, '*');
+      const remote = a('RemoteAddress', 1, '*');
+      const pid = a('OwningProcess', 2);
+      const rows = [
+        { LocalAddress: '10.10.20.14', LocalPort: 51422, RemoteAddress: '192.0.2.44', RemotePort: 443, State: 'Established', OwningProcess: 4312 },
+        { LocalAddress: '10.10.20.10', LocalPort: 49812, RemoteAddress: '10.10.1.50', RemotePort: 5985, State: 'Established', OwningProcess: 1840 },
+        { LocalAddress: '10.10.20.18', LocalPort: 52301, RemoteAddress: '192.0.2.44', RemotePort: 443, State: 'Established', OwningProcess: 7312 },
+      ].filter(
+        (r) =>
+          compare('like', r.State, state) &&
+          compare('like', r.RemoteAddress, remote) &&
+          (pid == null || r.OwningProcess === Number(pid)),
+      );
+      return rows;
+    },
+  );
+  register(
+    'Get-FileHash -Path <String> [-Algorithm <String>]',
+    'Calcule l’empreinte cryptographique d’un fichier suspect.',
+    'Get-FileHash -Path C:\\Users\\thomas\\Downloads\\Invitation.docm -Algorithm SHA256',
+    (L, h, a) => ({
+      Algorithm: String(a('Algorithm', 1, 'SHA256')).toUpperCase(),
+      Hash: 'E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855',
+      Path: String(a('Path', 0) || ''),
+    }),
+  );
+  register(
+    'Stop-Process -Id <Int32> [-Force]',
+    'Termine un processus par son identifiant PID.',
+    'Stop-Process -Id 4312 -Force',
+    (L, h, a) => ({ ProcessId: Number(a('Id', 0)), Status: 'Terminated', ComputerName: h.name }),
+    true,
+  );
+  register(
+    'New-NetFirewallRule -DisplayName <String> [-Direction <String>] [-Action <String>] [-Profile <String>]',
+    'Crée une règle de pare-feu Windows Defender (ex. isolement réseau d’urgence).',
+    'New-NetFirewallRule -DisplayName "Isolation-INC-417" -Direction Outbound -Action Block',
+    (L, h, a) => ({
+      DisplayName: String(a('DisplayName', 0) || ''),
+      Direction: String(a('Direction', 1, 'Outbound')),
+      Action: String(a('Action', 2, 'Block')),
+      Enabled: 'True',
+    }),
+    true,
+  );
+  register(
+    'New-CIPolicy -Level <String> -FilePath <String> [-UserPEs]',
+    'Génère un fichier XML de stratégie WDAC (App Control for Business).',
+    'New-CIPolicy -Level Publisher -FilePath C:\\Policies\\Aurora-WDAC.xml -UserPEs',
+    (L, h, a) => ({
+      FilePath: String(a('FilePath', 1) || ''),
+      Level: String(a('Level', 0, 'Publisher')),
+      UserPEs: !!a('UserPEs', 2),
+      Status: 'Created',
+    }),
+    true,
+  );
+  register(
+    'Set-RuleOption -FilePath <String> -Option <Int32> [-Delete]',
+    'Active ou supprime une option de règle dans un fichier XML WDAC (ex. option 3 = Audit Mode).',
+    'Set-RuleOption -FilePath C:\\Policies\\Aurora-WDAC.xml -Option 3 -Delete',
+    (L, h, a) => ({
+      FilePath: String(a('FilePath', 0) || ''),
+      Option: Number(a('Option', 1)),
+      Action: a('Delete', 2) ? 'Deleted' : 'Added',
+    }),
+    true,
+  );
+  def(
+    'sysmon64',
+    {
+      syn: 'sysmon64 [-accepteula] [-i <config.xml> | -c [<config.xml>]]',
+      d: 'Installe, affiche ou met à jour la configuration Sysmon64.',
+    },
+    (S, b) => {
+      const h = hostOf(S),
+        L = S.L;
+      const cfg = pget(b, 'i', 'c');
+      if (typeof cfg === 'string' && /\.xml$/i.test(cfg)) {
+        PW.set(L, h, 'sysmon', 'Ciblé');
+        if (h.settings.audit === 'Succès') PW.sample(L, h);
+        return ['System Monitor v15.14 - System activity monitor', 'Configuration file validated.', 'Sysmon64 configuration updated from ' + cfg + ' (Events: 1, 3, 13).'];
+      }
+      if (pget(b, 'c') === true || !b.pos.length) {
+        return [
+          'System Monitor v15.14 - System activity monitor',
+          'Current configuration:',
+          ' - Service name: Sysmon64',
+          ' - Profile: ' + h.settings.sysmon,
+          ' - HashingAlgorithms: SHA256',
+          ' - Rule configuration: ' + (h.settings.sysmon === 'Ciblé' ? 'ProcessCreate (1), NetworkConnect (3), RegistryEvent (13)' : 'Minimal'),
+        ];
+      }
+      throw new PSError('Usage: sysmon64 -c | sysmon64 -accepteula -i <config.xml> | sysmon64 -c <config.xml>', { cmd: 'sysmon64', id: 'InvalidArgument' });
+    },
+  );
+  ALIASES['sysmon'] = 'sysmon64';
+  ALIASES['sysmon64.exe'] = 'sysmon64';
+  def(
+    'auditpol',
+    {
+      syn: 'auditpol /get /category:* | auditpol /set /subcategory:"Process Creation" /success:enable',
+      d: 'Consulte ou configure la stratégie d’audit avancée Windows.',
+    },
+    (S, b) => {
+      const h = hostOf(S),
+        L = S.L;
+      const raw = b.pos.map((x) => String(x)).join(' ');
+      if (/\/get\b/i.test(raw)) {
+        return [
+          'System audit policy',
+          'Category/Subcategory                      Setting',
+          'Detailed Tracking',
+          '  Process Creation                        ' + (h.settings.audit === 'Succès' ? 'Success' : 'No Auditing'),
+          '  Process Termination                     No Auditing',
+        ];
+      }
+      if (/\/set\b/i.test(raw) && /process\s+creation/i.test(raw) && /\/success:enable/i.test(raw)) {
+        PW.set(L, h, 'audit', 'Succès');
+        if (h.settings.sysmon === 'Ciblé') PW.sample(L, h);
+        return ['The command was successfully executed.'];
+      }
+      throw new PSError('Usage: auditpol /get /category:* | auditpol /set /subcategory:"Process Creation" /success:enable', { cmd: 'auditpol', id: 'InvalidArgument' });
+    },
+  );
+  ALIASES['auditpol.exe'] = 'auditpol';
+  def(
+    'reg',
+    {
+      syn: 'reg add <KeyName> /v <ValueName> /t <Type> /d <Data> [/f] | reg query <KeyName>',
+      d: 'Lit ou modifie une clé du registre Windows.',
+    },
+    (S, b) => {
+      const h = hostOf(S),
+        L = S.L;
+      const args = b.pos.map((x) => String(x));
+      const sub = (args[0] || '').toLowerCase();
+      const key = args[1] || '';
+      if (sub === 'query') {
+        if (/\\lsa$/i.test(key)) return [key, '    RunAsPPL    REG_DWORD    0x' + (h.settings.lsa === 'Actif' ? '1' : '0')];
+        if (/\\audit$/i.test(key)) return [key, '    ProcessCreationIncludeCmdLine_Enabled    REG_DWORD    0x' + (h.cmdLineAudit ? '1' : '0')];
+        return [key, '    (simulated key)'];
+      }
+      if (sub === 'add') {
+        const vi = args.findIndex((x) => /^\/v$/i.test(x));
+        const di = args.findIndex((x) => /^\/d$/i.test(x));
+        const vname = vi >= 0 ? args[vi + 1] || '' : '';
+        const vdata = di >= 0 ? args[di + 1] || '' : '';
+        if (/\\audit$/i.test(key) && /^ProcessCreationIncludeCmdLine_Enabled$/i.test(vname) && Number(vdata) === 1) {
+          h.cmdLineAudit = true;
+          return ['The operation completed successfully.'];
+        }
+        if (/\\lsa$/i.test(key) && /^RunAsPPL$/i.test(vname) && Number(vdata) === 1) {
+          PW.set(L, h, 'lsa', 'Actif');
+          return ['The operation completed successfully.'];
+        }
+        if (/\\deviceguard$/i.test(key) && /^(EnableVirtualizationBasedSecurity|LsaCfgFlags)$/i.test(vname) && Number(vdata) >= 1) {
+          PW.set(L, h, 'guard', 'Actif');
+          return ['The operation completed successfully.'];
+        }
+        if (/\\desktop$/i.test(key) && /^ScreenSaveTimeOut$/i.test(vname) && Number(vdata) <= 600) {
+          PW.set(L, h, 'screen', '10 min');
+          return ['The operation completed successfully.'];
+        }
+        throw new PSError('Unsupported registry key or value in this lab: ' + key + ' /v ' + vname, { cmd: 'reg', id: 'InvalidArgument' });
+      }
+      throw new PSError('Usage: reg add <Key> /v <Name> /t <Type> /d <Data> /f', { cmd: 'reg', id: 'InvalidArgument' });
+    },
+  );
+  ALIASES['reg.exe'] = 'reg';
+  def(
+    'winrm',
+    {
+      syn: 'winrm quickconfig [-q]',
+      d: 'Configure le service WinRM pour la gestion et la collecte d’événements.',
+    },
+    () => [
+      'WinRM service is already running on this machine.',
+      'WinRM is set up for remote management on this computer.',
+    ],
+  );
+  ALIASES['winrm.cmd'] = 'winrm';
+  def(
+    'wecutil',
+    {
+      syn: 'wecutil qc /q | wecutil cs <abonnement.xml> | wecutil gr <nom>',
+      d: 'Configure Windows Event Collector (WEF) et les abonnements vers le collecteur central.',
+    },
+    (S, b) => {
+      const h = hostOf(S),
+        L = S.L;
+      const sub = String(b.pos[0] || '').toLowerCase();
+      if (sub === 'qc') {
+        return ['Windows Event Collector service (Wecsvc) configured and started.'];
+      }
+      if (sub === 'cs') {
+        const xml = String(b.pos[1] || '');
+        if (!/\.xml$/i.test(xml)) throw new PSError('Specify a subscription XML file (e.g. C:\\WEF\\aurora-central.xml).', { cmd: 'wecutil', id: 'InvalidArgument' });
+        PW.set(L, h, 'forward', 'Central');
+        if (h.settings.sysmon === 'Ciblé' && h.settings.audit === 'Succès') PW.sample(L, h);
+        return ['Subscription created from ' + xml + ' -> Collector: mon01.aurora.local (Central).'];
+      }
+      if (sub === 'gr') {
+        const name = String(b.pos[1] || 'aurora-central');
+        return [
+          'Subscription: ' + name,
+          '  RunTimeStatus: ' + (h.settings.forward === 'Central' ? 'Active' : 'Inactive'),
+          '  LastError: 0',
+          '  Collector: mon01.aurora.local',
+        ];
+      }
+      throw new PSError('Usage: wecutil qc /q | wecutil cs <abonnement.xml> | wecutil gr <nom>', { cmd: 'wecutil', id: 'InvalidArgument' });
+    },
+  );
+  ALIASES['wecutil.exe'] = 'wecutil';
+  def(
+    'manage-bde',
+    {
+      syn: 'manage-bde -status [C:]',
+      d: 'Affiche l’état de chiffrement BitLocker d’un volume.',
+    },
+    (S, b) => {
+      const h = hostOf(S);
+      const v = PW.volume(h);
+      return [
+        'BitLocker Drive Encryption: Configuration Tool',
+        'Volume C: [OS]',
+        '  Size:                 238.47 GB',
+        '  BitLocker Version:    2.0',
+        '  Conversion Status:    ' + v.VolumeStatus,
+        '  Percentage Encrypted: ' + v.EncryptionPercentage + '%',
+        '  Protection Status:    ' + v.ProtectionStatus,
+      ];
+    },
+  );
+  ALIASES['manage-bde.exe'] = 'manage-bde';
+  def(
+    'edrctl',
+    {
+      syn: 'edrctl <alert|response|exception|rule|ring|audit|test|repair|recovery> ...',
+      d: 'CLI unique de la console EDR Vigie (alertes, confinement, exceptions, règles, anneaux, audits).',
+    },
+    (S, b) => {
+      const h = hostOf(S),
+        L = S.L;
+      const area = String(b.pos[0] || '').toLowerCase();
+      const sub = String(b.pos[1] || '').toLowerCase();
+      if (area === 'alert') {
+        if (sub === 'list' || sub === 'get') {
+          const id = b.pos[2] ? String(b.pos[2]).toUpperCase() : '*';
+          return Object.values(L.alerts)
+            .filter((x) => compare('like', x.id, id))
+            .map((x) => T('PSCustomObject', { Id: x.id, Host: x.host, Title: x.title, Status: x.status, Owner: x.owner }));
+        }
+        if (sub === 'set') {
+          const id = String(b.pos[2] || pget(b, 'Id') || '').toUpperCase();
+          if (!L.alerts[id]) throw new PSError('Alert not found: ' + id, { cmd: 'edrctl', id: 'InvalidArgument' });
+          const owner = pget(b, 'Owner');
+          if (owner) PW.assign(L, id, String(owner));
+          const cls = pget(b, 'Classification');
+          const map = pget(b, 'Mapping');
+          if (cls) PW.classify(L, id, String(cls), String(map || L.alerts[id].mapping || 'T1059.001'));
+          const note = pget(b, 'Note');
+          if (note) PW.comment(L, id, String(note));
+          if (pget(b, 'Close')) PW.close(L, id);
+          const al = L.alerts[id];
+          return [T('PSCustomObject', { Id: al.id, Owner: al.owner, Classification: al.classification, Mapping: al.mapping, Status: al.status })];
+        }
+        if (sub === 'pin') {
+          const id = String(b.pos[2] || pget(b, 'AlertId') || '').toUpperCase();
+          const pid = Number(pget(b, 'ProcessId', 'Pid') ?? b.pos[3]);
+          const code = Number(pget(b, 'EventId', 'Code') ?? b.pos[4] ?? 1);
+          if (!L.alerts[id]) throw new PSError('Alert not found: ' + id, { cmd: 'edrctl', id: 'InvalidArgument' });
+          const row = PW.trace(L, L.alerts[id]).find((r) => r.pid === pid && r.code === code);
+          if (!row) throw new PSError('No matching event found for PID ' + pid + ' and EventId ' + code, { cmd: 'edrctl', id: 'InvalidArgument' });
+          PW.pin(L, id, row.uid);
+          return [T('PSCustomObject', { AlertId: id, Record: row.uid, ProcessId: pid, EventId: code, Pinned: true })];
+        }
+      }
+      if (area === 'response') {
+        const hostName = String(b.pos[1] || pget(b, 'ComputerName') || '');
+        const ticket = String(pget(b, 'Ticket') || b.pos[3] || '');
+        const target = PW.machine(L, hostName);
+        if (!target) throw new PSError('Host not found: ' + hostName, { cmd: 'edrctl', id: 'InvalidArgument' });
+        const stepsRaw = pget(b, 'Steps');
+        const actions = stepsRaw
+          ? (Array.isArray(stepsRaw) ? stepsRaw : String(stepsRaw).split(',')).map((s) => String(s).trim()).filter(Boolean)
+          : [String(b.pos[2] || pget(b, 'Action') || '')];
+        for (const action of actions) PW.respond(L, target, action, ticket);
+        return [T('PSCustomObject', { ComputerName: target.name, Actions: actions.join(' -> '), Ticket: ticket, Isolated: !!target.isolated })];
+      }
+      if (area === 'exception') {
+        const id = String(b.pos[2] || pget(b, 'AlertId') || '').toUpperCase();
+        const ref = String(pget(b, 'Reference', 'Ref') || b.pos[3] || '');
+        const days = Number(pget(b, 'Days') ?? b.pos[4] ?? 7);
+        PW.exception(L, id, days, ref);
+        return [T('PSCustomObject', { AlertId: id, Reference: ref, Days: days, Status: 'Active' })];
+      }
+      if (area === 'rule') {
+        const id = String(b.pos[2] || pget(b, 'Id') || '').toUpperCase();
+        const win = Number(pget(b, 'Window') ?? b.pos[3] ?? 60);
+        PW.publish(L, id, win);
+        return [T('PSCustomObject', { RuleId: id, WindowSec: win, Published: true })];
+      }
+      if (area === 'ring') {
+        const ctrl = String(b.pos[1] || pget(b, 'Control') || '').toLowerCase();
+        const ring = String(b.pos[2] || pget(b, 'Ring') || '');
+        const stepsRaw = pget(b, 'Steps');
+        const actions = stepsRaw
+          ? (Array.isArray(stepsRaw) ? stepsRaw : String(stepsRaw).split(',')).map((s) => String(s).trim()).filter(Boolean)
+          : [String(b.pos[3] || pget(b, 'Action') || '')];
+        for (const action of actions) PW.rollout(L, ctrl, ring, action);
+        return [T('PSCustomObject', { Control: ctrl, Ring: ring, Actions: actions.join(' -> '), Status: 'Done' })];
+      }
+      if (area === 'audit') {
+        const prof = String(pget(b, 'Profile') || b.pos[1] || 'Socle');
+        const { rows, ...r } = PW.audit(L, h, prof);
+        return [T('PSCustomObject', r)];
+      }
+      if (area === 'test') {
+        const id = String(b.pos[1] || pget(b, 'Id') || '');
+        PW.test(L, h, id);
+        return [T('PSCustomObject', { Control: id, Test: 'Done' })];
+      }
+      if (area === 'repair') {
+        const id = String(b.pos[1] || pget(b, 'Id') || '');
+        PW.repair(L, h, id);
+        return [T('PSCustomObject', { Control: id, Repair: 'Done' })];
+      }
+      if (area === 'recovery') {
+        PW.set(L, h, 'recovery', 'Validé');
+        return [T('PSCustomObject', { ComputerName: h.name, RecoveryDrill: 'Validé' })];
+      }
+      throw new PSError('Usage: edrctl <alert|response|exception|rule|ring|audit|test|repair|recovery> ...', { cmd: 'edrctl', id: 'InvalidArgument' });
+    },
+  );
+  register(
+    'Test-AuroraRecovery',
+    'Exécute l’exercice de restauration et valide la procédure de reprise.',
+    'Test-AuroraRecovery',
+    (L, h) => {
+      PW.set(L, h, 'recovery', 'Validé');
+      return { ComputerName: h.name, RecoveryDrill: 'Validé' };
+    },
+    true,
+  );
+  register(
+    'Set-AuroraAlert -Id <String> [-Owner <String>] [-Classification <String>] [-Mapping <String>] [-Note <String>] [-Close]',
+    'Attribue, qualifie, documente ou clôture une alerte Vigie.',
+    'Set-AuroraAlert -Id A17 -Owner Quentin -Classification Incident -Mapping T1059.001',
+    (L, h, a) => {
+      const id = String(a('Id', 0) || '').toUpperCase();
+      if (!L.alerts[id]) throw new Error('Alert not found: ' + id);
+      const owner = a('Owner', 1);
+      if (owner) PW.assign(L, id, String(owner));
+      const cls = a('Classification', 2);
+      const map = a('Mapping', 3);
+      if (cls) PW.classify(L, id, String(cls), String(map || L.alerts[id].mapping || 'T1059.001'));
+      const note = a('Note', 4);
+      if (note) PW.comment(L, id, String(note));
+      if (a('Close', 5)) PW.close(L, id);
+      const al = L.alerts[id];
+      return { Id: al.id, Owner: al.owner, Classification: al.classification, Mapping: al.mapping, Status: al.status };
+    },
+    true,
+  );
+  register(
+    'Add-AuroraEvidence -AlertId <String> -ProcessId <Int32> [-EventId <Int32>]',
+    'Épingle un événement de processus ou réseau comme preuve sur une alerte.',
+    'Add-AuroraEvidence -AlertId A17 -ProcessId 4312 -EventId 1',
+    (L, h, a) => {
+      const id = String(a('AlertId', 0) || '').toUpperCase();
+      const pid = Number(a('ProcessId', 1));
+      const code = Number(a('EventId', 2, 1));
+      if (!L.alerts[id]) throw new Error('Alert not found: ' + id);
+      const row = PW.trace(L, L.alerts[id]).find((r) => r.pid === pid && r.code === code);
+      if (!row) throw new Error('No matching event found for PID ' + pid + ' and EventId ' + code);
+      PW.pin(L, id, row.uid);
+      return { AlertId: id, Record: row.uid, ProcessId: pid, EventId: code, Pinned: true };
+    },
+    true,
+  );
+  register(
+    'Invoke-AuroraResponse -ComputerName <String> -Action <String> -Ticket <String>',
+    'Exécute une étape de confinement ou de réponse en direct (Isoler, Ouvrir, Collecter, Fermer, Valider, Reconnecter).',
+    'Invoke-AuroraResponse -ComputerName COM-TH01 -Action Isoler -Ticket INC-417',
+    (L, h, a) => {
+      const name = String(a('ComputerName', 0) || '');
+      const action = String(a('Action', 1) || '');
+      const ticket = String(a('Ticket', 2) || '');
+      const target = PW.machine(L, name);
+      if (!target) throw new Error('Host not found: ' + name);
+      PW.respond(L, target, action, ticket);
+      return { ComputerName: target.name, Action: action, Ticket: ticket, Isolated: !!target.isolated };
+    },
+    true,
+  );
+  register(
+    'New-AuroraException -AlertId <String> -Reference <String> [-Days <Int32>]',
+    'Crée une exception ciblée et bornée dans le temps (<= 7 jours) sur une alerte autorisée.',
+    'New-AuroraException -AlertId A21 -Reference CHG-221 -Days 7',
+    (L, h, a) => {
+      const id = String(a('AlertId', 0) || '').toUpperCase();
+      const ref = String(a('Reference', 1) || '');
+      const days = Number(a('Days', 2, 7));
+      PW.exception(L, id, days, ref);
+      return { AlertId: id, Reference: ref, Days: days, Status: 'Active' };
+    },
+    true,
+  );
+  register(
+    'Publish-AuroraRule -Id <String> [-Window <Int32>]',
+    'Rejoue et publie une règle de détection Vigie avec la fenêtre de corrélation choisie.',
+    'Publish-AuroraRule -Id R17 -Window 60',
+    (L, h, a) => {
+      const id = String(a('Id', 0) || '').toUpperCase();
+      const win = Number(a('Window', 1, 60));
+      PW.publish(L, id, win);
+      return { RuleId: id, WindowSec: win, Published: true };
+    },
+    true,
+  );
+  register(
+    'Invoke-AuroraRollout -Control <String> -Ring <String> -Action <String>',
+    'Pilote le déploiement par anneaux (Tester, Corriger, Promouvoir) pour asr ou wdac.',
+    'Invoke-AuroraRollout -Control asr -Ring Pilote -Action Tester',
+    (L, h, a) => {
+      const ctrl = String(a('Control', 0) || '').toLowerCase();
+      const ring = String(a('Ring', 1) || '');
+      const action = String(a('Action', 2) || '');
+      PW.rollout(L, ctrl, ring, action);
+      return { Control: ctrl, Ring: ring, Action: action, Status: 'Done' };
+    },
     true,
   );
   for (const [k, v] of Object.entries(ALIASES)) if (!C[v]) delete ALIASES[k];

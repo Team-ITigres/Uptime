@@ -194,7 +194,8 @@ function evaluateRules(L, time) {
     if (time - a.since < rule.hold || suppression(L, s, time) || !periodOpen(L, rule.period, time)) continue;
     if (a.sent === null) {
       a.sent = time;
-      log(L, 'notification', rule.team, 'error', 'Notification : ' + rule.id, { target: rule.target, runbook: rule.runbook }, time);
+      const contact = onCall(L,rule.team,time);
+      log(L, 'notification', rule.team, 'error', 'Notification : ' + rule.id, { target: rule.target, runbook: rule.runbook, contact:contact?.contact || null }, time);
     } else if (a.escalated === null && rule.escalate && time - a.sent >= rule.escalateAfter) {
       a.escalated = time;
       log(L, 'notification', rule.escalate, 'error', 'Escalade : ' + rule.id, { target: rule.target, runbook: rule.runbook }, time);
@@ -211,6 +212,7 @@ function advance(L, seconds) {
       if (!periodOpen(L, s.period, L.now)) { s.next = L.now + s.interval; continue; }
       recordCheck(L, s, currentResult(L, s, L.now), L.now);
     }
+    processTraps(L,L.now);
     evaluateRules(L, L.now);
   }
 }
@@ -357,7 +359,13 @@ const operations = {
     const interval = number(a.interval, 'Intervalle', 15, 300, true);
     const path = text(a.path, 'Chemin');
     if (!/^\/[a-zA-Z0-9_/-]*$/.test(path)) throw Error('Chemin HTTP invalide.');
-    L.targets[key] = { id: key, host: a.host, port, job, interval, path, enabled: a.enabled !== false };
+    const target = { id: key, host: a.host, port, job, interval, path, enabled: a.enabled !== false };
+    const history = L.targetHistory[key] || (L.targetHistory[key]=[]);
+    const seed = a.seed === true && !history.length;
+    const time = seed ? T0-90*86400 : L.now;
+    if (history.at(-1)?.time===time) history.pop();
+    history.push({time,...target});
+    L.targets[key] = target;
     return key;
   },
   slo(L, a) {
@@ -378,6 +386,7 @@ const operations = {
       horizon: number(a.horizon, 'Fenêtre (heures)', 1, 720, true) };
     return key;
   },
+  trapRoute, trapReceive, incidentOpen, incidentUpdate, incidentClose, rotationConfig, counterCapture, counterReset,
   note(L, a) {
     const key = id(a.id);
     L.notes[key] = { id: key, topic: choose(a.topic, ['investigation','capacity','handoff'], 'Catégorie'),
@@ -437,14 +446,18 @@ function interfaces(L, host, at = L.now) {
   return agent.interfaces.map(i => {
     const now = Math.max(0, at - T0 + 86400);
     const utilisation = (s ? signal(L, s, at) : 15) / 100 / i.index;
-    const traffic = i.speed / 8 * Math.min(utilisation, 1);
-    const base = i.speed / 8 * 0.23 / i.index;
+    const base = i.speed / 8 * profiles.link.baseline / 100 / i.index;
     const activeSince = Math.max(0, (L.conditions[s?.id]?.since ?? T0) - T0 + 86400);
     const before = Math.min(now, activeSince);
     const after = now - before;
-    const adjusted = base * before + i.speed / 8 * after * Math.min(1, (profiles.link.baseline + (L.conditions[s?.id]?.delta || 0)) / 100 / i.index);
+    const currentRate = i.speed / 8 * Math.max(0, Math.min(1, (profiles.link.baseline + (L.conditions[s?.id]?.delta || 0)) / 100 / i.index));
+    const reset = (L.counterEvents?.[host] || []).filter(t=>t<=at).at(-1);
+    const resetAge = reset == null ? 0 : Math.max(0, reset - T0 + 86400);
+    const resetBefore = Math.min(before, resetAge);
+    const resetAfter = Math.max(0, resetAge - activeSince);
+    const adjusted = base * (before-resetBefore) + currentRate * (after-resetAfter);
     return { ...i, utilisation: round(utilisation * 100), inOctets: Math.floor(adjusted), outOctets: Math.floor(adjusted * 0.64),
-      errors: Math.floor(now / (i.index === 1 ? 900 : 2700)), discontinuity: 0 };
+      errors: Math.floor((now-resetAge) / (i.index === 1 ? 900 : 2700)), discontinuity: reset == null ? 0 : (reset - T0 + 86400) * 100 };
   });
 }
 function snmpRows(L, host) {
@@ -463,7 +476,7 @@ function snmpQuery(L, host, opts) {
   } else {
     if (opts.user !== 'mon-read') throw Error('Unknown user name');
     if (opts.level !== 'authPriv') throw Error('Unsupported security level');
-    if (opts.auth !== 'SHA-256' || opts.priv !== 'AES') throw Error('Authentication failure (incorrect protocol)');
+    if (!['SHA','SHA-256'].includes(opts.auth) || opts.priv !== 'AES') throw Error('Authentication failure (incorrect protocol)');
     if (opts.authKey !== 'atelier-auth' || opts.privKey !== 'atelier-priv') throw Error('Authentication failure (incorrect password, community or key)');
   }
   const rows = snmpRows(L, h.id);
@@ -537,8 +550,8 @@ function samplesAt(L, target, at) {
   }
   if (reply.kind === 'app') {
     const p = httpProfile(L, target.host, at);
-    add('http_requests_total', p.all - p.failed, { code: '200', route: '/billets' });
-    add('http_requests_total', p.failed, { code: '503', route: '/billets' });
+    add('http_requests_total', p.all - p.failed, { status: '200', route: '/billets' });
+    add('http_requests_total', p.failed, { status: '503', route: '/billets' });
     for (const [le, value] of httpBuckets(p)) add('http_request_duration_seconds_bucket', value, { le, route: '/billets' });
     add('http_request_duration_seconds_count', p.all, { route: '/billets' });
     add('http_request_duration_seconds_sum', p.elapsed * 19 * 0.19 + p.recent * 12 * 0.57, { route: '/billets' });
@@ -668,22 +681,30 @@ function matches(sample, f) {
 function selectorData(L, s, when) {
   if (!s.name && s.filters.every(f => matches({ labels: {}, name: '' }, f))) throw Error('parse error: vector selector must contain at least one non-empty matcher');
   const rows = [];
-  for (const target of values(L.targets).filter(t => t.enabled)) {
-    const interval = target.interval;
-    const last = T0 + Math.floor((when - T0) / interval) * interval;
-    const select = at => samplesAt(L, target, at).filter(x => (!s.name || s.name === x.name) && s.filters.every(f => matches(x, f)));
+  for (const target of values(L.targets)) {
+    const history = (L.targetHistory[target.id] || [{...target,time:T0-90*86400}]).filter(t=>t.time<=when);
+    const effective = history.at(-1);
+    if (!effective) continue;
+    const select = (config, at) => samplesAt(L, config, at).filter(x => (!s.name || s.name === x.name) && s.filters.every(f => matches(x, f)));
+    const scrapeTime = (config,end) => config.time + Math.floor((end-config.time)/config.interval)*config.interval;
     if (!s.range) {
-      rows.push(...select(last));
+      if (effective.enabled) rows.push(...select(effective,scrapeTime(effective,when)));
       continue;
     }
-    const group = new Map();
-    for (let time = last; time > when - s.range; time -= interval) {
-      for (const sample of select(time)) {
-        const key = sample.name + labelString(sample.labels);
-        if (!group.has(key)) group.set(key, { name: sample.name, labels: sample.labels, points: [] });
-        group.get(key).points.unshift([time, sample.value]);
+    const group = new Map(), lower=when-s.range;
+    for (let i=0;i<history.length;i++) {
+      const config=history[i], next=history[i+1];
+      if (!config.enabled) continue;
+      const end=next?Math.min(next.time-1,when):when;
+      for (let time=scrapeTime(config,end);time>lower&&time>=config.time;time-=config.interval) {
+        for (const sample of select(config,time)) {
+          const key=sample.name+labelString(sample.labels);
+          if (!group.has(key)) group.set(key,{name:sample.name,labels:sample.labels,points:[]});
+          group.get(key).points.push([time,sample.value]);
+        }
       }
     }
+    for (const row of group.values()) row.points.sort((left,right)=>left[0]-right[0]);
     rows.push(...group.values());
   }
   return { kind: s.range ? 'matrix' : 'vector', rows };
@@ -979,10 +1000,380 @@ const dashboardPanels = {
   slo: 'Objectifs de service', capacity: 'Tendances de capacité', work: 'Suivi opérationnel', coverage: 'Couverture de collecte'
 };
 
+
+
+
+function resourceLoad(L, host, now=L.now) {
+  const h=get(L.hosts,host,'Hôte');
+  const cpu=L.services[svcKey(host,'cpu')] || {id:svcKey(host,'cpu'),host,profile:'cpu'};
+  const cores=host==='web01'?8:4;
+  const waiting=L.conditions[cpu.id]?.waiting || 0;
+  const samples=[60,300,900].map(seconds=>{
+    let weighted=0;
+    let weights=0;
+    for (let offset=0;offset<=3*seconds;offset+=15) {
+      const t=now-offset;
+      const utilisation=signal(L,cpu,t)/100;
+      const since=L.conditions[cpu.id]?.since ?? T0;
+      const weight=Math.exp(-offset/seconds);
+      const queue=t>=since?waiting:0;
+      weighted+=(utilisation*cores+queue)*weight;
+      weights+=weight;
+    }
+    return round(weighted/weights,2);
+  });
+  return {host:h.id,cores,loads:samples,available:hostState(L,h)==='UP',asOf:now};
+}
+function probeQueue(L,host,now=L.now) {
+  const key=svcKey(host,'queue');
+  const s=get(L.services,key,'Contrôle de file');
+  const current=signal(L,s,now);
+  const recent=Array.from({length:11},(_,i)=>signal(L,s,now-(10-i)*30));
+  const arrivals=recent.reduce((sum,v,i)=>i===0?0:sum+Math.max(0,v-recent[i-1]),0);
+  const departures=recent.reduce((sum,v,i)=>i===0?0:sum+Math.max(0,recent[i-1]-v),0);
+  return {id:key,now,current,netChange:round(current-recent[0]),positiveChanges:round(arrivals),
+    negativeChanges:round(departures),window:300,warning:s.warning,critical:s.critical};
+}
+function validateThresholdRange(value,label) {
+  const raw=String(value);
+  let normalized=raw,inside=false;
+  if (normalized.startsWith('@')) {inside=true;normalized=normalized.slice(1);}
+  const parts=normalized.includes(':')?normalized.split(':'):['0',normalized];
+  if (parts.length!==2) throw Error(label+' : plage de seuil invalide.');
+  const decode=(field,fallback)=>{
+    if (field==='') return fallback;
+    if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(field)) throw Error(label+' : borne numérique attendue.');
+    const parsed=Number(field);
+    if (!Number.isFinite(parsed)) throw Error(label+' : borne numérique attendue.');
+    return parsed;
+  };
+  const lower=parts[0]==='~'?-Infinity:decode(parts[0],0);
+  const upper=decode(parts[1],Infinity);
+  if (lower>upper) throw Error(label+' : intervalle inversé.');
+  return {lower,upper,inside,raw};
+}
+function rangeAlert(value,range) {
+  const contains = value>=range.lower&&value<=range.upper;
+  return range.inside ? contains : !contains;
+}
+function pluginLoadResult(L,host,warning,critical,normalise=false) {
+  const limits=(value,caption)=>{
+    const parts=String(value).split(',');
+    if (parts.length!==3) throw Error(caption+' requires three comma-separated ranges');
+    return parts.map((part,index)=>validateThresholdRange(part,caption+' '+[1,5,15][index]+' min'));
+  };
+  const w=limits(warning,'Warning'),c=limits(critical,'Critical');
+  const r=resourceLoad(L,host);
+  if (!r.available) return {...r,code:3,reason:'Unable to read load average on target'};
+  const values=r.loads.map(load=>normalise?round(load/r.cores,2):load);
+  const code=values.some((n,i)=>rangeAlert(n,c[i]))?2:values.some((n,i)=>rangeAlert(n,w[i]))?1:0;
+  return {...r,code,values,normalise,warning:w.map(x=>x.raw),critical:c.map(x=>x.raw)};
+}
+
+function counterRead(L, host, index, at = L.now) {
+  const agent=get(L.snmp,host,'Agent SNMP');
+  if (hostState(L,L.hosts[host])!=='UP') throw Error('Agent SNMP injoignable.');
+  if (agent.pollVersion==='2c'&&!agent.v2) throw Error('Le profil de collecte et la version de l’agent ne correspondent pas.');
+  const i=interfaces(L,host,at).find(i=>i.index===+index);
+  if (!i) throw Error('Interface absente de la table IF-MIB.');
+  return {host,index:i.index,name:i.name,alias:i.alias,speed:i.speed,oper:i.oper,time:at,inOctets:i.inOctets,outOctets:i.outOctets,
+    errors:i.errors,discontinuity:i.discontinuity,version:agent.pollVersion};
+}
+function counterDelta(older,newer) {
+  if (older.host!==newer.host||older.index!==newer.index||older.name!==newer.name) return {status:'identity',reason:'Les relevés portent sur des interfaces différentes.'};
+  const elapsed=newer.time-older.time;
+  if (elapsed<=0) return {status:'time',reason:'Le deuxième relevé doit être strictement postérieur au premier.'};
+  if (older.discontinuity!==newer.discontinuity||newer.inOctets<older.inOctets||newer.outOctets<older.outOctets) {
+    return {status:'reset',elapsed,reason:'Une discontinuité de compteur invalide la paire.'};
+  }
+  if (older.speed!==newer.speed||!newer.oper||!older.oper) return {status:'link',elapsed,reason:'La référence de capacité a changé ou le lien est indisponible.'};
+  const inbound=(newer.inOctets-older.inOctets)*8/elapsed;
+  const outbound=(newer.outOctets-older.outOctets)*8/elapsed;
+  if (inbound>1.01*newer.speed||outbound>1.01*newer.speed) return {status:'capacity',elapsed,reason:'Le delta excède la capacité de référence du port.'};
+  return { status:'ok',elapsed,inbound,outbound,inPercent:100*inbound/newer.speed,outPercent:100*outbound/newer.speed,
+    errorRate:(newer.errors-older.errors)/elapsed };
+}
+function counterCapture(L,a) {
+  const host=get(L.hosts,a.host,'Hôte').id;
+  const index=number(a.index,'ifIndex',1,2147483647,true);
+  const point=counterRead(L,host,index);
+  const key=host+'/'+index;
+  const captures=L.counterCaptures[key] || (L.counterCaptures[key]=[]);
+  if (captures.at(-1)?.time===point.time) throw Error('Un relevé existe déjà à cet instant. Avance l’horloge du scénario.');
+  captures.push(point);
+  if (captures.length>80) captures.shift();
+  return key;
+}
+function counterReset(L,a) {
+  const host=get(L.hosts,a.host,'Hôte').id;
+  get(L.snmp,host,'Agent');
+  if (hostState(L,L.hosts[host])!=='UP') throw Error('Agent SNMP injoignable.');
+  const timeline=L.counterEvents[host] || (L.counterEvents[host]=[]);
+  if (timeline.at(-1)===L.now) throw Error('Une discontinuité est déjà enregistrée à cet instant.');
+  timeline.push(L.now);
+  log(L,'network',host,'warning','Discontinuité des compteurs IF-MIB (scénario)',{host,indexes:L.snmp[host].interfaces.map(i=>i.index)});
+  return host;
+}
+function counterTimeline(L,host,index) {
+  const readings=L.counterCaptures[host+'/'+index]||[];
+  const deltas=readings.slice(1).map((current,i)=>({...counterDelta(readings[i],current),start:readings[i].time,time:current.time}));
+  const plot=(field)=>deltas.map(row=>[row.time,row.status==='ok'?row[field]:null]);
+  return {readings,deltas,inbound:plot('inbound'),outbound:plot('outbound')};
+}
+function capacityPlan(L,s,opts={}) {
+  const days=number(opts.days??30,'Historique',1,90,true);
+  const limit=number(opts.limit??85,'Garde-fou',1,100);
+  const lead=number(opts.lead??60,'Mise en service',1,365,true);
+  const review=number(opts.review??7,'Revue',1,90,true);
+  const horizon=number(opts.horizon??120,'Projection',1,365,true);
+  const multiplier=number(opts.multiplier??1.5,'Coefficient haut',1,4);
+  const c=capacity(L,s,days,limit);
+  const scenarios=[];
+  if (c.slope==null) return {current:c,scenarios,decision:'unknown',review,lead,limit,horizon};
+  const reference=c.fitted ?? c.last;
+  for (const [id,factor] of [['low',0.75],['base',1],['high',multiplier]]) {
+    const slope=c.slope*factor;
+    const daysUntil=c.last>=limit?0:slope>0.001?Math.max(0,(limit-reference)/slope):null;
+    const decision=daysUntil==null?'unknown':daysUntil<=lead?'start':daysUntil<=lead+review?'review':'watch';
+    const count=Math.min(90,horizon);
+    const projection=Array.from({length:count+1},(_,i)=>{
+      const daysAhead=i/count*horizon;
+      return [L.now+daysAhead*86400,Math.max(0,Math.min(100,reference+slope*daysAhead))];
+    });
+    scenarios.push({id,slope,daysUntil,decision,projection,latestStart:daysUntil==null?null:L.now+(daysUntil-lead)*86400});
+  }
+  const decision=scenarios.some(s=>s.decision==='start')?'start':scenarios.some(s=>s.decision==='review')?'review':
+    scenarios.some(s=>s.decision==='watch')?'watch':'unknown';
+  return {current:c,scenarios,decision,review,lead,limit,horizon};
+}
+function compareCoverage(L,host) {
+  const h=get(L.hosts,host,'Hôte');
+  const channels=coverageReport(L).filter(r=>r.host===host);
+  const services=values(L.services).filter(s=>s.host===host);
+  const expected=channels.filter(c=>c.status!=='disabled').length;
+  const issues=channels.filter(c=>!['healthy','disabled'].includes(c.status));
+  const pending=services.filter(s=>s.enabled&&s.hard==='PENDING');
+  const unavailable=services.filter(s=>s.enabled&&['CRITICAL','UNKNOWN'].includes(s.hard));
+  const recent=L.ev.filter(e=>e.source===h.id && e.time>=L.now-3600).slice(-20).reverse();
+  return {host:h,expected,channels,issues,pending,unavailable,recent,state:hostState(L,h),ratio:expected?(expected-issues.length)/expected:null};
+}
+
+const trapCatalog = {
+  linkDown: { oid:'1.3.6.1.6.3.1.1.5.3', title:'Lien déclaré hors service', indexed:true, code:2 },
+  linkUp: { oid:'1.3.6.1.6.3.1.1.5.4', title:'Lien déclaré en service', indexed:true, code:0 },
+  coldStart: { oid:'1.3.6.1.6.3.1.1.5.1', title:'Redémarrage de l’agent', indexed:false, code:1 }
+};
+function seedOperations(L) {
+  L.trapSources['sw-stade01']={ version:'3', accepted:true };
+  L.trapSources['sw-core01']={ version:'3', accepted:true };
+  L.trapSources.fw01={ version:'3', accepted:true };
+  const names = { Réseau:'Sofiane', Plateforme:'Quentin', 'Service Desk':'Léa', DSI:'Karim' };
+  for (const [team,contact] of Object.entries(names)) {
+    const key='permanence-'+Object.keys(names).indexOf(team);
+    const start=T0-86400,end=T0+86400;
+    L.rotations[key]={id:key,team,contact,start,end,channel:team==='DSI'?'appel':'astreinte'};
+  }
+}
+function trapRoute(L,a) {
+  const key=id(a.id);
+  const h=get(L.hosts,a.host,'Agent');
+  get(L.snmp,h.id,'Agent SNMP');
+  const event=choose(a.event,Object.keys(trapCatalog),'Notification');
+  const index=trapCatalog[event].indexed ? number(a.index,'ifIndex',1,2147483647,true) : null;
+  if (index!==null && !L.snmp[h.id].interfaces.some(i=>i.index===index)) throw Error('ifIndex absent de l’agent.');
+  const s=get(L.services,a.target,'Service récepteur');
+  if (s.host!==h.id || s.mode!=='passive') throw Error('Le récepteur doit être un service passif du même équipement.');
+  if (values(L.trapRoutes).some(r=>r.id!==key&&r.enabled&&r.host===h.id&&r.event===event&&r.index===index)) {
+    throw Error('Une règle active traite déjà ce type et cet index.');
+  }
+  L.trapRoutes[key]={id:key,host:h.id,event,index,target:s.id,enabled:a.enabled!==false};
+  return key;
+}
+function trapReceive(L,a) {
+  const host=get(L.hosts,a.host,'Agent').id;
+  const agent=get(L.snmp,host,'Agent SNMP');
+  const event=choose(a.event,Object.keys(trapCatalog),'Notification');
+  const entry=trapCatalog[event];
+  const index=entry.indexed ? number(a.index,'ifIndex',1,2147483647,true) : null;
+  if (index!==null && !agent.interfaces.some(i=>i.index===index)) throw Error('ifIndex absent de l’agent.');
+  const version=choose(a.version,['2c','3'],'Version de la notification');
+  const delay=number(a.delay || 0,'Délai',0,86400,true);
+  const packet={id:'trap-'+(L.seq+1),host,event,oid:entry.oid,index,version,time:L.now+delay,status:'queued',target:null};
+  if (L.traps.length>=300) {
+    const oldest=L.traps.findIndex(t=>t.status!=='queued');
+    if (oldest<0) throw Error('File de réception pleine : avance l’horloge avant de programmer une nouvelle notification.');
+    L.traps.splice(oldest,1);
+  }
+  L.traps.push(packet);
+  if (!delay) processTraps(L,L.now);
+  return packet.id;
+}
+function processTraps(L,time) {
+  const pending=L.traps.filter(p=>p.status==='queued'&&p.time<=time).sort((a,b)=>a.time-b.time);
+  for (const packet of pending) {
+    const policy=L.trapSources[packet.host];
+    const rule=values(L.trapRoutes).find(r=>r.enabled&&r.host===packet.host&&r.event===packet.event&&r.index===packet.index);
+    const target=rule && L.services[rule.target];
+    const entry=trapCatalog[packet.event];
+    if (!policy?.accepted || policy.version!==packet.version) packet.status='rejected';
+    else if (!target || !target.enabled || target.mode!=='passive') packet.status='unmapped';
+    else {
+      packet.status='delivered';
+      packet.target=target.id;
+      const output=entry.title+(packet.index==null?'':' · ifIndex '+packet.index);
+      target.passive={time:packet.time,state:states[entry.code],value:entry.code,output};
+      recordCheck(L,target,target.passive,time);
+    }
+    log(L,'trap',packet.host,packet.status==='delivered'?'info':'warning',
+      packet.event+' · '+packet.status,{...packet},time);
+  }
+}
+function trapView(L,opts={}) {
+  return L.traps.filter(t=>(!opts.host||t.host===opts.host)&&(!opts.status||t.status===opts.status)&&(!opts.event||t.event===opts.event))
+    .sort((a,b)=>b.time-a.time || b.id.localeCompare(a.id,'en',{numeric:true}));
+}
+
+function incidentOpen(L,a) {
+  const key=id(a.id);
+  if (Object.hasOwn(L.incidents,key)) throw Error('Un incident porte déjà cet identifiant.');
+  const service=get(L.services,a.target,'Service');
+  const team=choose(a.team,teams,'Équipe responsable');
+  L.incidents[key]={id:key,target:service.id,team,title:text(a.title,'Intitulé'),severity:choose(a.severity,['P1','P2','P3'],'Priorité'),
+    opened:L.now,updated:L.now,closed:null,owner:text(a.owner,'Responsable'),timeline:[],status:'investigating'};
+  return key;
+}
+function incidentUpdate(L,a) {
+  const r=get(L.incidents,a.id,'Incident');
+  if (r.closed!==null) throw Error('Incident clôturé.');
+  const message=text(a.message,'Point de situation',1400);
+  const status=choose(a.status,['investigating','mitigating','watching'],'Étape');
+  r.status=status;
+  r.timeline.push({time:L.now,status,message});
+  r.updated=L.now;
+  return r.id;
+}
+function incidentClose(L,a) {
+  const r=get(L.incidents,a.id,'Incident');
+  if (r.closed!==null) throw Error('Incident déjà clôturé.');
+  const s=get(L.services,r.target,'Service');
+  if (s.hard!=='OK'||s.soft!=='OK') throw Error('Le service est encore en défaut. Confirme son rétablissement avant de clôturer.');
+  const summary=text(a.summary,'Résumé de résolution',1400);
+  r.closed=L.now;
+  r.updated=L.now;
+  r.status='closed';
+  r.timeline.push({time:L.now,status:r.status,message:summary});
+  return r.id;
+}
+function incidentView(L,opts={}) {
+  return values(L.incidents).filter(r=>(!opts.status||r.status===opts.status)&&(!opts.team||r.team===opts.team)&&(!opts.severity||r.severity===opts.severity))
+    .sort((a,b)=>a.severity.localeCompare(b.severity)||b.updated-a.updated).map(r=>{
+      const s=L.services[r.target];
+      return {...r,hard:s.hard,suppressed:suppression(L,s),duration:(r.closed ?? L.now)-r.opened,contact:onCall(L,r.team)?.contact};
+    });
+}
+
+function rotationConfig(L,a) {
+  const key=id(a.id),team=choose(a.team,teams,'Équipe');
+  const duration=number(a.duration,'Durée',60,86400*14,true);
+  const starts=number(a.delay,'Décalage',0,86400*14,true);
+  const start=L.now+starts,end=start+duration;
+  const contact=text(a.contact,'Titulaire',80);
+  const channel=choose(a.channel,['astreinte','appel','ticket'],'Canal');
+  const overlap=values(L.rotations).some(r=>r.id!==key&&r.team===team&&r.start<end&&start<r.end);
+  if (overlap) throw Error('Un autre créneau couvre déjà une partie de cette période pour l’équipe.');
+  L.rotations[key]={id:key,start,end,team,contact,channel};
+  return key;
+}
+function onCall(L,team,time=L.now) {
+  return values(L.rotations).find(r=>r.team===team&&r.start<=time&&time<r.end) || null;
+}
+
+function availability(L,s,start,end=L.now) {
+  if (!Number.isFinite(start)||!Number.isFinite(end)||start>=end) throw Error('Fenêtre de disponibilité invalide.');
+  const all=L.ev.filter(e=>e.kind==='check'&&e.fields.service===s.id&&e.time<=end).sort((a,b)=>a.time-b.time||a.id-b.id);
+  const previous=all.filter(e=>e.time<=start).at(-1)?.fields.state ?? 'PENDING';
+  const transitions=all.filter(e=>e.time>start);
+  const durations=Object.fromEntries(states.concat('PENDING').map(state=>[state,0]));
+  const segments=[];
+  let cursor=start,state=previous;
+  function segment(to) {
+    if (to<=cursor) return;
+    durations[state]=(durations[state]||0)+(to-cursor);
+    segments.push({start:cursor,end:to,state});
+  }
+  for (const event of transitions) {
+    segment(event.time);
+    state=event.fields.state;
+    cursor=event.time;
+  }
+  segment(end);
+  const unknown=durations.PENDING+durations.UNKNOWN;
+  const known=end-start-unknown;
+  return {start,end,durations,segments,known,unknown,ratio:known?durations.OK/known:null,coverage:known/(end-start)};
+}
+function burnWindows(L,s,minutesList=[5,30,60,360]) {
+  const end=L.now, after=httpProfile(L,s.host,end);
+  return minutesList.map(minutes=>{
+    const from=end-minutes*60, before=httpProfile(L,s.host,from), total=after.all-before.all;
+    let good=total-(after.failed-before.failed);
+    if (s.type==='latency') {
+      const now=httpBuckets(after).find(([bound])=>+bound===s.limit);
+      const then=httpBuckets(before).find(([bound])=>+bound===s.limit);
+      if (!now||!then) return {minutes,total,good:null,burn:null,ratio:null};
+      good=now[1]-then[1];
+    }
+    const ratio=total?good/total:null;
+    return {minutes,total,good,ratio,burn:ratio==null?null:(1-ratio)/(1-s.goal/100)};
+  });
+}
+function coverageReport(L) {
+  const statuses=values(L.targets).map(t=>{
+    const check=endpoint(L,t.host,t.port,t.path);
+    return {id:t.id,host:t.host,source:'scrape',status:!t.enabled?'disabled':check.status===200?'healthy':'failed',detail:'HTTP '+check.status};
+  });
+  for (const s of values(L.services).filter(s=>s.mode==='passive')) {
+    const age=s.passive?L.now-s.passive.time:null;
+    statuses.push({id:s.id,host:s.host,source:'passive',status:!s.enabled?'disabled':age==null?'missing':age>=s.freshness?'stale':'healthy',
+      detail:age==null?'Aucun résultat':age+' s depuis la dernière réception'});
+  }
+  for (const [host,a] of Object.entries(L.snmp)) {
+    const reachable=hostState(L,L.hosts[host])==='UP';
+    statuses.push({id:host,host,source:'snmp',status:!reachable||a.pollVersion==='2c'&&!a.v2?'failed':'healthy',detail:'Profil '+a.pollVersion});
+  }
+  for (const c of values(L.collectors)) {
+    statuses.push({id:c.host,host:c.host,source:'flows',status:!c.enabled?'disabled':hostState(L,L.hosts[c.host])==='UP'?'healthy':'failed',
+      detail:c.protocol+' · 1/'+c.sampling});
+  }
+  return statuses;
+}
+function trafficReport(L,opts={}) {
+  const end=opts.end??L.now,start=opts.start??end-900;
+  const current=flowRecords(L,{...opts,start,end});
+  const baseline=flowRecords(L,{...opts,start:start-(end-start),end:start});
+  const group=opts.by??'src';
+  const prev=new Map(topTalkers(baseline,group).map(r=>[r.key,r]));
+  const summary=topTalkers(current,group).map(r=>{
+    const old=prev.get(r.key)?.bytes||0;
+    return {...r,previous:old,delta:r.bytes-old,multiple:old?r.bytes/old:null};
+  });
+  const volumes=new Map();
+  for (const r of current) {
+    if (!volumes.has(r.time)) volumes.set(r.time,{in:0,out:0});
+    volumes.get(r.time)[r.direction]+=r.bytes;
+  }
+  const timeSeries={in:[],out:[]};
+  for (let t=Math.floor(start/60)*60+60;t<=end;t+=60) {
+    const v=volumes.get(t);
+    for (const direction of ['in','out']) timeSeries[direction].push([t,v?v[direction]*8/Math.min(60,t-start):null]);
+  }
+  return {start,end,current,baseline,summary,timeSeries};
+}
+
 function makeLab(spec) {
   const L = { schema: 1, lab: spec.id, now: T0, utcOffset: 1, seq: 0, ver: 0, R: {},
+    tlsExpiry: {web01:T0+47*86400},
     ui: { route: spec.start || 'dashboard' }, hosts: {}, services: {}, periods: clone(periods), windows: {}, snmp: {},
-    conditions: {}, outages: {}, collectors: {}, rules: {}, alerts: {}, targets: {}, endpoints: {}, slos: {}, boards: {}, notes: {}, observed: {}, ev: [] };
+    conditions: {}, outages: {}, traps: [], trapRoutes: {}, trapSources: {}, counterCaptures: {}, counterEvents: {}, targetHistory: {}, incidents: {}, rotations: {}, collectors: {}, rules: {}, alerts: {}, targets: {}, endpoints: {}, slos: {}, boards: {}, notes: {}, observed: {}, ev: [] };
   for (const row of inventory) {
     const h = makeHost(row);
     L.hosts[h.id] = h;
@@ -1003,10 +1394,11 @@ function makeLab(spec) {
   for (const host of ['mon01','web01','srv-fichiers01','backup01','api-paris01']) L.endpoints[host] = { 9100:'node' };
   for (const host of ['web01','api-paris01']) L.endpoints[host][9187] = 'app';
   for (const [host,port,job] of [['mon01',9100,'node'],['web01',9187,'billetterie'],['srv-fichiers01',9100,'node']]) {
-    operations.target(L, { host,port,job,interval:30,path:'/metrics' });
+    operations.target(L, { host,port,job,interval:30,path:'/metrics',seed:true });
   }
   operations.dashboard(L,{ id:'exploitation', title:'Supervision Aurora', audience:'operations', panels:['health','incidents','coverage'], horizon:24 });
   operations.slo(L,{ id:'billets-dispo', host:'web01', title:'Succès billetterie', goal:99.9, window:30, type:'success', owner:'Plateforme' });
+  seedOperations(L);
   if (spec.setup) spec.setup(L);
   for (const s of values(L.services)) {
     if (s.mode === 'passive' && !s.passive && !spec.passiveMissing?.includes(s.id)) s.passive = { time: L.now - 30, state:'OK', value:0, output:'Résultat initial reçu' };
@@ -1025,11 +1417,15 @@ function restore(spec, raw) {
   const recovered = typeof raw === 'string' ? JSON.parse(raw) : clone(raw);
   if (!recovered || recovered.schema !== 1 || recovered.lab !== spec.id) throw Error('Instantané incompatible avec cette mission.');
   recovered.R = {};
+  for (const key of ['trapRoutes','trapSources','counterCaptures','counterEvents','targetHistory','incidents','rotations']) recovered[key] ||= {};
+  recovered.traps ||= [];
   return recovered;
 }
 function observation(L, kind, key) { return Object.hasOwn(L.observed, kind + ':' + key); }
 const api = { act, observe, observation, get, hostBy, hostState, serviceView, suppression, maintenance, periodOpen,
   activeResult, signal, interfaces, snmpQuery, snmpRows, resolveOid, endpoint, exposition, promQuery, promJSON, labelString,
-  flowRecords, topTalkers, logSearch, sloReport, serviceSeries, capacity, percentile };
+  flowRecords, topTalkers, logSearch, sloReport, serviceSeries, capacity, percentile,
+  trapCatalog, trapView, incidentView, coverageReport, availability, burnWindows, trafficReport, onCall,
+  counterRead, counterDelta, counterTimeline, capacityPlan, compareCoverage, resourceLoad, probeQueue, pluginLoadResult };
 G.SUP = { api, T0, states, sites, teams, profiles, definitions, dashboardPanels, clone, log, makeLab, snapshot, restore };
 })(typeof window !== 'undefined' ? window : globalThis);

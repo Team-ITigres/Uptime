@@ -15,6 +15,111 @@ const beforeLimit = (L, id) => {
 };
 const attr = (L, host, k) => L.assets[host].test[k] === true;
 const q = s => "'" + s.replace(/'/g, "'\"'\"'") + "'";
+const decision = id => {
+ const r = IR.rules[id];
+ return 'ir decide ' + id + ' ' + [r.decision, r.checks.target, r.checks.control].map(q).join(' ');
+};
+const windowsReview = [
+ 'Get-Process -Name vente',
+ 'Get-CimInstance Win32_Process',
+ 'Get-NetTCPConnection -State Established',
+ "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625}",
+ "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4688}",
+ "Get-WinEvent -FilterHashtable @{LogName='System'; Id=7045}",
+ 'Get-ScheduledTask',
+ 'Get-LocalUser',
+];
+const linuxReview = [
+ 'date -u',
+ 'journalctl -u nginx.service --utc --no-pager -n 10',
+ 'journalctl -u billetterie.service --utc --no-pager -n 10',
+];
+const firewall = [
+ 'New-NetFirewallRule -DisplayName IR-T42-Sortie -Direction Outbound -Action Block -RemoteAddress 10.20.30.0/24',
+ 'New-NetFirewallRule -DisplayName IR-T42-Entree -Direction Inbound -Action Block -RemoteAddress 10.20.30.0/24',
+ 'Get-NetFirewallRule -DisplayName IR-T42-Sortie,IR-T42-Entree',
+ 'Get-NetTCPConnection -State Established',
+];
+const linuxCollection = [
+ 'date -u',
+ 'ps auxf > /ir/processes.txt',
+ 'ss -tpn > /ir/sockets.txt',
+ 'last -F > /ir/sessions.txt',
+ 'tar -cf /ir/volatile.tar /ir/processes.txt /ir/sockets.txt /ir/sessions.txt',
+ 'tar -tf /ir/volatile.tar',
+ "journalctl -u billetterie.service --since '2026-12-08 08:05:00 UTC' --until '2026-12-08 08:10:00 UTC' -o export --no-pager > /ir/app.journal-export",
+ "journalctl -u nginx.service --since '2026-12-08 08:05:00 UTC' --until '2026-12-08 08:10:00 UTC' -o export --no-pager > /ir/proxy.journal-export",
+ 'tar -cf /ir/logs.tar /ir/app.journal-export /ir/proxy.journal-export',
+ 'tar -tf /ir/logs.tar',
+ 'sha256sum /ir/volatile.tar /ir/logs.tar',
+ 'cp /ir/volatile.tar /evidence/volatile.tar',
+ 'cp /ir/logs.tar /evidence/logs.tar',
+ 'sha256sum /evidence/volatile.tar /evidence/logs.tar',
+ 'ir ingest',
+];
+const windowsCollection = String.raw`Get-CimInstance Win32_Process | Export-Csv C:\IR\processes.csv -NoTypeInformation
+Get-NetTCPConnection | Export-Csv C:\IR\sockets.csv -NoTypeInformation
+tar.exe -cf C:\IR\volatile.tar C:\IR\processes.csv C:\IR\sockets.csv
+tar.exe -tf C:\IR\volatile.tar
+wevtutil epl Security C:\IR\Security.evtx
+wevtutil epl System C:\IR\System.evtx
+tar.exe -cf C:\IR\logs.tar C:\IR\Security.evtx C:\IR\System.evtx
+tar.exe -tf C:\IR\logs.tar
+Get-FileHash -Path C:\IR\volatile.tar -Algorithm SHA256
+Get-FileHash -Path C:\IR\logs.tar -Algorithm SHA256
+Copy-Item -Path C:\IR\volatile.tar -Destination E:\Evidence\volatile.tar
+Copy-Item -Path C:\IR\logs.tar -Destination E:\Evidence\logs.tar
+Get-FileHash -Path E:\Evidence\volatile.tar -Algorithm SHA256
+Get-FileHash -Path E:\Evidence\logs.tar -Algorithm SHA256
+ir ingest`.split('\n');
+const terminal = {
+ 2: {
+  poste01: windowsReview,
+  web01: linuxReview,
+  mon01: ['journalctl -u metrologie.service --utc --no-pager -n 10'],
+  'adm-ql01': IR.scenarios[1].steps.map(decision),
+ },
+ 4: {
+  'adm-ql01': [decision('warrant')],
+  web01: linuxCollection,
+ },
+ 5: {
+  poste01: [...windowsReview.slice(0, 3), ...firewall],
+  'adm-id01': [
+   'Get-ADUser -Identity svc-export -Properties PasswordLastSet',
+   'Disable-ADAccount -Identity svc-export',
+   'Get-ADUser -Identity svc-export -Properties PasswordLastSet',
+   'Revoke-MgUserSignInSession -UserId svc-export@aurora-sport.fr',
+  ],
+  web01: [
+   'ss -tpn',
+   'iptables -I OUTPUT -d 192.0.2.44/32 -p tcp --dport 443 -j DROP',
+   'iptables -S OUTPUT',
+   'usermod -L svc-export',
+   'passwd -S svc-export',
+   'curl -i -X DELETE https://billetterie.test/admin/sessions/svc-export',
+   'curl -i -X POST https://billetterie.test/recette/exports/T42-TEST',
+   'curl -i -X POST https://billetterie.test/recette/billets/B17-TEST',
+   'ss -ltnp',
+  ],
+ },
+ 7: {
+  'adm-id01': [
+   decision('root'),
+   'Get-ADUser -Identity svc-export -Properties PasswordLastSet',
+   'Set-ADAccountPassword -Identity svc-export -Reset -NewPassword (Get-Secret -Name IR-SvcExportNext)',
+   'Get-ADUser -Identity svc-export -Properties PasswordLastSet',
+   ...['image', 'restore', 'test', 'release'].map(decision),
+  ],
+ },
+ 8: {
+  poste01: [
+   decision('reopen'), ...firewall,
+   ...windowsReview.slice(3), ...windowsCollection,
+   ...['clearance', 'final', 'retro'].map(decision),
+  ],
+ },
+};
 function lab(n, level, mins, route, brief, objectives, hints, rationale) {
  const scenario = IR.scenarios[n - 1];
  const extra = n === 3 ? {
@@ -22,7 +127,6 @@ function lab(n, level, mins, route, brief, objectives, hints, rationale) {
    const t = L.tasks.find(a => a.owner === 'Karim' && a.text.includes('flux résiduels'));
    if (t.closed == null) IR.finish(L, t.id, 'Flux résiduels relevés, file stable lors du contrôle de relève.');
   },
-  cli: ["ir finish A1 'Flux résiduels relevés, file stable lors du contrôle de relève.'"]
  } : null;
  const solutionSteps = scenario.steps.map((id, i) => {
   const r = IR.rules[id];
@@ -33,12 +137,12 @@ function lab(n, level, mins, route, brief, objectives, hints, rationale) {
  return {
   id: 'incident-' + n, n, title: scenario.name, level, mins,
   brief: '<p>' + scenario.brief + '</p>' + brief,
-  routers: {'adm-ql01': {}}, consoles: ['cell'], firstWindow: 'c:cell',
+  routers: Object.fromEntries([...new Set(['adm-ql01', ...Object.keys(terminal[n] || {})])].map(host => [host, {}])),
+  consoles: ['cell'], firstWindow: 'c:cell',
   start: {cell: route}, objectives, hints, solutionSteps,
-  solution: {'adm-ql01': [...scenario.steps.map(id => {
-   const r = IR.rules[id];
-   return 'ir decide ' + id + ' ' + [r.decision, r.checks.target, r.checks.control].map(q).join(' ');
-  }), ...(extra?.cli || [])].join('\n')},
+  ...(terminal[n] ? {
+   solution: Object.fromEntries(Object.entries(terminal[n]).map(([host, commands]) => [host, commands.join('\n')])),
+  } : {}),
   solve(L, api) {
    for (const id of scenario.steps) if (!recorded(L, id)) {
     const d = api.deadlines(L).find(x => x.id === id);
@@ -79,7 +183,7 @@ G.LABS = [
  lab(2, 'Fondation', 20, 'temps',
   `<p><b>Question de Léa.</b> « Est-ce un échec d’export ou une extraction terminée ? » Ouvre les capteurs de <code>poste01</code>, <code>web01</code> et <code>mon01</code>. Le portail affiche l’heure de Paris tandis que le collecteur conserve l’UTC. Annote la conversion et garde la valeur d’origine pour qu’un collègue puisse vérifier ton rapprochement.</p>
   <p>Le même identifiant fonctionnel apparaît des deux côtés du service. Le proxy attribue un point de terminaison et l’application indique le statut métier. Compare ces observations avec la demande d’exploitation et le ticket de métrologie. L’adresse de documentation du scénario sert de pivot contextuel, avec une source et un actif associés. Le périmètre établi reste révisable.</p>
-  <p><b>Passage au terminal.</b> <code>ir events web01</code> puis <code>grep -n T42 /capteurs/web01.log</code> donnent deux lectures de la même source avec un contexte différent. Utilise <code>ir events poste01</code> en parallèle pour corroborer le passage. Dans la console, la chronologie distingue l’ordre des faits et l’ordre de saisie.</p>`,
+  <p><b>Passage au terminal.</b> <code>ir events web01</code> puis <code>grep -n T42 /capteurs/web01.log</code> donnent deux lectures de la même source avec un contexte différent. Utilise <code>ir events poste01</code> en parallèle pour corroborer le passage. Sur <code>poste01</code>, rapproche les événements Windows 4624, 4625 et 4688 et les connexions actives. Sur <code>web01</code> et <code>mon01</code>, lis les unités concernées avec <code>journalctl --utc</code>. Consigne les arbitrages sur le bastion.</p>`,
   [
    objective('La référence UTC est choisie et la valeur d’origine est conservée.', L => L.assessment?.clock?.reference === 'UTC' && L.assessment.clock.keepOriginal),
    objective('Le journal applicatif et le proxy sont corroborés.', L => L.assessment?.sources?.includes('Journal applicatif') && L.assessment.sources.includes('Proxy')),
@@ -90,7 +194,7 @@ G.LABS = [
   ],
   [
    'Commence par le décalage d’une heure entre le portail en CET et le collecteur en UTC. Garde le champ brut.',
-   'Filtre la chronologie sur T42. Compare qui a vu la demande et qui a vu la fin de traitement. Un code de réponse seul peut manquer le statut métier.',
+   'Compare les unités nginx.service et billetterie.service avec journalctl --utc. Filtre la chronologie sur T42. Compare qui a vu la demande et qui a vu la fin de traitement. Un code de réponse seul peut manquer le statut métier.',
    'Relève le proxy sur web01 et le départ sur poste01. Rattache 192.0.2.44 à la transaction, à l’actif et à la période.',
    'Le test approuvé sur mon01 occupe une autre chaîne explicative. Termine la déclaration avec la confirmation d’absence de mandat.'
   ],
@@ -130,7 +234,7 @@ G.LABS = [
  lab(4, 'Intermédiaire', 25, 'coffre',
   `<p><b>Périmètre autorisé.</b> Le mandat signé porte sur web01 et la fenêtre T42. L’export est suspendu en amont et le canal de gestion reste disponible. Décide du premier relevé en fonction de la durée de vie de l’information. L’acquisition volatile du simulateur consigne l’état des processus et des connexions ; elle représente une collecte ciblée, sans image mémoire complète réelle.</p>
   <p>Exporte ensuite le journal brut avec sa période. Le simulateur produit deux objets horodatés. Recalcule les empreintes, examine le transfert au coffre RSSI et produis une copie de travail avec référence au manifeste. Une concordance témoigne de l’intégrité du flux collecté à partir du point de contrôle. L’origine et les conditions de collecte reposent aussi sur la provenance et le mandat.</p>
-  <p><b>Bastion.</b> Après le mandat, <code>ir collect web01 volatile</code> et <code>ir collect web01 logs</code> alimentent le manifeste. <code>ir verify web01</code>, <code>ir deposit web01</code> et <code>ir copy web01</code> correspondent aux étapes de vérification, remise et duplication. Vérifie la copie avec <code>sha256sum /copies/P1.json</code> et compare à <code>ir pieces</code>. L’original est consultable uniquement via ses métadonnées en console.</p>`,
+  <p><b>Terminal web01.</b> Après le mandat, capture <code>ps auxf</code>, <code>ss -tpn</code> et <code>last -F</code> dans <code>/ir</code>. Regroupe ces relevés dans <code>volatile.tar</code> et les exports <code>journalctl -o export</code> dans <code>logs.tar</code>. Calcule les SHA-256 avant la copie, puis recalcule-les sur le support <code>/evidence</code>. <code>ir ingest</code> vérifie ces contrôles, dépose les originaux et crée les copies de travail.</p>`,
   [
    objective('Le mandat désigne web01 et la fenêtre T42.', L => L.assessment?.warrant?.host === 'web01' && L.assessment.warrant.window === 'Fenêtre T42'),
    objective('Le manifeste de web01 contient le volatil avant les journaux bruts.', L => L.pieces.filter(p => p.host === 'web01').map(p => p.kind).join(',') === 'volatile,logs'),
@@ -155,7 +259,7 @@ G.LABS = [
  lab(5, 'Intermédiaire', 25, 'service',
   `<p><b>Contrainte.</b> Arrête la sortie de T42 tout en conservant la validation des tickets et le canal de gestion EDR du poste. L’alimentation de <code>poste01</code> reste en place pour la conservation des traces. <code>fw01</code> distingue les deux usages du frontal. La suspension de <code>svc-export</code> bloque les nouveaux accès ; la décision de révocation traite les sessions qui existaient déjà.</p>
   <p><b>Recette contradictoire.</b> Un lot vide de recette doit échouer sans toucher de données de production. Un billet synthétique doit passer et produire un événement de contrôle. Dans Continuité, compare les résultats, puis dans Chronologie retrouve les mesures prises par le pare-feu, l’agent et les sondes.</p>
-  <p>Selon le périmètre de la garde, utilise l’interface ou <code>ir isolate poste01</code>, <code>ir restrict web01 export</code>, <code>ir suspend svc-export</code> et <code>ir revoke svc-export</code>. Ces commandes pilotent le modèle local. Pour rester reproductible, transcris le test positif et le test négatif avec l’identifiant témoin et la limite résiduelle.</p>`,
+  <p>Au terminal, borne les règles Windows entrante et sortante au réseau applicatif <code>10.20.30.0/24</code>. Sur <code>web01</code>, filtre uniquement la sortie TCP/443 vers <code>192.0.2.44</code>. Dans <code>adm-id01</code>, suspends le compte AD puis révoque les sessions de connexion via Microsoft Graph. Invalide ensuite le cache de sessions dans l’application de recette. Pour rester reproductible, transcris le test positif et le test négatif avec l’identifiant témoin et la limite résiduelle.</p>`,
   [
    objective('poste01 est en quarantaine avec l’alimentation et la gestion EDR maintenues.', L => IR.status(L).quarantine && IR.status(L).management && L.assets.poste01.power),
    objective('Le périmètre filtré suspend l’export en laissant le frontal de validation disponible.', L => L.assets.web01.network === 'export suspendu' && !L.service.export && IR.status(L).gates),
@@ -206,7 +310,7 @@ G.LABS = [
   ]),
  lab(7, 'Avancé', 28, 'service',
   `<p><b>Point de départ.</b> Le scénario considère que les preuves de la première intervention ont été remises. La faiblesse confirmée combine un droit d’export trop large, une version de secret exposée et une image qui doit recevoir la correction. Les opérations repartent d’une identité d’administration et d’une source d’image vérifiées.</p>
-  <p><b>Recette.</b> Réduit le droit au périmètre du lot et teste la décision d’autorisation avec des données synthétiques. Révoque l’ancienne version après rotation. Recrée web01 dans la zone de recette et réconcilie la sauvegarde vérifiée avec le journal du repli : douze minutes séparent le point restauré et l’arrêt, pour un RPO local de quinze minutes. Vérifie la présence des passages en comparant l’état applicatif et le collecteur central.</p>
+  <p><b>Recette.</b> Réduit le droit au périmètre du lot et teste la décision d’autorisation avec des données synthétiques. Le coffre de recette du terminal PowerShell fournit le secret de remplacement via <code>Get-Secret</code>. Passe ce secret directement à <code>Set-ADAccountPassword</code>, puis vérifie <code>PasswordLastSet</code>. Les anciennes sessions sont déjà invalidées dans ce scénario. Recrée web01 dans la zone de recette et réconcilie la sauvegarde vérifiée avec le journal du repli : douze minutes séparent le point restauré et l’arrêt, pour un RPO local de quinze minutes. Vérifie la présence des passages en comparant l’état applicatif et le collecteur central.</p>
   <p>Tu disposes d’un billet témoin et d’un guichet pilote. Distingue la preuve d’une première validation, le refus du doublon et l’observation des deux résultats sur le journal central. Le pilote élargira la reprise après observation. La condition de retrait est un double passage ou un échec du contrôle métier prévu.</p>`,
   [
    objective('L’autorisation applique un rôle minimal et un contrôle par lot.', L => !!L.service.least && L.records.root?.control === 'Contrôle par lot'),
@@ -234,7 +338,7 @@ G.LABS = [
   `<p><b>Situation de relève.</b> La première cellule a documenté ses dépôts. Tu retrouves un premier rapport détaillé au CSIRT daté du 8 décembre à 09 h 30 UTC. Le 10 décembre, un terminal de guichet contient une seconde file qui échappe à l’inventaire initial. Le téléphone de Karim est joignable et Sofiane confirme l’existence d’un terminal de prêt.</p>
   <p><b>Conduite.</b> Réouvre le pilotage avant d’isoler le poste. Protège le canal de gestion et la collecte autorisée. Transfère les deux pièces au coffre, puis neutralise la file en gardant la voie de prêt. Le billet de recette doit laisser un seul passage. Compare la situation de service, les scellés et les écritures avant d’établir le rapport final.</p>
   <p><b>Clôture.</b> Le CSIRT attend une description de la gravité, de l’impact, de la cause probable, des mesures appliquées et des effets transfrontières connus. Le rapport final dépend de l’horloge ouverte par le dépôt détaillé. Les tâches du retour d’expérience doivent avoir des titulaires, des dates et des essais vérifiables. Dans Relève, relis les références qui permettent à la prochaine garde de poursuivre le suivi.</p>
-  <p>Dans le bastion, <code>ir archive poste01</code> conserve le volatil et les journaux dans l’ordre du mandat, après le confinement. <code>ir deadlines</code> recopie les échéances du même dossier. Le rapport final s’articule avec les transmissions précédentes, chacune conservée avec son propre reçu.</p>`,
+  <p>Dans PowerShell sur <code>poste01</code>, conserve d’abord les processus et les connexions avec <code>Export-Csv</code>, puis exporte les canaux Security et System avec <code>wevtutil epl</code>. Calcule les empreintes des deux archives avant et après copie sur <code>E:\\Evidence</code>, puis remets-les avec <code>ir ingest</code>. Le bastion permet de relire les échéances avec <code>ir deadlines</code>. Le rapport final s’articule avec les transmissions précédentes, chacune conservée avec son propre reçu.</p>`,
   [
    objective('La file secondaire déclenche la réouverture P1 avec le pilote informé.', L => L.priority === 'P1' && L.records.reopen?.target === 'Nouvelle file' && L.records.reopen.control === 'Pilote informé'),
    objective('poste01 est isolé avec gestion et alimentation préservées.', L => IR.status(L).quarantine && IR.status(L).management && L.assets.poste01.power),
@@ -246,7 +350,7 @@ G.LABS = [
   [
    'Dans Relève, distingue les anciennes notifications de la file qui vient d’apparaître. Réouvre une décision P1 avec le motif observé.',
    'La voie de prêt laisse la possibilité de segmenter poste01. Confirme que le canal de gestion reste accessible pour la collecte.',
-   'Relis le manifeste de poste01 avant de neutraliser la file. Le terminal de prêt doit réussir un seul passage, avec une trace de recette.',
+   'Empaquette les deux exports EVTX dans logs.tar. Relis le manifeste de poste01 avant de neutraliser la file. Le terminal de prêt doit réussir un seul passage, avec une trace de recette.',
    'Le rapport final part du dépôt détaillé, pas de la première alerte. Après le reçu, attribue les deux engagements du RETEX avec leurs horizons locaux.'
   ],
   [
