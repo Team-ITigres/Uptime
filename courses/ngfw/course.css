@@ -24,7 +24,7 @@
 .fw-root textarea{width:100%;resize:vertical}
 .fw-root input:focus,.fw-root select:focus,.fw-root textarea:focus{outline:2px solid var(--f-acc);outline-offset:-1px}
 .fw-root :focus-visible{outline:2px solid var(--f-acc);outline-offset:1px}
-.fw-root code{font:11.5px 'JetBrains Mono',ui-monospace,Consolas,monospace;background:var(--f-bg3);padding:0 4px;border-radius:3px}
+.fw-root code{color:var(--f-ink2);font:11.5px 'JetBrains Mono',ui-monospace,Consolas,monospace;background:var(--f-bg3);padding:0 4px;border-radius:3px}
 .fw-ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}
 .fw-ic.sm{width:13px;height:13px}.fw-ic.xs{width:10px;height:10px}
 .mono,.fw-root .mono{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:11px}
@@ -42,7 +42,6 @@
 .fw-tabs button:hover{color:#fff;background:var(--f-hd2)}
 .fw-tabs button.on{color:#fff;background:var(--f-hd2);border-bottom-color:var(--f-org)}
 .fw-hr{display:flex;align-items:center;gap:6px;margin-left:auto;white-space:nowrap}
-.fw-sim{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:99px;border:1px dashed currentColor;font-size:10.5px;color:var(--f-hdink)}
 .fw-commit{position:relative;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:3px;color:#fff;font-weight:700;background:rgba(255,255,255,.08)}
 .fw-commit:hover{background:rgba(255,255,255,.16)}
 .fw-commit.pend{background:var(--f-org);color:#1a1205}
@@ -132,8 +131,9 @@ button.fw-tn:hover{background:var(--f-bg3)}
 .fw-btn.pri:hover:not(:disabled){filter:brightness(1.08);background:var(--f-acc)}
 .fw-btn.sm{min-height:24px;border:1px solid var(--f-line2);background:var(--f-bg)}
 .fw-dlgf .fw-btn:not(.pri){border:1px solid var(--f-line2);background:var(--f-bg)}
-.fw-note{display:flex;gap:6px;align-items:flex-start;margin:8px 0;padding:7px 9px;border-radius:2px;background:var(--f-accbg);color:var(--f-ink2);line-height:1.45}
-.fw-note .fw-ic{color:var(--f-acc);margin-top:1px}
+.fw-note{position:relative;display:block;margin:8px 0;padding:7px 9px 7px 29px;border-radius:2px;background:var(--f-accbg);color:var(--f-ink2);line-height:1.45}
+.fw-note>.fw-ic{position:absolute;left:9px;top:9px;color:var(--f-acc)}
+.fw-note .fw-ic{color:var(--f-acc)}
 .fw-empty{display:flex;gap:8px;align-items:center;padding:30px;color:var(--f-mute)}
 /* filtres de journaux */
 .fw-ffilter{display:flex;gap:3px;align-items:center;margin-bottom:4px}
@@ -316,3 +316,6 @@ button.fw-g-rule:hover:not(:disabled){border-color:var(--g-acc)}
 .fw-g-browser.ok{border-color:#13804e}.fw-g-browser.warn{border-color:#c4313b;background:color-mix(in srgb,#c4313b 8%,transparent)}
 .fw-g-ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media (max-width:640px){.fw-g-rule{grid-template-columns:18px 1fr 1fr 60px;font-size:11px}.fw-g-rule>.hm{display:none}.fw-g-cert{grid-template-columns:1fr}}
+/* passe de finition : titres dans la police de l'interface, cellules de grille sans retour à la ligne (défilement horizontal comme PAN-OS) */
+:where(.fw-root) :is(h2,h3,h4,h5){font-family:inherit;letter-spacing:normal}
+.fw-tw>.fw-t td{white-space:nowrap}
