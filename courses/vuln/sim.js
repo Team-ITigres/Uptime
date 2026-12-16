@@ -109,7 +109,7 @@
             old: '1.8-4',
             fixed: '1.8-5',
             cwe: 'CWE-400',
-            cvss: 6.8,
+            cvss: 6.5,
             epss: 0.018,
             kev: false,
             reload: 'service',
@@ -127,7 +127,7 @@
             old: '5.2-7',
             fixed: '5.2-8',
             cwe: 'CWE-125',
-            cvss: 9.3,
+            cvss: 8.7,
             epss: 0.002,
             kev: false,
             reload: 'boot',
@@ -145,7 +145,7 @@
             old: 'LAB.410',
             fixed: 'LAB.512',
             cwe: 'CWE-787',
-            cvss: 8.6,
+            cvss: 8.5,
             epss: 0.21,
             kev: false,
             reload: 'boot',
@@ -163,7 +163,7 @@
             old: '7.1.2',
             fixed: '7.1.5',
             cwe: 'CWE-287',
-            cvss: 9.2,
+            cvss: 9.3,
             epss: 0.44,
             kev: true,
             reload: 'boot',
@@ -193,7 +193,71 @@
                 'Désactiver la fonction concernée et organiser un rapprochement manuel des expéditions.',
         },
     };
+    // Fiche « plugin » telle que l’affiche Tenable Vulnerability Management.
+    // Produits, références LAB et identifiants de plugin sont fictifs (exercice) ;
+    // les vecteurs CVSS sont réels et cohérents avec les scores affichés.
+    const plugins = {
+        web: {
+            id: 990101, family: 'Ubuntu Local Security Checks', type: 'local',
+            title: 'Ubuntu 24.04 LTS : aurora-web vulnerability (LAB-2026-4101)',
+            cvss3: 8.8, v3: 'CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H',
+            v4: 'CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N',
+            vpr: 9.4, maturity: 'Élevée', intensity: 'Très élevée', recency: '0 à 7 jours', sources: 'Sites d’actualité sécurité, réseaux sociaux',
+            published: '2026-11-03', patched: '2026-11-05', kevAdded: '2026-11-10', kevDue: '2026-12-01',
+            synopsis: 'Le paquet aurora-web installé sur l’hôte distant est affecté par une absence de contrôle d’autorisation.',
+            solution: 'Mettre à jour le paquet aurora-web vers la révision 3.4.1-2 ou ultérieure, puis relancer le service aurora-web.',
+        },
+        agent: {
+            id: 990102, family: 'Ubuntu Local Security Checks', type: 'local',
+            title: 'Ubuntu 24.04 LTS : aurora-agent vulnerability (LAB-2026-4102)',
+            cvss3: 6.5, v3: 'CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H', v4: null,
+            vpr: 3.6, maturity: 'Non prouvée', intensity: 'Très faible', recency: 'Aucune menace enregistrée', sources: 'Aucune source enregistrée',
+            published: '2026-10-21', patched: '2026-10-28',
+            synopsis: 'Le paquet aurora-agent installé sur l’hôte distant est affecté par une consommation incontrôlée de ressources.',
+            solution: 'Mettre à jour le paquet aurora-agent vers la révision 1.8-5 ou ultérieure, puis relancer le service aurora-agent.',
+        },
+        core: {
+            id: 990103, family: 'Ubuntu Local Security Checks', type: 'local',
+            title: 'Ubuntu 24.04 LTS : aurora-core vulnerability (LAB-2026-4103)',
+            cvss3: 7.5, v3: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N',
+            v4: 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N',
+            vpr: 5.9, maturity: 'Preuve de concept', intensity: 'Faible', recency: '31 à 60 jours', sources: 'Dépôt de code public',
+            published: '2026-09-29', patched: '2026-10-06',
+            synopsis: 'La bibliothèque aurora-core installée sur l’hôte distant permet une lecture hors limites lors du traitement d’un document.',
+            solution: 'Mettre à jour le paquet aurora-core vers la révision 5.2-8 ou ultérieure, puis redémarrer l’hôte pour renouveler tous les processus qui chargent la bibliothèque.',
+        },
+        win: {
+            id: 990104, family: 'Windows : Microsoft Bulletins', type: 'local',
+            title: 'KB9900042: Windows 11 version 24H2 / Windows Server 2025 Security Update (November 2026)',
+            cvss3: 7.8, v3: 'CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H',
+            v4: 'CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N',
+            vpr: 6.7, maturity: 'Fonctionnelle', intensity: 'Faible', recency: '8 à 30 jours', sources: 'Sites d’actualité sécurité',
+            published: '2026-11-10', patched: '2026-11-10',
+            synopsis: 'L’hôte Windows distant n’a pas reçu la mise à jour cumulative de sécurité KB9900042.',
+            solution: 'Approuver et déployer la mise à jour cumulative KB9900042 (anneaux Windows Update for Business, Autopatch ou WSUS), puis redémarrer.',
+        },
+        edge: {
+            id: 990105, family: 'Firewalls', type: 'remote',
+            title: 'AuroraGate OS 7.1.x < 7.1.5 Authentication Bypass (LAB-2026-4105)',
+            cvss3: 9.8, v3: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H',
+            v4: 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N',
+            vpr: 9.7, maturity: 'Élevée', intensity: 'Très élevée', recency: '0 à 7 jours', sources: 'Sites d’actualité sécurité, forums, réseaux sociaux',
+            published: '2026-11-06', patched: '2026-11-09', kevAdded: '2026-11-12', kevDue: '2026-12-03',
+            synopsis: 'La version du système de la passerelle distante permet de contourner l’authentification de l’interface de gestion.',
+            solution: 'Installer AuroraGate OS 7.1.5 ou ultérieure après bascule du membre HA, sauvegarde de configuration et vérification de l’image. En attendant, restreindre l’interface de gestion aux adresses d’administration.',
+        },
+        zero: {
+            id: 990106, family: 'Misc.', type: 'remote',
+            title: 'aurora-sync 2.0 Remote Abuse (LAB-2026-4106) (Zero Day)',
+            cvss3: null, v3: null, v4: null, risk: 'Critique',
+            vpr: null, maturity: 'Élevée', intensity: 'Très élevée', recency: '0 à 7 jours', sources: 'Alerte éditeur',
+            published: '2026-11-15', patched: null,
+            synopsis: 'Le connecteur aurora-sync exposé est visé par des abus signalés par l’éditeur. Aucun correctif n’est encore publié.',
+            solution: 'Aucun correctif à ce jour. Désactiver la fonction de synchronisation exposée, conserver les journaux et appliquer la révision 2.0-2 dès sa publication.',
+        },
+    };
     Object.entries(catalog).forEach(([key, c], i) => {
+        Object.assign(c, { plugin: plugins[key] });
         c.key = key;
         c.ref = 'LAB-2026-' + (4101 + i);
         c.cpe =
@@ -487,7 +551,7 @@
             'Exposition : ' + a.exposure,
             { Internet: 25, Interne: 10, Isolé: 0 }[a.exposure],
         );
-        if (c.cvss != null) weigh('Sévérité CVSS-B', Math.round(2 * c.cvss));
+        if (c.cvss != null) weigh(c.plugin?.v4 ? 'Score CVSS v4.0' : 'Score CVSS v3.1', Math.round(2 * c.cvss));
         if (c.epss != null && c.epss * 100 >= L.settings.epss)
             weigh('EPSS au seuil interne ou au-dessus', 10);
         if (c.kev) weigh('Exploitation connue (exercice)', 25);
@@ -501,6 +565,50 @@
                     ? 'P3'
                     : 'P4';
         return { points, factors, priority };
+    }
+    // Gravité Tenable : dérivée du score CVSS v3.1 (réglage par défaut du produit).
+    const severities = ['Critique', 'Élevée', 'Moyenne', 'Faible', 'Info'];
+    function severity(c) {
+        const p = c.plugin || {};
+        if (p.cvss3 == null) return p.risk || 'Info';
+        return p.cvss3 >= 9 ? 'Critique' : p.cvss3 >= 7 ? 'Élevée' : p.cvss3 >= 4 ? 'Moyenne' : p.cvss3 > 0 ? 'Faible' : 'Info';
+    }
+    const vprLevel = (v) => v == null ? '—' : v >= 9 ? 'Critique' : v >= 7 ? 'Élevée' : v >= 4 ? 'Moyenne' : 'Faible';
+    // Sortie du plugin, au format des contrôles Tenable (local : paquet ; distant : bannière).
+    function output(L, f) {
+        const a = asset(L, f.host), c = catalog[f.key];
+        if (f.key === 'win') {
+            if (a.installed === c.fixed && a.active === c.fixed) return 'Le correctif KB9900042 est installé et actif.';
+            return [
+                'The remote host is missing one of the following rollup KBs :',
+                '  - 9900042',
+                '',
+                '  - C:\\Windows\\system32\\ntoskrnl.exe has not been patched.',
+                '    Remote version : ' + a.active,
+                '    Should be      : ' + c.fixed,
+            ].join('\n');
+        }
+        if (f.key === 'edge' || f.key === 'zero' || f.signal === 'Bannière') {
+            const shown = f.key === 'edge' ? a.active : a.active.split('-')[0];
+            return [
+                '  Path              : ' + (f.key === 'edge' ? 'https://' + a.ip + ':4443/' : 'tcp/' + ({ agent: '9100', core: '8080', zero: '8443' }[f.key] || '443') + '/www'),
+                '  Version source    : bannière (' + (f.key === 'edge' ? 'page de connexion de l’interface de gestion' : 'en-tête HTTP Server') + ')',
+                '  Installed version : ' + shown,
+                '  Fixed version     : ' + (f.key === 'zero' && !L.release ? 'aucune (correctif non publié)' : c.fixed),
+            ].join('\n');
+        }
+        return [
+            'Remote package installed : ' + c.pkg + '_' + a.installed,
+            'Should be                : ' + c.pkg + '_' + c.fixed,
+        ].join('\n');
+    }
+    // Résultats ouverts à une date donnée (heure relative), pour la tendance du tableau de bord.
+    function openAt(L, h) {
+        return L.findings.filter((f) => {
+            if (f.detected > h) return false;
+            const end = f.closed != null ? f.closed : f.fp?.at;
+            return end == null || end > h;
+        });
     }
     const priority = (L, f) => f.rating?.priority || risk(L, f).priority;
     const due = (L, f) => f.detected + L.policies[priority(L, f)];
@@ -906,6 +1014,11 @@
         return r;
     }
     Object.assign(V, {
+        severities,
+        severity,
+        vprLevel,
+        output,
+        openAt,
         date,
         clone,
         owners,
@@ -1063,6 +1176,8 @@
                             c.ref,
                             c.cwe,
                             c.cpe,
+                            c.plugin.id,
+                            c.plugin.title,
                             f.id,
                             f.ticket?.id,
                             f.ticket?.owner,
@@ -1082,6 +1197,9 @@
                     }
                     case 'priority':
                         if (priority(L, f) !== value) return false;
+                        break;
+                    case 'severity':
+                        if (severity(c) !== value) return false;
                         break;
                     case 'state':
                         if (status(L, f) !== value) return false;

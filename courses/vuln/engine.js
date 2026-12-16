@@ -507,7 +507,7 @@
     const sub = args[0] || 'help';
     if (sub === 'help' || sub === '--help' || sub === '-h') {
       return [
-        'vigie-cli — Client en ligne de commande Vigie Aurora',
+        'vigie-cli — outil interne Aurora : pilote l’API Tenable Vulnerability Management et l’ITSM',
         '  vigie-cli status [host]                 État détaillé d’un actif',
         '  vigie-cli list [assets|findings|queue]  Lister actifs, résultats ou file',
         '  vigie-cli metrics                       Indicateurs globaux (couverture, MTTR)',
@@ -801,7 +801,7 @@
 
     if (cmd === 'which') {
       if (!args.length) return { out: '', code: 1 };
-      const known = ['apt', 'apt-get', 'apt-cache', 'apt-mark', 'dpkg', 'dpkg-query', 'needrestart', 'systemctl', 'journalctl', 'unattended-upgrade', 'unattended-upgrades', 'debsecan', 'reboot', 'sudo', 'grep', 'sed', 'cat', 'ls', 'uname', 'vigie-cli'];
+      const known = ['apt', 'apt-get', 'apt-cache', 'apt-mark', 'dpkg', 'dpkg-query', 'dpkg-reconfigure', 'nmap', 'oscap', 'needrestart', 'systemctl', 'journalctl', 'unattended-upgrade', 'unattended-upgrades', 'debsecan', 'reboot', 'sudo', 'grep', 'sed', 'cat', 'ls', 'uname', 'vigie-cli'];
       const out = [];
       let ok = true;
       for (const k of args) {
@@ -1393,13 +1393,12 @@
 
     if (cmd === 'unattended-upgrade' || cmd === 'unattended-upgrades') {
       const { flags } = parseFlags(args, []);
-      if (flags.enable) {
-        V.edit(L, a.id, { automatic: true, channel: 'unattended-upgrades' });
-        return { out: `[OK] unattended-upgrades enabled on ${a.id} (channel: -security).`, code: 0 };
-      }
-      if (flags.disable) {
-        V.edit(L, a.id, { automatic: false, channel: 'APT' });
-        return { out: `[OK] unattended-upgrades disabled on ${a.id}.`, code: 0 };
+      const bad = Object.keys(flags).find((k) => !['dry-run', 'd', 'debug', 'v', 'verbose'].includes(k));
+      if (bad) {
+        return {
+          out: `Usage: unattended-upgrade [options]\n\nunattended-upgrade: error: no such option: ${bad.length > 1 ? '--' : '-'}${bad}\n(Activation : sudo dpkg-reconfigure -plow unattended-upgrades)`,
+          code: 2
+        };
       }
       const dry = !!(flags['dry-run'] || flags.d || flags.debug);
       const canUpgrade = a.installed !== c.fixed && V.available(L, a) && !a.hold;
@@ -1426,6 +1425,77 @@
         lines.push('No packages found that can be upgraded unattended and no pending auto-removals');
       }
       return { out: lines.join('\n'), code: 0 };
+    }
+
+    if (cmd === 'dpkg-reconfigure') {
+      const pkg = args.filter((x) => !x.startsWith('-') && x !== 'noninteractive' && x !== 'low').pop();
+      if (!pkg) return { out: 'Usage: dpkg-reconfigure [options] packages', code: 1 };
+      if (pkg !== 'unattended-upgrades') {
+        return { out: `/usr/sbin/dpkg-reconfigure: ${pkg} is not installed`, code: 1 };
+      }
+      const files = hostFiles(L, a.id);
+      delete files['/etc/apt/apt.conf.d/20auto-upgrades'];
+      V.edit(L, a.id, { automatic: true, channel: 'unattended-upgrades' });
+      return {
+        out: [
+          'Mises à jour automatiques — Faut-il automatiquement télécharger et installer les mises à jour de stabilité ? <Oui>',
+          '',
+          'Replacing config file /etc/apt/apt.conf.d/20auto-upgrades with new version'
+        ].join('\n'),
+        code: 0
+      };
+    }
+
+    if (cmd === 'nmap') {
+      if (args.includes('--version') || args.includes('-V')) {
+        return { out: 'Nmap version 7.94SVN ( https://nmap.org )\nPlatform: x86_64-pc-linux-gnu', code: 0 };
+      }
+      const { pos } = parseFlags(args.filter((x) => x !== '-sV' && x !== '-Pn'), ['p']);
+      const flags = { sV: args.includes('-sV') };
+      const tgt = pos[0];
+      if (!tgt) return { out: 'Nmap 7.94SVN ( https://nmap.org )\nUsage: nmap [Scan Type(s)] [Options] {target specification}', code: 1 };
+      const t = L.assets.find((x) => x.id.toLowerCase() === tgt.toLowerCase().replace('.aurora.local', '') || x.ip === tgt);
+      const head = `Starting Nmap 7.94SVN ( https://nmap.org ) at ${V.date(L.now).replace(' UTC', '')} UTC`;
+      if (!t) return { out: `${head}\nFailed to resolve "${tgt}".\nWARNING: No targets were specified, so 0 hosts scanned.\nNmap done: 0 IP addresses (0 hosts up) scanned in 0.05 seconds`, code: 0 };
+      const tc = V.catalog[t.component];
+      const svc = {
+        web: ['443/tcp', 'ssl/http', `aurora-web httpd ${tc.old.split('-')[0]}`],
+        agent: ['9100/tcp', 'http', `aurora-agent httpd ${tc.old.split('-')[0]}`],
+        core: ['8080/tcp', 'http', `aurora-core docd ${tc.old.split('-')[0]}`],
+        zero: ['8443/tcp', 'ssl/http', `aurora-sync ${tc.old.split('-')[0]}`],
+        edge: ['4443/tcp', 'ssl/http', 'AuroraGate management httpd'],
+        win: ['445/tcp', 'microsoft-ds?', '']
+      }[t.component];
+      if (!t.online) return { out: `${head}\nNote: Host seems down. If it is really up, but blocking our ping probes, try -Pn\nNmap done: 1 IP address (0 hosts up) scanned in 3.04 seconds`, code: 0 };
+      const lines = [head, `Nmap scan report for ${t.id.toLowerCase()}.aurora.local (${t.ip})`, 'Host is up (0.00048s latency).', ''];
+      if (flags.sV) lines.push('PORT     STATE SERVICE       VERSION', `${svc[0].padEnd(8)} open  ${svc[1].padEnd(13)} ${svc[2]}`.trimEnd());
+      else lines.push('PORT     STATE SERVICE', `${svc[0].padEnd(8)} open  ${svc[1].replace('ssl/', '')}`);
+      lines.push('');
+      if (flags.sV) lines.push('Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .');
+      lines.push(`Nmap done: 1 IP address (1 host up) scanned in ${flags.sV ? '12.31' : '0.42'} seconds`);
+      return { out: lines.join('\n'), code: 0 };
+    }
+
+    if (cmd === 'oscap') {
+      if (args.includes('--version') || args.includes('-V')) {
+        return { out: 'OpenSCAP command line tool (oscap) 1.3.9\nCopyright 2009--2023 Red Hat Inc., Durham, North Carolina.', code: 0 };
+      }
+      if (args[0] !== 'oval' || args[1] !== 'eval') {
+        return { out: 'oscap -> oval -> eval\nUsage: oscap oval eval [options] [--id definition-id] OVAL_FILE\n(Les autres modules d’oscap ne sont pas simulés ici.)', code: 1 };
+      }
+      const file = args.filter((x) => /\.xml(\.bz2)?$/.test(x)).pop();
+      if (!file) return { out: 'oscap: no OVAL file specified', code: 1 };
+      if (!/oval/i.test(file)) return { out: `OpenSCAP Error: Unable to open file: '${file}' [oscap_source.c:296]`, code: 1 };
+      const vuln = a.installed !== c.fixed;
+      const lines = [
+        `Definition oval:lab.aurora.noble:def:${4101 + Object.keys(V.catalog).indexOf(a.component)}000000: ${vuln ? 'true' : 'false'}`,
+        'Evaluation done.'
+      ];
+      const ri = args.indexOf('--report');
+      if (ri >= 0 && args[ri + 1]) {
+        hostFiles(L, a.id)[args[ri + 1]] = `<html><!-- Rapport OVAL ${a.id} : ${c.pkg} ${a.installed} ${vuln ? 'VULNÉRABLE' : 'conforme'} --></html>`;
+      }
+      return { out: lines.join('\n'), code: vuln ? 2 : 0 };
     }
 
     if (cmd === 'journalctl') {
@@ -1552,10 +1622,12 @@
           '  dpkg -l | -s <pkg> | --compare-versions <v1> <op> <v2>',
           '  needrestart [-b | -r l | -r a]         debsecan [--only-fixed] [--format detail]',
           '  systemctl status|restart|is-active|list-units <unit>',
-          '  journalctl -u <unit> [-n N]            unattended-upgrade [--dry-run -d | --enable]',
+          '  journalctl -u <unit> [-n N]            unattended-upgrade [--dry-run] [-d]',
+          '  dpkg-reconfigure -plow unattended-upgrades   (active les mises à jour automatiques)',
+          '  nmap [-sV] [-p <port>] <hôte|IP>       oscap oval eval [--report f.html] <oval.xml>',
           '  cat /etc/os-release | /etc/apt/apt.conf.d/{20auto-upgrades,50unattended-upgrades}',
           '  ls /var/run/reboot-required            uname -r | reboot | sed -i | grep | pipes |',
-          '  vigie-cli help                         Vigie Aurora console CLI'
+          '  vigie-cli help                         Outil interne Aurora (API Tenable VM + ITSM)'
         ].join('\n'),
         code: 0
       };
@@ -1722,7 +1794,7 @@
         { st: 'Running', name: 'UsoSvc', disp: 'Update Orchestrator Service' },
         { st: 'Running', name: 'BITS', disp: 'Background Intelligent Transfer Service' },
         { st: 'Running', name: 'TrustedInstaller', disp: 'Windows Modules Installer' },
-        { st: 'Running', name: 'VigieAgent', disp: 'Vigie Aurora Inventory Connector' },
+        { st: 'Running', name: 'Tenable Nessus Agent', disp: 'Tenable Nessus Agent' },
         { st: 'Running', name: 'WinDefend', disp: 'Microsoft Defender Antivirus Service' }
       ];
       const list = nameArg
@@ -1782,9 +1854,9 @@
             'Publisher            : Aurora Sport',
             `InstallLocation      : C:\\Program Files\\Aurora\\`,
             '---',
-            'DisplayName          : Vigie Aurora Inventory Agent',
-            'DisplayVersion       : 4.2.1',
-            'Publisher            : Aurora SecOps'
+            'DisplayName          : Nessus Agent (x64)',
+            'DisplayVersion       : 10.8.4.20012',
+            'Publisher            : Tenable, Inc.'
           ].join('\n'),
           code: 0
         };
@@ -1795,10 +1867,9 @@
     if (low === 'winget') {
       const sub = (args[0] || '').toLowerCase();
       const apps = [
-        { name: 'Aurora Cumulative Pack', id: `Aurora.${c.pkg}`, ver: a.installed, avail: c.fixed },
         { name: 'Mozilla Firefox ESR', id: 'Mozilla.Firefox.ESR', ver: '128.4.0', avail: '128.4.0' },
         { name: '7-Zip', id: '7zip.7zip', ver: '24.08', avail: '24.08' },
-        { name: 'Vigie Aurora Agent', id: 'Aurora.VigieAgent', ver: '4.2.1', avail: '4.2.1' }
+        { name: 'Nessus Agent (x64)', id: 'Tenable.Nessus.Agent', ver: '10.8.4', avail: '10.8.4' }
       ];
       if (sub === 'list') {
         return {
@@ -1825,14 +1896,13 @@
             code: 0
           };
         }
-        if (idArg.toLowerCase() === `aurora.${c.pkg.toLowerCase()}` || idArg.toLowerCase() === c.pkg.toLowerCase()) {
-          V.install(L, a.id);
-          return { out: `Found Aurora Cumulative Pack [${idArg}] Version ${c.fixed}\n[OK] Successfully installed. ${a.pending ? 'Restart-Computer required.' : ''}`, code: 0 };
+        if (/^kb\d+/i.test(idArg)) {
+          return { out: `No installed package found matching input criteria.\n(winget gère les applications, pas les mises à jour cumulatives Windows : utilise Install-WindowsUpdate -KBArticleID ${c.pkg}.)`, code: 1 };
         }
-        return { out: `No installed package found matching input criteria: ${idArg}`, code: 1 };
+        return { out: 'No installed package found matching input criteria.', code: 1 };
       }
       if (sub === 'source') {
-        return { out: 'Name    Argument\n------------------------------------------------\nwinget  https://repo.aurora.local/winget/source', code: 0 };
+        return { out: 'Name    Argument\n------------------------------------------------\nwinget  https://cdn.winget.microsoft.com/cache', code: 0 };
       }
       return { out: 'usage: winget <list|upgrade|source> [--id <id>]', code: 1 };
     }
@@ -1840,8 +1910,8 @@
     if (low === 'get-package') {
       const nameFilter = psParam(args, 'Name') || args.find((x) => !x.startsWith('-'));
       const pkgs = [
-        { name: `Aurora Cumulative (${c.pkg})`, ver: a.installed, prov: 'msu' },
-        { name: 'Vigie Aurora Agent', ver: '4.2.1', prov: 'msi' },
+        { name: 'Aurora POS & Ticketing Suite', ver: a.active, prov: 'Programs' },
+        { name: 'Nessus Agent (x64)', ver: '10.8.4.20012', prov: 'msi' },
         { name: 'Microsoft Edge', ver: '130.0.2849.68', prov: 'Programs' },
         { name: '7-Zip 24.08 (x64)', ver: '24.08', prov: 'Programs' }
       ];
@@ -1871,14 +1941,6 @@
       };
     }
 
-    if (low === 'test-auroraapp') {
-      const ok = V.test(L, a.id);
-      return {
-        out: ok ? `[OK] Application acceptance test passed on ${a.id}.` : `[ERR] Application acceptance test failed on ${a.id} (reboot pending or degraded).`,
-        code: ok ? 0 : 1
-      };
-    }
-
     if (low === 'wuauclt' || low === 'usoclient') {
       return { out: `[OK] Windows Update scan triggered on ${a.id} via ${a.channel}.`, code: 0 };
     }
@@ -1896,9 +1958,9 @@
           '  Get-WULastResults                      Test-PendingReboot',
           '  Get-Service [wuauserv]                 Restart-Computer',
           '  Get-ItemProperty -Path <RegPath>       Get-Package [-Name <pkg>]',
-          '  winget list | winget upgrade [--id]    Test-AuroraApp',
+          '  winget list | winget upgrade [--id]    Restart-Service <nom>',
           '  Pipeline: | Where-Object | Select-Object | Format-Table | Format-List | Measure-Object',
-          '  vigie-cli help                         Vigie Aurora console CLI'
+          '  vigie-cli help                         Outil interne Aurora (recette, tickets, analyses Tenable)'
         ].join('\n'),
         code: 0
       };
@@ -1981,19 +2043,16 @@
       V.prepare(L, a.id, 'backup');
       const fname = args[2] || `backup-${a.id}.xml`;
       addJob(L, a.id, 'SaveCfg', 'OK', `Saved running configuration to ${fname}`);
-      return { out: `[OK] Configuration saved to ${fname}`, code: 0 };
+      return { out: `Config saved to ${fname}`, code: 0 };
     }
 
-    if (full === 'request system software check') {
-      V.prepare(L, a.id, 'integrity');
-      addJob(L, a.id, 'SW-Check', 'OK', `Verified SHA-256 signature for ${c.fixed}`);
+    if (full === 'request system software check' || full === 'request system software info') {
       return {
         out: [
-          'Version    File name                        Size (MB)  Downloaded  Current  SHA256',
-          '-----------------------------------------------------------------------------------',
-          `${c.old.padEnd(10)} AuroraGate-${c.old}.bin            412        yes         yes      verified`,
-          `${c.fixed.padEnd(10)} AuroraGate-${c.fixed}.bin            418        yes         no       verified`,
-          `[OK] Software catalog checked and SHA-256 verified for ${c.fixed}.`
+          'Version   Filename                 Size  Released    Downloaded  Currently Installed',
+          '--------------------------------------------------------------------------------------',
+          `${c.fixed.padEnd(9)} AuroraGate-${c.fixed}       418MB 2026/11/09  ${a.integrity ? 'yes' : 'no '}         ${a.active === c.fixed ? 'yes' : 'no'}`,
+          `${c.old.padEnd(9)} AuroraGate-${c.old}       412MB 2026/08/18  yes         ${a.active === c.old ? 'yes' : 'no'}`
         ].join('\n'),
         code: 0
       };
@@ -2007,15 +2066,15 @@
         return { out: `Error: Software version '${ver}' not found on update server. Available: ${c.fixed}`, code: 1 };
       }
       V.prepare(L, a.id, 'integrity');
-      const job = addJob(L, a.id, 'Downld', 'OK', `Downloaded AuroraGate-${ver}.bin (SHA-256 OK)`);
-      return { out: `[OK] Download job enqueued with jobid ${job.id} (AuroraGate-${ver}.bin, SHA-256 verified).`, code: 0 };
+      const job = addJob(L, a.id, 'Downld', 'OK', `AuroraGate-${ver} downloaded; image signature and SHA-256 checksum verified`);
+      return { out: `Download job enqueued with jobid ${job.id}\n(show jobs id ${job.id} : signature de l’image et empreinte SHA-256 vérifiées)`, code: 0 };
     }
 
     if (full.startsWith('request system software install')) {
       const vIdx = toks.findIndex((t) => t.toLowerCase() === 'version');
       const ver = vIdx >= 0 ? toks[vIdx + 1] : c.fixed;
       if (ver && ver !== c.fixed) {
-        return { out: `Error: Image '${ver}' is not downloaded. Run 'request system software check' first.`, code: 1 };
+        return { out: `Error: Image '${ver}' is not downloaded. Run 'request system software download version ${c.fixed}' first.`, code: 1 };
       }
       if (!a.standby) {
         return {
@@ -2025,25 +2084,25 @@
       }
       if (!a.backup) {
         return {
-          out: "Error: Running configuration has not been backed up. Run 'save config' before flashing firmware.",
+          out: "Error: Running configuration has not been backed up. Run 'save config to <filename>' before flashing firmware.",
           code: 1
         };
       }
       if (!a.integrity) {
         return {
-          out: "Error: Software image SHA-256 signature not verified. Run 'request system software check' first.",
+          out: `Error: Software image ${c.fixed} is not downloaded and verified. Run 'request system software download version ${c.fixed}' first.`,
           code: 1
         };
       }
       V.install(L, a.id);
       const job = addJob(L, a.id, 'Install', 'OK', `Installed firmware ${c.fixed}`);
       return {
-        out: `[OK] Software install job ${job.id} completed (${c.fixed}). Execute 'request restart system' (or 'request system reboot') to activate.`,
+        out: `Software install job enqueued with jobid ${job.id}. Run 'show jobs id ${job.id}' to monitor its status.\nPlease reboot the device after the installation is done ('request restart system').`,
         code: 0
       };
     }
 
-    if (full === 'request restart system' || full === 'request system reboot') {
+    if (full === 'request restart system') {
       V.activate(L, a.id, 'boot');
       addJob(L, a.id, 'Reboot', 'OK', `System restarted on ${a.active}`);
       return { out: `[OK] ${a.id} restarted cleanly. Active firmware: ${a.active}.`, code: 0 };
@@ -2109,16 +2168,8 @@
       };
     }
 
-    if (full.startsWith('test connectivity')) {
-      const ok = V.test(L, a.id);
-      return {
-        out: ok ? `[OK] Network acceptance test passed on ${a.id} (HA peer & POS checkout OK).` : `[ERR] Connectivity test failed on ${a.id} (reboot pending or degraded).`,
-        code: ok ? 0 : 1
-      };
-    }
-
     if (cmd.toLowerCase() === 'ping') {
-      const target = args[0] || '10.10.0.10';
+      const target = (args[0] === 'host' ? args[1] : args[0]) || '10.15.0.1';
       return {
         out: `PING ${target}: 56 data bytes\n64 bytes from ${target}: icmp_seq=1 ttl=64 time=0.82 ms\n64 bytes from ${target}: icmp_seq=2 ttl=64 time=0.79 ms\n--- ${target} ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss`,
         code: 0
@@ -2137,14 +2188,14 @@
           '  show high-availability state              HA Active-Passive pair status',
           '  request high-availability state suspend   Fail over traffic to HA peer',
           '  request high-availability state functional Return node to functional state',
-          '  save config [filename]                    Backup running configuration',
-          '  request system software check             Check updates & verify SHA-256',
-          '  request system software download version <X> Download signed firmware',
-          '  request system software install [version <X>] Flash firmware (HA order enforced)',
-          '  request restart system | request system reboot Reboot onto new firmware',
-          '  show jobs all | show running config | show interface all',
-          '  test connectivity | ping <ip>             Network validation',
-          '  vigie-cli help                            Vigie Aurora console CLI'
+          '  save config to <filename>                 Backup running configuration',
+          '  request system software check|info        List available firmware versions',
+          '  request system software download version <X> Download and verify signed firmware',
+          '  request system software install version <X> Install firmware (HA order enforced)',
+          '  request restart system                    Reboot onto new firmware',
+          '  show jobs all | show jobs id <N> | show running config | show interface all',
+          '  ping host <ip>                            Network reachability',
+          '  vigie-cli help                            Outil interne Aurora (recette, tickets, analyses Tenable)'
         ].join('\n'),
         code: 0
       };
@@ -2223,8 +2274,8 @@
       return [
         {
           id: 'vigie',
-          label: 'Vigie Aurora',
-          url: 'https://vigie.aurora.local/' + ((L.ui && L.ui.route) || 'board'),
+          label: 'Tenable VM',
+          url: 'https://cloud.tenable.com/tio/app.html#/' + ((L.ui && L.ui.route) || 'board'),
           mount: V.mountConsole
         }
       ];
@@ -2309,7 +2360,8 @@
           'uname -r', 'cat /etc/os-release', 'ls /var/run/reboot-required',
           'cat /etc/apt/apt.conf.d/20auto-upgrades', 'cat /etc/apt/apt.conf.d/50unattended-upgrades',
           'journalctl -u unattended-upgrades', 'unattended-upgrade --dry-run -d',
-          'unattended-upgrades --enable', 'debsecan --format detail', 'debsecan --only-fixed',
+          'sudo dpkg-reconfigure -plow unattended-upgrades', 'debsecan --format detail', 'debsecan --only-fixed',
+          'nmap -sV ', 'oscap oval eval --report rapport-oval.html com.ubuntu.noble.usn.oval.xml',
           'sudo reboot'
         );
       } else if (a && a.platform === 'Windows') {
@@ -2318,17 +2370,17 @@
           'Get-WindowsUpdate', 'Install-WindowsUpdate -KBArticleID ' + c.pkg + ' -AcceptAll',
           'Get-WULastResults', 'Get-Service wuauserv', 'Test-PendingReboot',
           'Restart-Computer', 'Get-ItemProperty -Path HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion',
-          'winget list', 'winget upgrade --id Aurora.' + c.pkg, 'Get-Package', 'Test-AuroraApp'
+          'winget list', 'winget upgrade', 'Get-Package', 'vigie-cli test ' + a.id
         );
       } else if (a && a.platform === 'Réseau') {
         dict.push(
           'show version', 'show system info', 'show high-availability state',
           'request high-availability state suspend', 'request high-availability state functional',
-          'save config', 'request system software check',
+          'save config to backup-' + a.id + '.xml', 'request system software check',
           'request system software download version ' + c.fixed,
           'request system software install version ' + c.fixed,
-          'show jobs all', 'request restart system', 'request system reboot',
-          'show running config', 'show interface all', 'test connectivity'
+          'show jobs all', 'request restart system', 'ping host 10.15.0.1',
+          'show running config', 'show interface all', 'vigie-cli test ' + a.id
         );
       }
       const match = dict.find((d) => d.toLowerCase().startsWith(s.toLowerCase()) && d.length > s.length);

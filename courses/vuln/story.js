@@ -42,21 +42,21 @@
       learn: [
         'Comprendre les quatre temps du cycle de gestion des vulnérabilités',
         'Identifier les angles morts classiques d’un parc hybride',
-        'Prendre en main la console Vigie Aurora'
+        'Prendre en main la console Tenable Vulnerability Management d’Aurora'
       ],
       scenes: [
         say('Lundi 8 h 15 chez Aurora Sport', `<p>Karim pose une feuille imprimée sur ton bureau : l’export brut d’un scanner externe lancé par un prestataire. Trois cents lignes rouges, des scores CVSS à 9,8 et un titre alarmant : <i>« Risque critique sur l’infrastructure Aurora »</i>.</p><p>En deux minutes, tu repères déjà un problème : une moitié des alertes concerne des serveurs Linux déjà corrigés par rétroportage, tandis que <code>borne07</code> — une borne de billetterie au stade — n’apparaît même pas dans le rapport.</p><div class="tip">Gérer les vulnérabilités, ce n’est pas courir après la couleur rouge. C’est enchaîner quatre verbes : <b>scanner</b> avec fiabilité, <b>prioriser</b> par le risque réel, <b>corriger</b> sans casser la production, et <b>prouver</b> la remédiation.</div>`),
         quiz('Intuition : entre une faille CVSS 9,8 sur un serveur d’archives isolé sans exploit connu et une faille CVSS 7,8 exploitée activement sur le portail web Internet, laquelle traites-tu en premier ?', [
-          'La faille CVSS 9,8 car son score est plus élevé',
-          'La faille CVSS 7,8 car elle est exposée sur Internet et exploitée activement',
-          'Les deux exactement en même temps sans distinction'
-        ], 1, 'Le score CVSS de base mesure une gravité technique théorique, pas la probabilité d’attaque ni l’exposition réelle. Une faille exploitée sur Internet passe toujours devant un score théorique isolé.', { try: true }),
+          'La faille CVSS 9,8 : le score de base le plus élevé fixe l’ordre de traitement',
+          'Les deux dans la même fenêtre de maintenance mensuelle, pour regrouper les redémarrages',
+          'La faille CVSS 7,8 : exposée sur Internet et exploitée activement, c’est la plus probable'
+        ], 2, 'Le score de base CVSS mesure une gravité technique, pas la probabilité d’attaque ni l’exposition : trier par ce seul score est le piège classique. Regrouper les deux dans le cycle mensuel paraît efficace, mais laisse une faille exploitée ouverte des semaines sur Internet. L’exploitation active et l’exposition font passer la faille notée 7,8 devant.', { try: true }),
         say('Le cycle en quatre temps', `<p>Dans toute organisation mature, la gestion des vulnérabilités repose sur une boucle continue :</p><ol class="must"><li><b>Inventaire et collecte</b> : savoir exactement quels actifs existent, qui en est responsable et quelles versions tournent réellement en mémoire.</li><li><b>Qualification et priorisation</b> : éliminer les faux positifs, croiser CVE, CVSS v4, EPSS, CISA KEV et criticité métier pour fixer un délai SLA réaliste.</li><li><b>Remédiation ou confinement</b> : déployer les correctifs (APT, Intune/Autopatch/WSUS, firmware HA) ou poser une mesure compensatoire vérifiée.</li><li><b>Preuve et pilotage</b> : rescanner en mode authentifié, mesurer la couverture et le MTTR, figer des rapports comparables.</li></ol><p>En 2026, les référentiels européens comme la directive <b>NIS 2</b> et les guides de l’<b>ANSSI</b> insistent tous sur le même point : il ne suffit plus d’avoir un scanner installé dans un coin du réseau. Il faut démontrer une <b>chaîne de traitement maîtrisée</b>, mesurée dans le temps et opposable lors d’un audit ou après un incident.</p>`),
-        explore('vuln-1', 'Découvrir Vigie Aurora', 'Ouvre la console Vigie Aurora, repère les indicateurs de synthèse (couverture, urgences, retards) puis navigue vers la vue <b>Actifs</b>.', {
-          t: 'Ouvrir la vue Actifs dans Vigie Aurora',
+        explore('vuln-1', 'Découvrir Tenable Vulnerability Management', 'Ouvre la console Tenable VM, repère sur la <b>Vue d’ensemble</b> la répartition par gravité, la couverture authentifiée et les vulnérabilités les plus prioritaires (VPR), puis ouvre <b>Explorer › Actifs</b>.', {
+          t: 'Ouvrir Explorer › Actifs dans Tenable VM',
           c: (L) => String(L.ui?.route || '').startsWith('assets')
         }),
-        say('Console et terminal partagent la même vérité', `<p>Chez Aurora, tu ne travailles pas dans une vitrine déconnectée : la console <b>Vigie Aurora</b> et les terminaux Linux, Windows et réseau partagent exactement le même état. Si tu installes un paquet sur <code>web01</code> en CLI sans relancer le service, Vigie affiche aussitôt <i>« Activation requise »</i>.</p><p>À l’inverse, si tu oublies de relancer un scan authentifié après un correctif, la preuve reste périmée et le dossier ne peut pas être clos.</p>`),
+        say('Console et terminal partagent la même vérité', `<p>Chez Aurora, tu ne travailles pas dans une vitrine déconnectée : la console <b>Tenable Vulnerability Management</b> d’Aurora et les terminaux Linux, Windows et réseau partagent exactement le même état. Si tu installes un paquet sur <code>web01</code> sans relancer le service, la fiche du résultat affiche aussitôt <i>« Activation requise »</i>. L’outil interne <code>vigie-cli</code> pilote la même console depuis le terminal (analyses, tickets, recette).</p><p>À l’inverse, si tu oublies de relancer une analyse authentifiée après un correctif, la preuve reste périmée et le dossier ne peut pas être clos.</p>`),
         game('match', 'Les quatre piliers du cycle', 'Associe chaque pilier de la gestion des vulnérabilités à son objectif concret.', {
           pairs: [
             ['Scanner', 'Mesurer la version réellement active via un contrôle authentifié'],
@@ -97,11 +97,11 @@
 cpe:2.3:<span class="ok">a</span>:aurora_sport:<span class="ch">aurora-web</span>:<span class="ko">3.4.1-1</span>:*:*:*:*:*:*:*
 cpe:2.3:<span class="ok">o</span>:microsoft:<span class="ch">windows_11</span>:<span class="ko">24h2</span>:*:*:*:*:*:*:*
 cpe:2.3:<span class="ok">h</span>:aurora_net:<span class="ch">edge_3410</span>:<span class="ko">11.1.4</span>:*:*:*:*:*:*:*</pre><p>Le champ <code>part</code> distingue les applications (<code>a</code>), les systèmes d’exploitation (<code>o</code>) et le matériel/firmware (<code>h</code>). Une erreur sur la version ou l’éditeur fausse immédiatement la détection.</p>`),
-        quiz('Dans un identifiant CPE 2.3, que signifie la lettre « o » dans cpe:2.3:o:microsoft:windows_11:24h2 ?', [
-          'Out-of-date (système obsolète)',
-          'Operating System (système d’exploitation)',
-          'Open-source'
-        ], 1, 'Dans la norme CPE 2.3, « a » désigne une application, « o » un système d’exploitation et « h » un équipement matériel / firmware.'),
+        quiz('Dans l’identifiant cpe:2.3:o:microsoft:windows_11_24h2:…, que signifie la lettre « o » ?', [
+          'Operating system : un système d’exploitation, y compris celui d’un équipement réseau',
+          'Open source : un produit diffusé sous licence libre',
+          'Obsolète : une version hors support signalée par le NIST'
+        ], 0, 'Le champ « part » vaut a (application), o (système d’exploitation) ou h (matériel). La licence n’est pas codée dans un CPE, et la fin de support n’y figure pas non plus : elle se suit à part, dans le cycle de vie publié par l’éditeur.'),
         game('sort', 'Classifier les attributs d’inventaire', 'Range chaque information dans la bonne catégorie de gouvernance d’actifs.', {
           cats: ['Identification technique', 'Contexte métier & risque'],
           items: [
@@ -112,8 +112,8 @@ cpe:2.3:<span class="ok">h</span>:aurora_net:<span class="ch">edge_3410</span>:<
             ['Exposition directe sur Internet', 1, 'L’exposition détermine la surface d’attaque réelle.']
           ]
         }),
-        explore('vuln-1', 'Inspecter la vue CPE & CERT-FR', 'Dans Vigie Aurora, ouvre la vue <b>CPE & CERT-FR</b> pour observer comment chaque actif Aurora est traduit en identifiant CPE 2.3.', {
-          t: 'Consulter la vue CPE & CERT-FR dans Vigie Aurora',
+        explore('vuln-1', 'Inspecter la vue CPE et avis CERT-FR', 'Dans Tenable VM, ouvre <b>Explorer › CPE et avis CERT-FR</b> pour observer comment chaque actif Aurora est traduit en identifiant CPE 2.3.', {
+          t: 'Consulter Explorer › CPE et avis CERT-FR',
           c: (L) => String(L.ui?.route || '').startsWith('cpe')
         }),
         say('La couverture : le dénominateur qui ne ment pas', `<p>Un piège fréquent consiste à calculer la couverture uniquement sur les machines qui ont répondu au scanner. Si un poste est hors ligne ou refuse le connecteur authentifié, il disparaît des graphiques et la couverture affiche faussement 100 %.</p><p>Chez Aurora, la <b>couverture authentifiée</b> se calcule toujours sur l’ensemble du parc déclaré : <code>actifs avec preuve authentifiée fraîche / total des actifs suivis</code>.</p><div class="tip">Réflexe d’auditeur : demande toujours <i>« Quel est le dénominateur ? »</i> avant d’applaudir un taux de conformité à 99 %. Un parc de 400 machines où 80 postes nomades ne sont jamais scannés n’est pas couvert à 99 %, mais à 79 %.</div>`),
@@ -146,12 +146,12 @@ cpe:2.3:<span class="ok">h</span>:aurora_net:<span class="ch">edge_3410</span>:<
         'Interpréter les avis (AVI) et alertes (ALE) du CERT-FR'
       ],
       scenes: [
-        say('CVE : un numéro unique pour parler de la même faille', `<p>Avant le programme <b>CVE</b> (<i>Common Vulnerabilities and Exposures</i>), chaque éditeur et chaque scanner donnait son propre nom à une faille. Un identifiant comme <code>CVE-2026-1042</code> garantit que l’équipe système, le SOC, le CERT-FR et l’auditeur parlent exactement de la même vulnérabilité.</p><p>Les numéros CVE sont attribués par des <b>CNA</b> (<i>CVE Numbering Authorities</i> : grands éditeurs, CERT nationaux, fondations open source) coordonnés par MITRE.</p>`),
-        quiz('Intuition : quelle est la différence entre CVE-2026-1042 et CWE-862 ?', [
-          'CVE est réservé à Linux et CWE à Windows',
-          'CVE identifie une vulnérabilité précise dans un produit ; CWE nomme la famille de défaut logiciel (ex. contrôle d’accès manquant)',
-          'CWE est la nouvelle version qui remplace CVE depuis 2026'
-        ], 1, 'CVE nomme l’instance précise d’une faille ; CWE (Common Weakness Enumeration) classe la cause racine récurrente (ex. CWE-862 Missing Authorization, CWE-787 Out-of-bounds Write).', { try: true }),
+        say('CVE : un numéro unique pour parler de la même faille', `<p>Avant le programme <b>CVE</b> (<i>Common Vulnerabilities and Exposures</i>), chaque éditeur et chaque scanner donnait son propre nom à une faille. Un identifiant comme <code>CVE-2021-44228</code> (Log4Shell, Apache Log4j 2) garantit que l’équipe système, le SOC, le CERT-FR et l’auditeur parlent exactement de la même vulnérabilité.</p><p>Les numéros CVE sont attribués par des <b>CNA</b> (<i>CVE Numbering Authorities</i> : grands éditeurs, CERT nationaux, fondations open source) coordonnés par MITRE.</p>`),
+        quiz('Intuition : quelle est la différence entre CVE-2021-44228 (Log4Shell) et CWE-862 ?', [
+          'La CVE désigne une faille précise d’un produit (Apache Log4j 2) ; le CWE nomme une famille de défaut (autorisation manquante)',
+          'La CVE est un score de gravité ; le CWE est l’identifiant de la faille dans la base du NIST',
+          'Le CWE est l’avis de l’éditeur qui corrige la CVE ; les deux désignent le même défaut'
+        ], 0, 'Une CVE identifie une vulnérabilité précise dans un produit et ses versions ; un CWE classe la cause racine (CWE-862 : Missing Authorization). Le score vient de CVSS, pas de la CVE, et l’avis éditeur porte sa propre référence (USN, KB, bulletin). Log4Shell relève d’ailleurs d’autres CWE, notamment CWE-917 et CWE-502 : la question compare seulement les deux formats.', { try: true }),
         say('Pourquoi suivre aussi les CWE ?', `<p>Corriger une CVE résout un problème ponctuel. Suivre les <b>CWE</b> sur un trimestre révèle des causes structurelles : si trois applications internes accumulent des <code>CWE-862</code> (contrôle d’accès manquant) ou <code>CWE-89</code> (injection SQL), il ne suffit pas de patcher : il faut renforcer les revues de code et les bibliothèques communes.</p><div class="idgrid"><div><b>CWE-862</b><span>Contrôle d’accès manquant (ex. portail de réservation <code>web01</code>).</span></div><div><b>CWE-400</b><span>Consommation incontrôlée de ressources / DoS (ex. <code>aurora-agent</code>).</span></div><div><b>CWE-787</b><span>Écriture hors limites mémoire, fréquente dans les composants C/C++ et firmwares.</span></div><div><b>CWE-287</b><span>Authentification défaillante, cible privilégiée sur les équipements périmétriques.</span></div></div>`),
         game('match', 'Vocabulaire de la veille vulnérabilités', 'Relie chaque acronyme à son rôle exact.', {
           pairs: [
@@ -162,17 +162,17 @@ cpe:2.3:<span class="ok">h</span>:aurora_net:<span class="ch">edge_3410</span>:<
           ]
         }),
         say('Lire les bulletins du CERT-FR : AVI vs ALE', `<p>En France, le <b>CERT-FR</b> (ANSSI) publie deux types majeurs de bulletins que toute équipe d’infrastructure suit au quotidien :</p><div class="duo"><div><h4>CERTFR-2026-AVI-xxxx (Avis)</h4><p>Signale des vulnérabilités publiées par un éditeur avec les versions affectées et les correctifs disponibles. Alimente le flux normal de priorisation et de patch management.</p></div><div><h4>CERTFR-2026-ALE-xxx (Alerte)</h4><p>Réservée aux menaces graves ou exploitations actives avérées (souvent zero-day ou campagne massive). Déclenche une cellule de crise immédiate et des mesures de confinement.</p></div></div>`),
-        quiz('Un bulletin CERTFR-2026-ALE-014 tombe à 14 h concernant un produit utilisé chez Aurora. Quelle réaction est attendue ?', [
-          'L’archiver pour la revue mensuelle des correctifs',
-          'Déclencher une qualification immédiate : une Alerte (ALE) signale un risque critique ou une exploitation active',
-          'Attendre que le score CVSS soit publié par la NVD avant de vérifier si le produit est présent'
-        ], 1, 'Une Alerte CERT-FR (ALE) indique une menace urgente ou activement exploitée. On vérifie immédiatement l’exposition du parc sans attendre un score NVD.'),
+        quiz('Une alerte CERT-FR (référence de forme CERTFR-AAAA-ALE-NNN) tombe à 14 h sur un produit utilisé chez Aurora. Quelle réaction est attendue ?', [
+          'L’inscrire au comité des correctifs du mois : alertes et avis suivent la même revue',
+          'Attendre le score CVSS de la NVD pour décider si une qualification s’impose',
+          'Qualifier tout de suite l’exposition du parc : une alerte (ALE) signale une menace urgente, souvent une exploitation active'
+        ], 2, 'Le rythme mensuel convient aux avis (AVI), pas aux alertes (ALE). Le score de la NVD arrive parfois des jours plus tard et ne dit rien de l’exposition d’Aurora : l’attendre, c’est perdre le temps où l’attaque se joue. Une alerte impose de vérifier immédiatement la présence du produit et son exposition.'),
         say('SBOM et VEX : voir les dépendances cachées', `<p>Au-delà des paquets système, une application moderne embarque des dizaines de bibliothèques tierces. Un <b>SBOM</b> (<i>Software Bill of Materials</i>, aux formats <b>CycloneDX</b> ou <b>SPDX</b>) dresse l’inventaire exact de ces composants embarqués.</p><p>Son complément <b>VEX</b> (<i>Vulnerability Exploitability eXchange</i>) permet à l’éditeur de déclarer formellement si une CVE présente dans une dépendance est réellement exploitable dans son produit ou non — ce qui évite des centaines de faux positifs lors de crises comme Log4Shell ou OpenSSL.</p>`),
         quiz('À quoi sert un document VEX (Vulnerability Exploitability eXchange) en complément d’un SBOM ?', [
-          'À déclarer formellement si une CVE présente dans une dépendance embarquée est réellement exploitable ou non dans le produit',
-          'À remplacer le chiffrement TLS sur le portail web',
-          'À supprimer automatiquement tous les paquets Linux'
-        ], 0, 'Un SBOM liste les composants embarqués ; le document VEX indique leur exploitabilité réelle dans le contexte du produit, ce qui évite de nombreux faux positifs.'),
+          'À lister les composants et bibliothèques embarqués avec leurs versions',
+          'À déclarer si une CVE présente dans une dépendance est réellement exploitable dans le produit',
+          'À porter l’acceptation du risque signée par le client pour chaque CVE'
+        ], 1, 'Lister les composants est le rôle du SBOM lui-même (CycloneDX, SPDX). Le VEX, publié par le fournisseur, donne pour chaque CVE un statut : not_affected, affected, fixed ou under_investigation. Une acceptation du risque reste une décision interne du client, jamais un document fournisseur.'),
         game('pick', 'Triage de bulletins de veille', 'Choisis la bonne interprétation pour chaque bulletin reçu.', {
           rounds: [
             {
@@ -221,14 +221,14 @@ aurora-agent/<span class="ko">1.8</span>  <span class="cm">&lt;-- version amont 
 
 <span class="cm"># Relevé authentifié local (dpkg-query) :</span>
 ii  aurora-agent  <span class="ok">1.8-5</span>  amd64  <span class="cm">&lt;-- révision -5 corrigée et active en mémoire</span></pre><p>Sans scan authentifié, l’équipe perd des heures sur de faux positifs… ou pire, prend l’habitude d’ignorer les alertes et rate une vraie faille.</p>`),
-        quiz('Un scan externe signale une faille sur mon01 car la bannière affiche aurora-agent 1.8. Comment prouver qu’il s’agit d’un faux positif ?', [
-          'En faisant confiance à la parole de l’administrateur',
-          'En exécutant un scan authentifié qui lit la révision du paquet signé (1.8-5) active en mémoire',
-          'En masquant la bannière réseau dans la configuration'
-        ], 1, 'Masquer une bannière ne corrige rien et une déclaration orale n’est pas opposable. Seul un scan authentifié frais prouve la révision rétroportée active.'),
+        quiz('Une analyse sans identifiants signale une faille sur mon01 car la bannière affiche aurora-agent 1.8. Comment prouver qu’il s’agit d’un faux positif ?', [
+          'En obtenant de Sofiane une attestation écrite que le paquet a été mis à jour',
+          'En relançant l’analyse sans identifiants après redémarrage du service, pour rafraîchir la bannière',
+          'En lançant une analyse authentifiée qui lit la révision installée du paquet (1.8-5)'
+        ], 2, 'Une attestation n’est pas une preuve technique opposable en audit. Relancer l’analyse sans identifiants relira la même bannière 1.8 : un rétroportage ne change pas la version amont affichée. Seule la lecture locale du paquet (plugin local, dpkg-query) montre la révision corrigée.'),
         game('backportCheck', 'Chasseur de faux positifs', 'Compare chaque bannière externe au relevé authentifié pour trancher : faux positif, activation requise ou vulnérable.', {}),
-        explore('vuln-2', 'Comparer scan externe et scan authentifié', 'Dans Vigie Aurora, ouvre la vue <b>Contrôles</b> (Scans) pour voir l’historique des exécutions et le formulaire de lancement ponctuel.', {
-          t: 'Ouvrir la vue Contrôles dans Vigie Aurora',
+        explore('vuln-2', 'Comparer analyse sans identifiants et analyse authentifiée', 'Dans Tenable VM, ouvre <b>Analyses</b> : la colonne <b>Authentification</b> de l’historique distingue les analyses sans identifiants (plugin 19506) des audits authentifiés réussis (117887) ou en échec (21745).', {
+          t: 'Ouvrir la vue Analyses dans Tenable VM',
           c: (L) => String(L.ui?.route || '').startsWith('scans')
         }),
         say('Fraîcheur des preuves et planification', `<p>Une preuve authentifiée n’est pas éternelle. Chez Aurora, une preuve expire après <b>168 heures (7 jours)</b> : au-delà, le système ne garantit plus que la configuration n’a pas dérivé. De plus, un échec de scan ne rajeunit jamais une ancienne preuve.</p><p>Pour maintenir une couverture stable, on crée des <b>planifications périodiques</b> (ex. toutes les 24 h sur les actifs critiques) et on surveille les refus d’authentification.</p><pre class="cfgx"><span class="cm"># Exemple de diagnostic CLI sur mon01</span>
@@ -236,11 +236,11 @@ quentin@mon01:~$ dpkg -l aurora-agent
 ii  aurora-agent   <span class="ok">1.8-5</span>   amd64   Agent de collecte (active: 1.8-5)
 quentin@mon01:~$ vigie-cli scan --auth mon01
 <span class="ok">[OK] Scan Authentifié sur mon01 : preuve fraîche enregistrée.</span></pre>`),
-        quiz('Si un scan authentifié échoue aujourd’hui sur un serveur dont le dernier scan réussi date de 8 jours, quel est l’état de sa preuve ?', [
-          'Fraîche, car le scanner a bien tenté de passer aujourd’hui',
-          'Périmée : un échec ne rajeunit jamais une preuve antérieure',
-          'Automatiquement classée en faux positif'
-        ], 1, 'Seul un contrôle authentifié réussi et valide met à jour l’horodatage de preuve. Un échec signale au contraire un problème de connecteur ou de disponibilité.'),
+        quiz('Si une analyse authentifiée échoue aujourd’hui sur un serveur dont la dernière analyse réussie date de 8 jours, quel est l’état de sa preuve ?', [
+          'Périmée : l’échec ne rajeunit pas la preuve de 8 jours, qui dépasse la fraîcheur de 168 h',
+          'Fraîche : la tentative du jour prouve que l’actif est bien suivi par le scanner',
+          'Valable jusqu’à la prochaine analyse réussie, car le dernier succès reste la référence'
+        ], 0, 'La fraîcheur se mesure depuis le dernier contrôle authentifié réussi, et 8 jours dépassent la limite de 168 h d’Aurora. Une tentative échouée (plugin 21745) prouve seulement qu’on n’a rien pu lire. Garder le dernier succès comme référence sans limite de durée revient à masquer un angle mort.'),
         say('Gérer les comptes de scan authentifié en sécurité', `<p>Déployer un scan authentifié sur l’ensemble du parc pose une question légitime de sécurité : <i>« Et si le compte du scanner est compromis ? »</i> Pour éviter qu’un scanner ne devienne un outil de mouvement latéral, Aurora applique quatre règles strictes : compte dédié en <b>lecture seule</b>, authentification par clé SSH ou jeton à rotation régulière, restriction par adresse IP source (uniquement depuis le collecteur de supervision) et journalisation complète des connexions dans le SIEM.</p>`),
         mission('vuln-2', 'Mission 2 — Scans authentifiés, rétroportage et faux positifs', 'Compare scan externe et authentifié sur mon01, prouve le rétroportage 1.8-5, classe R102 en faux positif et planifie la collecte.'),
         recap([
@@ -272,28 +272,28 @@ quentin@mon01:~$ vigie-cli scan --auth mon01
       scenes: [
         say('CVSS v4.0 : ce que le score dit… et ce qu’il ne dit pas', `<p>Publié par le FIRST, <b>CVSS v4.0</b> affine la mesure de gravité technique en distinguant l’impact sur le <i>système vulnérable</i> (VC/VI/VA) et sur les <i>systèmes subséquents</i> (SC/SI/SA), tout en ajoutant les <b>prérequis d’attaque (AT)</b>.</p><p>Un vecteur complet combine quatre familles : <b>Base (B)</b>, <b>Threat (T)</b>, <b>Environmental (E)</b> et <b>Supplemental (S)</b>. En pratique, les bulletins publient presque toujours le seul score <b>CVSS-B</b> : une mesure statique qui ne dit pas si les attaquants l’exploitent vraiment.</p>`),
         quiz('Intuition : sur l’ensemble des CVE publiées chaque année, quelle proportion approximative est effectivement exploitée en conditions réelles ?', [
-          'Environ 80 %',
-          'Environ 50 %',
-          'Moins de 10 % (souvent autour de 2 à 5 %)'
-        ], 2, 'Moins de 5 à 10 % des CVE publiées sont effectivement exploitées. C’est précisément pour cela qu’il faut croiser CVSS avec EPSS et CISA KEV.', { try: true }),
+          'Environ un tiers, d’où l’intérêt de traiter d’abord les CVSS critiques',
+          'Une petite minorité, de l’ordre de quelques pour cent',
+          'La majorité, car un code d’exploitation finit presque toujours par circuler'
+        ], 1, 'Les études fondées sur EPSS et sur les catalogues d’exploitation observent qu’une petite part des CVE publiées, de l’ordre de quelques pour cent, est exploitée en conditions réelles. Un tiers ou la majorité surestiment fortement le phénomène : un code public augmente la probabilité sans la rendre certaine. D’où l’intérêt de croiser CVSS, EPSS et KEV.', { try: true }),
         say('EPSS : la probabilité d’exploitation à 30 jours', `<p><b>EPSS</b> (<i>Exploit Prediction Scoring System</i>, FIRST) est un modèle probabiliste mis à jour quotidiennement. Il estime entre 0 % et 100 % la probabilité qu’une CVE soit exploitée dans la nature au cours des <b>30 prochains jours</b>.</p><p>Chez Aurora, un EPSS ≥ <b>10 %</b> constitue un signal fort qui relève la priorité même si le score CVSS-B n’est pas maximal.</p><p>À l’inverse, une vulnérabilité affichant un CVSS 9,1 mais un EPSS de 0,4 % et absente du catalogue KEV sur un serveur isolé ne doit pas interrompre la nuit d’astreinte d’un ingénieur au détriment d’une faille réellement exploitée sur Internet.</p>`),
         say('CISA KEV : l’exploitation active confirmée', `<p>Le catalogue <b>CISA KEV</b> (<i>Known Exploited Vulnerabilities</i>) recense les failles dont l’exploitation active est avérée. Une entrée KEV transforme immédiatement une vulnérabilité théorique en menace concrète : si l’actif est exposé ou critique, la priorité passe en <b>P1 (24 h)</b>.</p><div class="tip">Formule mentale Aurora : <b>CVSS v4</b> = gravité si exploité · <b>EPSS</b> = probabilité à 30 j · <b>KEV</b> = déjà exploité · <b>Contexte</b> = exposition × criticité métier.</div>`),
         game('cvssTriage', 'Arbitre de priorisation Aurora', 'Classe chaque dossier en P1, P2, P3 ou P4 en croisant CVSS v4, EPSS, KEV, exposition et criticité.', {}),
-        explore('vuln-3', 'Tester le simulateur CVSS v4', 'Ouvre le <b>Simulateur CVSS</b> dans Vigie Aurora pour observer comment le passage en KEV ou l’exposition Internet modifie la priorité retenue.', {
-          t: 'Ouvrir le Simulateur CVSS dans Vigie Aurora',
+        explore('vuln-3', 'Tester le calculateur CVSS v3.1', 'Ouvre <b>Paramètres › Calculateur CVSS</b> dans Tenable VM : fais varier le vecteur, puis la présence au catalogue KEV et l’exposition, et observe que le score de base ne bouge pas alors que la priorité Aurora change.', {
+          t: 'Ouvrir le calculateur CVSS dans Tenable VM',
           c: (L) => String(L.ui?.route || '').startsWith('cvss')
         }),
         quiz('Un serveur d’archives isolé (criticité 1/4) présente une faille CVSS 9,1, hors KEV, avec un EPSS de 0,4 %. Quelle priorité est la plus cohérente ?', [
-          'P1 (24 h) en mobilisant l’astreinte de nuit',
-          'P4 (90 j) avec justification documentée dans le dossier',
-          'Faux positif, car le serveur est isolé'
-        ], 1, 'L’isolement et la faible criticité réduisent la priorité à P4, mais la faille existe toujours : ce n’est pas un faux positif.'),
+          'P1 (24 h) : un CVSS de 9,1 impose l’urgence quel que soit le contexte',
+          'Faux positif : un serveur isolé ne peut pas être attaqué',
+          'P4 (90 j), avec la justification d’isolement documentée dans le dossier'
+        ], 2, 'Le score seul ne fixe pas l’urgence : l’isolement, la criticité 1/4, l’EPSS de 0,4 % et l’absence de KEV ramènent à P4. La faille reste réelle : la classer faux positif fausserait le registre et la ferait disparaître le jour où le réseau change. La justification écrite permet à l’auditeur de comprendre l’arbitrage.'),
         say('Aller plus loin : l’arbre de décision SSVC (CISA / CERT/CC)', `<p>Pour éviter de résumer une décision complexe à un seul chiffre, de nombreuses équipes complètent CVSS v4 + EPSS + KEV par l’arbre <b>SSVC</b> (<i>Stakeholder-Specific Vulnerability Categorization</i>). SSVC pose quatre questions concrètes : <i>Exploitation active ? Automatisable ? Impact technique ? Impact mission métier ?</i> et débouche directement sur quatre décisions claires : <b>Act</b> (immédiat), <b>Attend</b> (prioritaire), <b>Track*</b> (suivre de près) ou <b>Track</b> (cycle normal).</p>`),
         quiz('Dans l’arbre de décision SSVC, quelle décision correspond à une faille exploitée activement avec impact critique sur la mission métier ?', [
-          'Track (suivi dans le cycle normal)',
-          'Act (action immédiate)',
-          'Ignore (classement sans suite)'
-        ], 1, 'SSVC traduit l’exploitation active et l’impact mission élevé en décision « Act » : remédiation ou confinement immédiat.'),
+          'Act : remédier ou contenir immédiatement, en informant la direction',
+          'Attend : surveiller de près et remédier plus vite que le cycle normal',
+          'Track* : suivre dans le cycle normal avec une attention particulière'
+        ], 0, 'Dans l’arbre SSVC de la CISA, une exploitation active avec un impact élevé sur la mission mène à « Act ». « Attend » vise des cas sérieux mais moins pressants, et « Track* » reste dans le cycle normal sous surveillance : les deux sous-estiment une faille exploitée sur un service critique.'),
         mission('vuln-3', 'Mission 3 — Priorisation par le risque, tickets et SLA', 'Qualifie les preuves, affecte les tickets P1/P2/P4, arbitre archive01 et configure une veille Billetterie.'),
         recap([
           'CVSS v4.0 évalue la gravité technique (système vulnérable + systèmes subséquents), mais pas la probabilité d’attaque.',
@@ -323,12 +323,12 @@ quentin@mon01:~$ vigie-cli scan --auth mon01
       ],
       scenes: [
         say('Un SLA réaliste vaut mieux qu’une promesse impossible', `<p>Un piège classique des politiques de sécurité consiste à écrire <i>« Toutes les failles critiques corrigées en 24 heures »</i> sans tenir compte des fenêtres de maintenance ni de la taille de l’équipe. Résultat : 70 % des dossiers passent en retard dès la première semaine, et personne ne regarde plus les indicateurs.</p><p>Chez Aurora Sport, la grille SLA est calibrée pour rester exigeante et tenable :</p><div class="idgrid"><div><b>P1 — 24 heures</b><span>KEV, zero-day ou exposition Internet critique.</span></div><div><b>P2 — 7 jours (168 h)</b><span>EPSS élevé ou actif interne critique (4/4).</span></div><div><b>P3 — 30 jours (720 h)</b><span>Cycle mensuel standard sur actifs internes.</span></div><div><b>P4 — 90 jours (2 160 h)</b><span>Actifs isolés ou risque résiduel faible.</span></div></div>`),
-        say('Le chronomètre démarre à la détection, jamais au ticket', `<p>En audit, certains tentent de « gagner du temps » en ouvrant le ticket de remédiation trois semaines après le scan. C’est une illusion dangereuse : l’attaquant ne vous attend pas le jour où Jira ou ServiceNow est ouvert.</p><p>Dans Vigie Aurora, l’échéance SLA est toujours calculée depuis <code>f.detected</code> (la première détection confirmée). Si un changement de politique raccourcit les délais, il faut d’abord <b>simuler son impact</b> sur la file existante.</p>`),
+        say('Le chronomètre démarre à la détection, jamais au ticket', `<p>En audit, certains tentent de « gagner du temps » en ouvrant le ticket de remédiation trois semaines après le scan. C’est une illusion dangereuse : l’attaquant ne vous attend pas le jour où Jira ou ServiceNow est ouvert.</p><p>Dans la console d’Aurora, l’échéance SLA est toujours calculée depuis la première détection (colonne « Échéance » des résultats). Si un changement de politique raccourcit les délais, il faut d’abord <b>simuler son impact</b> sur la file existante.</p>`),
         quiz('À quel moment démarre le compteur SLA d’une vulnérabilité ?', [
-          'À la date de création du ticket dans l’outil ITSM',
-          'À la date de première détection de la vulnérabilité sur l’actif',
-          'Le lundi suivant le comité sécurité'
-        ], 1, 'Le risque existe dès l’apparition de la faille : le SLA court donc depuis la première détection, indépendamment de la date d’affectation du ticket.'),
+          'À la création du ticket : avant, aucune équipe ne peut agir',
+          'À la première détection de la vulnérabilité sur l’actif',
+          'À la publication du correctif par l’éditeur'
+        ], 1, 'Le risque existe dès que la faille est présente et connue : le délai court depuis la première détection. Partir du ticket permet de « gagner » des jours artificiellement. Partir du correctif semble juste, mais un zero-day doit malgré tout être contenu dans le délai : c’est le rôle de la mesure compensatoire.'),
         game('order', 'Cycle de vie d’un ticket de remédiation', 'Remets dans l’ordre logique les étapes de traitement d’un dossier ouvert.', {
           items: [
             'Détection et qualification par scan authentifié',
@@ -340,10 +340,10 @@ quentin@mon01:~$ vigie-cli scan --auth mon01
         }),
         say('Piloter la charge et éviter les goulets d’étranglement', `<p>Une file de remédiation bien tenue répartit la charge entre les propriétaires (Quentin, Sofiane, Léa, Hugo, Ondalis) et met en évidence les <b>étapes bloquantes</b> : manque de connecteur, attente de redémarrage, absence de recette ou suspension de vague.</p><p>Les <b>traitements groupés</b> (batch) permettent d’affecter ou de rescanner tout un service en une opération tracée dans le journal d’audit.</p>`),
         quiz('Avant de resserrer le SLA P2 de 168 h à 72 h dans la politique Aurora, quel réflexe adopter ?', [
-          'Appliquer directement sans prévenir les équipes',
-          'Simuler l’impact sur le parc pour mesurer les nouveaux retards générés et vérifier la capacité d’absorption',
-          'Supprimer tous les dossiers P2 existants'
-        ], 1, 'Simuler l’impact avant d’appliquer une nouvelle politique évite de créer artificiellement des dizaines de dossiers hors délai ingérables.'),
+          'L’appliquer tout de suite : un délai plus court réduit mécaniquement l’exposition',
+          'Ne l’appliquer qu’aux nouveaux résultats, pour ne pas créer de retards',
+          'Simuler l’impact (nouveaux retards, capacité des équipes) avant de l’appliquer'
+        ], 2, 'Un délai plus court sans capacité d’exécution crée des retards en série et des acceptations de complaisance. Ne l’appliquer qu’aux nouveaux résultats crée deux régimes et fausse les indicateurs. « Simuler l’impact » mesure les retards induits avant de décider.'),
         say('Orchestrer les fenêtres de maintenance avec les métiers', `<p>Un bon programme de remédiation ne se bat pas contre les équipes métiers : il s’aligne sur leur calendrier. Chez Aurora Sport, on ne redémarre jamais la billetterie (<code>web01</code>, <code>vente01</code>, <code>borne07</code>) un soir de match ni les serveurs d’archives (<code>archive01</code>) pendant la clôture comptable. Les fenêtres récurrentes (ex. mardi 05 h 00 pour les serveurs internes, jeudi 06 h 00 pour la boutique) rendent les correctifs prévisibles et réduisent drastiquement le recours aux dérogations.</p>`),
         recap([
           'Une grille SLA (P1 24 h, P2 7 j, P3 30 j, P4 90 j) doit refléter le risque réel et la capacité opérationnelle.',
@@ -380,10 +380,10 @@ dpkg -l aurora-web                  <span class="cm"># vérifie la révision</sp
 APT::Periodic::Update-Package-Lists <span class="ok">"1"</span>;
 APT::Periodic::Unattended-Upgrade   <span class="ok">"1"</span>;</pre>`),
         quiz('Après avoir exécuté apt-get install sur une bibliothèque système cœur (aurora-core / noyau), pourquoi le dossier reste-t-il en état « Activation requise » ?', [
-          'Parce que le paquet a été mal téléchargé',
-          'Parce que l’ancienne version tourne encore en mémoire tant que le serveur n’a pas redémarré',
-          'Parce que apt-get ne fonctionne pas en HTTPS'
-        ], 1, 'Un correctif noyau ou cœur système n’est actif en mémoire qu’après un redémarrage complet (reboot).'),
+          'L’ancienne version reste chargée en mémoire tant que le serveur n’a pas redémarré',
+          'Le paquet ne sera configuré qu’au prochain apt-get upgrade',
+          'Le scanner garde l’ancienne version en cache jusqu’à la mise à jour de ses plugins'
+        ], 0, 'Pour une bibliothèque cœur, les processus déjà lancés conservent l’ancienne version en mémoire : seul un redémarrage complet les renouvelle, ce que signale needrestart. apt-get install installe et configure le paquet immédiatement. Le cache de plugins n’est pas en cause : c’est l’état réel de l’hôte qui compte.'),
         game('diff', 'Repérer l’étape manquante en remédiation Linux', 'Identifie la ligne qui explique pourquoi le serveur reste vulnérable.', {
           heads: ['Attendu', 'Observé sur le serveur'],
           rounds: [
@@ -400,19 +400,19 @@ APT::Periodic::Unattended-Upgrade   <span class="ok">"1"</span>;</pre>`),
             }
           ]
         }),
-        say('Dépannage et gel sélectif : apt-mark hold et retour arrière', `<p>Lorsqu’un paquet précis provoque une régression connue en préproduction, l’administrateur Linux peut temporairement geler sa montée de version avec <code>sudo apt-mark hold &lt;paquet&gt;</code> tout en laissant les autres correctifs de sécurité s’appliquer. Ce gel doit impérativement être tracé dans Vigie (suspension + note de suivi) et levé avec <code>apt-mark unhold</code> dès qu’une révision corrigée est disponible.</p>`),
+        say('Dépannage et gel sélectif : apt-mark hold et retour arrière', `<p>Lorsqu’un paquet précis provoque une régression connue en préproduction, l’administrateur Linux peut temporairement geler sa montée de version avec <code>sudo apt-mark hold &lt;paquet&gt;</code> tout en laissant les autres correctifs de sécurité s’appliquer. Ce gel doit impérativement être tracé dans la console (suspension de déploiement + note de suivi) et levé avec <code>apt-mark unhold</code> dès qu’une révision corrigée est disponible.</p>`),
         say('Recette métier et preuve post-correctif', `<p>Un correctif qui protège le serveur mais casse le tunnel de réservation de la billetterie est un échec d’exploitation. Après chaque activation, on exécute la <b>recette métier</b> (test d’une réservation sur <code>web01</code>, test de connexion sur <code>bastion</code>), puis on relance un <b>scan authentifié</b> pour prouver la nouvelle version active.</p>`),
         quiz('Quel dépôt cible-t-on en priorité avec unattended-upgrades sur un serveur de production Ubuntu/Debian ?', [
-          'Le dépôt -security uniquement, pour limiter les risques de régression fonctionnelle',
-          'Les dépôts expérimentaux (unstable)',
-          'Aucun dépôt, on compile tout à la main'
-        ], 0, 'Le canal -security ne contient que des correctifs de sécurité rétroportés, ce qui maximise la stabilité en production.'),
+          'Tous les dépôts activés, -updates compris, pour être à jour au plus vite',
+          'La seule poche -security, pour limiter le risque de régression fonctionnelle',
+          'La poche -proposed, qui reçoit les correctifs plusieurs jours plus tôt'
+        ], 1, 'La poche -security ne contient que des correctifs de sécurité rétroportés : c’est le réglage par défaut d’Ubuntu et le plus sûr en production. -updates apporte aussi des corrections fonctionnelles, à valider d’abord en préproduction. -proposed sert à tester des versions candidates et n’a rien à faire en production.'),
         say('Détecter les services à relancer : needrestart et livepatching', `<p>Sur un serveur Linux qui héberge vingt services, comment savoir lesquels chargent encore une ancienne bibliothèque partagée (ex. <code>libssl</code> ou <code>glibc</code>) après un <code>apt-get upgrade</code> ? L’outil <code>needrestart</code> inspecte <code>/proc/*/maps</code> et liste précisément les démons à redémarrer ainsi que l’état du noyau.</p><p>Sur les serveurs critiques ne tolérant aucun redémarrage hors fenêtre trimestrielle, le <b>kernel livepatching</b> (Canonical Livepatch, kpatch) permet d’appliquer certains correctifs noyau critiques à chaud — sans dispenser du redémarrage planifié sur le nouveau noyau complet.</p>`),
         quiz('Quel outil Debian/Ubuntu inspecte les processus en mémoire après un apt-get upgrade pour signaler quels services ou noyaux doivent être redémarrés ?', [
-          'needrestart',
-          'ping',
-          'crontab'
-        ], 0, 'needrestart analyse /proc/*/maps pour détecter les bibliothèques supprimées encore mappées en mémoire par des processus actifs.'),
+          'checkrestart (debian-goodies)',
+          'systemctl daemon-reload',
+          'needrestart'
+        ], 2, 'needrestart, appelé automatiquement par apt sur Ubuntu, repère les processus qui utilisent encore une bibliothèque remplacée et le noyau en attente (-r l pour lister seulement). checkrestart faisait un travail voisin mais n’est plus maintenu et n’est pas appelé par apt. systemctl daemon-reload recharge seulement les fichiers d’unités : il ne redémarre aucun service.'),
         mission('vuln-4', 'Mission 4 — Remédiation Linux, activation et unattended-upgrades', 'Corrige web01 et bastion depuis les terminaux Linux, active unattended-upgrades, valide les recettes et clos les dossiers.'),
         recap([
           'Un paquet installé sur disque ne protège pas tant que le service ou le noyau n’est pas activé en mémoire.',
@@ -443,25 +443,25 @@ APT::Periodic::Unattended-Upgrade   <span class="ok">"1"</span>;</pre>`),
         say('Les trois canaux Windows chez Aurora', `<p>En 2026, un parc Windows hybride combine rarement un seul outil :</p><div class="idgrid"><div><b>Intune / WUfB</b><span>Pilote les postes clients nomades et bureautiques directement depuis le cloud Microsoft via des anneaux de mise à jour.</span></div><div><b>Windows Autopatch</b><span>Service managé au-dessus d’Intune qui gère automatiquement les vagues (Test, First, Fast, Broad) et met en pause en cas d’anomalie.</span></div><div><b>WSUS</b><span>Reste utilisé sur les serveurs sur site (ex. <code>SRV-NPS01</code>) nécessitant une approbation explicite des KB et une isolation Internet.</span></div></div>`),
         say('Pourquoi déployer par anneaux ?', `<p>Déployer un Patch Tuesday simultanément sur 400 postes et toutes les caisses du stade est le meilleur moyen de paralyser l’entreprise si un pilote d’imprimante ou un module d’authentification régresse.</p><p>Les <b>anneaux de déploiement</b> créent des pare-feu progressifs : <b>Pilote</b> (postes IT comme <code>adm-ql01</code>) → observation validée → <b>Limité</b> (échantillon métier comme <code>caisse01</code>) → observation validée → <b>Général</b> (billetterie stade et serveurs critiques).</p>`),
         quiz('Quelle machine doit appartenir à l’anneau Pilote lors d’un déploiement de correctifs Windows ?', [
-          'Les caisses de billetterie du stade un soir de match',
-          'Un poste administrateur IT (adm-ql01) capable de diagnostiquer rapidement une régression',
-          'Le contrôleur de domaine principal uniquement'
-        ], 1, 'L’anneau Pilote regroupe des postes IT volontaires afin de détecter les problèmes tôt sans impacter la production critique.'),
+          'Des postes de l’équipe IT (adm-ql01), capables de diagnostiquer vite une régression',
+          'Les caisses de la boutique, pour tester d’emblée les cas métier les plus sensibles',
+          'Le serveur SRV-NPS01, pour valider d’abord l’impact sur l’authentification'
+        ], 0, 'Le Pilote réunit des utilisateurs avertis dont une régression n’arrête pas la production. Les caisses sont précisément le métier à protéger : elles viennent dans l’anneau Limité, une fois le correctif éprouvé. Un serveur d’identité comme SRV-NPS01 bloque tout le monde en cas de régression : il passe dans l’anneau Général, en fenêtre de maintenance.'),
         game('ringPlanner', 'Chef d’orchestre des anneaux', 'Répartis les machines Windows d’Aurora dans les anneaux Pilote, Limité et Général.', {}),
-        explore('vuln-5', 'Inspecter la vue Anneaux dans Vigie', 'Ouvre la vue <b>Anneaux</b> dans Vigie Aurora pour identifier les prérequis et les blocages de chaque vague Windows.', {
-          t: 'Ouvrir la vue Anneaux dans Vigie Aurora',
+        explore('vuln-5', 'Inspecter les anneaux Windows', 'Ouvre <b>Remédiation › Anneaux Windows</b> dans Tenable VM pour identifier les prérequis et les blocages de chaque vague Windows.', {
+          t: 'Ouvrir Remédiation › Anneaux Windows',
           c: (L) => String(L.ui?.route || '').startsWith('rings')
         }),
         say('Observation, suspension et retour arrière', `<p>Entre chaque anneau, une <b>fenêtre d’observation</b> (2 heures dans notre laboratoire, 24 à 72 heures en production) vérifie qu’aucune dégradation n’apparaît après redémarrage et recette. Si une régression survient, on déclenche une <b>suspension (hold)</b> et une restauration sur l’anneau touché avant d’atteindre l’anneau Général.</p><pre class="cfgx"><span class="cm"># Vérification rapide en PowerShell sur adm-ql01</span>
-PS C:\\Aurora\\adm-ql01&gt; Get-HotFix
-PS C:\\Aurora\\adm-ql01&gt; Install-WindowsUpdate
-PS C:\\Aurora\\adm-ql01&gt; Restart-Computer
-PS C:\\Aurora\\adm-ql01&gt; Test-AuroraApp</pre>`),
+PS C:\\Users\\quentin&gt; Get-HotFix -Id KB9900042
+PS C:\\Users\\quentin&gt; Install-WindowsUpdate -KBArticleID KB9900042 -AcceptAll
+PS C:\\Users\\quentin&gt; Restart-Computer
+PS C:\\Users\\quentin&gt; vigie-cli test adm-ql01</pre>`),
         quiz('Qu’est-ce qui bloque le passage de l’anneau Limité à l’anneau Général chez Aurora ?', [
-          'Le fait qu’un poste de l’anneau Pilote ou Limité n’ait pas terminé sa recette, son scan authentifié ou ses 2 heures d’observation',
-          'Le fait que tous les postes soient en ligne',
-          'Le fait d’avoir validé la recette métier'
-        ], 0, 'Chaque anneau suivant exige que les anneaux précédents soient actifs, recettés, prouvés et observés sans incident.'),
+          'Une validation écrite de Karim (DSI) après la recette du Pilote',
+          'Le nombre de résultats P1 encore ouverts ailleurs sur le parc',
+          'Un poste Pilote ou Limité sans recette réussie, sans analyse authentifiée fraîche ou sans ses 2 heures d’observation'
+        ], 2, 'Chez Aurora, chaque vague exige que les précédentes soient corrigées, recettées, prouvées par une analyse authentifiée et observées 2 heures sans incident. La recette est validée par l’équipe, pas signée par le DSI. Les P1 ouverts ailleurs ne bloquent pas un déploiement Windows : ils suivent leur propre file.'),
         say('Patch Tuesday vs correctifs hors-bande (Out-of-Band)', `<p>Microsoft publie ses mises à jour cumulatives le deuxième mardi de chaque mois (<b>Patch Tuesday</b>). Les anneaux Pilote → Limité → Général s’alignent naturellement sur ce rythme mensuel prévisible.</p><p>En revanche, lorsqu’une vulnérabilité critique est exploitée activement (<b>CISA KEV</b> ou <b>zero-day</b>), l’éditeur peut publier un correctif <b>hors-bande (Out-of-Band / OOB)</b>. Dans ce cas, Aurora compresse les délais d’observation entre anneaux sans jamais supprimer la recette sur le poste Pilote.</p>`),
         mission('vuln-5', 'Mission 5 — Anneaux de déploiement Windows', 'Orchestre le déploiement Windows en trois vagues (Pilote → Limité → Général) avec observation de 2 h et activation.'),
         recap([
@@ -493,36 +493,36 @@ PS C:\\Aurora\\adm-ql01&gt; Test-AuroraApp</pre>`),
         say('Pourquoi un équipement réseau est une cible prioritaire', `<p>Les pare-feux, passerelles VPN et équipements périmétriques (comme <code>gw-boutique</code>) sont exposés directement sur Internet et concentrent les flux sensibles. En 2025–2026, ils figurent en tête des vulnérabilités exploitées par les groupes de rançongiciels et d’espionnage (CISA KEV).</p><p>Pourtant, ce sont aussi les équipements que les équipes hésitent le plus à patcher, par peur de couper le réseau du site.</p>`),
         say('Les trois verrous avant de flasher un firmware', `<p>Chez Aurora, aucun firmware réseau ne s’installe sans avoir coché trois prérequis stricts :</p><ol class="must"><li><b>Bascule sur le nœud de secours (HA)</b> : suspendre le nœud local pour que le trafic passe proprement sur le pair avant le redémarrage.</li><li><b>Sauvegarde horodatée de la configuration</b> : pouvoir restaurer l’équipement à l’identique en cas de corruption.</li><li><b>Vérification de l’empreinte SHA-256</b> : garantir que l’image téléchargée depuis le portail constructeur n’est ni corrompue ni altérée.</li></ol>`),
         quiz('Pourquoi vérifier l’empreinte SHA-256 d’une image firmware avant de l’installer sur gw-boutique ?', [
-          'Pour accélérer le redémarrage de l’équipement',
-          'Pour garantir l’intégrité du fichier (absence de corruption ou d’altération) avant le flashage',
-          'Parce que le pare-feu refuse sinon le protocole HTTPS'
-        ], 1, 'Une image corrompue peut rendre l’équipement injoignable (« briqué ») ; une image altérée compromettrait toute la sécurité périmétrique.'),
+          'Pour accélérer l’installation, l’image étant décompressée plus vite',
+          'Pour garantir que l’image n’est ni corrompue ni altérée avant de l’installer',
+          'Pour prouver à l’auditeur que la licence de l’équipement est valide'
+        ], 1, 'Une image corrompue peut rendre l’équipement inutilisable ; une image altérée compromettrait tout le périmètre. L’empreinte ne change rien à la vitesse d’installation, et la licence se contrôle ailleurs (informations système, portail du constructeur).'),
         game('order', 'Séquence de mise à jour firmware sans coupure', 'Ordonne les étapes d’une mise à jour firmware sur une passerelle en haute disponibilité.', {
           items: [
             'Basculer le trafic sur le nœud de secours (HA suspend)',
             'Sauvegarder la configuration active hors de l’équipement',
             'Vérifier l’empreinte SHA-256 de l’image constructeur',
             'Installer le firmware et redémarrer l’équipement',
-            'Exécuter la recette réseau et lancer un scan authentifié'
+            'Exécuter la recette réseau et relancer une analyse authentifiée'
           ]
         }),
         say('Préparer le plan de repli avant de toucher au clavier', `<p>Même avec une paire HA, un administrateur prévoyant note toujours la procédure de retour arrière : partition système précédente, fichier de configuration sauvegardé et contact d’astreinte sur site (Ondalis) au cas où un accès console série serait nécessaire.</p><pre class="cfgx"><span class="cm"># Séquence type sur gw-boutique (CLI réseau)</span>
 quentin@gw-boutique&gt; request high-availability state suspend
-quentin@gw-boutique&gt; save config
-quentin@gw-boutique&gt; request system software check
-quentin@gw-boutique&gt; request system software install
-quentin@gw-boutique&gt; request system reboot</pre>`),
+quentin@gw-boutique&gt; save config to backup-gw-boutique.xml
+quentin@gw-boutique&gt; request system software download version 7.1.5
+quentin@gw-boutique&gt; request system software install version 7.1.5
+quentin@gw-boutique&gt; request restart system</pre>`),
         quiz('Lors d’une mise à jour sur une paire HA Active-Passive, quel nœud met-on à jour en premier ?', [
-          'Le nœud passif (ou le nœud suspendu qui ne porte plus le trafic), afin de valider son redémarrage sans coupure',
-          'Les deux nœuds exactement à la même seconde',
-          'Aucun, on remplace le matériel neuf chaque mois'
-        ], 0, 'Mettre à jour d’abord le nœud qui ne porte pas le trafic permet de vérifier qu’il redémarre sainement avant de basculer les flux.'),
+          'Le membre qui ne porte pas le trafic (passif ou suspendu), pour valider son redémarrage sans coupure',
+          'Le membre actif d’abord, pour que le trafic profite tout de suite de la version corrigée',
+          'Les deux en parallèle, pour garder des versions identiques et éviter la désynchronisation'
+        ], 0, 'Mettre à jour d’abord le membre sans trafic permet de vérifier qu’il redémarre sain avant de lui confier les flux. Commencer par l’actif provoque une coupure si l’installation échoue. Le parallèle supprime toute redondance pendant le redémarrage ; un écart de version temporaire entre membres est prévu par la procédure.'),
         say('Surveiller la fin de vie (EOL / EOS) des équipements réseau', `<p>Même la meilleure discipline de mise à jour échoue si un équipement atteint sa date de <b>fin de support de sécurité (EOS / EOL)</b> : l’éditeur ne publie plus aucun correctif firmware, même pour une faille CISA KEV. Intégrer les dates de fin de vie matériel dans l’inventaire CMDB permet d’anticiper le renouvellement budgétaire 12 à 18 mois à l’avance auprès de Karim.</p>`),
         quiz('Quel est le risque majeur d’un pare-feu ou d’une passerelle exposée sur Internet ayant dépassé sa date de fin de support de sécurité (EOS) ?', [
-          'L’équipement devient légèrement plus lent le week-end',
-          'L’éditeur ne publie plus aucun correctif firmware, même face à une faille exploitée activement (KEV)',
-          'Le pare-feu passe automatiquement en mode ouvert'
-        ], 1, 'Sans support de sécurité éditeur, une faille critique exposée Internet ne pourra plus jamais être corrigée : il faut anticiper le remplacement 12 à 18 mois avant l’EOS.'),
+          'Aucun dans l’immédiat : les correctifs critiques restent publiés tant que l’équipement est en service',
+          'Seules les signatures de menaces s’arrêtent ; le système reste corrigé par l’éditeur',
+          'L’éditeur ne publie plus aucun correctif, même pour une faille exploitée activement'
+        ], 2, 'La fin de support de sécurité arrête justement les correctifs du système, critiques compris : une faille au catalogue KEV ne sera jamais corrigée, d’où un remplacement à anticiper 12 à 18 mois avant. Croire que les correctifs critiques continuent, ou que seules les signatures s’arrêtent, laisse en production une passerelle impossible à corriger.'),
         mission('vuln-6', 'Mission 6 — Mise à jour firmware réseau sans coupure', 'Prépare les 3 prérequis sur gw-boutique, installe le firmware, redémarre, valide la recette réseau et clos R107.'),
         recap([
           'Les équipements périmétriques réseau sont des cibles privilégiées (KEV) et doivent être patchés rapidement.',
@@ -553,21 +553,21 @@ quentin@gw-boutique&gt; request system reboot</pre>`),
         say('Quand on ne peut pas patcher tout de suite', `<p>Deux situations réelles empêchent parfois de déployer un correctif dans le délai SLA :</p><div class="duo"><div><h4>Contrainte métier légitime</h4><p>Clôture comptable sur <code>archive01</code>, soir de match sur la billetterie : un redémarrage immédiat causerait un préjudice métier majeur.</p></div><div><h4>Zero-day (correctif inexistant)</h4><p>La faille est publiée ou exploitée (ex. <code>sync01</code>) mais l’éditeur n’a pas encore livré de version corrigée.</p></div></div><p>Dans les deux cas, <b>ne rien faire n’est jamais une option</b> : on bascule sur les mesures compensatoires et les dérogations gouvernées.</p>`),
         say('La règle d’or des dérogations chez Aurora', `<p>Une dérogation (<i>waiver / exception</i>) n’efface pas la vulnérabilité : elle accepte un risque résiduel <b>temporaire</b> sous quatre conditions strictes :</p><ol class="must"><li>Une <b>mesure compensatoire</b> technique est appliquée (restriction d’accès, isolement VLAN, désactivation de fonction, bascule secours).</li><li>Son efficacité est <b>vérifiée</b> (test concret que l’exposition est réellement réduite).</li><li>La dérogation est <b>bornée dans le temps</b> (date d’expiration automatique).</li><li>Elle est <b>approuvée</b> par un décideur habilité (Karim, DSI).</li></ol>`),
         quiz('Une équipe demande une dérogation de 30 jours sur un serveur vulnérable sans mettre en place de mesure compensatoire. Que fais-tu ?', [
-          'Tu approuves pour garder de bonnes relations avec le métier',
-          'Tu refuses : une dérogation exige une mesure compensatoire appliquée et vérifiée, ainsi qu’une durée justifiée',
-          'Tu classes le dossier en faux positif'
-        ], 1, 'Sans mesure compensatoire vérifiée, la dérogation revient simplement à ignorer le risque sans le réduire.'),
+          'Refuser : une acceptation exige une mesure compensatoire appliquée et vérifiée, et une durée justifiée',
+          'L’accepter pour 30 jours avec une relance automatique à l’échéance',
+          'L’accepter en abaissant la priorité à P4 pendant la durée de la dérogation'
+        ], 0, 'Sans mesure compensatoire vérifiée, la dérogation revient à ignorer le risque sans le réduire. Une relance à l’échéance ne protège rien pendant les 30 jours. Abaisser la priorité masque le risque dans les indicateurs sans le traiter : c’est une acceptation déguisée.'),
         game('waiverAudit', 'Commission des dérogations', 'Examine chaque demande de dérogation et décide si elle respecte la gouvernance Aurora.', {}),
         game('zeroDayClock', 'Chrono Zero-Day sur sync01', 'Enchaîne les bons réflexes défensifs de l’alerte CERT-FR jusqu’à la clôture après sortie du correctif.', {}),
-        explore('vuln-7', 'Ouvrir la salle de crise Urgences', 'Dans Vigie Aurora, ouvre la vue <b>Urgences</b> pour consulter le statut du zero-day sur sync01 et la liste des P1 ouverts.', {
-          t: 'Ouvrir la vue Urgences dans Vigie Aurora',
+        explore('vuln-7', 'Ouvrir la salle de crise Urgences', 'Dans Tenable VM, ouvre <b>Remédiation › Urgences</b> pour consulter le statut du zero-day sur sync01 et la liste des P1 ouverts.', {
+          t: 'Ouvrir Remédiation › Urgences',
           c: (L) => String(L.ui?.route || '').startsWith('crisis')
         }),
         quiz('Que se passe-t-il automatiquement lorsqu’une dérogation ou une mesure compensatoire arrive à expiration ?', [
-          'Le dossier est clos automatiquement',
-          'Le dossier redevient actif/exposé et le compteur de retard SLA reprend immédiatement',
-          'La dérogation est renouvelée à vie'
-        ], 1, 'Une dérogation est toujours temporaire : à son échéance, si le correctif n’a pas été appliqué, le dossier repasse immédiatement en alerte.'),
+          'Le résultat est clos automatiquement, la règle ayant été approuvée',
+          'Le résultat redevient actif et le compteur SLA reprend immédiatement',
+          'La règle est prolongée d’office si la mesure compensatoire reste vérifiée'
+        ], 1, 'Une acceptation est temporaire : à son échéance, le résultat réapparaît, comme avec une règle d’acceptation Tenable expirée, et le retard SLA court de nouveau. Clore automatiquement ferait disparaître une faille non corrigée. Une prolongation exige une nouvelle demande et une nouvelle approbation, jamais un renouvellement tacite.'),
         say('Communiquer pendant une crise zero-day', `<p>Lors d’une alerte <b>CERTFR-ALE</b> ou d’un zero-day exposé Internet, la technique ne suffit pas : la communication vers Karim (DSI) et les métiers doit rester factuelle, courte et horodatée :</p><ol class="must"><li><b>Périmètre exact</b> : quels actifs Aurora sont concernés (<code>sync01</code>) et lesquels sont hors périmètre.</li><li><b>Statut du confinement</b> : quelle mesure compensatoire est active et comment son efficacité a été vérifiée.</li><li><b>Impact métier</b> : quelles fonctionnalités sont temporairement restreintes et quel plan de secours est actif.</li><li><b>Prochain jalon</b> : heure du prochain point de situation et critère de levée de crise (correctif éditeur + recette + scan authentifié).</li></ol>`),
         say('Retour d’expérience (RETEX) après une crise zero-day', `<p>Une fois le correctif déployé, recetté, rescanné et le dossier clos, la crise se termine par un <b>RETEX</b> court (30 minutes) : combien de temps a-t-il fallu pour identifier les actifs exposés ? La mesure compensatoire était-elle documentée d’avance ? Les contacts d’astreinte étaient-ils à jour ? Chaque réponse améliore le runbook pour la prochaine alerte CERT-FR.</p>`),
         mission('vuln-7', 'Mission 7 — Zero-day, confinement et dérogations encadrées', 'Gère le zero-day sync01 (astreinte + confinement + correctif dès sortie) et encadre la dérogation sur archive01.'),
@@ -600,10 +600,10 @@ quentin@gw-boutique&gt; request system reboot</pre>`),
         say('Ce qui ne se prouve pas n’existe pas en audit', `<p>Tu peux avoir passé une semaine brillante à patcher des serveurs : si tu n’as ni rapport figé, ni scan authentifié frais, ni trace de recette, un auditeur ISO 27001 ou NIS 2 considérera le contrôle comme non démontré.</p><p>Quatre indicateurs parlent immédiatement à Karim et au comité de direction :</p><div class="idgrid"><div><b>Couverture authentifiée</b><span>% d’actifs avec preuve locale fraîche (cible ≥ 95 %).</span></div><div><b>MTTR</b><span>Temps moyen entre détection et clôture vérifiée.</span></div><div><b>Respect des SLA</b><span>% de dossiers traités dans le délai de leur priorité.</span></div><div><b>Dette de dérogation</b><span>Nombre d’exceptions actives et leurs dates d’échéance.</span></div></div>`),
         say('Rapports figés et revue indépendante (4 yeux)', `<p>Un tableau de bord vivant change toutes les heures. Pour démontrer une progression entre le début et la fin d’un mois (ou d’un audit), on <b>fige des rapports</b> sur un même périmètre et on les compare côte à côte.</p><p>Sur les dossiers critiques clos, Aurora applique enfin la <b>revue indépendante (quatre yeux)</b> : un second membre de l’équipe (différent du responsable du ticket) vérifie la chaîne de preuve complète et appose sa signature.</p>`),
         quiz('Que mesure exactement le MTTR (Mean Time To Remediate) en gestion des vulnérabilités ?', [
-          'Le temps moyen pour redémarrer un serveur',
-          'Le temps moyen écoulé entre la première détection d’une vulnérabilité et sa clôture vérifiée',
-          'Le nombre total de CVE publiées dans l’année'
-        ], 1, 'Le MTTR mesure la vitesse réelle de réduction du risque, de la détection jusqu’à la preuve authentifiée de correction.'),
+          'Le temps moyen entre la publication d’une CVE et sa détection sur le parc',
+          'Le temps moyen entre la création du ticket et l’installation du correctif',
+          'Le temps moyen entre la première détection et la clôture vérifiée'
+        ], 2, 'De la publication à la détection, c’est le temps de détection, proche du MTTD. Du ticket à l’installation, on oublie le délai avant ticket et la vérification : l’indicateur est flatté. Le MTTR d’Aurora court de la détection à la clôture prouvée par une analyse authentifiée.'),
         game('sort', 'Indicateurs techniques vs indicateurs de pilotage', 'Classe chaque élément dans la bonne catégorie.', {
           cats: ['Preuve technique unitaire', 'Indicateur de pilotage (COMEX)'],
           items: [
@@ -613,18 +613,18 @@ quentin@gw-boutique&gt; request system reboot</pre>`),
             ['Couverture authentifiée à 96 % sur le parc Aurora', 1, 'Indicateur de visibilité globale présenté en comité.']
           ]
         }),
-        say('Sécuriser aussi les exports CSV', `<p>Un détail d’ingénieur qui fait la différence : lorsqu’on exporte un rapport en CSV pour un tableur, des champs libres commençant par <code>=</code>, <code>+</code>, <code>-</code> ou <code>@</code> peuvent être interprétés comme des formules (<i>CSV Injection</i>). Vigie neutralise automatiquement ces préfixes lors de la génération d’export.</p>`),
+        say('Sécuriser aussi les exports CSV', `<p>Un détail d’ingénieur qui fait la différence : lorsqu’on exporte un rapport en CSV pour un tableur, des champs libres commençant par <code>=</code>, <code>+</code>, <code>-</code> ou <code>@</code> peuvent être interprétés comme des formules (<i>CSV Injection</i>). L’export des rapports figés d’Aurora neutralise automatiquement ces préfixes.</p>`),
         quiz('Pourquoi la revue indépendante (4 yeux) interdit-elle au responsable du ticket de signer sa propre revue ?', [
-          'Pour ralentir le processus volontairement',
-          'Pour garantir la séparation des tâches et détecter une preuve manquante ou une erreur d’appréciation',
-          'Parce que le responsable du ticket n’a pas accès à la console'
-        ], 1, 'Le principe des quatre yeux assure un regard neutre sur la complétude de la chaîne de preuve (ticket, version active, recette, scan frais).'),
+          'Pour séparer les tâches : un relecteur neutre détecte une preuve manquante ou une erreur d’appréciation',
+          'Parce que le responsable du ticket n’a pas les droits de signature dans la console',
+          'Pour répartir la charge de travail entre les membres de l’équipe'
+        ], 0, 'Le principe des quatre yeux sépare celui qui fait de celui qui contrôle : un regard neutre vérifie la chaîne de preuve (ticket, version active, recette, analyse fraîche). Ce n’est pas une question de droits techniques, que l’on pourrait accorder, ni de charge : la même personne peut relire beaucoup de dossiers, jamais les siens.'),
         say('MTTD vs MTTR : deux temps complémentaires', `<p>En comité sécurité, on distingue souvent deux délais : le <b>MTTD</b> (<i>Mean Time To Detect</i> — temps entre la publication d’une faille et sa détection sur ton parc, réduit par des scans authentifiés fréquents) et le <b>MTTR</b> (<i>Mean Time To Remediate</i> — temps entre la détection et la clôture vérifiée). Optimiser l’un sans l’autre laisse une fenêtre d’exposition ouverte.</p>`),
         quiz('Quelle est la différence entre MTTD et MTTR en gestion des vulnérabilités ?', [
-          'MTTD mesure le temps de détection ; MTTR mesure le temps de remédiation vérifiée après détection',
-          'MTTD concerne uniquement Windows et MTTR uniquement Linux',
-          'Ce sont deux synonymes exacts'
-        ], 0, 'Le MTTD dépend de la fréquence des scans authentifiés et de la veille ; le MTTR dépend de la vitesse de priorisation, déploiement et validation.'),
+          'Le MTTD mesure l’intervalle moyen entre deux analyses ; le MTTR la durée moyenne d’une intervention',
+          'Le MTTD mesure le délai de détection ; le MTTR le délai de remédiation vérifiée après détection',
+          'Le MTTD mesure le temps de déploiement d’un correctif ; le MTTR le temps de redémarrage'
+        ], 1, 'Le MTTD dépend de la fréquence des analyses authentifiées et de la veille ; le MTTR de la vitesse de priorisation, de déploiement et de validation. L’intervalle entre analyses influence le MTTD sans le mesurer, et une durée d’intervention ignore l’attente avant le ticket. Déploiement et redémarrage ne sont que des étapes de la remédiation.'),
         say('Conformité NIS 2 et ISO 27001 : ce que vérifie un auditeur', `<p>En 2026, les audits <b>ISO/IEC 27001:2022</b> (mesure A.8.8 « Gestion des vulnérabilités techniques ») et les contrôles <b>NIS 2</b> ne se contentent plus d’une politique écrite sur un intranet. L’auditeur demande des échantillons concrets :</p><ol class="must"><li>La liste des actifs du périmètre et le taux de <b>couverture authentifiée</b> réel (machines hors ligne comprises).</li><li>Un dossier P1 tiré au hasard avec sa date de détection, son ticket, la preuve de recette, le scan authentifié post-correctif et la <b>revue indépendante</b>.</li><li>Le registre des <b>dérogations actives</b> avec leurs mesures compensatoires vérifiées et leurs dates d’expiration.</li><li>Deux <b>rapports figés</b> démontrant le suivi du <b>MTTR</b> dans le temps.</li></ol>`),
         game('pick', 'Lecture de comité sécurité', 'Interprète correctement chaque situation présentée en comité DSI.', {
           rounds: [
@@ -635,7 +635,7 @@ quentin@gw-boutique&gt; request system reboot</pre>`),
               w: 'Augmenter la couverture révèle la dette cachée. C’est un progrès de visibilité, pas une dégradation.'
             },
             {
-              p: 'Pour comparer l’évolution entre lundi et vendredi, tu veux utiliser la fonction Comparer de Vigie.',
+              p: 'Pour comparer l’évolution entre lundi et vendredi, tu veux utiliser la fonction « Comparer deux bilans » de la page Rapports.',
               o: ['Il faut deux rapports figés sur le même périmètre (ex. Parc)', 'Un seul rapport suffit', 'Il faut supprimer les anciens tickets'],
               a: 0,
               w: 'Une comparaison fiable exige deux instantanés figés sur un périmètre identique.'
@@ -672,13 +672,13 @@ quentin@gw-boutique&gt; request system reboot</pre>`),
         say('Le jour de l’audit annuel', `<p>L’auditeur externe arrive demain matin chez Aurora Sport. Karim ne veut pas de discours : il veut une démonstration factuelle de toute la chaîne de gestion des vulnérabilités sur le parc réel.</p><p>Tu vas devoir combiner tout ce que tu as appris : figer une ligne de base avant d’agir, corriger l’angle mort CMDB de <code>borne07</code>, écarter proprement le faux positif rétroporté de <code>mon01</code>, corriger les deux urgences Internet (<code>web01</code> sous Linux et <code>gw-boutique</code> en firmware HA), puis figer le bilan final et obtenir la signature de Karim en revue indépendante.</p>`),
         say('Check-list mentale avant de démarrer', `<ol class="must"><li><b>Ligne de base</b> : fige le premier rapport <code>Parc</code> avant toute modification.</li><li><b>Inventaire & faux positif</b> : <code>borne07</code> (Hugo, CMDB, criticité 4, auth + scan) et <code>mon01</code> (auth + scan + faux positif <code>R102</code>).</li><li><b>Urgences P1</b> : <code>web01</code> (APT + restart + ticket + recette + scan + clôture <code>R101</code>) et <code>gw-boutique</code> (HA + backup + SHA-256 + install + reboot + ticket + recette + scan + clôture <code>R107</code>).</li><li><b>Preuve finale</b> : second rapport <code>Parc</code> + revue indépendante signée par Karim sur <code>R101</code>.</li></ol>`),
         quiz('Pourquoi figer le premier rapport AVANT de commencer les corrections de la mission Boss ?', [
-          'Pour pouvoir comparer objectivement l’état initial et l’état final sur le même périmètre',
-          'Parce que Vigie interdit de patcher sans rapport',
-          'Pour réinitialiser les délais SLA'
-        ], 0, 'Un rapport initial figé établit la ligne de base mesurable ; le second rapport démontre concrètement le gain de couverture et de MTTR.'),
+          'Pour remettre à zéro les compteurs SLA avant les corrections',
+          'Pour disposer d’une ligne de base et comparer objectivement l’avant et l’après sur le même périmètre',
+          'Pour que les corrections soient rattachées automatiquement au rapport en cours'
+        ], 1, 'Un rapport figé est un instantané : il établit la ligne de base, et le second rapport démontre le gain de couverture et de MTTR. Figer un rapport ne touche jamais aux compteurs SLA, et aucune correction ne s’y rattache après coup : c’est justement ce qui le rend opposable.'),
         game('cvssTriage', 'Échauffement final — Arbitrage express', 'Valide une dernière fois tes réflexes de priorisation avant l’audit annuel.', {}),
         say('Maturité d’un programme de gestion des vulnérabilités', `<p>On distingue généralement quatre niveaux de maturité en entreprise :</p><div class="idgrid"><div><b>Niveau 1 — Réactif</b><span>Scans externes ponctuels avant audit, tri par CVSS brut, pas de SLA ni de preuve de clôture.</span></div><div><b>Niveau 2 — Structuré</b><span>Inventaire CMDB tenu à jour, scans authentifiés planifiés, tickets affectés par équipe.</span></div><div><b>Niveau 3 — Piloté par le risque</b><span>Priorisation CVSS v4 + EPSS + CISA KEV + contexte, anneaux de déploiement, dérogations gouvernées.</span></div><div><b>Niveau 4 — Continu &amp; auditable</b><span>Couverture ≥ 95 %, MTTR suivi par service, SBOM/VEX, rapports figés comparés et revue 4 yeux systématique.</span></div></div><p>Avec les pratiques acquises dans ce cours, tu sais amener Aurora Sport au niveau 4.</p>`),
-        say('À toi de jouer', `<p>Ouvre la mission finale. Prends le temps de vérifier chaque étape dans la console Vigie Aurora et dans les terminaux : chaque action laisse une trace horodatée commune.</p>`),
+        say('À toi de jouer', `<p>Ouvre la mission finale. Prends le temps de vérifier chaque étape dans Tenable VM et dans les terminaux : chaque action laisse une trace horodatée commune.</p>`),
         mission('vuln-8', 'Mission 8 (Boss) — Audit annuel Aurora : preuve, MTTR et revue 4 yeux', 'Réalise l’audit complet : rapport initial, inventaire, faux positif, remédiations P1 Linux & réseau, rapport final et revue 4 yeux.'),
         recap([
           'Tu maîtrises le cycle complet : inventaire CMDB/CPE, scans authentifiés, priorisation CVSS v4/EPSS/KEV et SLA.',

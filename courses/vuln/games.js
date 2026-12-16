@@ -3,15 +3,15 @@
   const K = G.GAMEKIT;
   const esc = K.esc;
 
-  // 1. Arbitre de priorisation (CVSS v4 + EPSS + KEV + Contexte Aurora)
+  // 1. Arbitre de priorisation (CVSS + EPSS + KEV + Contexte Aurora)
   G.GAMES.cvssTriage = (el, opts = {}, solve = () => {}) => {
     const rounds = opts.rounds || [
       {
         host: 'web01 (Billetterie)',
         exposure: 'Internet',
         crit: '4/4',
-        cve: 'CVE-2026-1042 · CWE-862',
-        cvss: '8.7',
+        cve: 'LAB-2026-4101 · CWE-862',
+        cvss: '8.7 (v4.0)',
         epss: '72 %',
         kev: true,
         ans: 'P1',
@@ -21,30 +21,30 @@
         host: 'archive01 (Archives)',
         exposure: 'Isolé',
         crit: '1/4',
-        cve: 'CVE-2026-2110 · CWE-787',
-        cvss: '9.1',
-        epss: '0,4 %',
+        cve: 'LAB-2026-4103 · CWE-125',
+        cvss: '8.7 (v4.0)',
+        epss: '0,2 %',
         kev: false,
         ans: 'P4',
-        why: 'Malgré un CVSS 9.1, l’actif est isolé du réseau, sa criticité est 1/4, l’EPSS est très faible (0,4 %) et il n’est pas dans KEV : priorité P4 (SLA 90 j).'
+        why: 'Malgré un CVSS v4.0 de 8,7, l’actif est isolé du réseau, sa criticité est 1/4, l’EPSS est très faible (0,2 %) et il n’est pas dans KEV : priorité P4 (SLA 90 j).'
       },
       {
         host: 'SRV-NPS01 (Identité)',
         exposure: 'Interne',
         crit: '4/4',
-        cve: 'CVE-2026-3088 · CWE-287',
-        cvss: '8.1',
-        epss: '18 %',
+        cve: 'LAB-2026-4104 · CWE-787',
+        cvss: '8.5 (v4.0)',
+        epss: '21 %',
         kev: false,
         ans: 'P2',
-        why: 'Actif interne critique (4/4) avec un EPSS élevé (18 %, supérieur au seuil de 10 %) : priorité P2 (SLA 7 jours).'
+        why: 'Actif interne critique (4/4) avec un EPSS élevé (21 %, supérieur au seuil de 10 %) : priorité P2 (SLA 7 jours).'
       },
       {
         host: 'srv-web01 (Supervision)',
         exposure: 'Interne',
         crit: '2/4',
-        cve: 'CVE-2026-4190 · CWE-400',
-        cvss: '6.8',
+        cve: 'LAB-2026-4102 · CWE-400',
+        cvss: '6.5 (v3.1)',
         epss: '1,8 %',
         kev: false,
         ans: 'P3',
@@ -59,7 +59,7 @@
           <div class="vu-gmetrics">
             <span><b>Exposition :</b> ${esc(r.exposure)}</span>
             <span><b>Criticité :</b> ${esc(r.crit)}</span>
-            <span><b>CVSS v4 :</b> ${esc(r.cvss)}</span>
+            <span><b>CVSS :</b> ${esc(r.cvss)}</span>
             <span><b>EPSS :</b> ${esc(r.epss)}</span>
             <span><b>CISA KEV :</b> ${r.kev ? '<b class="vu-ko">OUI</b>' : 'Non'}</span>
           </div>
@@ -81,7 +81,7 @@
           }
         });
       });
-    }, solve, opts.intro || 'Évalue chaque vulnérabilité en croisant CVSS v4, EPSS, CISA KEV et contexte Aurora.');
+    }, solve, opts.intro || 'Évalue chaque vulnérabilité en croisant CVSS, EPSS, CISA KEV et contexte Aurora.');
   };
 
   // 2. Chasseur de faux positifs (Bannière externe vs Scan authentifié)

@@ -29,20 +29,31 @@ plus:'M4 12h16M12 4v16',
 log:'M3 4h18v16H3zM7 8l4 4-4 4M13 16h4'
 };
 const icon=name=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]||icons.next}"/></svg>`;
+// Navigation calquée sur Tenable Vulnerability Management : les clés de route restent stables (progression sauvegardée).
 const routes={
-board:['Synthèse','Pilotage','board'],queue:['À traiter','Pilotage','check'],analytics:['Indicateurs','Pilotage','reports'],forecast:['Projection','Pilotage','clock'],
-assets:['Actifs','Diagnostic','assets'],results:['Résultats','Diagnostic','results'],scans:['Contrôles','Diagnostic','scans'],plans:['Planification','Diagnostic','plans'],feed:['Bulletins','Diagnostic','alert'],
-tickets:['Tickets','Remédiation','tickets'],exceptions:['Dérogations','Remédiation','exceptions'],rings:['Anneaux','Remédiation','rings'],crisis:['Urgences','Remédiation','alert'],
-audit:['Audit','Assurance','check'],reports:['Rapports','Assurance','reports'],reviews:['Revues','Assurance','tickets'],events:['Journal','Assurance','log'],settings:['Politique','Organisation','settings'],watch:['Abonnements','Organisation','clock'],cvss:['Simulateur CVSS','Organisation','reports'],cpe:['CPE & CERT-FR','Diagnostic','search'],committee:['Comité DSI','Assurance','reports'],patchbook:['Canaux & Correctifs','Remédiation','plans'],readiness:['Matrice parc','Diagnostic','assets'],playbooks:['Runbooks','Remédiation','check'],standards:['Référentiels','Organisation','help'],guide:['Guide','Organisation','help']
+board:['Vue d’ensemble','Tableaux de bord','board'],analytics:['Tendances et indicateurs','Tableaux de bord','reports'],committee:['Synthèse comité DSI','Tableaux de bord','tickets'],forecast:['Projection','Tableaux de bord','clock'],
+results:['Résultats','Explorer','results'],assets:['Actifs','Explorer','assets'],feed:['Vulnérabilités','Explorer','alert'],readiness:['Matrice de préparation','Explorer','plans'],cpe:['CPE et avis CERT-FR','Explorer','search'],
+scans:['Analyses','Analyses','scans'],plans:['Créer une analyse','Analyses','plus'],
+queue:['File de remédiation','Remédiation','check'],tickets:['Tickets','Remédiation','tickets'],exceptions:['Acceptations de risque','Remédiation','exceptions'],rings:['Anneaux Windows','Remédiation','rings'],crisis:['Urgences','Remédiation','alert'],patchbook:['Canaux de correctifs','Remédiation','plans'],playbooks:['Runbooks','Remédiation','check'],
+reports:['Rapports','Rapports','reports'],reviews:['Revues 4 yeux','Rapports','tickets'],audit:['Audit de conformité','Rapports','check'],events:['Journal d’activité','Rapports','log'],
+settings:['Politique SLA','Paramètres','settings'],watch:['Abonnements d’alerte','Paramètres','clock'],cvss:['Calculateur CVSS','Paramètres','reports'],standards:['Référentiels','Paramètres','help'],guide:['Guide opérateur','Paramètres','help']
 };
-const parents={asset:'assets',result:'results',bulletin:'feed',report:'reports',rule:'audit',compare:'reports',review:'reviews',batch:'results',plan:'plans',dossier:'reviews'};
-const base='vigie.aurora.local/';
+const parents={asset:'assets',result:'results',bulletin:'feed',report:'reports',rule:'audit',compare:'reports',review:'reviews',batch:'results',plan:'scans',dossier:'reviews'};
+const crumbs={asset:'Actif',result:'Résultat',bulletin:'Vulnérabilité',report:'Rapport',rule:'Règle',compare:'Comparaison',review:'Revue',batch:'Actions groupées',plan:'Analyse',dossier:'Dossier de preuve'};
+const host_='cloud.tenable.com',base=host_+'/tio/app.html#/';
 const button=(label,action,value='',style='',symbol='',disabled=false)=>`<button type="button" class="vu-btn ${style?'vu-'+style:''}" data-action="${esc(action)}" data-value="${esc(value)}" ${disabled?'disabled':''}>${symbol?icon(symbol):''}${esc(label)}</button>`;
 const link=(text,path)=>button(text,'go',path,'link');
 const jump=(text,path,symbol='next')=>button(text,'go',path,'ghost',symbol);
 const action=(text,command,id='',symbol='')=>button(text,command,id,'primary',symbol);
 const tag=(text,tone='neutral')=>`<span class="vu-tag vu-${tone}">${esc(text)}</span>`;
 const ptag=p=>tag(p,({P1:'red',P2:'amber',P3:'blue',P4:'neutral'})[p]);
+const sevClass={Critique:'crit',Élevée:'high',Moyenne:'med',Faible:'low',Info:'info'};
+const sevTag=sev=>`<span class="vu-sev vu-sev-${sevClass[sev]||'info'}">${esc(sev)}</span>`;
+const vprTag=v=>v==null?'<span class="vu-sub">—</span>':`<span class="vu-vpr vu-sev-${sevClass[V.vprLevel(v)]||'low'}">${esc(v.toFixed(1))}</span>`;
+const pname=(t,r)=>`<span class="vu-pname">${link(t,r)}</span>`;
+const sevOf=f=>V.severity(catalog[f.key]);
+const sevRank=sev=>V.severities.indexOf(sev);
+const tenState=(L,f)=>!open(L,f)?(status(L,f)==='Faux positif'?['Faux positif','neutral']:['Corrigé','green']):(L.now-f.detected<=24?['Nouveau','blue']:['Actif','blue']);
 const stateTag=s=>tag(s,['Clos','Faux positif','Réussi','Conforme'].includes(s)?'green':['En retard','Échec','Expirée'].includes(s)?'red':['À qualifier','À vérifier','Activation requise','Dérogation'].includes(s)?'amber':'blue');
 const bool=(v,yes='Oui',no='Non')=>tag(v?yes:no,v?'green':'amber');
 const mono=text=>`<code>${esc(text)}</code>`;
@@ -100,7 +111,7 @@ const pages=Math.max(1,Math.ceil(list.length/pageSize));
 const page=Math.min(pages-1,ui.page?.[key]||0);
 const head=columns.map(([label],index)=>`<th scope="col" aria-sort="${sort.index===index?(sort.direction===1?'ascending':'descending'):'none'}">${button(label+(sort.index===index?(sort.direction===1?' ↑':' ↓'):''),'sort',key+':'+index,'sort')}</th>`).join('');
 const body=list.slice(page*pageSize,page*pageSize+pageSize).map(item=>`<tr>${columns.map(([,render])=>`<td>${render(item)}</td>`).join('')}</tr>`).join('');
-return `<div class="vu-tablebox">${tools}<div class="vu-scroll" tabindex="0" role="region" aria-label="Tableau ${esc(key)}"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${!list.length?empty(emptyText):''}<footer>${small(list.length+' ligne(s) · page '+(page+1)+' sur '+pages)}${list.length>10?row(button(pageSize===15?'50 lignes':'15 lignes','size',key,'ghost'),button('Précédente','page',key+':'+(page-1),'ghost','back',page===0),button('Suivante','page',key+':'+(page+1),'ghost','next',page>=pages-1)):''}</footer></div>`
+return `<div class="vu-tablebox">${tools}<div class="vu-scroll" tabindex="0" role="region" aria-label="Tableau ${esc(key)}"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${!list.length?empty(emptyText):''}<footer>${small(list.length+' ligne(s) · page '+(page+1)+' sur '+pages)}${list.length>15?row(button(pageSize===15?'50 lignes':'15 lignes','size',key,'ghost'),button('Précédente','page',key+':'+(page-1),'ghost','back',page===0),button('Suivante','page',key+':'+(page+1),'ghost','next',page>=pages-1)):''}</footer></div>`
 }
 function createView(L){
 const ui=L.ui;
@@ -125,17 +136,35 @@ return `<ol class="vu-timeline">${events.slice(-limit).reverse().map(e=>`<li><di
 }
 function board(){
 const m=metrics(L),urgent=V.queue(L).slice(0,5),services=V.group(L,'service');
-const notes=V.notices(L);
-return stack(lead('État du parc','Aurora Sport · inventaire consolidé et dernières observations locales.',row(jump('Projeter','forecast','clock'),action('Figer un rapport','newReport','','reports'))),
-metricsCards(m),
-info('Exercice hors ligne','Chaque actif possède un composant suivi. Les références LAB, versions, scores et signaux d’exploitation sont fictifs. L’horloge avance à ta demande.'),
-split(panel('Couverture authentifiée',`<div class="vu-coverage">${donut(m.covered,m.total,'du parc')}<div>${services.map(g=>line(g.key,g.metrics.covered,g.metrics.total,'green')).join('')}</div></div>`,jump('Actifs','assets')),
-panel('Priorités ouvertes',stack(...V.priorities.map(p=>{
-const list=L.findings.filter(f=>open(L,f)&&priority(L,f)===p);
-return `<div class="vu-priority">${ptag(p)}${bar(list.length,m.open,{P1:'red',P2:'amber',P3:'blue',P4:'neutral'}[p])}${button(list.length+' dossier(s)','quick',p,'link')}${small(hours(L.policies[p]))}</div>`
-}),small('La durée cible court depuis la première détection, y compris si le ticket est créé plus tard.')),jump('Politique','settings'))),
-panel('Prochains gestes',queueTable(urgent,'first'),jump('Voir la file','queue')),
-split(panel('Historique récent',timeline(L.ev,4),jump('Journal','events')),panel('Veille',stack(...Object.values(catalog).filter(c=>c.kev||c.key==='zero').map(c=>`<div class="vu-item">${bulletin(c.key)}${esc(c.name)}${tag(c.kev?'KEV simulé':'Éditeur','red')}</div>`),small(notes.length+' alerte(s) dans les abonnements locaux'),jump('Gérer la veille','watch')))))
+const openList=L.findings.filter(f=>open(L,f));
+const bySev=V.severities.slice(0,4).map(sev=>[sev,openList.filter(f=>sevOf(f)===sev)]);
+const top=Object.keys(catalog).map(k=>({k,c:catalog[k],n:openList.filter(f=>f.key===k).length})).filter(x=>x.n).sort((x,y)=>(y.c.plugin.vpr??10.5)-(x.c.plugin.vpr??10.5)).slice(0,6);
+const kevOpen=openList.filter(f=>catalog[f.key].kev);
+return stack(lead('Vue d’ensemble de la gestion des vulnérabilités','Tableau de bord par défaut · périmètre Aurora Sport · résultats actifs uniquement (les faux positifs et les résultats corrigés sont exclus).',row(jump('Projection','forecast','clock'),action('Figer un rapport','newReport','','reports'))),
+`<div class="vu-sevtiles">${bySev.map(([sev,list])=>`<button type="button" class="vu-sevtile vu-sev-${sevClass[sev]}" data-action="quickSev" data-value="${esc(sev)}"><span>${esc(sev)}</span><strong>${list.length}</strong><small>${list.filter(f=>catalog[f.key].kev).length} au catalogue KEV</small></button>`).join('')}<div class="vu-sevtile vu-sev-total"><span>Couverture authentifiée</span><strong>${esc(percent(m.coverage))}</strong><small>${m.covered} sur ${m.total} actifs · MTTR ${esc(hours(m.mttr))}</small></div></div>`,
+info('Exercice hors ligne','Les produits Aurora, les références LAB-2026-41xx et les ID de plugin 9901xx sont fictifs ; les vecteurs CVSS, la logique EPSS/KEV/VPR et les commandes du terminal sont réels. L’horloge de l’exercice avance à ta demande.'),
+split(panel('Tendance des vulnérabilités ouvertes',trendChart(),tag(openList.length+' ouvertes','neutral')),
+panel('Vulnérabilités les plus prioritaires (VPR)',tab('topVpr',[['VPR',x=>vprTag(x.c.plugin.vpr),x=>x.c.plugin.vpr??11],['Nom du plugin',x=>pname(x.c.plugin.title,'bulletin/'+x.k)+small(V.severity(x.c)+(x.c.kev?' · CISA KEV':''))],['Actifs',x=>esc(x.n),x=>x.n]],top,'Aucune vulnérabilité ouverte.'),jump('Vulnérabilités','feed'))),
+split(panel('Couverture de l’analyse authentifiée',`<div class="vu-coverage">${donut(m.covered,m.total,'du parc')}<div>${services.map(g=>line(g.key,g.metrics.covered,g.metrics.total,'green')).join('')}</div></div>`,jump('Actifs','assets')),
+panel('Délais de remédiation (SLA Aurora)',stack(...V.priorities.map(p=>{
+const list=openList.filter(f=>priority(L,f)===p);
+return `<div class="vu-priority">${ptag(p)}${bar(list.length,m.open,{P1:'red',P2:'amber',P3:'blue',P4:'neutral'}[p])}${button(list.length+' résultat(s)','quick',p,'link')}${small(hours(L.policies[p]))}</div>`
+}),small('Le délai court depuis la première détection, même si le ticket est créé plus tard. '+m.late+' résultat(s) hors délai.')),jump('Politique SLA','settings'))),
+panel('Prochaines actions de remédiation',queueTable(urgent,'first'),jump('File de remédiation','queue')),
+split(panel('Exploitation connue (CISA KEV)',kevOpen.length?stack(...kevOpen.map(f=>`<div class="vu-item">${sevTag(sevOf(f))}${pname(catalog[f.key].plugin.title,'bulletin/'+f.key)}${small(f.host+' · échéance CISA '+(catalog[f.key].plugin.kevDue||'—'))}</div>`)):empty('Aucun résultat ouvert au catalogue KEV'),jump('Vulnérabilités','feed')),
+panel('Activité récente',timeline(L.ev,4),jump('Journal d’activité','events'))))
+}
+function trendChart(){
+const first=Math.min(...L.findings.map(f=>f.detected));
+const from=first-6,to=Math.max(L.now,from+24),n=12,step=(to-from)/(n-1);
+const pts=Array.from({length:n},(_,i)=>{const h=from+i*step;const list=V.openAt(L,h);return {h,by:V.severities.slice(0,4).map(sev=>list.filter(f=>sevOf(f)===sev).length)}});
+const max=Math.max(4,...pts.map(p=>p.by.reduce((a,b)=>a+b,0)));
+const W=520,H=190,x0=34,y0=160,bw=(W-x0-10)/n;
+const cols=['crit','high','med','low'];
+const bars=pts.map((p,i)=>{let y=y0;return p.by.map((v,k)=>{const h=v/max*(y0-14);y-=h;return v?`<rect class="vu-sevfill-${cols[k]}" x="${(x0+i*bw+3).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw-6).toFixed(1)}" height="${h.toFixed(1)}"><title>${esc(V.severities[k]+' : '+v)}</title></rect>`:''}).join('')}).join('');
+const ticks=[0,Math.round(max/2),max].map(v=>`<line x1="${x0}" x2="${W-6}" y1="${(y0-v/max*(y0-14)).toFixed(1)}" y2="${(y0-v/max*(y0-14)).toFixed(1)}" class="vu-gridline"/><text x="${x0-6}" y="${(y0-v/max*(y0-14)+4).toFixed(1)}" text-anchor="end" class="vu-axis">${v}</text>`).join('');
+const labels=[0,Math.floor(n/2),n-1].map(i=>`<text x="${(x0+i*bw+bw/2).toFixed(1)}" y="${y0+18}" text-anchor="middle" class="vu-axis">${esc(date(Math.round(pts[i].h)).slice(5,16))}</text>`).join('');
+return `<svg class="vu-trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="Résultats ouverts par gravité, de ${esc(date(Math.round(from)))} à ${esc(date(Math.round(to)))}">${ticks}${bars}${labels}</svg><div class="vu-legend">${cols.map((c,k)=>`<span><i class="vu-sevfill-${c}"></i>${esc(V.severities[k])}</span>`).join('')}</div>`;
 }
 function queueTable(list,key){
 return tab(key,[['Niveau',x=>ptag(x.priority)],['Actif',x=>host(x.host)],['Dossier',x=>result(x.id)],['Responsable',x=>esc(x.owner)],['Solde',x=>tag(hours(x.remaining),x.remaining<0?'red':'neutral'),x=>x.remaining],['Étape proposée',x=>link(x.action,x.route)]],list,'Tous les dossiers sont soldés.')
@@ -160,40 +189,54 @@ panel('Répartition de la charge par équipe',grid(...[...new Set(list.map(x=>x.
 }
 function filterForm(){
 const f=ui.filters;
-return panel('Recherche dans le parc',form('filters','',stack(grid(input('query','Recherche',f.query||'','','Hôte, paquet, ticket…'),select('priority','Priorité',V.priorities,f.priority,true),select('service','Service',V.services,f.service,true),select('state','État',['À qualifier','Confirmé','Activation requise','À vérifier','Contenu','Dérogation','Faux positif','Clos'],f.state,true)),
-`<details ${Object.keys(f).length>4?'open':''}><summary>Critères avancés</summary>${grid(select('platform','Plateforme',V.platforms,f.platform,true),select('site','Site',optionsOf(L.assets,'site'),f.site,true),select('owner','Propriétaire',[...V.owners,'Non affecté'],f.owner,true),select('assigned','Ticket',['Aucun',...V.owners],f.assigned,true),select('ring','Anneau',V.rings,f.ring,true),select('channel','Canal',optionsOf(L.assets,'channel'),f.channel,true),select('exposure','Exposition',['Internet','Interne','Isolé'],f.exposure,true),select('time','Échéance',['En retard','Sous 24 h','Ouvert'],f.time,true),select('proof','Relevé',['Fraîche','Absente','Périmée'],f.proof,true),select('signal','Signal',['KEV','EPSS','Alerte éditeur'],f.signal,true))}</details>`),'Appliquer',row(button('Effacer','reset'),button('Enregistrer la vue','saveView'),button('Sélectionner les lignes filtrées','selectFiltered'))),
-tag(current().length+' / '+L.assets.length,'blue'))+
-(L.saved.length?row(...L.saved.map(v=>row(button(v.title,'loadView',v.id,'ghost','search'),button('Supprimer '+v.title,'forget',v.id,'mini','close')))):'')
+const chips=Object.entries(f).filter(([,v])=>v).map(([k,v])=>tag(({query:'Texte',severity:'Gravité',priority:'Priorité',service:'Service',state:'État'}[k]||k)+' : '+v,'blue')).join('');
+return `<section class="vu-filterbar" aria-label="Filtres">`+form('filters','',stack(`<div class="vu-filterrow">${input('query','Rechercher','' +(f.query||''),'','Actif, plugin, paquet, ticket…')}${select('severity','Gravité',V.severities.slice(0,4),f.severity,true)}${select('priority','Priorité Aurora',V.priorities,f.priority,true)}${select('service','Service',V.services,f.service,true)}${select('state','État du dossier',['À qualifier','Confirmé','Activation requise','À vérifier','Contenu','Dérogation','Faux positif','Clos'],f.state,true)}</div>`,
+`<details ${Object.keys(f).filter(k=>!['query','severity','priority','service','state'].includes(k)).length?'open':''}><summary>Filtres avancés</summary>${grid(select('platform','Plateforme',V.platforms,f.platform,true),select('site','Site',optionsOf(L.assets,'site'),f.site,true),select('owner','Propriétaire',[...V.owners,'Non affecté'],f.owner,true),select('assigned','Ticket',['Aucun',...V.owners],f.assigned,true),select('ring','Anneau',V.rings,f.ring,true),select('channel','Canal',optionsOf(L.assets,'channel'),f.channel,true),select('exposure','Exposition',['Internet','Interne','Isolé'],f.exposure,true),select('time','Échéance',['En retard','Sous 24 h','Ouvert'],f.time,true),select('proof','Preuve authentifiée',['Fraîche','Absente','Périmée'],f.proof,true),select('signal','Signal de menace',['KEV','EPSS','Alerte éditeur'],f.signal,true))}</details>`),'Appliquer',row(button('Effacer les filtres','reset'),button('Enregistrer la vue','saveView'),button('Sélectionner les lignes filtrées','selectFiltered')))+
+`<div class="vu-chips">${tag(current().length+' / '+L.findings.length+' résultats','neutral')}${chips}${L.saved.map(v=>`<span class="vu-saved">${button(v.title,'loadView',v.id,'link','search')}${button('Supprimer '+v.title,'forget',v.id,'mini','close')}</span>`).join('')}</div></section>`
 }
 const selection=f=>`<label class="vu-select"><input type="checkbox" aria-label="Sélectionner ${esc(f.id)}" data-pick="${f.id}" ${ui.selected.includes(f.id)?'checked':''}></label>`;
 function batchTools(){
 return row(tag(ui.selected.length+' sélection(s)','blue'),button('Actions groupées','batch','','primary','',!ui.selected.length),button('Vider la sélection','clearSelection'),ui.lastBatch?jump('Dernier lot','batch'):'')
 }
 function assets(){
-return stack(lead('Actifs','Inventaire du périmètre d’exercice. Les filtres et la sélection sont communs aux résultats.',jump('Résultats','results')),filterForm(),batchTools(),tab('assets',[
-['Choix',a=>selection(finding(L,a))],['Actif',a=>host(a.id)+small(a.serial)],['Service',a=>cell(a.service,a.site)],['Équipe',a=>esc(a.owner)||tag('Non affecté','red')],['Criticité',a=>tag(a.criticality+'/4',a.criticality===4?'amber':'neutral'),a=>a.criticality],['Exposition',a=>esc(a.exposure)],['Socle',a=>cell(a.platform,a.channel)],['Version active',a=>mono(a.active)],['Preuve',a=>proof(finding(L,a))],['Disponibilité',a=>bool(a.online,'En ligne','Hors ligne')]
+return stack(lead('Actifs','Explorer › Actifs › Hôtes. Les filtres et la sélection sont communs avec la vue Résultats.',jump('Résultats','results')),filterForm(),batchTools(),tab('assets',[
+['Choix',a=>selection(finding(L,a))],['Nom',a=>host(a.id)+small(a.serial)],['IPv4',a=>mono(a.ip)],['Système',a=>cell(a.platform,a.channel)],['Service',a=>cell(a.service,a.site)],['Responsable',a=>esc(a.owner)||tag('Non affecté','red')],['Criticité',a=>tag(a.criticality+'/4',a.criticality===4?'amber':'neutral'),a=>a.criticality],['Exposition',a=>esc(a.exposure)],['Gravité max.',a=>sevTag(sevOf(finding(L,a))),a=>sevRank(sevOf(finding(L,a)))],['Dernière analyse authentifiée',a=>proof(finding(L,a)),a=>a.authAt??-1e9],['Identifiants',a=>bool(a.credential,'Autorisés','Refusés')],['État',a=>bool(a.online,'En ligne','Hors ligne')]
 ],current().map(f=>asset(L,f.host)),'Aucun actif ne correspond à ces critères.'))
 }
 function results(){
-return stack(lead('Résultats','Une ligne par couple actif et bulletin. Les preuves peuvent vieillir ou devenir caduques après intervention.',row(jump('Bulletins','feed'),jump('Matrice parc','readiness'))),info('Lecture des états Vigie','« À qualifier » indique l’absence de preuve authentifiée fraîche ; « Confirmé » valide la vulnérabilité ; « Activation requise » signale un correctif installé mais non chargé en mémoire ; « À vérifier » attend la recette métier et un nouveau scan authentifié avant clôture.','blue'),filterForm(),batchTools(),tab('results',[
-['Choix',selection],['Référence',f=>result(f.id)+small(f.host)],['Bulletin',f=>bulletin(f.key)+small(catalog[f.key].name)],['Priorité',f=>ptag(priority(L,f))+small(risk(L,f).points+' points')],['État',f=>stateTag(status(L,f))],['CVSS-B',f=>esc(catalog[f.key].cvss??'—'),f=>catalog[f.key].cvss??-1],['EPSS',f=>esc(epss(catalog[f.key])),f=>catalog[f.key].epss??-1],['KEV',f=>catalog[f.key].kev?tag('Oui','red'):'—'],['Délai',deadline,f=>due(L,f)],['Ticket',f=>esc(f.ticket?.id||'—')],['Preuve',proof]
-],current(),'Aucun résultat. Retire un filtre pour élargir le périmètre.'))
+const by=ui.groupBy||'none';
+const list=current();
+const groupTabs=`<div class="vu-seg" role="group" aria-label="Regrouper par">${small('Regrouper par')}${[['none','Aucun'],['plugin','Plugin'],['asset','Actif']].map(([k,l])=>`<button type="button" class="vu-segbtn ${by===k?'vu-on':''}" data-action="groupBy" data-value="${k}" aria-pressed="${by===k}">${esc(l)}</button>`).join('')}</div>`;
+let body;
+if(by==='plugin'){
+const groups=Object.keys(catalog).map(k=>({k,c:catalog[k],rows:list.filter(f=>f.key===k)})).filter(g=>g.rows.length);
+body=tab('resPlugin',[['Gravité',g=>sevTag(V.severity(g.c)),g=>sevRank(V.severity(g.c))],['Nom du plugin',g=>pname(g.c.plugin.title,'bulletin/'+g.k)+small('ID '+g.c.plugin.id+' · '+g.c.plugin.family)],['VPR',g=>vprTag(g.c.plugin.vpr),g=>g.c.plugin.vpr??-1],['KEV',g=>g.c.kev?tag('Oui','red'):'—'],['Actifs',g=>esc(g.rows.length),g=>g.rows.length],['Ouverts',g=>esc(g.rows.filter(f=>open(L,f)).length),g=>g.rows.filter(f=>open(L,f)).length]],groups,'Aucun plugin ne correspond aux filtres.');
+}else if(by==='asset'){
+const groups=L.assets.map(a=>({a,rows:list.filter(f=>f.host===a.id)})).filter(g=>g.rows.length);
+body=tab('resAsset',[['Actif',g=>host(g.a.id)+small(g.a.ip)],['Système',g=>esc(g.a.platform)],['Critique',g=>esc(g.rows.filter(f=>sevOf(f)==='Critique'&&open(L,f)).length)],['Élevée',g=>esc(g.rows.filter(f=>sevOf(f)==='Élevée'&&open(L,f)).length)],['Moyenne',g=>esc(g.rows.filter(f=>sevOf(f)==='Moyenne'&&open(L,f)).length)],['Dernière analyse authentifiée',g=>esc(time(g.a.authAt)),g=>g.a.authAt??-1e9]],groups,'Aucun actif ne correspond aux filtres.');
+}else{
+body=tab('results',[
+['Choix',selection],['Actif',f=>host(f.host)],['Gravité',f=>sevTag(sevOf(f)),f=>sevRank(sevOf(f))],['Nom du plugin',f=>pname(catalog[f.key].plugin.title,'result/'+f.id)+small(f.id+' · plugin '+catalog[f.key].plugin.id)],['VPR',f=>vprTag(catalog[f.key].plugin.vpr),f=>catalog[f.key].plugin.vpr??-1],['CVSSv3',f=>esc(catalog[f.key].plugin.cvss3??'—'),f=>catalog[f.key].plugin.cvss3??-1],['EPSS',f=>esc(epss(catalog[f.key])),f=>catalog[f.key].epss??-1],['KEV',f=>catalog[f.key].kev?tag('Oui','red'):'—'],['Statut',f=>{const [t,c]=tenState(L,f);return tag(t,c)}],['Dossier Aurora',f=>stateTag(status(L,f))+small(priority(L,f))],['Échéance',deadline,f=>due(L,f)],['Ticket',f=>esc(f.ticket?.id||'—')],['Preuve',proof]
+],list,'Aucun résultat. Retire un filtre pour élargir le périmètre.');
 }
-
-
+return stack(lead('Résultats','Explorer › Résultats › Vulnérabilités. Une ligne par couple actif et plugin ; la priorité Aurora (P1 à P4) complète la gravité et le VPR.',row(jump('Vulnérabilités','feed'),jump('Matrice de préparation','readiness'))),
+`<div class="vu-tabs" role="tablist" aria-label="Type de résultat"><button type="button" role="tab" class="vu-tabbtn vu-on" aria-selected="true">Vulnérabilités</button><button type="button" role="tab" class="vu-tabbtn" aria-selected="false" disabled title="Hors périmètre de l’exercice">Audits d’hôte</button><button type="button" role="tab" class="vu-tabbtn" aria-selected="false" disabled title="Hors périmètre de l’exercice">Applications web</button></div>`,
+filterForm(),row(groupTabs,batchTools()),body,
+info('États du dossier Aurora','« À qualifier » : aucune preuve authentifiée fraîche. « Confirmé » : la version vulnérable est prouvée. « Activation requise » : correctif installé mais pas encore chargé en mémoire. « À vérifier » : recette métier et nouvelle analyse authentifiée attendues avant clôture.','blue'))
+}
 function assetDetail(id){
 const a=asset(L,id),f=finding(L,a),c=catalog[a.component];
 const auditRows=V.audit(L,[f]);
 const patchActions=[];
 if(!a.online)patchActions.push(action('Reconnecter l’actif','setOnline',a.id,'refresh'));
-if(!a.credential)patchActions.push(action('Autoriser le connecteur','setCred',a.id,'check'));
-patchActions.push(button('Scan externe','scanExt',a.id,'ghost','scans'));
-patchActions.push(action('Scan authentifié','scanAuth',a.id,'scans'));
+if(!a.credential)patchActions.push(action('Autoriser les identifiants','setCred',a.id,'check'));
+patchActions.push(button('Analyse sans identifiants','scanExt',a.id,'ghost','scans'));
+patchActions.push(action('Analyse authentifiée','scanAuth',a.id,'scans'));
 if(a.platform==='Linux')patchActions.push(button('Mettre à jour l’index APT','updateIdx',a.id,'ghost','refresh'));
 if(a.platform==='Réseau'){
-patchActions.push(button(a.standby?'Secours prêt':'Basculer secours','prepStandby',a.id,a.standby?'ghost':'','check',a.standby));
-patchActions.push(button(a.backup?'Config sauvegardée':'Sauvegarder config','prepBackup',a.id,a.backup?'ghost':'','export',a.backup));
-patchActions.push(button(a.integrity?'Empreinte vérifiée':'Vérifier empreinte','prepIntegrity',a.id,a.integrity?'ghost':'','check',a.integrity));
+patchActions.push(button(a.standby?'Membre HA suspendu':'Suspendre le membre HA','prepStandby',a.id,a.standby?'ghost':'','check',a.standby));
+patchActions.push(button(a.backup?'Configuration sauvegardée':'Sauvegarder la configuration','prepBackup',a.id,a.backup?'ghost':'','export',a.backup));
+patchActions.push(button(a.integrity?'Image vérifiée':'Télécharger et vérifier l’image','prepIntegrity',a.id,a.integrity?'ghost':'','check',a.integrity));
 }
 if(a.installed!==c.fixed&&V.available(L,a))patchActions.push(action('Installer '+c.fixed,'installPatch',a.id,'plus'));
 if(a.pending)patchActions.push(action(c.reload==='boot'?'Redémarrer l’actif':'Relancer le service','activatePatch',a.id,'refresh'));
@@ -202,126 +245,138 @@ if(!a.healthy)patchActions.push(action('Rétablir la dépendance','reconcileAsse
 const editForm=form('editAsset',a.id,stack(
 grid(ownerField(a.owner,'owner','Responsable'),select('criticality','Criticité',[['1','1 — Faible'],['2','2 — Modérée'],['3','3 — Élevée'],['4','4 — Critique']],String(a.criticality)),select('exposure','Exposition',['Internet','Interne','Isolé'],a.exposure),select('ring','Anneau',V.rings,a.ring)),
 grid(select('channel','Canal de correctif',V.channels[a.platform],a.channel),select('source','Source d’inventaire',['CMDB','Agent'],a.source)),
-row(check('online','Actif en ligne','1',a.online),check('credential','Connecteur lecture autorisé','1',a.credential),check('automatic','Mises à jour automatiques','1',a.automatic),check('hold','Suspension de déploiement','1',a.hold))
-),'Enregistrer la fiche');
+row(check('online','Actif en ligne','1',a.online),check('credential','Identifiants d’analyse autorisés','1',a.credential),check('automatic','Mises à jour automatiques','1',a.automatic),check('hold','Suspension de déploiement','1',a.hold))
+),'Enregistrer');
 const rollbackForm=a.revision>0&&a.installed===c.fixed?panel('Restauration d’urgence',form('rollbackAsset',a.id,area('reason','Motif du retour arrière','','Explique la régression constatée lors de la recette ou en production.'),'Restaurer '+c.old)):''
+const [ts,tc]=tenState(L,f);
 return stack(
-lead(a.id+' · '+a.service,a.site+' · '+a.ip+' · '+a.serial,row(jump('Retour actifs','assets','back'),jump('Voir le résultat '+f.id,'result/'+f.id))),
-stats(stat('Plateforme',a.platform,a.channel),stat('Version active',a.active,'Installée : '+a.installed,a.active===c.fixed?'green':'amber'),stat('État du résultat',status(L,f),priority(L,f)+' · '+f.id,open(L,f)?'amber':'green'),stat('Preuve locale',V.evidence(L,f)?'Fraîche':'Absente/Périmée',time(a.authAt),V.evidence(L,f)?'green':'red')),
-panel('Actions opérationnelles',stack(row(...patchActions),small('Les actions lancées ici mettent à jour le même état que le terminal Linux/Windows/Réseau.'))),
-split(panel('Fiche d’inventaire et gouvernance',editForm),panel('Composant suivi : '+c.name,facts([
-['Paquet / firmware',mono(c.pkg)],['Bulletin',bulletin(a.component)],['CWE',mono(c.cwe)],['CVSS v4 Base',esc(c.cvss??'En cours')],['EPSS',esc(epss(c))],['CISA KEV',bool(c.kev,'Exploité','Non listé')],['Activation requise',esc(c.reload==='boot'?'Redémarrage complet':'Rechargement du service')],['Santé applicative',bool(a.healthy,'Opérationnel','Dégradé')],['Recette validée',bool(V.tested(a),'Validée','À exécuter')]
-]))),
-panel('Contrôles d’audit sur cet actif',tab('assetAudit',[['Code',r=>link(r.code,'rule/'+r.code)],['Famille',r=>esc(r.family)],['Exigence',r=>esc(r.title)],['Statut',r=>bool(r.pass,'Conforme','Écart')],['Détail',r=>esc(r.detail)]],auditRows,'Aucune règle applicable.')),
+`<header class="vu-lead vu-findhead"><div><h2 tabindex="-1">${esc(a.id)}</h2><p>${esc(a.ip+' · '+a.id.toLowerCase()+'.aurora.local · '+a.platform+' · '+a.site+' · n° '+a.serial)}</p><div class="vu-row">${tag('Service : '+a.service,'blue')}${tag('Criticité : '+a.criticality+'/4',a.criticality===4?'amber':'neutral')}${tag('Exposition : '+a.exposure,a.exposure==='Internet'?'red':'neutral')}${tag('Source : '+a.source,'neutral')}</div></div>${row(jump('Actifs','assets','back'),jump('Résultat '+f.id,'result/'+f.id))}</header>`,
+`<div class="vu-detail"><div class="vu-stack">`,
+panel('Vulnérabilités de l’actif',tab('assetVulns',[['Gravité',x=>sevTag(sevOf(x))],['Nom du plugin',x=>pname(catalog[x.key].plugin.title,'result/'+x.id)+small(x.id)],['VPR',x=>vprTag(catalog[x.key].plugin.vpr)],['Statut',x=>{const [t,k]=tenState(L,x);return tag(t,k)}],['Dossier',x=>stateTag(status(L,x))+small(priority(L,x))]],[f],'Aucune vulnérabilité.')),
+panel('Actions',stack(row(...patchActions),small('Ces actions modifient le même état que les terminaux Linux, Windows et réseau.'))),
+panel('Propriétés et gouvernance',editForm),
+panel('Contrôles de conformité sur cet actif',tab('assetAudit',[['Code',r=>link(r.code,'rule/'+r.code)],['Famille',r=>esc(r.family)],['Exigence',r=>esc(r.title)],['Statut',r=>bool(r.pass,'Conforme','Écart')],['Détail',r=>esc(r.detail)]],auditRows,'Aucune règle applicable.')),
 cliRunbook(a,c),
 rollbackForm,
-panel('Historique de l’actif',timeline(L.ev.filter(e=>e.host===a.id),12))
+panel('Historique de l’actif',timeline(L.ev.filter(e=>e.host===a.id),12)),
+`</div><aside class="vu-side">`,
+panel('Informations sur l’actif',facts([['Nom',mono(a.id)],['IPv4',mono(a.ip)],['Système',esc(a.platform==='Windows'?(a.id.startsWith('SRV-')?'Windows Server 2025':'Windows 11 Entreprise 24H2'):a.platform==='Linux'?'Ubuntu 24.04 LTS':'AuroraGate OS')],['Composant suivi',mono(c.pkg)],['Version active',mono(a.active)+small('Installée : '+a.installed)],['En ligne',bool(a.online,'Oui','Non')],['Identifiants',bool(a.credential,'Autorisés','Refusés')],['Dernière analyse authentifiée',esc(time(a.authAt))],['Preuve',proof(f)],['Statut du résultat',tag(ts,tc)],['Recette',bool(V.tested(a),'Validée','À exécuter')]])),
+panel('Correctif',facts([['Canal',esc(a.channel)],['Activation',esc(c.reload==='boot'?'Redémarrage complet':'Relance du service')],['Mises à jour automatiques',bool(a.automatic,'Activées','Désactivées')],['Anneau',esc(a.ring)],['Santé applicative',bool(a.healthy,'Opérationnelle','Dégradée')]])),
+`</aside></div>`
 );
 }
+function pluginSide(c){
+const p=c.plugin;
+const zeroOpen=c.key==='zero'&&!L.release;
+return stack(panel('Détails du plugin',facts([['Gravité',sevTag(V.severity(c))],['ID',mono(p.id)],['Famille',esc(p.family)],['Type',esc(p.type==='local'?'Local (identifiants requis)':'Distant')],['Publication',esc(p.published)],['Correctif publié',esc(zeroOpen?'Aucun':p.patched||'Publié pendant l’exercice')]])),
+panel('Informations sur le risque',facts([['Facteur de risque',esc(V.severity(c))],['Score de base CVSS v3.1',esc(p.cvss3??'Non publié')],['Vecteur CVSS v3.1',p.v3?mono(p.v3):'—'],['Score de base CVSS v4.0',esc(p.v4?c.cvss:'Non publié')],['Vecteur CVSS v4.0',p.v4?mono(p.v4):'—'],['EPSS (30 jours)',esc(epss(c))]])),
+panel('Vulnerability Priority Rating',facts([['VPR',vprTag(p.vpr)],['Maturité du code d’exploitation',esc(p.maturity)],['Intensité de la menace',esc(p.intensity)],['Récence de la menace',esc(p.recency)],['Sources de la menace',esc(p.sources)]])),
+panel('Références',facts([['Référence',mono(c.ref)+small('identifiant d’exercice')],['CWE',mono(c.cwe)],['CPE',mono(c.cpe)],['CISA KEV',c.kev?tag('Ajoutée le '+p.kevAdded,'red')+small('Échéance fédérale : '+p.kevDue):tag('Non listée','neutral')]])))
+}
 function resultDetail(id){
-const f=get(L,id),a=asset(L,f.host),c=catalog[f.key],r=risk(L,f),st=status(L,f);
+const f=get(L,id),a=asset(L,f.host),c=catalog[f.key],r=risk(L,f),st=status(L,f),p=c.plugin;
 const actions=[];
 if(V.repaired(L,f)&&f.closed==null)actions.push(action('Clore le dossier','closeFinding',f.id,'check'));
-actions.push(jump('Fiche actif '+a.id,'asset/'+a.id,'assets'));
-actions.push(jump('Bulletin '+c.ref,'bulletin/'+f.key,'alert'));
+actions.push(jump('Actif '+a.id,'asset/'+a.id,'assets'));
+actions.push(jump('Plugin '+p.id,'bulletin/'+f.key,'alert'));
 actions.push(jump('Dossier de preuve','dossier/'+f.id,'tickets'));
 const ticketForm=form('ticket',f.id,stack(ownerField(f.ticket?.owner||a.owner||'Quentin','owner','Responsable du ticket'),area('reason','Consigne d’intervention',f.ticket?.reason||'','Précise le périmètre, la fenêtre de maintenance et le test de validation.')),'Affecter le ticket');
-const rateForm=form('rate',f.id,stack(select('priority','Priorité retenue',V.priorities,priority(L,f)),area('reason','Justification métier',f.rating?.reason||'','Explique pourquoi le contexte Aurora relève ou abaisse le score calculé.')),'Enregistrer la priorité');
-const fpForm=form('dismiss',f.id,stack(info('Rétroportage / faux positif','Un faux positif n’est recevable qu’avec une preuve authentifiée fraîche confirmant la version corrigée active.','blue'),area('reason','Preuve du rétroportage ou faux positif',f.fp?.reason||'','Cite la révision de paquet signée ou le relevé authentifié.')),'Classer faux positif');
+const rateForm=form('rate',f.id,stack(select('priority','Priorité retenue',V.priorities,priority(L,f)),area('reason','Justification métier',f.rating?.reason||'','Explique pourquoi le contexte Aurora relève ou abaisse la priorité calculée.')),'Enregistrer la priorité');
+const fpForm=form('dismiss',f.id,stack(info('Rétroportage ou faux positif','Un faux positif n’est recevable qu’avec une preuve authentifiée fraîche montrant la version corrigée active.','blue'),area('reason','Preuve du rétroportage ou du faux positif',f.fp?.reason||'','Cite la révision du paquet signé ou le relevé authentifié.')),'Classer faux positif');
 const controlForm=form('control',f.id,stack(select('type','Mesure compensatoire',V.controls,f.control?.type||V.controls[0]),numeric('duration','Durée de validité (heures)',f.control?.until?Math.max(1,f.control.until-L.now):72,1,720,'La mesure doit ensuite être vérifiée pour contenir le risque.')),'Appliquer la mesure',f.control&&!f.control.verified?action('Vérifier l’efficacité','verifyControl',f.id,'check'):'');
-const excForm=form('exception',f.id,stack(numeric('duration','Durée de dérogation (heures)',f.exception?.until?Math.max(1,f.exception.until-L.now):168,1,720,'Une dérogation exige une mesure compensatoire vérifiée et une approbation.'),area('reason','Justification de la dérogation',f.exception?.reason||'','Indique la contrainte métier et la date de remédiation définitive.')),'Demander la dérogation',f.exception&&!f.exception.approved?action('Approuver (Karim)','approveException',f.id,'check'):'');
+const excForm=form('exception',f.id,stack(numeric('duration','Expiration de la règle (heures)',f.exception?.until?Math.max(1,f.exception.until-L.now):168,1,720,'Une acceptation de risque exige une mesure compensatoire vérifiée et l’approbation du DSI.'),area('reason','Commentaire de la règle',f.exception?.reason||'','Indique la contrainte métier et la date de remédiation définitive.')),'Demander l’acceptation',f.exception&&!f.exception.approved?action('Approuver (Karim)','approveException',f.id,'check'):'');
 const incForm=f.key==='zero'?panel('Cellule de crise zero-day',f.incident?info('Astreinte saisie','Incident '+f.incident.id+' ouvert le '+time(f.incident.at)+' : '+f.incident.reason,'green'):form('incident',f.id,area('reason','Synthèse pour l’astreinte','','Décris l’exposition Internet, l’absence de correctif éditeur et la mesure de confinement.'),'Déclarer l’incident')):''
 const commentForm=form('comment',f.id,area('body','Ajouter une note de suivi','','Consigne une observation, un échange métier ou un numéro de changement.',3),'Ajouter la note');
+const [ts,tc]=tenState(L,f);
 return stack(
-lead(f.id+' · '+a.id+' ('+c.name+')',c.ref+' · Détecté le '+time(f.detected)+' · Signal : '+f.signal,row(...actions)),
-stats(stat('État',st,f.closed!=null?'Clos le '+time(f.closed):'En cours',open(L,f)?'amber':'green'),stat('Priorité',priority(L,f),r.points+' points de risque',priority(L,f)==='P1'?'red':'blue'),stat('Échéance SLA',open(L,f)?hours(due(L,f)-L.now):'Soldé',date(due(L,f)),V.overdue(L,f)?'red':'green'),stat('Ticket',f.ticket?.id||'Aucun',f.ticket?f.ticket.owner:'Non affecté')),
+`<header class="vu-lead vu-findhead"><div>${sevTag(V.severity(c))}<h2 tabindex="-1">${esc(p.title)}</h2><p>${esc(f.id+' · '+a.id+' ('+a.ip+') · première détection '+time(f.detected)+' · dernière observation '+time(f.evidence?.at??f.detected)+' · source : '+(f.signal==='Paquet'?'contrôle local authentifié':'bannière réseau'))}</p><div class="vu-row">${tag(ts,tc)}${stateTag(st)}${ptag(priority(L,f))}${c.kev?tag('CISA KEV','red'):''}</div></div>${row(...actions)}</header>`,
 incForm,
-split(
-panel('Calcul du risque et signaux',stack(facts([['CVSS v4 Base',esc(c.cvss??'N/A')],['EPSS',esc(epss(c))],['CISA KEV',bool(c.kev,'Oui','Non')],['CWE',mono(c.cwe)],['Exposition',esc(a.exposure)],['Criticité actif',esc(a.criticality+'/4')],['Priorité calculée',ptag(r.priority)],['Priorité retenue',ptag(priority(L,f))]]),tab('factors',[['Facteur',x=>esc(x.reason)],['Poids',x=>tag('+'+x.value,'blue'),x=>x.value]],r.factors,'Aucun facteur'))),
-panel('Cycle de remédiation',checklist([
+`<div class="vu-detail"><div class="vu-stack">`,
+panel('Description',stack(`<p><b>${esc(p.synopsis)}</b></p>`,`<p>${esc(c.advisory)}</p>`,`<p>${esc(c.impact)}</p>`)),
+panel('Solution',`<p>${esc(p.solution)}</p>`),
+panel('Sortie du plugin',`<pre class="vu-pre">${esc(V.output(L,f))}</pre>`,small(f.signal==='Paquet'?'Contrôle local':'Bannière')),
+split(panel('Priorité Aurora et facteurs',stack(facts([['Priorité calculée',ptag(r.priority)+small(r.points+' points')],['Priorité retenue',ptag(priority(L,f))],['Échéance SLA',open(L,f)?tag(hours(due(L,f)-L.now),V.overdue(L,f)?'red':'neutral')+small(date(due(L,f))):tag('Soldé','green')],['Exposition',esc(a.exposure)],['Criticité de l’actif',esc(a.criticality+'/4')]]),tab('factors',[['Facteur',x=>esc(x.reason)],['Poids',x=>tag('+'+x.value,'blue'),x=>x.value]],r.factors,'Aucun facteur'))),
+panel('Suivi de la remédiation',checklist([
 {label:'Responsable identifié ('+(a.owner||'aucun')+')',pass:!!a.owner},
 {label:'Preuve authentifiée fraîche',pass:V.evidence(L,f)},
 {label:'Ticket affecté ('+(f.ticket?.id||'aucun')+')',pass:!!f.ticket},
 {label:'Version corrigée active ('+c.fixed+')',pass:a.active===c.fixed&&!a.pending},
 {label:'Recette métier validée',pass:V.tested(a)},
 {label:'Dossier clos ou faux positif justifié',pass:!open(L,f)}
-]))
-),
-split(panel('Affectation (Ticket)',ticketForm),panel('Arbitrage de priorité',rateForm)),
-split(panel('Mesure compensatoire',controlForm),panel('Dérogation temporaire',excForm)),
-split(panel('Qualification faux positif',fpForm),panel('Journal de suivi ('+f.comments.length+')',stack(f.comments.length?`<ul class="vu-notes">${f.comments.map(n=>`<li><b>${esc(n.author)}</b> <time>${esc(time(n.at))}</time><p>${esc(n.body)}</p></li>`).join('')}</ul>`:empty('Aucune note'),commentForm)))
+]))),
+split(panel('Ticket de remédiation',ticketForm),panel('Arbitrage de priorité',rateForm)),
+split(panel('Mesure compensatoire',controlForm),panel('Acceptation du risque',excForm)),
+split(panel('Faux positif',fpForm),panel('Notes de suivi ('+f.comments.length+')',stack(f.comments.length?`<ul class="vu-notes">${f.comments.map(n=>`<li><b>${esc(n.author)}</b> <time>${esc(time(n.at))}</time><p>${esc(n.body)}</p></li>`).join('')}</ul>`:empty('Aucune note'),commentForm))),
+`</div><aside class="vu-side">`,pluginSide(c),`</aside></div>`
 );
 }
 function scans(){
-const quickForm=form('runScan','',grid(select('host','Actif cible',L.assets.map(a=>[a.id,a.id+' ('+a.service+')']),L.assets[0]?.id),select('method','Méthode de collecte',V.methods,'Authentifié')),'Lancer le contrôle');
+const quickForm=form('runScan','',grid(select('host','Cible',L.assets.map(a=>[a.id,a.id+' ('+a.ip+')']),L.assets[0]?.id),select('method','Modèle',[['Authentifié','Audit des correctifs authentifié'],['Externe','Analyse réseau de base (sans identifiants)']],'Authentifié')),'Lancer');
 const authRuns=L.runs.filter(r=>r.method==='Authentifié');
 const okRuns=authRuns.filter(r=>r.success);
+const last=p=>{const h=p.history[p.history.length-1];return h?time(h.at):'Jamais'};
+const authCell=r=>r.method!=='Authentifié'?tag('Non authentifiée','neutral')+small('Plugin 19506 · Nessus Scan Information'):r.success?tag('Authentification réussie','green')+small('Plugin 117887 · OS Security Patch Assessment Available'):tag('Échec d’authentification','red')+small('Plugin 21745 · OS Security Patch Assessment Failed');
 return stack(
-lead('Contrôles et scans','Compare les scans externes (bannières réseau) et les contrôles authentifiés (lecture locale des paquets et registres).',jump('Planification','plans','plans')),
-stats(stat('Contrôles exécutés',L.runs.length,'Depuis le début de session'),stat('Scans authentifiés',authRuns.length,okRuns.length+' réussi(s)',okRuns.length===authRuns.length?'green':'amber'),stat('Connecteurs refusés',L.assets.filter(a=>!a.credential).length,'Autorisation manquante',L.assets.some(a=>!a.credential)?'red':'green'),stat('Fenêtre de fraîcheur',hours(L.settings.fresh),'Politique active')),
-panel('Lancer un contrôle ponctuel',quickForm),
-panel('Comparatif des méthodes de collecte',grid(
-panel('Scan externe (non authentifié)','<p>Interroge les ports réseau ouverts et lit les bannières applicatives. Utile pour voir la surface d’attaque vue depuis Internet, mais génère des faux positifs sur les correctifs rétroportés Linux et ne vérifie pas l’état interne des paquets.</p>'),
-panel('Scan authentifié (connecteur local)','<p>Utilise un compte de lecture seule sur l’hôte (dpkg/rpm sous Linux, registre/WMI sous Windows, API constructeur sur réseau). Fournit une preuve fraîche et opposable indispensable à la couverture et à la clôture.</p>')
-)),
+lead('Analyses','Analyses › Analyses de gestion des vulnérabilités. Une analyse sans identifiants lit des bannières ; un audit authentifié lit les paquets, les KB et les versions réellement installés.',row(action('Créer une analyse','go','plans','plus'))),
+stats(stat('Exécutions',L.runs.length,'Depuis le début de l’exercice'),stat('Audits authentifiés',authRuns.length,okRuns.length+' réussi(s)',okRuns.length===authRuns.length?'green':'amber'),stat('Identifiants refusés',L.assets.filter(a=>!a.credential).length,'Actifs sans compte d’analyse',L.assets.some(a=>!a.credential)?'red':'green'),stat('Fraîcheur maximale',hours(L.settings.fresh),'Au-delà, la preuve est périmée')),
+panel('Analyses configurées',tab('scanList',[
+['Nom',p=>link(p.title,'plan/'+p.id)+small(p.id)],['Modèle',p=>esc(p.method==='Authentifié'?'Audit des correctifs authentifié':'Analyse réseau de base')],['Planification',p=>esc(p.period?'Toutes les '+hours(p.period):'Une fois')+small('Prochaine : '+time(p.next))],['Dernière exécution',p=>esc(last(p))],['Cibles',p=>esc(p.hosts.length+' actif(s)')],['État',p=>p.active?tag('Planifiée','blue'):tag('Désactivée','neutral')],['Action',p=>button(p.active?'Désactiver':'Activer','togglePlan',p.id,'ghost')]
+],L.plans,'Aucune analyse planifiée. Utilise « Créer une analyse ».')),
+panel('Lancer une analyse ponctuelle',quickForm),
 panel('Historique des exécutions',tab('runs',[
-['ID',r=>mono(r.id)],['Horodatage',r=>esc(time(r.at)),r=>r.at],['Actif',r=>host(r.host)],['Méthode',r=>tag(r.method,r.method==='Authentifié'?'blue':'neutral')],['Résultat',r=>bool(r.success,'Réussi','Échec')],['Version lue',r=>mono(r.version||'—')],['Détail',r=>esc(r.detail)]
-],L.runs.slice().reverse(),'Aucun contrôle exécuté pour le moment.')),
-info('Bonnes pratiques de collecte authentifiée','Privilégie toujours un compte dédié en lecture seule (SSH + dpkg-query sous Linux, WMI/registre en lecture sous Windows, API read-only sur les équipements réseau). Surveille les échecs de connexion : un connecteur refusé crée un angle mort qui fait baisser la couverture globale du parc.','blue')
+['ID',r=>mono(r.id)],['Début',r=>esc(time(r.at)),r=>r.at],['Cible',r=>host(r.host)],['Modèle',r=>esc(r.method==='Authentifié'?'Audit authentifié':'Réseau de base')],['État',r=>r.success?tag('Terminée','green'):tag('Terminée avec erreurs','amber')],['Authentification',authCell],['Version lue',r=>mono(r.version||'—')],['Détail',r=>esc(r.detail)]
+],L.runs.slice().reverse(),'Aucune analyse exécutée pour le moment.')),
+info('Compte d’analyse dédié','Linux : compte SSH à clé avec élévation sudo limitée à la lecture (dpkg-query, uname). Windows : compte de domaine membre du groupe Administrateurs local, accès WMI et registre distant. Réseau : compte API en lecture seule. Un échec d’authentification (plugin 21745) crée un angle mort et fait baisser la couverture.','blue')
 );
 }
 function plans(){
+const cred=a=>a.platform==='Linux'?'SSH · clé publique · svc-tenable (sudo)':a.platform==='Windows'?'Windows · AURORA\\svc-tenable':'API constructeur · lecture seule';
 const createForm=form('createPlan','',stack(
-grid(input('title','Nom du plan','','Ex. Contrôle quotidien Billetterie','Contrôle authentifié quotidien'),select('method','Méthode',V.methods,'Authentifié'),numeric('delay','Premier passage dans (h)',12,1,720),numeric('period','Périodicité (h, 0 = unique)',24,0,720)),
-`<fieldset class="vu-checks"><legend>Actifs inclus</legend>${L.assets.map(a=>check('hosts',a.id+' ('+a.service+')',a.id,a.service==='Billetterie')).join('')}</fieldset>`
-),'Créer la planification');
-const advForm=form('advanceSchedule','',grid(numeric('hours','Avancer l’horloge de (heures)',24,1,720,'Exécute automatiquement les plans actifs arrivant à échéance.')),'Exécuter la fenêtre');
+`<ol class="vu-wizard" aria-label="Étapes"><li class="vu-on">1. Modèle</li><li class="vu-on">2. Paramètres</li><li class="vu-on">3. Identifiants</li><li class="vu-on">4. Planification</li></ol>`,
+`<fieldset class="vu-templates"><legend>1. Choisir un modèle d’analyse</legend>${[['Authentifié','Audit des correctifs authentifié','Se connecte à chaque cible avec les identifiants fournis pour lister paquets, KB et versions actives.'],['Externe','Analyse réseau de base','Découverte des ports et lecture des bannières, sans identifiants. Vue d’un attaquant, risque de faux positifs.']].map(([v,t,d],i)=>`<label class="vu-template"><input type="radio" name="method" value="${v}" ${i===0?'checked':''}><span><b>${esc(t)}</b>${small(d)}</span></label>`).join('')}</fieldset>`,
+`<fieldset class="vu-checks"><legend>2. Paramètres — Général</legend>${grid(input('title','Nom','','Ex. Audit quotidien Billetterie','Audit authentifié quotidien'))}<p class="vu-sub">Cibles</p>${L.assets.map(a=>check('hosts',a.id+' · '+a.ip+' ('+a.service+')',a.id,a.service==='Billetterie')).join('')}</fieldset>`,
+`<fieldset class="vu-checks"><legend>3. Identifiants</legend>${tab('creds',[['Cible',a=>esc(a.id)],['Type',a=>esc(cred(a))],['État',a=>a.credential?tag('Autorisé','green'):tag('Refusé par l’actif','red')]],L.assets,'Aucun actif.')}</fieldset>`,
+`<fieldset class="vu-checks"><legend>4. Planification</legend>${grid(numeric('delay','Première exécution dans (h)',12,1,720),numeric('period','Fréquence (h, 0 = une seule fois)',24,0,720))}</fieldset>`
+),'Enregistrer');
+const advForm=form('advanceSchedule','',grid(numeric('hours','Avancer l’horloge de (heures)',24,1,720,'Exécute les analyses planifiées arrivant à échéance.')),'Exécuter la fenêtre');
 return stack(
-lead('Planification des contrôles','Automatise les scans authentifiés pour éviter le vieillissement des preuves au-delà de '+hours(L.settings.fresh)+'.',jump('Contrôles','scans','scans')),
-split(panel('Nouvelle planification',createForm),panel('Simulation d’écoulement du temps',stack(info('Horloge actuelle : '+date(L.now),'Avancer le temps déclenche les contrôles planifiés, fait vieillir les preuves et rapproche les échéances SLA.','blue'),advForm))),
-panel('Plans enregistrés',tab('plans',[
-['Plan',p=>link(p.id+' · '+p.title,'plan/'+p.id)],['Méthode',p=>esc(p.method)],['Périmètre',p=>esc(p.hosts.length+' actif(s)')],['Prochain passage',p=>esc(time(p.next)),p=>p.next],['Période',p=>esc(p.period?hours(p.period):'Unique')],['État',p=>bool(p.active,'Actif','Suspendu')],['Action',p=>button(p.active?'Suspendre':'Reprendre','togglePlan',p.id,'ghost')]
-],L.plans,'Aucune planification configurée.'))
+lead('Créer une analyse','Analyses › Créer une analyse. Planifie un audit authentifié pour que les preuves ne dépassent jamais '+hours(L.settings.fresh)+'.',jump('Analyses','scans','back')),
+panel('Nouvelle analyse',createForm),
+panel('Horloge de l’exercice',stack(info('Heure actuelle : '+date(L.now),'Avancer le temps déclenche les analyses planifiées, fait vieillir les preuves et rapproche les échéances SLA.','blue'),advForm))
 );
 }
 function planDetail(id){
 const p=L.plans.find(x=>x.id===id);
-if(!p)return empty('Planification introuvable');
+if(!p)return empty('Analyse introuvable');
 return stack(
-lead(p.id+' · '+p.title,p.method+' · Prochain passage : '+time(p.next),row(jump('Retour plans','plans','back'),button(p.active?'Suspendre':'Reprendre','togglePlan',p.id,'primary'))),
-panel('Actifs couverts',row(...p.hosts.map(h=>host(h)))),
-panel('Exécutions déclenchées',tab('planHist',[['Date',h=>esc(time(h.at)),h=>h.at],['Contrôles',h=>esc(h.runs.join(', '))],['Succès',h=>esc(h.good+' / '+h.runs.length)]],p.history,'Aucune exécution encore déclenchée.'))
+lead(p.title,p.id+' · '+(p.method==='Authentifié'?'Audit des correctifs authentifié':'Analyse réseau de base')+' · prochaine exécution : '+time(p.next),row(jump('Analyses','scans','back'),button(p.active?'Désactiver':'Activer','togglePlan',p.id,'primary'))),
+panel('Cibles',row(...p.hosts.map(h=>host(h)))),
+panel('Historique de l’analyse',tab('planHist',[['Date',h=>esc(time(h.at)),h=>h.at],['Exécutions',h=>esc(h.runs.join(', '))],['Réussies',h=>esc(h.good+' / '+h.runs.length)]],p.history,'Aucune exécution pour le moment.'))
 );
 }
 function feed(){
-const items=Object.entries(catalog).map(([key,c])=>({key,...c,affected:L.findings.filter(f=>f.key===key&&open(L,f)).length}));
-const kevItems=items.filter(i=>i.kev).length;
-const zeroItems=items.filter(i=>i.key==='zero').length;
+const items=Object.entries(catalog).map(([key,c])=>({key,c,affected:L.findings.filter(f=>f.key===key&&open(L,f)).length,total:L.findings.filter(f=>f.key===key).length}));
+const kevItems=items.filter(i=>i.c.kev).length;
 return stack(
-lead('Bulletins et veille (CERT-FR / CVE / KEV)','Catalogue des vulnérabilités suivies sur le parc Aurora : score CVSS v4, probabilité EPSS et statut CISA KEV.',row(jump('Simulateur CVSS','cvss'),jump('CPE & CERT-FR','cpe'),jump('Abonnements','watch','clock'))),
-info('Comment lire un bulletin de sécurité ?','Ne te fie jamais au seul score CVSS de base : un CVSS 9.8 sur un serveur isolé sans exploit connu est moins urgent qu’un CVSS 7.5 présent dans CISA KEV sur un portail exposé sur Internet. Croise toujours CVSS v4, EPSS, KEV et le contexte Aurora.','blue'),
-stats(
-stat('Bulletins suivis',items.length,'Composants critiques Aurora'),
-stat('Catalogue CISA KEV',kevItems,'Exploitation active confirmée',kevItems?'red':'green'),
-stat('Zero-day suivis',zeroItems,L.release?'Correctif publié':'Correctif en attente',L.release?'green':'amber'),
-stat('Dossiers ouverts',items.reduce((a,i)=>a+i.affected,0),'Sur l’ensemble du parc')
-),
+lead('Vulnérabilités','Explorer › Résultats regroupés par plugin. Ne trie jamais par le seul CVSS : croise VPR, EPSS, présence au catalogue KEV et contexte de l’actif.',row(jump('Calculateur CVSS','cvss'),jump('CPE et avis CERT-FR','cpe'),jump('Abonnements d’alerte','watch','clock'))),
+stats(stat('Plugins détectés',items.length,'Sur le périmètre Aurora'),stat('Catalogue CISA KEV',kevItems,'Exploitation active confirmée',kevItems?'red':'green'),stat('Zero-day suivi',L.release?'Corrigé':'Sans correctif','Alerte éditeur aurora-sync',L.release?'green':'amber'),stat('Résultats ouverts',items.reduce((a,i)=>a+i.affected,0),'Toutes gravités')),
 tab('feed',[
-['Bulletin',c=>bulletin(c.key)],['Composant',c=>cell(c.name,c.pkg)],['CWE',c=>mono(c.cwe)],['CVSS-B',c=>esc(c.cvss??'En cours'),c=>c.cvss??-1],['EPSS',c=>esc(epss(c)),c=>c.epss??-1],['KEV',c=>c.kev?tag('Exploité','red'):tag('Non','neutral')],['Correctif',c=>c.key==='zero'&&!L.release?tag('Indisponible','red'):mono(c.fixed)],['Actifs ouverts',c=>tag(String(c.affected),c.affected?'amber':'green'),c=>c.affected]
-],items,'Aucun bulletin.')
+['Gravité',i=>sevTag(V.severity(i.c)),i=>sevRank(V.severity(i.c))],['Nom du plugin',i=>pname(i.c.plugin.title,'bulletin/'+i.key)+small('ID '+i.c.plugin.id+' · '+i.c.plugin.family)],['VPR',i=>vprTag(i.c.plugin.vpr),i=>i.c.plugin.vpr??-1],['CVSSv3',i=>esc(i.c.plugin.cvss3??'—'),i=>i.c.plugin.cvss3??-1],['CVSSv4',i=>esc(i.c.plugin.v4?i.c.cvss:'—'),i=>i.c.plugin.v4?i.c.cvss:-1],['EPSS',i=>esc(epss(i.c)),i=>i.c.epss??-1],['KEV',i=>i.c.kev?tag('Oui','red'):'—'],['Correctif',i=>i.key==='zero'&&!L.release?tag('Indisponible','red'):mono(i.c.fixed)],['Actifs ouverts',i=>tag(i.affected+' / '+i.total,i.affected?'amber':'green'),i=>i.affected]
+],items,'Aucune vulnérabilité.'),
+info('Lire la priorité, pas seulement la gravité','Un CVSS v3.1 de 9,8 indique une gravité technique maximale, pas une urgence. Le VPR de Tenable et l’EPSS de FIRST estiment la menace réelle ; le catalogue KEV de la CISA confirme une exploitation active. La priorité Aurora ajoute l’exposition et la criticité métier.','blue')
 );
 }
 function bulletinDetail(key){
 const c=catalog[key];
-if(!c)return empty('Bulletin introuvable');
-const related=L.findings.filter(f=>f.key===key);
+if(!c)return empty('Vulnérabilité introuvable');
+const related=L.findings.filter(f=>f.key===key),p=c.plugin;
 return stack(
-lead(c.ref+' · '+c.name,c.pkg+' · '+c.platform+' · '+c.cwe,row(jump('Retour bulletins','feed','back'),key==='zero'&&!L.release?action('Publier le correctif éditeur','releaseZero','','refresh'):'')),
-stats(stat('CVSS v4 Base',c.cvss??'En attente','Gravité intrinsèque'),stat('EPSS',epss(c),'Probabilité d’exploitation 30 j'),stat('CISA KEV',c.kev?'Oui':'Non',c.kev?'Exploitation active confirmée':'Pas d’exploitation confirmée',c.kev?'red':'neutral'),stat('Version cible',key==='zero'&&!L.release?'Aucune':c.fixed,'Vulnérable : '+c.old,key==='zero'&&!L.release?'red':'green')),
-split(
-panel('Analyse technique et avis',stack(`<p>${esc(c.advisory)}</p>`,`<h4>Impact métier</h4><p>${esc(c.impact)}</p>`,`<h4>Plan de repli</h4><p>${esc(c.fallback)}</p>`,`<h4>Recette attendue</h4><p>${esc(c.test)}</p>`)),
-panel('Actifs concernés ('+related.length+')',tab('bulAssets',[['Résultat',f=>result(f.id)],['Actif',f=>host(f.host)],['Priorité',f=>ptag(priority(L,f))],['État',f=>stateTag(status(L,f))],['Version active',f=>mono(asset(L,f.host).active)]],related,'Aucun actif concerné.'))
-)
+`<header class="vu-lead vu-findhead"><div>${sevTag(V.severity(c))}<h2 tabindex="-1">${esc(p.title)}</h2><p>${esc('Plugin '+p.id+' · '+p.family+' · '+c.ref+' · '+c.cwe)}</p></div>${row(jump('Vulnérabilités','feed','back'),key==='zero'&&!L.release?action('Simuler la publication du correctif','releaseZero','','refresh'):'')}</header>`,
+`<div class="vu-detail"><div class="vu-stack">`,
+panel('Synthèse',`<p><b>${esc(p.synopsis)}</b></p><p>${esc(c.advisory)}</p>`),
+panel('Solution',stack(`<p>${esc(p.solution)}</p>`,`<h4>Plan de repli</h4><p>${esc(c.fallback)}</p>`,`<h4>Recette attendue</h4><p>${esc(c.test)}</p>`)),
+panel('Actifs affectés ('+related.length+')',tab('bulAssets',[['Actif',f=>host(f.host)],['Résultat',f=>result(f.id)],['Statut',f=>{const [t,k]=tenState(L,f);return tag(t,k)}],['Priorité',f=>ptag(priority(L,f))],['Dossier',f=>stateTag(status(L,f))],['Version active',f=>mono(asset(L,f.host).active)]],related,'Aucun actif concerné.')),
+`</div><aside class="vu-side">`,pluginSide(c),`</aside></div>`
 );
 }
 function tickets(){
@@ -336,12 +391,13 @@ panel('Tickets actifs et clôturés',tab('tickets',[['Ticket',f=>mono(f.ticket.i
 }
 function exceptions(){
 const list=L.findings.filter(f=>f.control||f.exception);
+const ruleState=f=>{if(!f.exception)return tag('Aucune règle','neutral');if(!f.exception.approved)return tag('En attente d’approbation','amber');return f.exception.until<L.now?tag('Expirée','red'):tag('Active','green')};
 return stack(
-lead('Dérogations et mesures compensatoires','Une dérogation ne supprime pas la vulnérabilité : elle encadre un délai supplémentaire sous condition d’une mesure compensatoire vérifiée et d’une approbation.',jump('Résultats','results')),
-info('Règle de gouvernance Aurora','1) Appliquer une mesure compensatoire. 2) Vérifier son efficacité. 3) Soumettre la demande de dérogation bornée dans le temps. 4) Obtenir l’approbation de Karim (DSI). Une dérogation expirée ou sans mesure compensatoire vérifiée recasse immédiatement le statut du dossier et relance le compteur de retard SLA.','blue'),
+lead('Acceptations de risque','Remédiation › Règles d’acceptation et mesures compensatoires. Une règle d’acceptation masque un résultat jusqu’à son échéance ; elle ne corrige rien.',jump('Résultats','results')),
+info('Règle de gouvernance Aurora','1) Appliquer une mesure compensatoire. 2) Vérifier son efficacité. 3) Demander une acceptation bornée dans le temps. 4) Obtenir l’approbation de Karim (DSI). À l’échéance, ou si la mesure n’est plus vérifiée, le résultat redevient actif et le compteur SLA reprend.','blue'),
 tab('exceptions',[
-['Dossier',f=>result(f.id)],['Actif',f=>host(f.host)],['Mesure compensatoire',f=>f.control?esc(f.control.type)+' ('+time(f.control.until)+')':'Aucune'],['Vérifiée',f=>f.control?bool(f.control.verified,'Oui','À vérifier'):'—'],['Dérogation',f=>f.exception?esc(f.exception.reason.slice(0,48)):'Aucune'],['Approbation',f=>f.exception?bool(f.exception.approved,'Approuvée','En attente'):'—'],['Action',f=>f.control&&!f.control.verified?action('Vérifier','verifyControl',f.id,'check'):f.exception&&!f.exception.approved?action('Approuver','approveException',f.id,'check'):link('Ouvrir','result/'+f.id)]
-],list,'Aucune mesure compensatoire ni dérogation enregistrée.')
+['Règle',f=>mono('ACC-'+f.id)],['Action',f=>esc(f.exception?'Accepter':'—')],['Plugin',f=>pname(catalog[f.key].plugin.title,'result/'+f.id)+small('ID '+catalog[f.key].plugin.id)],['Cible',f=>host(f.host)],['Expire le',f=>esc(f.exception?time(f.exception.until):'—'),f=>f.exception?.until??1e9],['Mesure compensatoire',f=>f.control?esc(f.control.type)+small('jusqu’au '+time(f.control.until)):'Aucune'],['Vérifiée',f=>f.control?bool(f.control.verified,'Oui','À vérifier'):'—'],['État',ruleState],['Commentaire',f=>esc(f.exception?f.exception.reason.slice(0,60):'—')],['Action requise',f=>f.control&&!f.control.verified?action('Vérifier','verifyControl',f.id,'check'):f.exception&&!f.exception.approved?action('Approuver','approveException',f.id,'check'):link('Ouvrir','result/'+f.id)]
+],list,'Aucune règle d’acceptation ni mesure compensatoire. Elles se créent depuis la fiche d’un résultat.')
 );
 }
 function rings(){
@@ -369,7 +425,7 @@ const playbooks=[
 ['Phase 4 — Remédiation et preuve','Dès publication du correctif : installer, activer, exécuter la recette métier, relancer un scan authentifié pour prouver la version active, clore le dossier et faire signer la revue indépendante.']
 ];
 return stack(
-lead('Cellule de crise et zero-day','Gestion des vulnérabilités sans correctif éditeur et des urgences P1 (SLA '+hours(L.policies.P1)+').',!L.release?action('Simuler sortie correctif éditeur','releaseZero','','refresh'):tag('Correctif éditeur publié','green')),
+lead('Cellule de crise et zero-day','Gestion des vulnérabilités sans correctif éditeur et des urgences P1 (SLA '+hours(L.policies.P1)+').',!L.release?action('Simuler la publication du correctif','releaseZero','','refresh'):tag('Correctif éditeur publié','green')),
 info('Conduite face à un zero-day','Sans correctif disponible : 1) Saisir l’astreinte. 2) Appliquer et vérifier une mesure compensatoire (isolement / restriction). 3) Surveiller le bulletin éditeur. 4) Corriger et tester dès publication.','amber'),
 grid(...playbooks.map(([t,b])=>panel(t,`<p>${esc(b)}</p>`))),
 panel('Dossiers zero-day',tab('zeros',[['Dossier',f=>result(f.id)],['Actif',f=>host(f.host)],['Incident',f=>f.incident?tag(f.incident.id,'green'):tag('Non déclaré','red')],['Confinement',f=>V.protectedBy(L,f)?tag('Vérifié','green'):tag('Non contenu','red')],['Correctif',f=>L.release?tag('Disponible','green'):tag('Indisponible','amber')],['Action',f=>link('Traiter','result/'+f.id)]],zeros,'Aucun zero-day.')),
@@ -473,7 +529,7 @@ panel('Chaîne de preuve figée',checklist(rev.record.steps))
 }
 function events(){
 return stack(
-lead('Journal d’audit','Trace horodatée commune à la console Vigie et aux terminaux Linux/Windows/Réseau.',jump('Synthèse','board')),
+lead('Journal d’activité','Rapports › Journal. Trace horodatée commune à la console et aux terminaux Linux, Windows et réseau.',jump('Vue d’ensemble','board')),
 tab('events',[['#',e=>mono(e.seq),e=>e.seq],['Date',e=>esc(time(e.at)),e=>e.at],['Source',e=>tag(e.source,e.source==='Terminal'?'blue':'neutral')],['Actif',e=>e.host==='Aurora'?'Aurora':host(e.host)],['Action',e=>esc(e.action)],['Détail',e=>esc(e.detail)]],L.ev.slice().reverse(),'Aucun événement.')
 );
 }
@@ -490,7 +546,7 @@ prevHtml=panel('Simulation d’impact sur le parc',tab('polPrev',[
 ],ui.policyPreview,'Aucun changement.'));
 }
 return stack(
-lead('Politique SLA et seuils','Définit les délais de remédiation par priorité, la durée de fraîcheur des scans authentifiés et le seuil EPSS.',jump('Synthèse','board')),
+lead('Politique SLA et seuils','Définit les délais de remédiation par priorité, la durée de fraîcheur des scans authentifiés et le seuil EPSS.',jump('Vue d’ensemble','board')),
 info('Bonnes pratiques de gouvernance SLA','Des délais trop courts sans capacité d’exploitation génèrent une fatigue d’alerte et des dérogations en série ; des délais trop longs laissent les failles KEV exposées. Utilise « Simuler l’impact » avant d’appliquer une nouvelle politique pour mesurer immédiatement les nouveaux retards et les preuves qui expireraient.','blue'),
 panel('Paramètres actifs',cfgForm),
 prevHtml,
@@ -508,32 +564,33 @@ function watch(){
 const addForm=form('watch','',grid(select('service','Service surveillé',V.services,V.services[0]),select('priority','À partir de la priorité',V.priorities,'P2'),ownerField('Quentin','owner','Destinataire')),'Ajouter l’abonnement');
 const notes=V.notices(L);
 return stack(
-lead('Abonnements et alertes','Notifie automatiquement les responsables lorsqu’un résultat ouvert atteint un seuil de priorité sur leur périmètre.',jump('Bulletins','feed')),
+lead('Abonnements d’alerte','Notifie automatiquement les responsables lorsqu’un résultat ouvert atteint un seuil de priorité sur leur périmètre.',jump('Vulnérabilités','feed')),
 split(panel('Nouvel abonnement',addForm),panel('Abonnements actifs ('+L.subscriptions.length+')',tab('subs',[['ID',s=>mono(s.id)],['Service',s=>esc(s.service)],['Seuil',s=>ptag(s.priority)],['Destinataire',s=>esc(s.owner)]],L.subscriptions,'Aucun abonnement.'))),
 panel('Alertes générées ('+notes.length+')',tab('notes',[['Abonnement',n=>mono(n.subscription)],['Destinataire',n=>esc(n.owner)],['Service',n=>esc(n.service)],['Dossier',n=>result(n.finding)],['Priorité',n=>ptag(n.priority)],['Solde',n=>hours(n.remaining),n=>n.remaining]],notes,'Aucune alerte active.'))
 );
 }
 function cliRunbook(a,c){
 const cmds=a.platform==='Linux'?[
-['Vérifier la version active','dpkg-query -W -f=\'${Package} ${Version}\\n\' '+c.pkg],
+['Vérifier la version installée','dpkg-query -W -f=\'${Package} ${Version}\\n\' '+c.pkg],
 ['Mettre à jour l’index','sudo apt-get update'],
-['Installer la révision','sudo apt-get install -y '+c.pkg+'='+c.fixed],
+['Installer la révision','sudo apt-get install --only-upgrade '+c.pkg],
+['Repérer ce qui doit redémarrer','sudo needrestart -r l'],
 ['Activer la révision',c.reload==='boot'?'sudo reboot':'sudo systemctl restart '+c.pkg],
-['Contrôle authentifié','vigie-cli scan --auth '+a.id]
+['Analyse authentifiée','vigie-cli scan --auth '+a.id]
 ]:a.platform==='Windows'?[
-['Vérifier les correctifs','Get-HotFix | Select-Object HotFixID,InstalledOn'],
-['Statut du canal ('+a.channel+')','vigie-cli status '+a.id],
-['Installer la mise à jour','Install-WindowsUpdate -Package '+c.pkg+' -Version '+c.fixed],
-['Redémarrer l’hôte','Restart-Computer -Force'],
-['Contrôle authentifié','vigie-cli scan --auth '+a.id]
+['Vérifier les correctifs','Get-HotFix -Id '+c.pkg],
+['Lister les mises à jour','Get-WindowsUpdate'],
+['Installer la mise à jour','Install-WindowsUpdate -KBArticleID '+c.pkg+' -AcceptAll'],
+['Redémarrer l’hôte','Restart-Computer'],
+['Analyse authentifiée','vigie-cli scan --auth '+a.id]
 ]:[
-['Vérifier l’image active','show version'],
-['Préparer la bascule secours','request high-availability state suspend'],
-['Sauvegarder la config','save config to backup-'+a.id+'.xml'],
-['Vérifier l’empreinte SHA-256','request system software check '+c.pkg+'-'+c.fixed],
-['Installer et redémarrer','request system software install '+c.fixed+' && request system reboot']
+['Vérifier la version active','show system info'],
+['Suspendre le membre HA local','request high-availability state suspend'],
+['Sauvegarder la configuration','save config to backup-'+a.id+'.xml'],
+['Télécharger et vérifier l’image','request system software download version '+c.fixed],
+['Installer puis redémarrer','request system software install version '+c.fixed+' ; request restart system']
 ];
-return panel('Équivalent terminal ('+a.platform+')',`<div class="vu-runbook">${cmds.map(([lbl,cmd])=>`<div class="vu-cmdrow"><span>${esc(lbl)}</span><code>${esc(cmd)}</code></div>`).join('')}</div>`);
+return panel('Équivalent au terminal ('+a.platform+')',`<div class="vu-runbook">${cmds.map(([lbl,cmd])=>`<div class="vu-cmdrow"><span>${esc(lbl)}</span><code>${esc(cmd)}</code></div>`).join('')}</div>`);
 }
 function riskMatrixSvg(){
 const exps=['Isolé','Interne','Internet'];
@@ -612,8 +669,8 @@ steps:[
 'Actualiser l’index local : sudo apt-get update (sans modifier les paquets).',
 'Installer la révision de sécurité validée : sudo apt-get install <paquet>.',
 'Charger la nouvelle révision en mémoire : sudo systemctl restart <paquet> (service) ou sudo reboot (noyau/bibliothèque cœur).',
-'Activer les correctifs automatiques de sécurité : unattended-upgrades --enable.',
-'Exécuter la recette métier, lancer vigie-cli scan --auth <host>, puis clore le dossier.'
+'Activer les correctifs automatiques de sécurité : sudo dpkg-reconfigure -plow unattended-upgrades.',
+'Exécuter la recette métier (vigie-cli test <hôte>), relancer une analyse authentifiée (vigie-cli scan --auth <hôte>), puis clore le dossier.'
 ]
 },
 {
@@ -621,7 +678,7 @@ title:'Runbook 2 — Anneaux Windows (Intune / Autopatch / WSUS)',
 target:'adm-ql01 (Pilote), caisse01 (Limité), vente01 / borne07 / SRV-NPS01 (Général)',
 steps:[
 'Vérifier les prérequis d’inventaire : chaque poste de l’anneau doit être en ligne, sans suspension (hold) et rattaché à un responsable CMDB.',
-'Déployer l’anneau Pilote (adm-ql01), redémarrer (Restart-Computer), exécuter la recette (Test-AuroraApp) et lancer un scan authentifié.',
+'Déployer l’anneau Pilote (adm-ql01), redémarrer (Restart-Computer), exécuter la recette (vigie-cli test adm-ql01) et relancer une analyse authentifiée.',
 'Respecter la fenêtre d’observation de 2 heures sans incident avant d’ouvrir l’anneau Limité (caisse01).',
 'Valider l’anneau Limité (installation, redémarrage, recette, scan authentifié, 2 h d’observation).',
 'Déployer l’anneau Général (vente01, borne07, SRV-NPS01) et vérifier l’activation sur chaque serveur critique.'
@@ -631,12 +688,12 @@ steps:[
 title:'Runbook 3 — Firmware réseau sans coupure (HA Active-Passive)',
 target:'gw-boutique (Passerelle boutique exposée Internet)',
 steps:[
-'Vérifier l’état de la paire haute disponibilité : show high-availability et show version.',
-'Basculer le trafic sur le nœud de secours : request high-availability state suspend.',
-'Sauvegarder la configuration active hors de l’équipement : save config.',
-'Vérifier l’empreinte cryptographique SHA-256 de l’image constructeur : request system software check.',
-'Installer le firmware et redémarrer : request system software install puis request system reboot.',
-'Exécuter la recette réseau (test connectivity), lancer un scan authentifié et clore le dossier.'
+'Vérifier l’état de la paire haute disponibilité : show high-availability state et show system info.',
+'Basculer le trafic sur le membre pair : request high-availability state suspend.',
+'Sauvegarder la configuration active : save config to <fichier>.xml, puis l’exporter hors de l’équipement.',
+'Télécharger l’image : request system software download version <X> (signature et empreinte SHA-256 contrôlées).',
+'Installer et redémarrer : request system software install version <X>, puis request restart system.',
+'Exécuter la recette réseau (ping host, vigie-cli test), relancer une analyse authentifiée et clore le dossier.'
 ]
 },
 {
@@ -658,7 +715,7 @@ grid(...books.map(b=>panel(b.title,stack(small('Périmètre : '+b.target),`<ol c
 }
 function standardsView(){
 const refs=[
-['CVE (Common Vulnerabilities and Exposures)','Identifiant international unique (ex. CVE-2026-1042) attribué par une CNA (CVE Numbering Authority) coordonnée par MITRE. Permet aux équipes systèmes, SOC, éditeurs et auditeurs de désigner sans ambiguïté la même faille de sécurité.'],
+['CVE (Common Vulnerabilities and Exposures)','Identifiant international unique (ex. CVE-2021-44228, Log4Shell) attribué par une CNA (CVE Numbering Authority) coordonnée par MITRE. Permet aux équipes systèmes, SOC, éditeurs et auditeurs de désigner sans ambiguïté la même faille de sécurité.'],
 ['CWE (Common Weakness Enumeration)','Taxonomie des familles de faiblesses logicielles et matérielles (ex. CWE-862 contrôle d’accès manquant, CWE-787 écriture hors limites, CWE-400 consommation incontrôlée de ressources). Utile pour corriger les causes racines sur le long terme.'],
 ['CPE 2.3 (Common Platform Enumeration)','Schéma de nommage structuré du NIST (cpe:2.3:part:vendor:product:version:...) reliant les composants détectés sur un actif aux bases de vulnérabilités. Les trois types principaux sont a (application), o (OS) et h (matériel/firmware).'],
 ['CVSS v4.0 (Common Vulnerability Scoring System)','Standard FIRST évaluant la gravité technique intrinsèque d’une vulnérabilité (0,0 à 10,0). Sépare l’impact sur le système vulnérable (VC/VI/VA) et sur les systèmes subséquents (SC/SI/SA) et introduit les prérequis d’attaque (AT).'],
@@ -672,7 +729,7 @@ const refs=[
 ['MTTR & Couverture authentifiée','La couverture mesure la part du parc disposant d’un scan authentifié frais (machines hors ligne incluses au dénominateur) ; le MTTR mesure le délai moyen entre détection et clôture vérifiée.']
 ];
 return stack(
-lead('Référentiels, normes et glossaire 2026','Synthèse opérationnelle des standards utilisés dans Vigie Aurora et en audit de sécurité.',jump('Guide opérateur','guide')),
+lead('Référentiels, normes et glossaire 2026','Synthèse opérationnelle des standards utilisés dans la console et en audit de sécurité.',jump('Guide opérateur','guide')),
 grid(...refs.map(([t,b])=>panel(t,`<p>${esc(b)}</p>`)))
 );
 }
@@ -688,7 +745,7 @@ const chapters=[
 ['8. Gestion d’un zero-day et chaîne de preuve','Face à un zero-day sans correctif éditeur : déclarer l’incident à l’astreinte, contenir immédiatement par mesure compensatoire vérifiée, surveiller le bulletin CERT-FR/éditeur, puis corriger, recetter et rescanner dès publication. La clôture exige une chaîne de preuve complète, figée dans un rapport (couverture, MTTR) et signée en revue indépendante.']
 ];
 return stack(
-lead('Guide opérateur Vigie Aurora','Référentiel méthodologique complet de gestion des vulnérabilités et correctifs chez Aurora Sport.',jump('Synthèse','board')),
+lead('Guide opérateur','Référentiel méthodologique complet de gestion des vulnérabilités et correctifs chez Aurora Sport.',jump('Vue d’ensemble','board')),
 grid(...chapters.map(([title,body])=>panel(title,`<p>${esc(body)}</p>`))),
 panel('Référentiel des indicateurs de pilotage (KPI)',facts([
 ['Couverture authentifiée','Pourcentage d’actifs disposant d’un scan authentifié réussi dans la fenêtre de fraîcheur ('+hours(L.settings.fresh)+'). Une couverture inférieure à 95 % masque des angles morts.'],
@@ -701,80 +758,75 @@ panel('Référentiel des indicateurs de pilotage (KPI)',facts([
 );
 }
 function cvssView(){
-const v=ui.cvss||{av:'N',ac:'L',at:'N',pr:'N',ui:'N',vc:'H',vi:'H',va:'L',sc:'N',si:'N',sa:'N',epss:45,kev:'1',exp:'Internet',crit:'4'};
-const wAv={N:2.2,A:1.6,L:1.0,P:0.4}[v.av]||1;
-const wAc={L:1.0,H:0.75}[v.ac]||1;
-const wAt={N:1.0,P:0.8}[v.at]||1;
-const wPr={N:1.0,L:0.82,H:0.65}[v.pr]||1;
-const wUi={N:1.0,P:0.85,A:0.72}[v.ui]||1;
-const imp=(({H:1.4,L:0.6,N:0}[v.vc]||0)+({H:1.4,L:0.6,N:0}[v.vi]||0)+({H:1.2,L:0.5,N:0}[v.va]||0)+({H:0.8,L:0.3,N:0}[v.sc]||0)+({H:0.8,L:0.3,N:0}[v.si]||0)+({H:0.6,L:0.2,N:0}[v.sa]||0));
-const baseScore=Math.min(10,Math.max(0,Math.round((wAv*wAc*wAt*wPr*wUi*imp*1.35)*10)/10));
-const sev=baseScore>=9?'Critique':baseScore>=7?'Élevée':baseScore>=4?'Moyenne':baseScore>0?'Faible':'Nulle';
-const vector=`CVSS:4.0/AV:${v.av}/AC:${v.ac}/AT:${v.at}/PR:${v.pr}/UI:${v.ui}/VC:${v.vc}/VI:${v.vi}/VA:${v.va}/SC:${v.sc}/SI:${v.si}/SA:${v.sa}`;
-let pts=Math.round(baseScore*4)+(v.kev==='1'?25:0)+(Number(v.epss)>=L.settings.epss?18:Number(v.epss)>=3?8:0)+({Internet:20,Interne:8,Isolé:0}[v.exp]||0)+Number(v.crit)*5;
-const prio=pts>=75?'P1':pts>=52?'P2':pts>=32?'P3':'P4';
+const v=Object.assign({av:'N',ac:'L',pr:'N',ui:'N',s:'U',c:'H',i:'H',a:'H',epss:45,kev:'1',exp:'Internet',crit:'4'},ui.cvss||{});
+// Formule officielle CVSS v3.1 (FIRST, spécification section 7).
+const W={av:{N:0.85,A:0.62,L:0.55,P:0.2},ac:{L:0.77,H:0.44},ui:{N:0.85,R:0.62},cia:{H:0.56,L:0.22,N:0}};
+const pr=v.s==='C'?{N:0.85,L:0.68,H:0.5}:{N:0.85,L:0.62,H:0.27};
+const roundup=x=>{const n=Math.round(x*100000);return n%10000===0?n/100000:(Math.floor(n/10000)+1)/10};
+const iss=1-(1-W.cia[v.c])*(1-W.cia[v.i])*(1-W.cia[v.a]);
+const impact=v.s==='U'?6.42*iss:7.52*(iss-0.029)-3.25*Math.pow(iss-0.02,15);
+const exploit=8.22*W.av[v.av]*W.ac[v.ac]*pr[v.pr]*W.ui[v.ui];
+const baseScore=impact<=0?0:roundup(Math.min((v.s==='U'?1:1.08)*(impact+exploit),10));
+const sev=baseScore>=9?'Critique':baseScore>=7?'Élevée':baseScore>=4?'Moyenne':baseScore>0?'Faible':'Aucune';
+const vector=`CVSS:3.1/AV:${v.av}/AC:${v.ac}/PR:${v.pr}/UI:${v.ui}/S:${v.s}/C:${v.c}/I:${v.i}/A:${v.a}`;
+const pts=Math.round(2*baseScore)+(v.kev==='1'?25:0)+(Number(v.epss)>=L.settings.epss?10:0)+({Internet:25,Interne:10,Isolé:0}[v.exp]||0)+Number(v.crit)*10;
+const prio=pts>=90?'P1':pts>=60?'P2':pts>=35?'P3':'P4';
+const lvl=[['H','Élevé (H)'],['L','Faible (L)'],['N','Aucun (N)']];
 const calcForm=form('cvssCalc','',stack(
-grid(
+`<fieldset class="vu-checks"><legend>Métriques d’exploitabilité</legend>${grid(
 select('av','Vecteur d’attaque (AV)',[['N','Réseau (N)'],['A','Adjacent (A)'],['L','Local (L)'],['P','Physique (P)']],v.av),
-select('ac','Complexité (AC)',[['L','Faible (L)'],['H','Élevée (H)']],v.ac),
-select('at','Prérequis d’attaque (AT)',[['N','Aucun (N)'],['P','Présent (P)']],v.at),
+select('ac','Complexité d’attaque (AC)',[['L','Faible (L)'],['H','Élevée (H)']],v.ac),
 select('pr','Privilèges requis (PR)',[['N','Aucun (N)'],['L','Faibles (L)'],['H','Élevés (H)']],v.pr),
-select('ui','Interaction utilisateur (UI)',[['N','Aucune (N)'],['P','Passive (P)'],['A','Active (A)']],v.ui)
-),
-grid(
-select('vc','Confidentialité système vulnérable (VC)',[['H','Élevée (H)'],['L','Faible (L)'],['N','Nulle (N)']],v.vc),
-select('vi','Intégrité système vulnérable (VI)',[['H','Élevée (H)'],['L','Faible (L)'],['N','Nulle (N)']],v.vi),
-select('va','Disponibilité système vulnérable (VA)',[['H','Élevée (H)'],['L','Faible (L)'],['N','Nulle (N)']],v.va),
-select('sc','Confidentialité système subséquent (SC)',[['H','Élevée (H)'],['L','Faible (L)'],['N','Nulle (N)']],v.sc),
-select('si','Intégrité système subséquent (SI)',[['H','Élevée (H)'],['L','Faible (L)'],['N','Nulle (N)']],v.si),
-select('sa','Disponibilité système subséquent (SA)',[['H','Élevée (H)'],['L','Faible (L)'],['N','Nulle (N)']],v.sa)
-),
-grid(
-numeric('epss','Probabilité EPSS 30 j (%)',v.epss,0,100),
-select('kev','Catalogue CISA KEV',[['1','Oui — exploitation active'],['0','Non listé']],v.kev),
-select('exp','Exposition Aurora',[['Internet','Internet'],['Interne','Interne'],['Isolé','Isolé']],v.exp),
-select('crit','Criticité métier',[['4','4 — Critique'],['3','3 — Élevée'],['2','2 — Modérée'],['1','1 — Faible']],v.crit)
-)
-),'Recalculer le score et la priorité');
+select('ui','Interaction utilisateur (UI)',[['N','Aucune (N)'],['R','Requise (R)']],v.ui),
+select('s','Portée (S)',[['U','Inchangée (U)'],['C','Modifiée (C)']],v.s))}</fieldset>`,
+`<fieldset class="vu-checks"><legend>Métriques d’impact</legend>${grid(
+select('c','Confidentialité (C)',lvl,v.c),select('i','Intégrité (I)',lvl,v.i),select('a','Disponibilité (A)',lvl,v.a))}</fieldset>`,
+`<fieldset class="vu-checks"><legend>Contexte Aurora (hors CVSS)</legend>${grid(
+numeric('epss','EPSS à 30 jours (%)',v.epss,0,100),
+select('kev','Catalogue CISA KEV',[['1','Oui — exploitation active'],['0','Non listée']],v.kev),
+select('exp','Exposition',[['Internet','Internet'],['Interne','Interne'],['Isolé','Isolé']],v.exp),
+select('crit','Criticité métier',[['4','4 — Critique'],['3','3 — Élevée'],['2','2 — Modérée'],['1','1 — Faible']],v.crit))}</fieldset>`
+),'Calculer');
 return stack(
-lead('Simulateur CVSS v4.0, EPSS et priorité Aurora','Compare la gravité technique intrinsèque (CVSS v4 Base) et la priorité opérationnelle réelle (EPSS + KEV + exposition + criticité).',jump('Bulletins','feed')),
-stats(stat('CVSS v4 Base',baseScore.toFixed(1),sev,baseScore>=9?'red':baseScore>=7?'amber':'blue'),stat('Score de risque Aurora',pts+' pts','Contexte + menace'),stat('Priorité retenue',prio,'SLA '+hours(L.policies[prio]),prio==='P1'?'red':prio==='P2'?'amber':'blue'),stat('Vecteur',v.kev==='1'?'KEV actif':'Hors KEV','EPSS '+v.epss+' %')),
-info('Chaîne vectorielle CVSS v4.0',vector,'blue'),
-panel('Paramètres de simulation',calcForm)
+lead('Calculateur CVSS v3.1 et priorité Aurora','Paramètres › Calculateur. Le score de base mesure la gravité technique ; la priorité Aurora reprend la grille de la console (criticité, exposition, EPSS, KEV).',jump('Vulnérabilités','feed')),
+stats(stat('Score de base CVSS v3.1',baseScore.toFixed(1),sev,baseScore>=9?'red':baseScore>=7?'amber':'blue'),stat('Sous-score d’impact',impact<=0?'0.0':roundup(impact).toFixed(1),'ISS '+iss.toFixed(4)),stat('Sous-score d’exploitabilité',roundup(exploit).toFixed(1),'8,22 × AV × AC × PR × UI'),stat('Priorité Aurora',prio,pts+' points · SLA '+hours(L.policies[prio]),prio==='P1'?'red':prio==='P2'?'amber':'blue')),
+info('Vecteur',vector,'blue'),
+panel('Métriques de base',calcForm),
+info('Et CVSS v4.0 ?','CVSS v4.0 (FIRST, 2023) remplace la portée par des impacts séparés sur le système vulnérable (VC/VI/VA) et sur les systèmes subséquents (SC/SI/SA), et ajoute les prérequis d’attaque (AT). Son score se calcule par une table de macro-vecteurs publiée par FIRST : utilise le calculateur officiel, ne l’estime jamais « à la main ». Exemple : AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N vaut 9,3.','neutral')
 );
 }
 function cpeView(){
 const cpeOf=(a,c)=>{
-const part=a.platform==='Réseau'?'h':a.platform==='Windows'?'o':'a';
-const vendor=a.platform==='Windows'?'microsoft':a.platform==='Réseau'?'aurora_net':'aurora_sport';
-const prod=c.pkg.replace(/[^a-z0-9_-]/gi,'_').toLowerCase();
+const part=a.platform==='Linux'?'a':'o';
+const vendor=a.platform==='Windows'?'microsoft':a.platform==='Réseau'?'aurora_lab':'aurora_lab';
+const prod=a.platform==='Windows'?(a.id.startsWith('SRV-')?'windows_server_2025':'windows_11_24h2'):a.platform==='Réseau'?'auroragate_os':c.pkg.replace(/[^a-z0-9_]/gi,'_').toLowerCase();
 return `cpe:2.3:${part}:${vendor}:${prod}:${a.active}:*:*:*:*:*:*:*`;
 };
 const rows=L.assets.map(a=>{
 const f=finding(L,a),c=catalog[a.component];
-return {a,f,c,cpe:cpeOf(a,c),certfr:'CERTFR-2026-AVI-'+String(410+L.assets.indexOf(a)*7).padStart(4,'0'),backport:a.platform==='Linux'&&a.active===c.fixed&&f.signal==='Bannière'};
+return {a,f,c,cpe:cpeOf(a,c),certfr:'LAB-AVI-'+String(410+L.assets.indexOf(a)*7).padStart(4,'0'),backport:a.platform==='Linux'&&a.active===c.fixed&&f.signal==='Bannière'};
 });
 return stack(
-lead('Inventaire CPE 2.3 et avis CERT-FR','Correspondance normalisée entre les composants déployés chez Aurora (CPE 2.3), les bulletins CERT-FR et les risques de faux positifs liés aux bannières.',jump('Bulletins','feed')),
-info('Comment un scanner relie un actif à une CVE','1) Le scanner identifie le composant et sa version pour construire un identifiant CPE 2.3 (ex. cpe:2.3:a:aurora_sport:aurora-web:3.4.1-1). 2) Il interroge la base NVD/CVE sur cette plage de versions. 3) En scan externe, la bannière masque souvent les rétroportages de distribution Linux (ex. -2 ou -5), créant des faux positifs qu’un scan authentifié élimine.','blue'),
+lead('CPE 2.3 et avis CERT-FR','Explorer › Correspondance entre les composants déployés chez Aurora (CPE 2.3), les avis de sécurité et les faux positifs liés aux bannières. Les numéros d’avis LAB-AVI sont fictifs ; les vrais avis CERT-FR sont numérotés CERTFR-AAAA-AVI-NNNN et CERTFR-AAAA-ALE-NNN.',jump('Vulnérabilités','feed')),
+info('Comment un scanner relie un actif à une CVE','1) Le scanner identifie le composant et sa version pour construire un identifiant CPE 2.3 (ex. cpe:2.3:a:aurora_lab:aurora_web:3.4.1-1). 2) Il interroge la base NVD/CVE sur cette plage de versions. 3) En scan externe, la bannière masque souvent les rétroportages de distribution Linux (ex. -2 ou -5), créant des faux positifs qu’un scan authentifié élimine.','blue'),
 stats(
 stat('CPE suivis',rows.length,'Un composant clé par actif'),
-stat('Avis CERT-FR actifs',rows.filter(r=>open(L,r.f)).length,'Dossiers ouverts',rows.some(r=>open(L,r.f))?'amber':'green'),
+stat('Avis ouverts',rows.filter(r=>open(L,r.f)).length,'Dossiers ouverts',rows.some(r=>open(L,r.f))?'amber':'green'),
 stat('Bannières non vérifiées',rows.filter(r=>!V.evidence(L,r.f)).length,'Preuve locale manquante',rows.some(r=>!V.evidence(L,r.f))?'red':'green'),
 stat('Rétroportages suspects',rows.filter(r=>r.backport).length,'À confirmer par scan auth.')
 ),
 tab('cpeTable',[
 ['Actif',r=>host(r.a.id)+small(r.a.platform)],
 ['CPE 2.3 actif',r=>mono(r.cpe)],
-['Avis CERT-FR',r=>mono(r.certfr)+small(r.c.cwe)],
+['Avis (exercice)',r=>mono(r.certfr)+small(r.c.cwe)],
 ['Source',r=>tag(r.f.signal,r.f.signal==='Paquet'?'green':'amber')],
 ['État',r=>stateTag(status(L,r.f))],
 ['Action',r=>link('Vérifier','asset/'+r.a.id)]
 ],rows,'Aucun CPE.'),
 panel('Anatomie d’un identifiant CPE 2.3',facts([
 ['cpe:2.3','Version de la spécification Common Platform Enumeration (NIST).'],
-['Part (a / o / h)','a = application, o = système d’exploitation, h = matériel / firmware réseau.'],
-['Vendor & Product','Éditeur et nom normalisé du composant (ex. microsoft:windows_11, aurora_sport:aurora-web).'],
+['Part (a / o / h)','a = application, o = système d’exploitation (y compris le système d’un équipement réseau), h = matériel.'],
+['Vendor & Product','Éditeur et nom normalisé du composant (ex. microsoft:windows_11_24h2, aurora_lab:aurora_web).'],
 ['Version & Update','Version exacte et révision de paquet ; c’est ce champ qui distingue une version vulnérable d’un rétroportage corrigé.'],
 ['CERT-FR (AVI / ALE)','AVI = Avis de vulnérabilité (information et correctif), ALE = Alerte (exploitation active ou risque critique immédiat).']
 ]))
@@ -951,7 +1003,7 @@ if(!L.ui.filters)L.ui.filters={};
 if(!L.ui.sort)L.ui.sort={};
 if(!L.ui.selected)L.ui.selected=[];
 let navOpen=false,flash=null,searchOpen=false,searchQuery='';
-const sections=['Pilotage','Diagnostic','Remédiation','Assurance','Organisation'];
+const sections=['Tableaux de bord','Explorer','Analyses','Remédiation','Rapports','Paramètres'];
 function activeKey(route){
 const head=String(route||'board').split('/')[0]||'board';
 return parents[head]||head;
@@ -962,7 +1014,7 @@ if(ctx.toast)ctx.toast(esc(msg));
 }
 function searchResults(q){
 const s=String(q||'').trim().toLowerCase();
-if(!s)return `<p class="vu-sub">Saisis un nom d’hôte (ex. web01, sync01), un dossier (R101), un bulletin, un service ou un responsable.</p>`;
+if(!s)return `<p class="vu-sub">Saisis un nom d’hôte (ex. web01, sync01), un résultat (R101), un ID de plugin (990101), une référence LAB, un service ou un responsable.</p>`;
 const hits=[];
 for(const a of L.assets){
 if([a.id,a.service,a.site,a.owner,a.platform,a.serial,a.ip].some(v=>String(v||'').toLowerCase().includes(s))){
@@ -976,8 +1028,8 @@ hits.push({kind:'Résultat',title:f.id+' · '+f.host+' ('+priority(L,f)+')',sub:
 }
 }
 for(const [k,c] of Object.entries(catalog)){
-if([k,c.ref,c.name,c.pkg,c.cwe].some(v=>String(v||'').toLowerCase().includes(s))){
-hits.push({kind:'Bulletin',title:c.ref+' · '+c.name,sub:c.pkg+' · CVSS '+(c.cvss??'N/A'),route:'bulletin/'+k});
+if([k,c.ref,c.name,c.pkg,c.cwe,c.plugin.id,c.plugin.title].some(v=>String(v||'').toLowerCase().includes(s))){
+hits.push({kind:'Plugin',title:c.plugin.id+' · '+c.plugin.title,sub:c.ref+' · '+V.severity(c)+' · VPR '+(c.plugin.vpr??'—'),route:'bulletin/'+k});
 }
 }
 if(!hits.length)return empty('Aucun résultat pour « '+q+' »','Essaie un autre terme.');
@@ -987,6 +1039,7 @@ function draw(){
 const route=L.ui.route||'board';
 const act=activeKey(route);
 const m=metrics(L);
+const notes=V.notices(L);
 const navHtml=sections.map(sec=>{
 const items=Object.entries(routes).filter(([,v])=>v[1]===sec);
 return `<div class="vu-navgroup"><h4>${esc(sec)}</h4>${items.map(([k,[label,,ic]])=>{
@@ -994,25 +1047,34 @@ let badge='';
 if(k==='crisis'&&m.urgent)badge=`<span class="vu-badge vu-red">${m.urgent}</span>`;
 else if(k==='queue'&&m.late)badge=`<span class="vu-badge vu-amber">${m.late}</span>`;
 else if(k==='results'&&L.ui.selected.length)badge=`<span class="vu-badge vu-blue">${L.ui.selected.length}</span>`;
-return `<button type="button" class="vu-navbtn ${act===k?'vu-active':''}" data-action="go" data-value="${k}">${icon(ic)}<span>${esc(label)}</span>${badge}</button>`;
+return `<button type="button" class="vu-navbtn ${act===k?'vu-active':''}" data-action="go" data-value="${k}" ${act===k?'aria-current="page"':''}>${icon(ic)}<span>${esc(label)}</span>${badge}</button>`;
 }).join('')}</div>`;
 }).join('');
+const parts=String(route).split('/');
+const headKey=parents[parts[0]]?parents[parts[0]]:(routes[parts[0]]?parts[0]:'board');
+const r=routes[headKey];
+const trail=[r[1],`<button type="button" class="vu-crumb" data-action="go" data-value="${headKey}">${esc(r[0])}</button>`];
+if(parents[parts[0]])trail.push(esc((crumbs[parts[0]]||'')+(parts[1]?' '+parts.slice(1).join(' → '):'')));
 let mainHtml='';
 try{mainHtml=createView(L).render(route);}catch(e){mainHtml=info('Vue indisponible',e.message,'red');}
 el.innerHTML=`<div class="vu-root ${navOpen?'vu-navopen':''}">
 <header class="vu-top">
-<div class="vu-brand"><button type="button" class="vu-btn vu-ghost vu-menubtn" data-action="menu" aria-label="Menu">${icon('menu')}</button><strong>Vigie Aurora</strong>${tag('Gestion des vulnérabilités','blue')}</div>
-<div class="vu-clock">${button('Rechercher','openSearch','','ghost','search')}<span>${esc(date(L.now))}</span>${button('+2 h','tick2','','ghost','clock')}${button('+24 h','tick24','','ghost','clock')}</div>
+<div class="vu-brand"><button type="button" class="vu-iconbtn vu-menubtn" data-action="menu" aria-label="Afficher le menu" aria-expanded="${navOpen}">${icon('menu')}</button><span class="vu-logo" aria-hidden="true">${icon('scans')}</span><strong>Vulnerability Management</strong><span class="vu-org">Aurora Sport</span></div>
+<button type="button" class="vu-topsearch" data-action="openSearch">${icon('search')}<span>Rechercher un actif, un plugin, une CVE…</span><kbd>/</kbd></button>
+<div class="vu-tools"><div class="vu-clock" role="group" aria-label="Horloge de l’exercice"><span title="Horloge simulée de l’exercice">${icon('clock')}${esc(date(L.now))}</span><button type="button" class="vu-clockbtn" data-action="tick2">+2 h</button><button type="button" class="vu-clockbtn" data-action="tick24">+24 h</button></div>
+<button type="button" class="vu-iconbtn" data-action="go" data-value="watch" aria-label="Notifications (${notes.length})">${icon('alert')}${notes.length?`<span class="vu-dot">${notes.length}</span>`:''}</button>
+<button type="button" class="vu-iconbtn" data-action="go" data-value="guide" aria-label="Aide">${icon('help')}</button>
+<span class="vu-avatar" title="Compte administrateur Aurora (exercice)">AS</span></div>
 </header>
 <div class="vu-shell">
-<nav class="vu-nav" aria-label="Navigation Vigie">${navHtml}</nav>
-<main class="vu-main">${flash?`<div class="vu-flash ${flash.ok?'vu-green':'vu-red'}" role="status" aria-live="polite">${esc(flash.msg)}<button type="button" class="vu-btn vu-mini" data-action="dismissFlash" aria-label="Fermer">${icon('close')}</button></div>`:''}${mainHtml}</main>
+<nav class="vu-nav" aria-label="Navigation principale">${navHtml}</nav>
+<main class="vu-main"><nav class="vu-crumbs" aria-label="Fil d’Ariane">${trail.map((t,i)=>`<span>${t}</span>`).join('<i aria-hidden="true">›</i>')}</nav>${flash?`<div class="vu-flash ${flash.ok?'vu-green':'vu-red'}" role="status" aria-live="polite">${icon(flash.ok?'check':'alert')}<span>${esc(flash.msg)}</span><button type="button" class="vu-btn vu-mini" data-action="dismissFlash" aria-label="Fermer">${icon('close')}</button></div>`:''}${mainHtml}</main>
 </div>
-${searchOpen?`<div class="vu-modalbg" data-action="closeSearch"><div class="vu-modal" role="dialog" aria-modal="true" aria-label="Recherche rapide Vigie" onclick="event.stopPropagation()"><header><h3>Recherche rapide dans Vigie</h3><button type="button" class="vu-btn vu-mini" data-action="closeSearch" aria-label="Fermer">${icon('close')}</button></header><div class="vu-modalbody"><input type="search" class="vu-searchinput" data-search="1" value="${esc(searchQuery)}" placeholder="Actif, dossier R101, CVE, CWE, responsable…" autofocus>${searchResults(searchQuery)}</div></div></div>`:''}
+${searchOpen?`<div class="vu-modalbg" data-action="closeSearch"><div class="vu-modal" role="dialog" aria-modal="true" aria-label="Recherche globale" onclick="event.stopPropagation()"><header><h3>Recherche globale</h3><button type="button" class="vu-btn vu-mini" data-action="closeSearch" aria-label="Fermer">${icon('close')}</button></header><div class="vu-modalbody"><input type="search" class="vu-searchinput" data-search="1" aria-label="Rechercher" value="${esc(searchQuery)}" placeholder="Actif, résultat R101, plugin, LAB-2026-…, CWE, responsable…" autofocus>${searchResults(searchQuery)}</div></div></div>`:''}
 </div>`;
 }
 function go(route,push=true){
-const clean=String(route||'board').replace(/^https?:\/\/[^/]+\/?/,'').replace(/^\/+/,'')||'board';
+const clean=String(route||'board').replace(/^https?:\/\/[^/]+\/?/,'').replace(/^tio\/app\.html#?\/?/,'').replace(/^\/+/,'')||'board';
 L.ui.route=clean;
 navOpen=false;
 if(push&&ctx.setUrl)ctx.setUrl('https://'+base+clean);
@@ -1058,6 +1120,8 @@ if(L.ui.page)L.ui.page[val]=0;
 draw();return;
 }
 if(act==='quick'){L.ui.filters={priority:val};go('results');return;}
+if(act==='groupBy'){L.ui.groupBy=val;draw();return;}
+if(act==='quickSev'){L.ui.filters={severity:val};go('results');return;}
 if(act==='reset'){L.ui.filters={};draw();return;}
 if(act==='selectFiltered'){
 const ids=V.filter(L,L.ui.filters).map(f=>f.id);
@@ -1088,7 +1152,7 @@ if(act==='runTest'){run(()=>{const ok=V.test(L,val);if(!ok)throw new Error('Rece
 if(act==='reconcileAsset'){run(()=>V.reconcile(L,val),'Dépendance rétablie sur '+val+'.');return;}
 if(act==='closeFinding'){run(()=>V.close(L,val),'Dossier '+val+' clos.');return;}
 if(act==='verifyControl'){run(()=>V.verify(L,val),'Mesure compensatoire vérifiée sur '+val+'.');return;}
-if(act==='approveException'){run(()=>V.approve(L,val),'Dérogation approuvée sur '+val+'.');return;}
+if(act==='approveException'){run(()=>V.approve(L,val),'Acceptation du risque approuvée sur '+val+'.');return;}
 if(act==='releaseZero'){run(()=>V.release(L),'Correctif éditeur publié pour le zero-day.');return;}
 if(act==='togglePlan'){run(()=>V.togglePlan(L,val),'État de la planification mis à jour.');return;}
 if(act==='deployRing'){run(()=>V.deploy(L,val),'Déploiement lancé sur l’anneau '+val+'.');return;}
@@ -1133,7 +1197,7 @@ if(kind==='ticket'){run(()=>V.ticket(L,id,val('owner'),val('reason')),'Ticket af
 if(kind==='rate'){run(()=>V.rate(L,id,val('priority'),val('reason')),'Priorité enregistrée pour '+id+'.');return;}
 if(kind==='dismiss'){run(()=>V.dismiss(L,id,val('reason')),'Dossier '+id+' classé faux positif.');return;}
 if(kind==='control'){run(()=>V.control(L,id,val('type'),val('duration')),'Mesure compensatoire appliquée sur '+id+'.');return;}
-if(kind==='exception'){run(()=>V.exception(L,id,val('duration'),val('reason')),'Demande de dérogation enregistrée pour '+id+'.');return;}
+if(kind==='exception'){run(()=>V.exception(L,id,val('duration'),val('reason')),'Demande d’acceptation du risque enregistrée pour '+id+'.');return;}
 if(kind==='incident'){run(()=>V.incident(L,id,val('reason')),'Astreinte saisie pour '+id+'.');return;}
 if(kind==='comment'){run(()=>V.record(L,id,val('body')),'Note ajoutée.');return;}
 if(kind==='runScan'){run(()=>V.scan(L,val('host'),val('method')),'Contrôle exécuté.');return;}
@@ -1144,7 +1208,7 @@ if(kind==='compareReports'){go('compare/'+val('left')+'/'+val('right'));return;}
 if(kind==='signoff'){run(()=>V.signoff(L,id,val('owner'),val('comment')),'Revue indépendante signée.');return;}
 if(kind==='settings'){run(()=>{V.configure(L,{fresh:val('fresh'),epss:val('epss'),P1:val('P1'),P2:val('P2'),P3:val('P3'),P4:val('P4')});L.ui.policyDraft=null;L.ui.policyPreview=null;},'Politique mise à jour.');return;}
 if(kind==='cvssCalc'){
-L.ui.cvss={av:val('av'),ac:val('ac'),at:val('at'),pr:val('pr'),ui:val('ui'),vc:val('vc'),vi:val('vi'),va:val('va'),sc:val('sc'),si:val('si'),sa:val('sa'),epss:val('epss'),kev:val('kev'),exp:val('exp'),crit:val('crit')};
+L.ui.cvss={av:val('av'),ac:val('ac'),pr:val('pr'),ui:val('ui'),s:val('s'),c:val('c'),i:val('i'),a:val('a'),epss:val('epss'),kev:val('kev'),exp:val('exp'),crit:val('crit')};
 draw();return;
 }
 if(kind==='watch'){run(()=>V.watch(L,val('service'),val('priority'),val('owner')),'Abonnement ajouté.');return;}
@@ -1162,6 +1226,7 @@ if(existing)existing.outerHTML=searchResults(searchQuery);
 }
 }
 function onKey(ev){
+if(ev.key==='/'&&!searchOpen&&!/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)){ev.preventDefault();searchOpen=true;draw();const inp=el.querySelector('[data-search]');if(inp)inp.focus();return;}
 if(ev.key==='Escape'){
 if(searchOpen){searchOpen=false;draw();}
 else if(navOpen){navOpen=false;draw();}
