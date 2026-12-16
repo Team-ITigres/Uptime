@@ -71,6 +71,7 @@ G.LABS = [
     { t: 'La configuration de nginx est valide (nginx -t)', c: L => A.nginxOk(L, 'web01') },
     { t: 'Le port 80 n\'est plus occupé par l\'intrus', c: L => !hasPy80(L) },
     { t: 'nginx est actif et activé au démarrage', c: L => A.active(L, 'web01', 'nginx') === 'active' && A.enabled(L, 'web01', 'nginx') === 'enabled' },
+    { t: 'C\'est bien nginx qui écoute sur les ports 80 et 443', c: L => { const P = A.ports(L, 'web01'); return [80, 443].every(port => P.some(x => x.proto === 'tcp' && x.port === port && x.comm === 'nginx')) && !P.some(x => x.port === 80 && x.comm !== 'nginx'); } },
     { t: 'L\'intranet répond en HTTPS, page et API', c: L => A.http(L, 'mon01', 'https://intranet.aurora-sport.fr/') === 200 && A.http(L, 'mon01', 'https://intranet.aurora-sport.fr/api/health') === 200 },
   ],
   hints: ['Commence par <code>systemctl status nginx</code> : l\'état, et les dernières lignes du journal.', '<code>sudo nginx -t</code> pointe le fichier et la ligne. Regarde le point-virgule de la ligne d\'avant.', 'Corrige avec sed, par exemple <code>sudo sed -i \'s|root /srv/intranet$|root /srv/intranet;|\' /etc/nginx/sites-available/intranet</code>, puis <code>sudo systemctl start nginx</code>.', 'Si nginx échoue encore : <code>sudo journalctl -u nginx -n 10</code> parle de <code>Address already in use</code>. <code>sudo ss -tlnp</code> te dit qui tient le port 80 ; <code>sudo kill PID</code> (ou <code>sudo pkill -f http.server</code>).'],
