@@ -1,0 +1,147 @@
+/* Uptime · Stockage — styles des mini-jeux, des ateliers terminal et de la topologie (préfixe sto-), thèmes clair et sombre. */
+.sto-game, .sto-node, .sto-lg {
+  --sto-ink: #13263a; --sto-muted: #4b5f72; --sto-bg: #ffffff; --sto-panel: #eef3f8; --sto-line: #b8c8d8;
+  --sto-accent: #0b5cad; --sto-good: #0a6a46; --sto-warn: #8a5a00; --sto-bad: #a8321a; --sto-par: #6a3fb0;
+  --sto-term: #0b1726; --sto-term-ink: #dbe7f5; --sto-san: #0b7a8a; --sto-wan: #8a4fc0;
+}
+:root[data-theme=dark] .sto-game, :root[data-theme=dark] .sto-node, :root[data-theme=dark] .sto-lg {
+  --sto-ink: #e1ecf8; --sto-muted: #a7bbd0; --sto-bg: #101d2d; --sto-panel: #192b41; --sto-line: #3b5673;
+  --sto-accent: #7cc2ff; --sto-good: #6fdcab; --sto-warn: #f2c766; --sto-bad: #ffa48c; --sto-par: #c4a2ff;
+  --sto-term: #070f1a; --sto-term-ink: #d8e6f6; --sto-san: #5fd3e2; --sto-wan: #d0a2ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .sto-game, :root:not([data-theme=light]) .sto-node, :root:not([data-theme=light]) .sto-lg {
+    --sto-ink: #e1ecf8; --sto-muted: #a7bbd0; --sto-bg: #101d2d; --sto-panel: #192b41; --sto-line: #3b5673;
+    --sto-accent: #7cc2ff; --sto-good: #6fdcab; --sto-warn: #f2c766; --sto-bad: #ffa48c; --sto-par: #c4a2ff;
+    --sto-term: #070f1a; --sto-term-ink: #d8e6f6; --sto-san: #5fd3e2; --sto-wan: #d0a2ff;
+  }
+}
+
+/* ------------------------------------------------------------------ cadre commun des jeux */
+.sto-game {
+  container-type: inline-size; display: grid; gap: 12px; padding: clamp(10px, 2vw, 20px);
+  background: var(--sto-bg); color: var(--sto-ink); border: 1px solid var(--sto-line); border-radius: 14px;
+  font-size: 15px; line-height: 1.55; overflow-wrap: anywhere;
+}
+.sto-game header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--sto-line); }
+.sto-game header span { font: 600 12px ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--sto-accent); letter-spacing: .04em; }
+.sto-game p { margin: 0; }
+.sto-game code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .92em; }
+:where(.sto-game) button, :where(.sto-game) input {
+  font: inherit; color: var(--sto-ink); background: var(--sto-bg); border: 1px solid var(--sto-line);
+  border-radius: 8px; padding: .45em .8em; min-height: 38px; max-width: 100%; box-sizing: border-box;
+}
+:where(.sto-game) button { cursor: pointer; font-weight: 600; color: var(--sto-accent); transition: background-color .15s, border-color .15s; }
+:where(.sto-game) button:hover:not(:disabled) { background: var(--sto-panel); border-color: var(--sto-accent); }
+:where(.sto-game) button:disabled { cursor: default; color: var(--sto-muted); border-style: dashed; }
+:where(.sto-game) button[aria-pressed=true] { background: var(--sto-accent); color: var(--sto-bg); border-color: var(--sto-accent); }
+.sto-game .sto-primary { background: var(--sto-accent); color: var(--sto-bg); border-color: var(--sto-accent); }
+.sto-game :focus-visible { outline: 3px solid var(--sto-accent); outline-offset: 2px; }
+.sto-fb { min-height: 1.5em; padding: 8px 12px; border-radius: 10px; background: var(--sto-panel); border-left: 4px solid var(--sto-accent); }
+.sto-fb:empty { display: none; }
+.sto-fb[data-ok="1"] { border-left-color: var(--sto-good); }
+.sto-fb[data-ok="0"] { border-left-color: var(--sto-bad); }
+.sto-case { padding: 10px 12px; border-radius: 10px; background: var(--sto-panel); }
+.sto-note { margin-top: 6px; font-size: 13px; color: var(--sto-muted); }
+
+/* ------------------------------------------------------------------ atelier terminal (stoTerm) */
+.sto-log {
+  margin: 0; min-height: 180px; max-height: 340px; overflow: auto; padding: 10px 12px; border-radius: 10px;
+  background: var(--sto-term); color: var(--sto-term-ink); font: 13px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap; word-break: break-word; tab-size: 8;
+}
+.sto-log:focus-visible { outline: 3px solid var(--sto-accent); outline-offset: 2px; }
+.sto-log .sto-cmd { color: #9fd0ff; font-weight: 600; }
+.sto-log .sto-err { color: #ff9b85; }
+.sto-log .sto-pb { color: #f3c969; }
+.sto-log .sto-okk { color: #7fe3b2; }
+.sto-log .sto-sys { color: #b6c8dc; font-weight: 600; }
+.sto-log .sto-chg { color: #c7a6ff; }
+.sto-in label { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; background: var(--sto-term); color: var(--sto-term-ink); font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; }
+.sto-ps { white-space: nowrap; color: #9fd0ff; }
+:where(.sto-in) input { flex: 1; min-width: 6ch; border: 0; background: transparent; color: var(--sto-term-ink); font: inherit; min-height: 32px; padding: 0; }
+:where(.sto-in) input:focus-visible { outline: none; box-shadow: inset 0 -2px 0 #9fd0ff; }
+.sto-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sto-ex { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--sto-line); background: var(--sto-panel); font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; }
+
+/* ------------------------------------------------------------------ dimensionner une grappe (stoRaid) */
+.sto-raid { display: grid; gap: 12px; }
+.sto-lvls { display: flex; flex-wrap: wrap; gap: 6px; }
+.sto-step { display: flex; align-items: center; gap: 10px; }
+.sto-step button { width: 44px; font-size: 20px; padding: 0; }
+.sto-n { min-width: 9ch; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sto-bays { display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px; }
+.sto-bay { width: 26px; height: 40px; border-radius: 5px; border: 2px solid var(--sto-accent); background: color-mix(in srgb, var(--sto-accent) 14%, transparent); position: relative; }
+.sto-bay::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--sto-good); }
+.sto-bay.par { border-color: var(--sto-par); background: color-mix(in srgb, var(--sto-par) 16%, transparent); }
+.sto-kpi { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.sto-kpi div { padding: 8px 10px; border-radius: 10px; background: var(--sto-panel); border: 1px solid var(--sto-line); }
+.sto-kpi dt { font-size: 12px; color: var(--sto-muted); }
+.sto-kpi dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sto-kpi .sto-note { grid-column: 1 / -1; }
+
+/* ------------------------------------------------------------------ calculs (stoIops) */
+.sto-calc { display: grid; gap: 10px; }
+.sto-calc form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sto-calc label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.sto-calc input { width: 12ch; min-height: 40px; padding: .4em .6em; border-radius: 8px; border: 1px solid var(--line2, #b8c8d8); background: var(--card, #fff); color: var(--ink, #13263a); font: inherit; font-variant-numeric: tabular-nums; }
+.sto-calc input:focus-visible { outline: 3px solid var(--signal, #0b5cad); outline-offset: 2px; }
+.sto-unit { color: var(--mute, #4b5f72); font-weight: 600; }
+
+/* ------------------------------------------------------------------ restauration (stoRestore) */
+.sto-inc { display: grid; gap: 10px; }
+.sto-prot { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.sto-prot .opt { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; }
+.sto-prot .opt span { font-size: 13px; color: var(--mute, #4b5f72); }
+
+/* ------------------------------------------------------------------ coût complet (stoTco) */
+.sto-tco { display: grid; gap: 10px; overflow-x: auto; }
+.sto-tco table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sto-tco caption { text-align: left; font-size: 13px; color: var(--mute, #4b5f72); padding-bottom: 6px; }
+.sto-tco th, .sto-tco td { padding: 8px 10px; border-bottom: 1px solid var(--line2, #b8c8d8); text-align: left; vertical-align: middle; }
+.sto-tco td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sto-tco th small { display: block; font-weight: 400; font-size: 12px; color: var(--mute, #4b5f72); }
+.sto-tco .opt { min-height: 38px; padding: 6px 14px; border-radius: 10px; }
+.sto-reveal { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--signal, #0b5cad) 8%, transparent); font-size: 14px; }
+
+/* ------------------------------------------------------------------ topologie des missions (drawTopo) */
+.sto-zone { fill: color-mix(in srgb, var(--sto-san) 6%, transparent); stroke: color-mix(in srgb, var(--sto-san) 40%, transparent); stroke-width: 1.5; stroke-dasharray: 6 5; pointer-events: none; }
+.sto-zl, .sto-lt { fill: var(--mute, #4b5f72); font: 500 12px var(--font, system-ui); pointer-events: none; }
+.sto-link { fill: none; stroke-width: 3; pointer-events: none; }
+.sto-link.san { stroke: #0b7a8a; }
+.sto-link.san.b { stroke: #12a1b5; stroke-dasharray: 9 5; }
+.sto-link.lan { stroke: var(--line2, #9fb3c8); }
+.sto-link.wan { stroke: #8a4fc0; stroke-dasharray: 3 6; stroke-linecap: round; }
+.sto-node .sto-box { fill: var(--sto-panel); stroke: var(--sto-line); stroke-width: 2; }
+.sto-node .sto-bay { fill: color-mix(in srgb, var(--sto-ink) 12%, var(--sto-panel)); }
+.sto-node .sto-led { fill: var(--sto-good); }
+.sto-node.warn .sto-box { stroke: var(--sto-warn); }
+.sto-node.warn .sto-led { fill: var(--sto-warn); }
+.sto-node.bad .sto-box { stroke: var(--sto-bad); }
+.sto-node.bad .sto-led { fill: var(--sto-bad); }
+.sto-node.sel .sto-box { stroke: var(--sto-accent); stroke-width: 3.5; }
+.sto-node.off { opacity: .55; }
+.sto-node.live { cursor: pointer; }
+.sto-node.live:hover .sto-box, .sto-node.live:focus-visible .sto-box { stroke: var(--sto-accent); }
+.sto-node:focus-visible { outline: none; }
+.sto-nm { fill: var(--ink, #13263a); font: 700 13px var(--font, system-ui); text-anchor: middle; }
+.sto-st { fill: var(--mute, #4b5f72); font: 500 11px var(--mono, ui-monospace); text-anchor: middle; }
+.sto-node.warn .sto-st { fill: var(--sto-warn); }
+.sto-node.bad .sto-st { fill: var(--sto-bad); }
+.sto-lg::before { border-color: var(--sto-good) !important; }
+.sto-lg.warn::before { border-color: var(--sto-warn) !important; }
+.sto-lg.bad::before { border-color: var(--sto-bad) !important; }
+.sto-lg.san::before { border-color: var(--sto-san) !important; }
+.sto-lg.wan::before { border-color: var(--sto-wan) !important; border-top-style: dotted !important; }
+
+/* ------------------------------------------------------------------ vue scindée et mouvement réduit */
+@container (max-width: 520px) {
+  .sto-game { padding: 10px; font-size: 14px; }
+  .sto-kpi { grid-template-columns: 1fr 1fr; }
+  .sto-log { max-height: 260px; font-size: 12px; }
+  .sto-prot { grid-template-columns: 1fr; }
+  .sto-tco th, .sto-tco td { padding: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sto-game *, .sto-node * { transition: none !important; animation: none !important; }
+}

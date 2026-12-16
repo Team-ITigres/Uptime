@@ -1,0 +1,1 @@
+/* Uptime · Stockage : pas de console graphique. Tout se fait au terminal, sur stor01, nas01, nas02 et pg01 (bash) et sur SRV-FICHIERS01 (PowerShell), avec la topologie des missions et les ateliers stoTerm intégrés aux leçons. */
