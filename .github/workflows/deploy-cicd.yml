@@ -1,5 +1,6 @@
 name: Push le nouveau code sur le nginx nonow
-on: 
+on:
+  workflow_dispatch:
   push:
     branches:
       - main
