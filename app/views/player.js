@@ -92,10 +92,15 @@ function play(main, cid, reg, ch) {
     },
     quiz(s) {
       const was = !!st.done[i];
-      scene.innerHTML = `${s.try ? chip('sparkle', 'Intuition · aucune pénalité, fais un pari', 'amb') : chip('quiz', 'Question')}<h2>${s.q}</h2><div class="u-opts" role="group">${s.o.map((o, k) => `<button type="button" class="u-opt" data-k="${k}"><kbd>${k + 1}</kbd><span>${o}</span><i class="u-opt-m"></i></button>`).join('')}</div>`;
+      // Ordre d'affichage mélangé à chaque passage (la bonne réponse n'est plus à une place fixe) ; data-k garde
+      // l'index d'origine. Pas de mélange si une proposition renvoie aux autres (« les deux », « aucune des… »).
+      const ord = s.o.map((_, k) => k);
+      if (!s.o.some(o => /toutes (les|ces) (réponses|propositions)|aucune des|les deux|les trois|ci-dessus|précédentes?/i.test(U.strip(o))))
+        for (let n = ord.length - 1; n > 0; n--) { const r = Math.floor(Math.random() * (n + 1)); [ord[n], ord[r]] = [ord[r], ord[n]]; }
+      scene.innerHTML = `${s.try ? chip('sparkle', 'Intuition · aucune pénalité, fais un pari', 'amb') : chip('quiz', 'Question')}<h2>${s.q}</h2><div class="u-opts" role="group">${ord.map((k, n) => `<button type="button" class="u-opt" data-k="${k}"><kbd>${n + 1}</kbd><span>${s.o[k]}</span><i class="u-opt-m"></i></button>`).join('')}</div>`;
       const pick = k => {
         if (solved) return; const ok = k === s.a;
-        U.$$('.u-opt', scene).forEach((b, j) => { b.disabled = true; if (j === s.a) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); });
+        U.$$('.u-opt', scene).forEach(b => { const j = +b.dataset.k; b.disabled = true; if (j === s.a) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); });
         if (!s.try) { run.tot++; P.stats.quizN++; if (ok) { run.ok++; P.stats.quizOk++; } else run.wrong = true; }
         if (ok) { run.combo++; run.best = Math.max(run.best, run.combo); run.combo >= 3 ? U.sfx.combo(run.combo) : U.sfx.ok(); } else { if (!s.try) run.combo = 0; U.sfx.no(); }
         comboShow();
@@ -107,7 +112,7 @@ function play(main, cid, reg, ch) {
       // serait aussi corrigé par celui-ci, avec la mauvaise réponse et la mauvaise explication)
       const oc = e => { const b = e.target.closest('.u-opt'); if (b && !b.disabled) pick(+b.dataset.k); };
       scene.addEventListener('click', oc); sceneClean.push(() => scene.removeEventListener('click', oc));
-      const kh = e => { if (/^[1-9]$/.test(e.key) && +e.key <= s.o.length && !typing(e)) { e.preventDefault(); pick(+e.key - 1); } };
+      const kh = e => { if (/^[1-9]$/.test(e.key) && +e.key <= s.o.length && !typing(e)) { e.preventDefault(); pick(ord[+e.key - 1]); } };
       document.addEventListener('keydown', kh); sceneClean.push(() => document.removeEventListener('keydown', kh));
     },
     game(s) {
