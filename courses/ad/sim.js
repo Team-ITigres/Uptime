@@ -2,17 +2,17 @@
   'use strict';
   const A = (G.AurAD = {});
   A.views = [
-    'Domaine',
-    'Utilisateurs et ordinateurs',
-    'GPMC',
-    'Délégations',
-    'AD CS',
-    'Collecte',
-    'Synchronisation',
-    'Applications',
-    'Graphe',
-    'Authentifications',
-    'Journal',
+    'Plan de changement',
+    'Utilisateurs et ordinateurs Active Directory',
+    'Gestion de stratégie de groupe',
+    'Délégations de l’annuaire',
+    'Autorité de certification',
+    'Abonnements (Observateur d’événements)',
+    'Microsoft Entra Cloud Sync',
+    'Applications métier',
+    'Analyse des chemins d’attaque',
+    'Événements transférés',
+    'Journal de sécurité',
     'Annuaire RH',
     'Windows LAPS',
     'DNS',
@@ -877,7 +877,13 @@
       version: 1,
     };
   }
+  const msvKey = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\MSV1_0';
+  A.msvKey = msvKey;
+  // État des objets réels pilotés depuis le terminal (silos, pare-feu, ACL de modèle, audit).
+  A.realState = (L) =>
+    (L.real ??= { policies: {}, silos: {}, assigned: {}, fwRules: false, nps: false, audit: {} });
   const lapsRegistryKey = 'HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\LAPS';
+  A.lapsKey = lapsRegistryKey;
   const lapsValues = {
     laps: ['BackupDirectory', 'DWord', () => 2],
     encrypt: ['ADPasswordEncryptionEnabled', 'DWord', (L) => Number(L.v.encrypt === 'On')],
@@ -1163,8 +1169,9 @@
   A.registry = (L, name, key, valueName, values) => {
     const item = A.policy(L, name);
     requireThat(
-      (/^(HKLM|HKCU)\\Software\\Policies\\[\w .\\-]+$/i.test(key) || A.same(key, lapsRegistryKey)),
-      'Use a path under HKLM\Software\Policies or HKCU\Software\Policies.',
+      (/^(HKLM|HKCU)\\Software\\Policies\\[\w .\\-]+$/i.test(key) ||
+        A.same(key, lapsRegistryKey) || A.same(key, msvKey)),
+      'Use a path under HKLM\\Software\\Policies, HKCU\\Software\\Policies or the MSV1_0 security options.',
     );
     const matches = (r) =>
       A.same(r.Key, key) && (!valueName || A.same(valueName, r.ValueName));
@@ -1195,6 +1202,14 @@
     A.change(L, name, item, { registry, version: item.version + 1 }, 5136);
     if (item.DisplayName === 'Windows-LAPS' && A.same(key, lapsRegistryKey))
       A.updateLapsControls(L);
+    // Options de sécurité NTLM : la valeur écrite dans la GPO pilote le contrôle du lot 4.
+    if (A.same(key, msvKey)) {
+      const v = values ? Number(values.Value) : 0;
+      if (item.DisplayName === 'Aurora-observe' && A.same(valueName, 'AuditReceivingNTLMTraffic'))
+        A.set(L, 'observe', v === 2 ? 'Cycle' : 'Off');
+      if (item.DisplayName === 'Aurora-ntlm' && A.same(valueName, 'RestrictSendingNTLMTraffic'))
+        A.set(L, 'ntlm', v === 2 ? 'Pilote' : 'Allow');
+    }
   };
   A.backupPolicy = (L, name, path, comment) => {
     const item = A.policy(L, name);
