@@ -124,6 +124,9 @@
 /* tableaux */
 .aws-ttools{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:0 20px 10px}
 .aws-tfilter{flex:1;max-width:520px;min-width:200px;position:relative}.aws-tfilter .aws-ic{position:absolute;left:10px;top:10px;color:var(--a-ink3)}.aws-tfilter .aws-in{padding-left:30px}
+.aws-tstate{min-width:190px}.aws-tstate .aws-sel{width:100%}.aws-ttools .aws-pg{margin-left:auto}.aws-plus{display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid var(--a-line,#b6bec9);border-radius:50%;font-size:12px;line-height:1;color:var(--a-ink3);margin-left:4px;vertical-align:middle}
+.aws-t td code{white-space:nowrap}
+.aws-tbox .aws-t td{white-space:nowrap}.aws-tbox .aws-t td .aws-st{white-space:nowrap}
 .aws-pg{display:flex;align-items:center;gap:6px;color:var(--a-ink3)}.aws-pg button{display:grid;place-items:center;width:24px;height:24px;border-radius:6px}.aws-pg button:disabled{opacity:.35}.aws-pg .on{color:var(--a-ink);font-weight:700}
 .aws-tw{overflow-x:auto}
 .aws-t{width:100%;border-collapse:collapse;font-size:14px}.aws-t th{text-align:left;font-weight:700;color:var(--a-ink2);padding:8px 12px;border-bottom:1px solid var(--a-line);white-space:nowrap;background:var(--a-bg)}
