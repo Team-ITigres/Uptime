@@ -1,0 +1,1 @@
+/* Uptime · Fabric VXLAN EVPN : pas de console graphique. Tout se fait au terminal, comme sur de vrais Nexus 9000 (NX-OS) et serveurs Debian, avec la topologie leaf-spine des missions et les ateliers vxTerm intégrés aux leçons. */

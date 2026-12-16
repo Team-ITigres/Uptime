@@ -1,0 +1,214 @@
+/* Uptime · Fabric VXLAN EVPN — styles des mini-jeux, des ateliers terminal et de la topologie leaf-spine (préfixe vx-).
+   Thème clair par défaut, thème sombre par :root[data-theme=dark] et par prefers-color-scheme. */
+
+/* ------------------------------------------------------------------ palette */
+.vx-game, .vx-node, .vx-host, .vx-fw, .vx-mtu, .vx-tun, .vx-zl, .vx-pl, .vx-hl, .vx-lg-tun, .vx-lg-pl {
+  --vx-ink: #102235; --vx-muted: #4a5d70; --vx-bg: #ffffff; --vx-panel: #eef3f8; --vx-panel2: #e2eaf3; --vx-line: #b9c8d8;
+  --vx-accent: #0a5fae; --vx-accent-ink: #ffffff; --vx-good: #0b6b45; --vx-good-bg: #e3f4ec; --vx-warn: #8a5800; --vx-warn-bg: #fbf0d9;
+  --vx-bad: #a5321c; --vx-bad-bg: #fbe6e1; --vx-tun: #7a3fc2; --vx-ext: #9a5a00;
+  --vx-term: #0a1624; --vx-term-ink: #d9e6f4; --vx-term-mut: #8ea3ba; --vx-term-ok: #7fe0b0; --vx-term-err: #ff9b8a; --vx-term-pb: #f3c969; --vx-term-chg: #9cc8ff; --vx-term-cmd: #ffffff;
+  --vx-l1: #dbe9f8; --vx-l2: #e0f1ea; --vx-l3: #f4ead9; --vx-l4: #ece2f8; --vx-l5: #f8e3e8; --vx-l6: #eef0f2;
+  --vx-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root[data-theme=dark] .vx-game, :root[data-theme=dark] .vx-node, :root[data-theme=dark] .vx-host, :root[data-theme=dark] .vx-fw,
+:root[data-theme=dark] .vx-mtu, :root[data-theme=dark] .vx-tun, :root[data-theme=dark] .vx-zl, :root[data-theme=dark] .vx-pl,
+:root[data-theme=dark] .vx-hl, :root[data-theme=dark] .vx-lg-tun, :root[data-theme=dark] .vx-lg-pl {
+  --vx-ink: #e3edf8; --vx-muted: #a6b9cd; --vx-bg: #0f1c2b; --vx-panel: #172839; --vx-panel2: #1f3449; --vx-line: #38536f;
+  --vx-accent: #7cc0ff; --vx-accent-ink: #08131f; --vx-good: #74dfae; --vx-good-bg: #12352a; --vx-warn: #f2c766; --vx-warn-bg: #3a2e12;
+  --vx-bad: #ffa48c; --vx-bad-bg: #3c1d17; --vx-tun: #c9a4ff; --vx-ext: #f0b860;
+  --vx-term: #060e18; --vx-term-ink: #d6e4f3; --vx-term-mut: #8197ae; --vx-term-ok: #7fe0b0; --vx-term-err: #ff9b8a; --vx-term-pb: #f3c969; --vx-term-chg: #9cc8ff; --vx-term-cmd: #ffffff;
+  --vx-l1: #1b3452; --vx-l2: #173a30; --vx-l3: #3a2f1c; --vx-l4: #2e2446; --vx-l5: #3d2129; --vx-l6: #24303c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .vx-game, :root:not([data-theme=light]) .vx-node, :root:not([data-theme=light]) .vx-host,
+  :root:not([data-theme=light]) .vx-fw, :root:not([data-theme=light]) .vx-mtu, :root:not([data-theme=light]) .vx-tun,
+  :root:not([data-theme=light]) .vx-zl, :root:not([data-theme=light]) .vx-pl, :root:not([data-theme=light]) .vx-hl,
+  :root:not([data-theme=light]) .vx-lg-tun, :root:not([data-theme=light]) .vx-lg-pl {
+    --vx-ink: #e3edf8; --vx-muted: #a6b9cd; --vx-bg: #0f1c2b; --vx-panel: #172839; --vx-panel2: #1f3449; --vx-line: #38536f;
+    --vx-accent: #7cc0ff; --vx-accent-ink: #08131f; --vx-good: #74dfae; --vx-good-bg: #12352a; --vx-warn: #f2c766; --vx-warn-bg: #3a2e12;
+    --vx-bad: #ffa48c; --vx-bad-bg: #3c1d17; --vx-tun: #c9a4ff; --vx-ext: #f0b860;
+    --vx-term: #060e18; --vx-term-ink: #d6e4f3; --vx-term-mut: #8197ae; --vx-term-ok: #7fe0b0; --vx-term-err: #ff9b8a; --vx-term-pb: #f3c969; --vx-term-chg: #9cc8ff; --vx-term-cmd: #ffffff;
+    --vx-l1: #1b3452; --vx-l2: #173a30; --vx-l3: #3a2f1c; --vx-l4: #2e2446; --vx-l5: #3d2129; --vx-l6: #24303c;
+  }
+}
+
+/* ------------------------------------------------------------------ cadre commun des jeux */
+.vx-game {
+  container-type: inline-size; display: grid; gap: 12px; padding: clamp(10px, 2vw, 20px);
+  background: var(--vx-bg); color: var(--vx-ink); border: 1px solid var(--vx-line); border-radius: 14px;
+  font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; min-width: 0;
+}
+.vx-game header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--vx-line); }
+.vx-game header b { font-size: 16px; }
+.vx-game header span { font: 600 12px var(--vx-mono); color: var(--vx-accent); letter-spacing: .04em; }
+.vx-game p { margin: 0; }
+.vx-game code { font-family: var(--vx-mono); font-size: .92em; background: var(--vx-panel); padding: .05em .35em; border-radius: 4px; }
+:where(.vx-game) button, :where(.vx-game) input {
+  font: inherit; color: var(--vx-ink); background: var(--vx-bg); border: 1px solid var(--vx-line);
+  border-radius: 8px; padding: .45em .8em; min-height: 38px; max-width: 100%; box-sizing: border-box;
+}
+:where(.vx-game) button { cursor: pointer; font-weight: 600; color: var(--vx-accent); transition: background-color .15s, border-color .15s, transform .1s; }
+:where(.vx-game) button:hover:not(:disabled) { background: var(--vx-panel); border-color: var(--vx-accent); }
+:where(.vx-game) button:active:not(:disabled) { transform: translateY(1px); }
+:where(.vx-game) button:disabled { cursor: default; color: var(--vx-muted); border-style: dashed; }
+:where(.vx-game) button:focus-visible, :where(.vx-game) input:focus-visible, .vx-log:focus-visible { outline: 3px solid var(--vx-accent); outline-offset: 2px; }
+:where(.vx-game) button[aria-pressed=true] { background: var(--vx-accent); color: var(--vx-accent-ink); border-color: var(--vx-accent); }
+.vx-game .vx-primary { background: var(--vx-accent); color: var(--vx-accent-ink); border-color: var(--vx-accent); justify-self: start; padding-inline: 1.2em; }
+.vx-game .vx-primary:hover:not(:disabled) { background: var(--vx-accent); filter: brightness(1.08); }
+.vx-fb { min-height: 1.6em; padding: 10px 12px; border-radius: 10px; background: var(--vx-panel); border-left: 4px solid var(--vx-line); }
+.vx-fb:empty { display: none; }
+.vx-fb[data-ok="1"] { border-left-color: var(--vx-good); background: var(--vx-good-bg); }
+.vx-fb[data-ok="0"] { border-left-color: var(--vx-bad); background: var(--vx-bad-bg); }
+.vx-mut { color: var(--vx-muted); font-style: italic; }
+.vx-steps { display: flex; gap: 6px; margin-bottom: 8px; }
+.vx-steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--vx-panel2); }
+.vx-steps i.vx-done { background: var(--vx-good); }
+.vx-steps i.vx-cur { background: var(--vx-accent); }
+
+/* ------------------------------------------------------------------ atelier terminal (vxTerm) */
+.vx-log {
+  margin: 0; min-height: 190px; max-height: 360px; overflow: auto; padding: 12px 14px; border-radius: 10px;
+  background: var(--vx-term); color: var(--vx-term-ink); font: 13px/1.45 var(--vx-mono); white-space: pre-wrap; word-break: break-word;
+  scrollbar-color: var(--vx-term-mut) transparent;
+}
+.vx-log span { display: inline; }
+.vx-log .vx-cmd { color: var(--vx-term-cmd); font-weight: 600; }
+.vx-log .vx-err { color: var(--vx-term-err); }
+.vx-log .vx-okk { color: var(--vx-term-ok); }
+.vx-log .vx-pb { color: var(--vx-term-pb); }
+.vx-log .vx-sys { color: var(--vx-term-mut); }
+.vx-log .vx-chg { color: var(--vx-term-chg); }
+.vx-in label { display: flex; align-items: center; gap: 0; background: var(--vx-term); border-radius: 10px; padding: 4px 6px 4px 12px; }
+.vx-in .vx-ps { color: var(--vx-term-ok); font: 600 13px var(--vx-mono); white-space: pre; flex: none; }
+.vx-in input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--vx-term-ink); font: 13px var(--vx-mono); padding: .5em .3em; }
+.vx-in input:focus-visible { outline: none; }
+.vx-in label:focus-within { box-shadow: 0 0 0 3px var(--vx-accent); }
+.vx-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.vx-ex { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--vx-panel); border: 1px dashed var(--vx-line); font: 12.5px/1.5 var(--vx-mono); white-space: pre-wrap; color: var(--vx-ink); }
+
+/* ------------------------------------------------------------------ encapsulation (vxEncap) */
+.vx-stack { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--vx-panel); min-height: 64px; }
+.vx-layer { display: grid; grid-template-columns: minmax(130px, 1fr) auto; gap: 2px 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--vx-line); animation: vx-in .25s ease-out; }
+.vx-layer b { font-size: 14px; }
+.vx-layer span { font: 600 13px var(--vx-mono); color: var(--vx-accent); text-align: right; }
+.vx-layer small { grid-column: 1 / -1; color: var(--vx-muted); font-size: 12.5px; }
+.vx-l-oeth { background: var(--vx-l1); }
+.vx-l-oip { background: var(--vx-l2); }
+.vx-l-udp { background: var(--vx-l3); }
+.vx-l-vxlan { background: var(--vx-l4); border-width: 2px; border-color: var(--vx-tun); }
+.vx-l-ieth { background: var(--vx-l5); }
+.vx-l-ip { background: var(--vx-l6); }
+.vx-pool { display: flex; flex-wrap: wrap; gap: 8px; }
+.vx-pool:empty { display: none; }
+.vx-num { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.vx-num[hidden] { display: none; }
+.vx-num label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.vx-num input { width: 9ch; font-family: var(--vx-mono); }
+@keyframes vx-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ------------------------------------------------------------------ lecture de route (vxRoute) */
+.vx-nlri { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 12px; border-radius: 10px; background: var(--vx-term); }
+.vx-nlri span { color: var(--vx-term-mut); font: 600 14px var(--vx-mono); }
+.vx-nlri .vx-len { margin-left: 4px; color: var(--vx-term-mut); }
+.vx-game .vx-f { font: 600 14px var(--vx-mono); color: var(--vx-term-chg); background: transparent; border: 1px solid transparent; padding: .3em .35em; min-height: 34px; }
+.vx-game .vx-f:hover:not(:disabled) { background: rgba(124, 192, 255, .14); border-color: var(--vx-term-chg); }
+.vx-game .vx-f.vx-ok { color: var(--vx-term-ok); border-color: var(--vx-term-ok); background: rgba(127, 224, 176, .12); }
+.vx-game .vx-f.vx-ko { color: var(--vx-term-err); border-color: var(--vx-term-err); animation: vx-shake .35s; }
+@keyframes vx-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+/* ------------------------------------------------------------------ route-targets (vxRt) */
+.vx-cfg, .vx-mx { border-collapse: collapse; width: 100%; font-size: 14px; }
+.vx-cfg th, .vx-cfg td, .vx-mx th, .vx-mx td { border: 1px solid var(--vx-line); padding: 6px 8px; text-align: center; }
+.vx-cfg thead th, .vx-mx thead th { background: var(--vx-panel); font-weight: 600; }
+.vx-cfg tbody th, .vx-mx tbody th { text-align: left; background: var(--vx-panel); font-weight: 600; white-space: nowrap; }
+.vx-mx caption { caption-side: top; text-align: left; color: var(--vx-muted); font-size: 13px; padding-bottom: 6px; }
+.vx-mx td button { width: 44px; min-height: 36px; padding: 0; font-size: 18px; }
+.vx-mx .vx-na { color: var(--vx-muted); background: var(--vx-panel2); }
+.vx-rtq { display: grid; gap: 10px; }
+.vx-rtg { overflow-x: auto; }
+
+/* ------------------------------------------------------------------ dimensionnement (vxSize) */
+.vx-sz { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vx-ctl { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; padding: 10px; border-radius: 10px; background: var(--vx-panel); }
+.vx-ctl span { grid-column: 1 / -1; font-size: 13px; color: var(--vx-muted); font-weight: 600; }
+.vx-ctl output { text-align: center; font: 700 22px var(--vx-mono); color: var(--vx-ink); }
+.vx-ctl button { width: 40px; font-size: 18px; padding: 0; }
+.vx-chk { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vx-chk li { padding: 7px 10px; border-radius: 8px; font-size: 14px; border: 1px solid var(--vx-line); }
+.vx-chk li.vx-ok { background: var(--vx-good-bg); border-color: var(--vx-good); }
+.vx-chk li.vx-ko { background: var(--vx-bad-bg); border-color: var(--vx-bad); }
+
+/* ------------------------------------------------------------------ paquet routé (vxFlow) */
+.vx-flow { width: 100%; height: auto; display: block; }
+.vx-flow .vx-fl { stroke: var(--vx-line); stroke-width: 3; }
+.vx-flow .vx-fl.vx-done { stroke: var(--vx-good); }
+.vx-flow .vx-fl.vx-cur { stroke: var(--vx-tun); stroke-width: 4; stroke-dasharray: 8 5; }
+.vx-flow .vx-fn rect { fill: var(--vx-panel); stroke: var(--vx-line); stroke-width: 2; }
+.vx-flow .vx-fn.vx-cur rect { fill: var(--vx-l4); stroke: var(--vx-tun); }
+.vx-flow text { fill: var(--vx-ink); font: 600 12.5px var(--vx-mono); text-anchor: middle; }
+.vx-flow .vx-fs { fill: var(--vx-muted); font: 500 10.5px var(--vx-mono); }
+.vx-hdr th { width: 40%; }
+.vx-hdr td { text-align: left; }
+.vx-opts button { flex: 1 1 220px; text-align: left; }
+
+/* ------------------------------------------------------------------ adaptation à la largeur (vue scindée) */
+@container (max-width: 560px) {
+  .vx-sz { grid-template-columns: 1fr; }
+  .vx-layer { grid-template-columns: 1fr; }
+  .vx-layer span { text-align: left; }
+  .vx-log { max-height: 280px; font-size: 12px; }
+  .vx-in .vx-ps { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+  .vx-game header { flex-direction: column; gap: 2px; }
+  .vx-cfg, .vx-mx { font-size: 13px; }
+  .vx-hdr th { width: auto; }
+  .vx-opts button { flex-basis: 100%; }
+  .vx-mx td button { width: 36px; }
+}
+@container (max-width: 380px) {
+  .vx-game { font-size: 14px; }
+  .vx-nlri { padding: 8px; }
+  .vx-game .vx-f { font-size: 12.5px; padding: .25em .2em; }
+  .vx-tools { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+}
+
+/* ------------------------------------------------------------------ topologie leaf-spine (dans le svg .tsvg de l'application) */
+.vx-zl { fill: var(--vx-muted); font: 600 11.5px var(--vx-mono); letter-spacing: .02em; }
+.vx-sw .vx-sw-b { fill: var(--vx-panel); stroke: var(--vx-line); stroke-width: 2; transition: stroke .15s, fill .15s; }
+.vx-sw .vx-sw-a { fill: none; stroke: var(--vx-muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.vx-sw.vx-sp .vx-sw-b { fill: var(--vx-l1); }
+.vx-sw.vx-lf .vx-sw-b { fill: var(--vx-l2); }
+.vx-sw.vx-ok .vx-sw-b { stroke: var(--vx-good); }
+.vx-sw.vx-warn .vx-sw-b { stroke: var(--vx-warn); stroke-dasharray: 5 3; }
+.vx-node { cursor: pointer; }
+.vx-node:hover .vx-sw-b, .vx-node:focus-visible .vx-sw-b { stroke: var(--vx-accent); stroke-width: 3; }
+.vx-node.sel .vx-sw-b { stroke: var(--vx-accent); stroke-width: 3.5; }
+.vx-node:focus-visible, .vx-host:focus-visible { outline: none; }
+.vx-node:focus-visible .vx-sw-b, .vx-host:focus-visible .vx-host-b { filter: drop-shadow(0 0 4px var(--vx-accent)); }
+.vx-sm { font-size: 13.5px; }
+.vx-host .vx-host-b { fill: var(--vx-panel); stroke: var(--vx-line); stroke-width: 1.6; }
+.vx-host .vx-host-l { stroke: var(--vx-muted); stroke-width: 2; stroke-linecap: round; }
+.vx-host .vx-led { fill: var(--vx-muted); }
+.vx-host.vx-ok .vx-led { fill: var(--vx-good); }
+.vx-host.vx-off .vx-led { fill: var(--vx-bad); }
+.vx-host.vx-off .vx-host-b { stroke-dasharray: 4 3; }
+.vx-host[data-r] { cursor: pointer; }
+.vx-host[data-r]:hover .vx-host-b, .vx-host.sel .vx-host-b { stroke: var(--vx-accent); stroke-width: 2.4; }
+.vx-hn { font-weight: 600; }
+.vx-tun { fill: none; stroke: var(--vx-tun); stroke-width: 2.2; stroke-dasharray: 2 6; stroke-linecap: round; opacity: .85; pointer-events: none; animation: vx-flow 1.6s linear infinite; }
+@keyframes vx-flow { to { stroke-dashoffset: -16; } }
+.lk.vx-pl { stroke-width: 3; }
+.lk.vx-hl { stroke-width: 1.6; }
+.vx-mtu rect { fill: var(--vx-warn-bg); stroke: var(--vx-warn); stroke-width: 1.4; }
+.vx-mtu text { fill: var(--vx-warn); font: 700 10.5px var(--vx-mono); text-anchor: middle; }
+.vx-mtu { pointer-events: none; }
+.vx-fw rect { fill: var(--vx-warn-bg); stroke: var(--vx-ext); stroke-width: 2; }
+.vx-fw path { fill: none; stroke: var(--vx-ext); stroke-width: 2; stroke-linecap: round; }
+.tleg .vx-lg-tun::before { border-color: var(--vx-tun); border-top-style: dotted; }
+.tleg .vx-lg-pl::before { border-color: var(--vx-accent); border-top-width: 4px; }
+
+/* ------------------------------------------------------------------ mouvement réduit */
+@media (prefers-reduced-motion: reduce) {
+  .vx-tun { animation: none; }
+  .vx-layer, .vx-game .vx-f.vx-ko { animation: none; }
+  :where(.vx-game) button { transition: none; }
+}
