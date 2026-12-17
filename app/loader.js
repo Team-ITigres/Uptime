@@ -10,10 +10,10 @@ U.reg = {};               // cid -> { chapters, labs, engine, course, games }
 const state = {};         // cid -> 'loading' | 'ok' | 'error'
 const waiters = {};       // cid -> [resolve]
 const queue = [];
-const bg = {};            // cid -> true : demandé seulement par le préchargement en arrière-plan
+const bg = {};            // cid -> true : demandé seulement par le préchargement (cours en cours de l'apprenant)
 let busy = false;
 let changed = false;      // un résumé de cours a changé depuis le dernier rendu
-// Feuilles de style des cours : toutes restent chargées (préchargement), seule celle du cours affiché est active.
+// Feuilles de style des cours : celles des cours déjà chargés restent en place, seule celle du cours affiché est active.
 // media="not all" plutôt que disabled : la feuille est quand même téléchargée (onload), et la bascule est instantanée.
 const sheets = {};        // cid -> [<link>]
 let active = null;        // cours affiché (null : aucune feuille de cours active)
@@ -34,7 +34,8 @@ function inject(url, cid) {
   });
 }
 
-// Résumé mis en cache (pour afficher accueil / parcours sans attendre le chargement)
+// Résumé d'un cours (accueil, parcours, recherche, révision, codex, profil sans charger le cours).
+// Même forme que les entrées de index-meta.js (tools/build-index.js) : ne pas modifier l'un sans l'autre.
 function metaOf(r) {
   return {
     t: Date.now(),
@@ -87,6 +88,19 @@ async function pump() {
   U.emit('courses-idle', { changed: c });
 }
 
+// Résumés générés (index-meta.js) : remplis au démarrage, sans charger aucun cours.
+// Le plus récent l'emporte : un résumé recalculé au chargement d'un cours modifié après la génération
+// de l'index (P.meta[cid].t plus grand) reste prioritaire ; sinon l'index remplace l'ancien résumé enregistré.
+(function useIndex() {
+  const IX = G.UPTIME_INDEX; if (!IX) return;
+  const P = U.store.P;
+  for (const cid in IX) {
+    const x = IX[cid];
+    if (x.ach && x.ach.length && !U.store.courseAch[cid]) U.store.courseAch[cid] = x.ach;
+    if (!P.meta[cid] || !(P.meta[cid].t > x.t)) P.meta[cid] = { t: x.t, ch: x.ch, labs: x.labs };
+  }
+})();
+
 U.loader = {
   state: cid => state[cid] === 'bgfail' ? 'deferred' : (state[cid] || 'idle'), // deferred : préchargement en échec, réessayé à l'ouverture
   // Charge un cours (prioritaire) ; résout avec le registre, ou null en cas d'échec.
@@ -101,8 +115,8 @@ U.loader = {
       queue.unshift(cid); pump();
     });
   },
-  // Charge en arrière-plan tous les cours jouables (après le premier rendu).
-  loadAll() { for (const c of U.catalog.courses) if (c.status === 'ready' && (c.files || []).length && !state[c.id] && queue.indexOf(c.id) < 0) { bg[c.id] = true; queue.push(c.id); } pump(); },
+  // Précharge un cours en arrière-plan (après le premier rendu) ; un échec reste silencieux.
+  preload(cid) { const c = U.model.course(cid); if (c && c.status === 'ready' && (c.files || []).length && !state[cid] && queue.indexOf(cid) < 0) { bg[cid] = true; queue.push(cid); pump(); } },
   idle: () => !busy && !queue.length,
   // Active la feuille de style du cours affiché et neutralise celles des autres (appelé à chaque changement de vue)
   activate(cid) { cid = cid || null; if (cid === active) return; active = cid; for (const k in sheets) { const m = sheetMedia(k); sheets[k].forEach(l => { if (l.media !== m) l.media = m; }); } },

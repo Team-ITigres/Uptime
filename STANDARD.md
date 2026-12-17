@@ -312,6 +312,11 @@ Tout nouveau cours `<id>` doit passer les deux étapes ci-dessous sans aucune er
 for f in courses/<id>/*.js; do node --check "$f" || exit 1; done
 ```
 
+### 5.1 bis Index des résumés (`index-meta.js`)
+L'application affiche accueil, parcours, recherche, révision, codex et profil à partir de `index-meta.js` et ne charge un cours qu'à son ouverture.
+Relancer `node tools/build-index.js` (puis commiter `index-meta.js`) dès qu'un cours change de chapitres, d'écrans, de missions, de cartes ou de succès.
+Le déploiement le régénère ; si l'index est périmé, le résumé recalculé au chargement du cours fait foi.
+
 ### 5.2 Validation fonctionnelle de bout en bout (chargement, seuils DoD, exécution des 8 solutions et `snapshot`/`restore`)
 Exécuter cette commande depuis la racine du dépôt en passant l'identifiant du cours en argument :
 

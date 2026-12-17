@@ -102,8 +102,10 @@ function boot() {
   });
   route();
   if (!U.store.P.onboarded && U.welcome) U.welcome();
-  // Charger les cours jouables en arrière-plan ; rafraîchir les vues qui en dépendent
-  setTimeout(() => U.loader.loadAll(), 60);
+  // Les résumés viennent de index-meta.js ; chaque cours se charge à son ouverture. Préchargement léger :
+  // le cours en cours de l'apprenant, seulement si la page d'arrivée n'ouvre pas déjà un cours.
+  // Quand un cours chargé modifie son résumé, rafraîchir les vues qui en dépendent.
+  setTimeout(() => { if (!(current && current.cid)) U.loader.preload(M.currentCourse()); }, 60);
   U.on('courses-idle', d => {
     rail();
     if (!d || !d.changed || !current || document.querySelector('.u-modal')) return;

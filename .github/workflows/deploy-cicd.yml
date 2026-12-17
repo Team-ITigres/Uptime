@@ -18,6 +18,11 @@ jobs:
           echo "${{ secrets.SSH_UPTIME }}" > ${{ runner.temp }}/.ssh/uptime
           chmod 600 ${{ runner.temp }}/.ssh/uptime
 
+      - name: Build course index
+        # Régénère index-meta.js (résumés des cours) ; sans Node sur le runner, la version commitée est déployée telle quelle.
+        run: |
+          if command -v node >/dev/null 2>&1; then node tools/build-index.js || echo "::warning::build-index a échoué : index-meta.js commité déployé tel quel"; else echo "::warning::node absent du runner : index-meta.js commité déployé tel quel"; fi
+
       - name: Stamp asset version
         run: sed -i "s/__V__/${{ github.sha }}/g" index.html
 
