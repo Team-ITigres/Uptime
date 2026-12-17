@@ -34,15 +34,25 @@ const save = (now) => { if (sink) { sink.save(!!now); return; } if (now) { clear
 G.addEventListener('pagehide', () => saveNow());
 
 // ------------------------------------------------------------ rangs
+// Repère pour les seuils : un cours entier rapporte environ 3 000 XP et le parcours complet environ 150 000 XP
+// (écrans, quiz, missions). Le dernier rang demande donc à peu près les trois quarts du parcours.
 const RANKS = [
   ['Stagiaire', 0, 'Tu découvres la salle serveur.'],
-  ['Technicien', 400, 'Tu sais où sont les câbles, et pourquoi.'],
-  ['Administrateur', 1200, 'On te confie la production.'],
-  ['Ingénieur', 2600, 'Tu conçois, tu ne fais plus que configurer.'],
-  ['Expert', 4500, 'On vient te chercher quand tout est cassé.'],
-  ['Architecte', 7000, 'Tu dessines l\'infra des trois prochaines années.'],
-  ['Responsable d\'infra', 10000, 'L\'infra, l\'équipe et le budget : c\'est toi.'],
+  ['Rebooteur en chef', 300, '« Tu as essayé d\'éteindre et de rallumer ? » Ça marche une fois sur deux.'],
+  ['Technicien', 1000, 'Tu sais où sont les câbles, et pourquoi.'],
+  ['Dompteur d\'imprimantes', 2500, 'Elle a senti ta peur. Tu as gagné quand même.'],
+  ['Administrateur', 5000, 'On te confie la production.'],
+  ['Chuchoteur de DNS', 9000, 'C\'est toujours le DNS. Maintenant, tu sais pourquoi.'],
+  ['Survivant du vendredi 17 h', 14000, 'Tu ne déploies plus le vendredi. Enfin, presque plus.'],
+  ['Ingénieur', 21000, 'Tu conçois, tu ne fais plus que configurer.'],
+  ['Pompier de la prod', 30000, 'Tu éteins les incendies. Certains, tu les avais vus venir.'],
+  ['Expert', 42000, 'On vient te chercher quand tout est cassé.'],
+  ['Sorcier du terminal', 56000, 'La souris prend la poussière. Tab, Tab, Entrée.'],
+  ['Architecte', 72000, 'Tu dessines l\'infra des trois prochaines années.'],
+  ['Gardien du budget', 90000, 'Tu dis non avec un tableau, et on te remercie.'],
+  ['Responsable d\'infra', 110000, 'L\'infra, l\'équipe et le budget : c\'est toi.'],
 ];
+const RANK_ING = RANKS.findIndex(r => r[0] === 'Ingénieur'), RANK_LAST = RANKS.length - 1;
 const rankOf = xp => { let i = 0; RANKS.forEach((r, k) => { if (xp >= r[1]) i = k; }); return i; };
 const goalXP = () => (P.goal || 15) * 8; // environ 8 XP par minute d'apprentissage
 const todayXP = () => P.days[U.dayKey()] || 0;
@@ -101,7 +111,7 @@ function addXP(n, at, label) {
   U.emit('xp', { n, xp: P.xp });
   if (after > before) {
     setTimeout(() => { U.sfx && U.sfx.up(); if (U.fx && U.fx.rank) U.fx.rank(after); else U.toast(`<span class="u-toast-ic">${U.icon('star')}</span><span><small>Nouveau rang</small><b class="big">${U.esc(RANKS[after][0])}</b><em>${U.esc(RANKS[after][2])}</em></span>`, 'rank', 5200); }, 400);
-    if (after >= 3) unlock('rank3'); if (after >= 6) unlock('rank6');
+    if (after >= RANK_ING) unlock('rank3'); if (after >= RANK_LAST) unlock('rank6');
   }
 }
 
