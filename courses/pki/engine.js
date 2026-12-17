@@ -565,7 +565,7 @@ OS.s_client = (x, a) => {
   if (!v.errs.length || true) lines.push(`depth=0 ${PK.dn(leaf.subj)}`, 'verify return:1');
   // déduplique la dernière ligne si déjà présente
   const dl = lines.slice(); if (dl.length >= 4 && dl[dl.length - 2] === dl[dl.length - 4] && dl[dl.length - 1] === dl[dl.length - 3]) dl.splice(-2);
-  if (o.brief) return { o: `CONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nPeer certificate: ${PK.dn(leaf.subj)}\nHash used: SHA256\nSignature type: rsa_pss_rsae_sha256\nVerification: ${code ? PK.vmsg(code) : 'OK'}\nNegotiated TLS1.3 group: ${sv.group}\nDONE`, c: code && o.verify_return_error ? 1 : 0 };
+  if (o.brief) return { o: `CONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nPeer certificate: ${PK.dn(leaf.subj)}\nHash used: SHA256\nSignature type: rsa_pss_rsae_sha256\n${code ? `Verification error: ${PK.vmsg(code)}` : "Verification: OK"}\nNegotiated TLS1.3 group: ${sv.group}\nDONE`, c: code && o.verify_return_error ? 1 : 0 };
   if (code && o.verify_return_error) return { o: `CONNECTED(00000003)\n${dl.slice(0, 3).join('\n')}`, e: `${ERRPFX}:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124:\n---\nno peer certificate available\n---`, c: 1 };
   const ch = sv.chain.map((id, i) => { const c = L.certs[id]; const k = L.keys[c.key] || {}; return ` ${i} s:${PK.dn(c.subj)}\n   i:${PK.dn(c.iss)}\n   a:PKEY: ${k.alg === 'EC' ? 'EC, (' + k.curve + ')' : k.alg === 'RSA' ? 'RSA' : k.alg}, ${k.bits} (bit); sigalg: ${c.sig.alg}\n   v:NotBefore: ${gmt(c.nb)}; NotAfter: ${gmt(c.na)}${o.showcerts ? '\n' + PK.pemOf(L, 'cert', id).trimEnd() : ''}`; }).join('\n');
   const verifyLine = code ? `Verification error: ${PK.vmsg(code)}` : `Verification: OK${hostName ? `\nVerified peername: ${hostName}` : ''}`;
@@ -645,7 +645,7 @@ function runArgv(x, argv) {
     const f = OS[sub.replace(/^-/, '')]; if (!f) return fail(`Invalid command '${sub}'; type "help" for a list.`);
     try { const r = f(x, a.slice(1)); return r; } catch (e) { if (e instanceof OErr) return fail(e.message); if (e instanceof Error && /Unknown|requires|expected|invalid|unsupported|introuvable|attend|subject name|empty subject/i.test(e.message)) return fail(`${sub}: ${e.message}`); console.error(e); return fail(`${sub}: erreur interne du simulateur (${e.message})`); }
   }
-  const f = CMDS[cmd]; if (!f) return fail(`${cmd}: commande introuvable`, 127);
+  const f = CMDS[cmd]; if (!f) return fail(`${cmd} : commande introuvable`, 127);
   try { return f(x, a); } catch (e) { if (e instanceof OErr) return fail(e.message); console.error(e); return fail(`${cmd}: erreur interne du simulateur (${e.message})`); }
 }
 // exécute un pipeline (sans suspension), applique les redirections
