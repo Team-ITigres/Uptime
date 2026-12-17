@@ -356,13 +356,14 @@ p{margin:7px 0 0;color:var(--secondary);font-size:15px}
 .up .phase-head,.rank-table summary,.up .step-toggle{display:flex;width:100%;border-radius:0;text-align:left;justify-content:flex-start;align-items:center;gap:20px;min-height:72px;padding:14px 0;scroll-margin-block:82px}
 .phase-n,.rank-no{font:500 13px var(--body);color:var(--secondary);flex:none;font-variant-numeric:tabular-nums}
 .phase-name,.rank-table b{font:600 clamp(17px,2.1cqw,20px)/1.23 var(--title);letter-spacing:-.028em;flex:1}
-.opened .phase-n,.up .phase-head:hover,.up .step-toggle:hover,.rank-table summary:hover{color:var(--focus)}
+.current-phase .phase-n,.up .step-toggle:hover,.rank-table summary:hover{color:var(--focus)}
 .phase-meta{display:flex;align-items:center;color:var(--secondary);font-size:13px;font-weight:450;flex:none;gap:24px}
 .phase-meta span{color:#53607e;font-size:13px}
 .phase-head .ic,.rank-table summary .ic,.step-toggle>.ic{width:16px;height:16px;color:var(--secondary)}
-.phase-head[aria-expanded=true] .ic,.rank-table details[open] .ic,.selected .step-toggle>.ic{transform:rotate(180deg)}
+.rank-table details[open] .ic,.selected .step-toggle>.ic{transform:rotate(180deg)}
 .stops{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));row-gap:36px;position:relative;padding:14px 25px 32px;align-items:start}
-#railpath{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.up h2.phase-head{font:inherit;letter-spacing:normal;line-height:normal;text-wrap:wrap}
+.railpath{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .outer-rail{stroke:var(--rail);stroke-width:3}
 .trace{stroke:#657be9;stroke-width:3;stroke-dasharray:12 360;animation:travelAlong 6s linear infinite}
 .proven{stroke:var(--ok);stroke-width:4}
@@ -430,13 +431,12 @@ button.stop:hover .ring{border-color:var(--focus);background:var(--soft);color:v
  .up .switch button{min-height:38px}
  .up .follow{padding:14px 12px}.up .follow strong{font-size:16px}.follow small{font-size:12px}
  .up .follow .primary{padding:10px 12px;font-size:13px}
- .up .phase-head{display:grid;grid-template-columns:1fr 22px;column-gap:8px;row-gap:5px;padding:17px 0}
+ .up .phase-head{display:grid;grid-template-columns:1fr;column-gap:8px;row-gap:5px;padding:17px 0}
  .phase-meta{grid-column:1;grid-row:1;justify-self:start;margin-left:62px;font-size:12px;gap:10px}
  .phase-meta span{order:1;font-size:12px}
  .phase-n{grid-column:1;grid-row:1;justify-self:start;font-size:12px}
  .phase-n:after{content:'·';margin-left:7px}
  .phase-name{grid-row:2;grid-column:1}
- .phase-head>.ic{grid-column:2;grid-row:1/3}
  .up .phase-head,.rank-table summary{scroll-margin-block:70px}
  .rank-table summary{gap:10px}
  .rank-table b{font-size:15px}
@@ -1232,7 +1232,7 @@ function header(focus){
  $('.up>nav').innerHTML=focus?'':nav();
 }
 const stationNames={linux:'Linux',l2:'Commutation L2',winsrv:'Windows Server',db:'Bases de données',ad:'Active Directory',pki:'Certificats PKI',intune:'Intune',m365:'Microsoft 365',pam:'Accès privilégiés',wifi:'Wi-Fi',nac:'802.1X et NAC',ngfw:'Pare-feu NGFW',supervision:'Supervision',vuln:'Vulnérabilités',edr:'EDR et durcissement',siem:'Journaux et SIEM',email:'Messagerie',zerotrust:'Zero Trust',ransomware:'Rançongiciels',incident:'Réponse à incident',backup:'Sauvegarde et PRA',cloud101:'Cloud et FinOps',aws1:'Bases AWS',aws2:'Architecture AWS',cloudnet:'Réseau cloud',dc:'Datacenter',vxlan:'VXLAN EVPN',ha:'Haute disponibilité',auto:'Automatisation',cicd:'Ansible et CI/CD',containers:'Kubernetes',itam:'Gestion du parc',project:'Gestion de projet',risk:'Risques et PSSI',bcp:'Continuité',lead:'Gestion d’équipe'};
-const routeState=()=>({page:'route',tab:'route',phaseIndex:0});
+const routeState=()=>({page:'route',tab:'route'});
 let solved=0,working='netsvc',chapter=1;
 const completed=c=>courses.indexOf(c)<solved;
 const resumeRoute=()=>{
@@ -1314,13 +1314,11 @@ marks.linux,marks.virtu,marks.budget,marks.lead
 ];
 function route(){
  const head=heading('Mon parcours');
- const pos=state.phaseIndex??0;
- const accord=phases.map((p,j)=>{
-  const cs=courses.filter(c=>c.phase===p.id),open=j===pos;
-  const label='<span class="phase-n">Phase '+p.n+'</span><span class="phase-name">'+esc(p.name)+'</span><span class="phase-meta">'+(p.cert?'<span>'+esc(p.cert.name)+'</span>':'')+cs.length+' cours</span>'+monoArrow;
-  const control=button('goto:'+j,label,'phase-head','aria-expanded="'+open+'"');
-  if(!open)return '<section class="phase">'+control+'</section>';
-  const map='<div id="stops" class="stops"><svg id="railpath" aria-hidden="true"></svg>'+cs.map((c,i)=>{
+ const accord=phases.map(p=>{
+  const cs=courses.filter(c=>c.phase===p.id);
+  const label='<span class="phase-n">Phase '+p.n+'</span><span class="phase-name">'+esc(p.name)+'</span><span class="phase-meta">'+(p.cert?'<span>'+esc(p.cert.name)+'</span>':'')+cs.length+' cours</span>';
+  const control='<h2 class="phase-head">'+label+'</h2>';
+  const map='<div class="stops"><svg class="railpath" aria-hidden="true"></svg>'+cs.map((c,i)=>{
    const done=completed(c),here=working===c.id,soon=!c.ch.length;
    const status=soon?'À venir':done?'Terminé':here?'En cours':'Disponible';
    const details=esc(c.title)+' · '+esc(area(c.dom).short)+' · '+status;
@@ -1329,13 +1327,13 @@ function route(){
    const attrs='title="'+details+'" aria-label="'+(stationNames[c.id]?esc(stationNames[c.id])+' · ':'')+details+'"'+(here?' aria-current="step"':'');
    return soon?'<div role="group" class="'+cls+'" '+attrs+'>'+inside+'</div>':button('course:'+c.id,inside,cls,attrs);
   }).join('')+'</div>';
-  return '<section class="phase opened">'+control+map+'</section>';
+  return '<section class="phase'+(byId(working).phase===p.id?' current-phase':'')+'" id="phase-'+p.id+'">'+control+map+'</section>';
  }).join('');
  const demo='<div class="tryout">'+button('pause',ic(still?'play':'pause'),'stop-motion','aria-label="'+(still?'Relancer les animations':'Mettre les animations en pause')+'"')+button('simulate',solved?'Réinitialiser la démo':'Simuler trois cours terminés','link')+'</div>';
  return head+resumeRoute()+'<div class="rail-list">'+accord+'</div>'+demo;
 }
-function drawMap(){
- const grid=$('#stops');if(!grid)return;
+function drawMap(){root.querySelectorAll('.stops').forEach(drawGrid)}
+function drawGrid(grid){
  const stops=[...grid.querySelectorAll('.stop')],w=grid.clientWidth;
  const n=stops.length,cols=w<400?2:w<530?3:w<620?4:w<786&&n===12?4:Math.ceil(n/2);
  grid.style.setProperty('--cols',cols);
@@ -1344,7 +1342,7 @@ function drawMap(){
   s.style.gridRow=row+1;s.style.gridColumn=row%2?cols-col:col+1;
  });
  const points=stops.map(s=>[s.offsetLeft+s.offsetWidth/2,s.offsetTop+22]);
- const svg=$('#railpath');
+ const svg=grid.querySelector('.railpath');
  let d='M'+points[0].join(' '),green='';
  for(let i=1;i<n;i++){
   const [a,b]=points[i-1],[x,y]=points[i];
@@ -1362,7 +1360,8 @@ function drawMap(){
 const mapSizer=new ResizeObserver(drawMap);
 function redrawCircuit(){
  mapSizer.disconnect();
- if($('#stops')){drawMap();mapSizer.observe($('#stops'))}
+ const grids=root.querySelectorAll('.stops');
+ if(grids.length){drawMap();grids.forEach(g=>mapSizer.observe(g))}
 }
 function setProgress(next){
  memory.queue=null;
@@ -6465,15 +6464,12 @@ root.addEventListener('click',event=>{
  case 'range':range=range===7?56:7;paint(false,act);break;
  case 'reveal':revealed=!revealed;paint(false,act);break;
  case 'pause':still=!still;root.toggleAttribute('data-still',still);b.innerHTML=ic(still?'play':'pause');b.title=still?'Relancer les animations':'Pause';b.setAttribute('aria-label',still?'Relancer les animations':'Mettre les animations en pause');break;
- case 'simulate':setProgress(solved?0:3);state.phaseIndex=0;paint(false,act);$('.active-stop')?.scrollIntoView({block:'center',behavior:still||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});break;
- case 'locate':state.phaseIndex=phases.findIndex(p=>p.id===byId(working).phase);paint(false,'course:'+working);$('.active-stop')?.scrollIntoView({block:'center'});break;
- case 'goto':{
- const j=Number(id);state.phaseIndex=state.phaseIndex===j?-1:j;paint(false,act);
- const el=findAction(act);if(el.getBoundingClientRect().top<80||el.getBoundingClientRect().top>innerHeight*.45)el.scrollIntoView({block:'start'});break;}
- case 'tab':state=id==='route'?{...routeState(),phaseIndex:phases.findIndex(p=>p.id===byId(working).phase)}:{tab:id,page:id};historyStack=[];savedSearch=null;paint();break;
+ case 'simulate':setProgress(solved?0:3);paint(false,act);$('.active-stop')?.scrollIntoView({block:'center',behavior:still||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});break;
+ case 'locate':paint(false,'course:'+working);$('.active-stop')?.scrollIntoView({block:'center'});break;
+ case 'tab':state=id==='route'?routeState():{tab:id,page:id};historyStack=[];savedSearch=null;paint();break;
  case 'back':goBack();break;
  case 'domain':visit({page:'list',tab:'route',dom:id},origin);break;
- case 'phase':visit({...routeState(),phaseIndex:phases.findIndex(p=>p.id===id)},origin);break;
+ case 'phase':visit(routeState(),origin);$('#phase-'+id)?.scrollIntoView({block:'start'});break;
  case 'mode':state.mode=id;state.limit=12;paint(false,act);if(state.page==='route'&&$('.lead').getBoundingClientRect().top<65)pageScroll(0,0);break;
  case 'search':openSearch();break;
  case 'account':accountAction(id,index,act);break;
