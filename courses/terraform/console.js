@@ -18,7 +18,7 @@ const IC = {
   save: '<path d="M2.6 2.6h8.6l2.2 2.2v8.6H2.6z"/><path d="M5 2.6v3.6h5V2.6M5 13.4V9.2h6v4.2"/>', wand: '<path d="m2.4 13.6 8-8M9.2 2.4v2M12.8 6.8h2M11.6 3.6l1.4-1.4"/>', plus: '<path d="M8 3v10M3 8h10"/>', trash: '<path d="M3 4.4h10M6.2 4.4V2.6h3.6v1.8M4.4 4.4l.6 9h6l.6-9"/>',
   edit: '<path d="m10.6 2.6 2.8 2.8-7.6 7.6H3v-2.8z"/>', ok: '<circle cx="8" cy="8" r="6"/><path d="m5.2 8.2 1.9 1.9 3.8-4"/>', warn: '<path d="M8 2 14.6 13.6H1.4z"/><path d="M8 6.4v3.4M8 11.6v.1"/>', err: '<circle cx="8" cy="8" r="6"/><path d="m5.8 5.8 4.4 4.4M10.2 5.8l-4.4 4.4"/>',
   info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 5v.1"/>', x: '<path d="m4 4 8 8M12 4l-8 8"/>', play: '<path d="M5 3.2v9.6L12.6 8z"/>', search: '<circle cx="7" cy="7" r="4.4"/><path d="m10.4 10.4 3.4 3.4"/>', eye: '<path d="M1.6 8S4 3.6 8 3.6 14.4 8 14.4 8 12 12.4 8 12.4 1.6 8 1.6 8z"/><circle cx="8" cy="8" r="2"/>',
-  back: '<path d="M10 3 5 8l5 5"/>', tag: '<path d="M2.2 8.4V2.8h5.6l6 6-5.6 5.6z"/><circle cx="5.2" cy="5.8" r="1"/>', drift: '<path d="M2 10c2-4 4 2 6-2s4 2 6-2"/><path d="M2 13.4h12"/>', sort: '<path d="M5 3v10M2.6 5.4 5 3l2.4 2.4M11 13V3M8.6 10.6 11 13l2.4-2.4"/>',
+  back: '<path d="M10 3 5 8l5 5"/>', files: '<path d="M5.2 4.4V1.8h5.4l2.8 2.8v7.2h-3"/><path d="M2.6 4.4h5.4l2.4 2.4v7.4H2.6z"/>', blocks: '<path d="M2 2.2h4.6v4.6H2zM9.4 2.2H14v4.6H9.4zM2 9.2h4.6v4.6H2z"/><path d="M9.4 9.2H14v4.6H9.4z" opacity=".55"/>', journal: '<path d="M3 2.4h8.4l1.6 1.6v9.6H3z"/><path d="M5.4 6h5.2M5.4 8.4h5.2M5.4 10.8h3"/>', branch: '<circle cx="4.4" cy="3.4" r="1.4"/><circle cx="4.4" cy="12.6" r="1.4"/><circle cx="11.6" cy="4.6" r="1.4"/><path d="M4.4 4.8v6.4M11.6 6c0 3-4.6 2.4-6.8 5.4"/>', chev: '<path d="m5.6 3.6 4.4 4.4-4.4 4.4"/>', bell: '<path d="M4 11.2V7.4a4 4 0 0 1 8 0v3.8l1.2 1.2H2.8z"/><path d="M6.6 13.8a1.6 1.6 0 0 0 2.8 0"/>', tag: '<path d="M2.2 8.4V2.8h5.6l6 6-5.6 5.6z"/><circle cx="5.2" cy="5.8" r="1"/>', drift: '<path d="M2 10c2-4 4 2 6-2s4 2 6-2"/><path d="M2 13.4h12"/>', sort: '<path d="M5 3v10M2.6 5.4 5 3l2.4 2.4M11 13V3M8.6 10.6 11 13l2.4-2.4"/>',
 };
 const ic = (n, c) => `<svg class="tf-ic ${c || ''}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
 const btn = (label, act, o = {}) => `<button type="button" class="tf-btn${o.pri ? ' tf-pri' : ''}${o.dng ? ' tf-dng' : ''}${o.sm ? ' tf-sm' : ''}${o.ghost ? ' tf-ghost' : ''}" data-act="${act}"${o.x != null ? ` data-x="${esc(o.x)}"` : ''}${o.dis ? ' disabled' : ''}${o.title ? ` title="${esc(o.title)}"` : ''}${o.aria ? ` aria-label="${esc(o.aria)}"` : ''}>${o.ic ? ic(o.ic) : ''}${label ? `<span>${label}</span>` : ''}</button>`;
@@ -60,7 +60,20 @@ const nameOf = (t, o) => (o.tags_all && o.tags_all.Name) || o.name || o.bucket |
 TF.console = { projects, managedMap, driftOf, curDir };
 
 // ===================================================================== montage de la console
-const NAV = [['files', 'Fichiers', 'file'], ['plan', 'Plan', 'plan'], ['state', 'État', 'state'], ['backend', 'Backend S3', 'lock'], ['cloud', 'Inventaire AWS', 'cloud'], ['graph', 'Graphe', 'graph'], ['git', 'Dépôt git', 'git']];
+/* Cadre à la manière d'un éditeur web (code-server hébergé par Aurora) : barre d'activité, volet latéral, groupe
+   d'éditeurs avec onglet et fil d'Ariane, barre d'état. Les sections gardent leurs libellés (cités par les indices). */
+const NAV = [['files', 'Fichiers', 'file'], ['search', 'Recherche', 'search'], ['git', 'Dépôt git', 'git'], ['plan', 'Plan', 'plan'], ['state', 'État', 'state'], ['vars', 'Entrées / sorties', 'tag'], ['deps', 'Dépendances', 'sort'], ['graph', 'Graphe', 'graph'], ['review', 'Contrôles', 'ok'], ['cloud', 'Inventaire AWS', 'cloud'], ['backend', 'Backend S3', 'lock'], ['journal', 'Journal', 'plan'], ['help', 'Aide-mémoire', 'info']];
+const NAVL = Object.fromEntries(NAV.map(n => [n[0], n]));
+const ACTS = {
+  explorer: { label: 'Explorateur', ic: 'files', secs: ['files'] },
+  search: { label: 'Rechercher', ic: 'search', secs: ['search'] },
+  scm: { label: 'Contrôle de code source', ic: 'git', secs: ['git'] },
+  terraform: { label: 'Terraform', ic: 'blocks', secs: ['plan', 'state', 'vars', 'deps', 'graph', 'review'] },
+  aws: { label: 'AWS', ic: 'cloud', secs: ['cloud', 'backend'] },
+  atelier: { label: 'Journal et aide', ic: 'journal', secs: ['journal', 'help'], low: 1 },
+};
+const actOf = sec => Object.keys(ACTS).find(k => ACTS[k].secs.includes(sec)) || 'explorer';
+const langOf = p => /\.tf$/.test(p) ? 'Terraform' : /\.tfvars$/.test(p) ? 'Terraform Vars' : /\.hcl$/.test(p) ? 'HCL' : /\.md$/.test(p) ? 'Markdown' : /\.(tfstate|json)(\.backup)?$/.test(p) ? 'JSON' : /(^|\/)\.gitignore$/.test(p) ? 'Ignore' : 'Texte brut';
 const RO = p => /(\.tfstate(\.backup)?|\/tfplan)$/.test(p) || p.includes('/.terraform/');
 function mount(el, ctx) {
   const L = ctx.L; L.ui = L.ui || {}; let alive = true; let timer = null;
@@ -81,18 +94,64 @@ function mount(el, ctx) {
       <tbody>${cur.length ? cur.map(r => `<tr${c.rowAct ? ` class="tf-click" data-act="${c.rowAct}" data-x="${esc(c.key(r))}" tabindex="0"` : ''}${c.rowCls ? ` class="${c.rowCls(r)}"` : ''}>${c.cols.map(col => `<td>${col.f(r)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${c.cols.length}" class="tf-empty-td">${c.empty || 'Aucun élément.'}</td></tr>`}</tbody></table></div>
       ${pages > 1 ? `<div class="tf-pg">${btn('', 'page', { x: id + ':' + (t.page - 1), ic: 'back', sm: 1, ghost: 1, dis: t.page <= 1, aria: 'Page précédente' })}<span>Page ${t.page} / ${pages}</span>${btn('Suivante', 'page', { x: id + ':' + (t.page + 1), sm: 1, ghost: 1, dis: t.page >= pages })}</div>` : ''}</div>`;
   }
-  // ---- cadre général
+  // ---- cadre général : barre de titre, barre d'activité, volet latéral, groupe d'éditeurs, barre d'état
+  function gitInfo(dir) { const root = TF.git.root(L, dir); if (!root || !L.git[root]) return null; const s = TF.git.status(L, root); return { root, g: L.git[root], s, n: s.staged.length + s.unstaged.length + s.untracked.length }; }
+  function problems() { if (!V.ed) return { e: 0, w: 0 }; const ds = quickDiag(); const all = ds.length ? ds : ((V.val && V.val.path === V.ed.path && V.val.ds) || []); return { e: all.filter(d => d.sev !== 'warning').length, w: all.filter(d => d.sev === 'warning').length }; }
   function render() {
     if (!alive) return; const r = route(); const dir = curDir(L); L.ui.dir = dir; const sec = r.split('/')[0];
     const ws = FS.isDir(L, dir + '/.terraform') ? TF.wsCur(L, dir) : null; const be = TF.backendOf(L, dir); const li = ws ? TF.lock.info(L, dir, ws) : null;
-    el.innerHTML = `<div class="tf-root" data-theme-scope>
-      <header class="tf-top"><div class="tf-brand">${ic('wand')}<b>Atelier</b><span class="tf-mut">Terraform · Aurora</span></div>
-        <label class="tf-proj"><span>Projet</span><select data-f="dir" aria-label="Projet Terraform">${projects(L).map(p => `<option value="${esc(p)}"${p === dir ? ' selected' : ''}>${esc(p.replace(TF.HOME, '~'))}</option>`).join('')}</select></label>
-        <div class="tf-chips">${ws ? badge('espace : ' + esc(ws), 'i') : badge('non initialisé', 'w')}${badge('backend : ' + be.type, be.type === 's3' ? 'ok' : 'n')}${li ? badge(ic('lock') + ' verrouillé', 'err') : ''}</div></header>
-      <nav class="tf-nav" aria-label="Sections de l'Atelier">${NAV.map(([k, l, i]) => `<button type="button" data-act="nav" data-x="${k}" class="${sec === k ? 'on' : ''}" aria-current="${sec === k ? 'page' : 'false'}">${ic(i)}<span>${l}</span></button>`).join('')}</nav>
-      <main class="tf-main">${view(sec, r, dir)}</main>
+    if (!V.act || !(ACTS[V.act].secs.includes(sec) || (V.act === 'search' && sec === 'files'))) V.act = actOf(sec);
+    const gi = gitInfo(dir); const isEd = sec === 'files' || sec === 'search';
+    const main = isEd ? vFiles(dir, sec === 'files' ? r : 'files') : view(sec, r, dir);
+    const actBtn = k => { const a = ACTS[k]; const on = V.act === k && !V.noSide; const bd = k === 'scm' && gi && gi.n ? `<i class="tf-abdg">${gi.n}</i>` : ''; return `<button type="button" class="tf-ab${V.act === k ? ' on' : ''}" data-act="act" data-x="${k}" aria-label="${esc(a.label)}" title="${esc(a.label)}" aria-pressed="${on}">${ic(a.ic)}${bd}</button>`; };
+    const tabLbl = isEd && V.ed ? `${ic('file', 'tf-k-' + kindOf(V.ed.path))}<span>${esc(P.base(V.ed.path))}</span>` : isEd ? `${ic('files')}<span>Bienvenue</span>` : `${ic(NAVL[sec][2])}<span>${esc(NAVL[sec][1])}</span>`;
+    const dirty = isEd && V.ed && V.ed.dirty;
+    const crumbs = (isEd && V.ed ? ['infra'].concat(P.rel(INFRA, V.ed.path).split('/')) : isEd ? ['infra', P.base(dir)] : [ACTS[actOf(sec)].label, NAVL[sec][1]].concat(r.includes('/') ? [decodeURIComponent(r.split('/').slice(1).join('/')).replace(/^aws_[a-z_]+\//, '')] : []));
+    const pb = problems();
+    el.innerHTML = `<div class="tf-root${V.noSide ? ' tf-noside' : ''}" data-theme-scope>
+      <header class="tf-top"><span class="tf-logo" aria-hidden="true">${ic('blocks')}</span><span class="tf-ttl">Atelier</span>
+        <button type="button" class="tf-cc" data-act="act" data-x="search" title="Rechercher dans les fichiers (Ctrl+Maj+F)">${ic('search')}<span>${esc(P.base(dir))} [aurora]</span></button>
+        <label class="tf-proj"><span>Projet</span><select data-f="dir" aria-label="Projet Terraform ouvert">${projects(L).map(p => `<option value="${esc(p)}"${p === dir ? ' selected' : ''}>${esc(p.replace(TF.HOME, '~'))}</option>`).join('')}</select></label></header>
+      <div class="tf-wb">
+        <nav class="tf-actbar" aria-label="Barre d'activités">${Object.keys(ACTS).filter(k => !ACTS[k].low).map(actBtn).join('')}<span class="tf-actsp"></span>${Object.keys(ACTS).filter(k => ACTS[k].low).map(actBtn).join('')}</nav>
+        ${V.noSide ? '' : `<aside class="tf-side" aria-label="${esc(ACTS[V.act].label)}">${sideHtml(V.act, sec, dir, { ws, be, li, gi })}</aside>`}
+        <section class="tf-edgrp" aria-label="Zone d'édition">
+          <div class="tf-etabs" role="tablist" aria-label="Éditeurs ouverts"><div class="tf-etab on${dirty ? ' dirty' : ''}" role="tab" aria-selected="true">${tabLbl}${isEd && V.ed ? `<button type="button" class="tf-etx" data-act="closetab" aria-label="Fermer ${esc(P.base(V.ed.path))}" title="Fermer (Ctrl+W)">${ic('x')}</button>` : ''}</div></div>
+          <div class="tf-crumbs" aria-label="Fil d'Ariane">${crumbs.map(c => `<span>${esc(c)}</span>`).join(ic('chev'))}</div>
+          <main class="tf-main${isEd ? ' tf-main-ed' : ''}">${main}</main>
+        </section>
+      </div>
+      <footer class="tf-status" aria-label="Barre d'état">
+        <span class="tf-sb-l">${gi ? `<button type="button" data-act="act" data-x="scm" title="${esc(gi.g.branch)} : ${gi.n} modification${gi.n > 1 ? 's' : ''}">${ic('branch')}${esc(gi.g.branch)}${gi.n ? '*' : ''}</button>` : `<span title="Pas de dépôt git">${ic('branch')}aucun dépôt</span>`}
+          <span class="tf-sb-pb" title="Problèmes">${ic('err')}${pb.e} ${ic('warn')}${pb.w}</span>
+          <button type="button" data-act="nav" data-x="state" title="Espace de travail Terraform">${ic('blocks')}${ws ? 'espace : ' + esc(ws) : 'non initialisé'}</button>
+          <button type="button" data-act="nav" data-x="backend" title="Backend de l'état">${ic('state')}backend : ${esc(be.type)}</button>${li ? `<button type="button" class="tf-sb-lock" data-act="nav" data-x="backend" title="Un verrou est posé sur cet état">${ic('lock')}verrouillé</button>` : ''}</span>
+        <span class="tf-sb-r">${isEd && V.ed ? `<span>Espaces : 2</span><span>UTF-8</span><span>LF</span><span>${langOf(V.ed.path)}</span>` : ''}<span>Terraform ${esc(TF.TFV)}</span><span>aws · eu-west-3</span><span aria-hidden="true">${ic('bell')}</span></span>
+      </footer>
       ${V.modal ? modalHtml() : ''}</div>`;
     after(sec);
+  }
+  // ---- volet latéral selon l'activité
+  const kindOf = n => /\.tf$/.test(n) ? 'tf' : /\.tfvars$/.test(n) ? 'vars' : /\.tfstate/.test(n) ? 'st' : /\.hcl$/.test(n) ? 'lk' : /\.md$/.test(n) ? 'md' : 'o';
+  const sItem = (k, sec, extra) => `<button type="button" class="tf-si${sec === k ? ' on' : ''}" data-act="nav" data-x="${k}" aria-current="${sec === k ? 'page' : 'false'}">${ic(NAVL[k][2])}<span>${esc(NAVL[k][1])}</span>${extra ? `<i>${extra}</i>` : ''}</button>`;
+  const sSec = (t, body, act) => `<section class="tf-ssec"><h3 class="tf-ssh">${ic('chev', 'tf-chev')}<span>${t}</span>${act || ''}</h3>${body}</section>`;
+  function sideHtml(act, sec, dir, o) {
+    const head = (t, a) => `<div class="tf-sh"><span>${t}</span>${a ? `<span class="tf-sha">${a}</span>` : ''}</div>`;
+    if (act === 'explorer') return head('Explorateur') + sSec(esc(P.base(dir)), treeHtml(dir), `<span class="tf-sha">${btn('', 'newfile', { ic: 'plus', sm: 1, ghost: 1, aria: 'Nouveau fichier', title: 'Nouveau fichier…' })}${btn('', 'act', { x: 'search', ic: 'search', sm: 1, ghost: 1, aria: 'Rechercher dans les fichiers', title: 'Rechercher dans les fichiers' })}</span>`) + sSec('Structure', outlineHtml() || '<p class="tf-sempty">Aucun symbole dans l\'éditeur actif.</p>');
+    if (act === 'search') return head('Rechercher') + searchSide(dir);
+    if (act === 'scm') {
+      if (!o.gi) return head('Contrôle de code source') + `<p class="tf-sempty">Le dossier actuellement ouvert n'a pas de dépôt git. Au terminal : <code>git init</code>.</p>` + sSec('Vues', sItem('git', sec));
+      const L2 = (arr, staged) => arr.map(x => { const f = Array.isArray(x) ? x[1] : x; const c = Array.isArray(x) ? ({ 'new file': 'A', deleted: 'D', modified: 'M' })[x[0]] || 'M' : 'U'; return `<button type="button" class="tf-si tf-scf" data-act="gitfile" data-x="${esc(f)}" title="${esc(f)}${staged ? ' (indexé)' : ''}">${ic('file', 'tf-k-' + kindOf(f))}<span>${esc(P.base(f))}</span><small>${esc(f.includes('/') ? P.dir(f) : '')}</small><b class="tf-sc-${c}">${c}</b></button>`; }).join('');
+      const s = o.gi.s; return head('Contrôle de code source') + `<p class="tf-smeta">${ic('branch')} <b>${esc(o.gi.g.branch)}</b> · ${o.gi.g.commits.length} commit${o.gi.g.commits.length > 1 ? 's' : ''}</p>`
+        + (s.staged.length ? sSec(`Modifications indexées <i class="tf-cnt">${s.staged.length}</i>`, L2(s.staged, 1)) : '')
+        + sSec(`Modifications <i class="tf-cnt">${s.unstaged.length + s.untracked.length}</i>`, L2(s.unstaged).concat(L2(s.untracked)) || '<p class="tf-sempty">Aucune modification.</p>') + sSec('Vues', sItem('git', sec));
+    }
+    if (act === 'terraform') return head('Terraform') + sSec('Projet', ['plan', 'state', 'vars', 'deps', 'graph', 'review'].map(k => sItem(k, sec)).join(''))
+      + sSec('Espace de travail', `<dl class="tf-sdl"><div><dt>Espace</dt><dd>${o.ws ? esc(o.ws) : 'non initialisé'}</dd></div><div><dt>Backend</dt><dd${o.be.type === 's3' ? ` title="s3://${esc(o.be.cfg && o.be.cfg.bucket || '')}/${esc(o.be.cfg && o.be.cfg.key || '')}"` : ''}>${o.be.type === 's3' ? `s3 · ${esc(o.be.cfg && o.be.cfg.key || '')}` : 'local'}</dd></div><div><dt>Verrou</dt><dd>${o.li ? badge('posé', 'err') : 'aucun'}</dd></div><div><dt>Version</dt><dd>${esc(TF.TFV)}</dd></div></dl>`);
+    if (act === 'aws') { const man = managedMap(L); const cnt = t => Object.keys(L.cloud.r[t] || {}).length;
+      return head('AWS') + `<p class="tf-smeta">${ic('cloud')} Connexion : <b>AuroraInfraAdmin</b></p>` + sSec('Vues', sItem('cloud', sec === 'cloud' && V.cloudT ? '' : sec) + sItem('backend', sec))
+        + sSec('Europe (Paris) eu-west-3', TYPES.map(([t, l]) => `<button type="button" class="tf-si${sec === 'cloud' && V.cloudT === t ? ' on' : ''}" data-act="ctypenav" data-x="${t}">${ic('cloud')}<span>${esc(l)}</span><i>${cnt(t)}</i></button>`).join('') + `<p class="tf-sempty">${Object.keys(man).length} objet${Object.keys(man).length > 1 ? 's' : ''} suivi${Object.keys(man).length > 1 ? 's' : ''} par un état Terraform.</p>`); }
+    return head('Journal et aide') + sSec('Atelier', sItem('journal', sec) + sItem('help', sec));
   }
   function view(sec, r, dir) {
     try {
@@ -107,34 +166,33 @@ function mount(el, ctx) {
       if (sec === 'review') return vReview(dir);
       if (sec === 'deps') return vDeps(dir);
       if (sec === 'help') return vHelp();
-      if (sec === 'search') return vSearch(dir);
       if (sec === 'journal') return vJournal();
     } catch (e) { console.error(e); return alert('err', 'Cette vue n\'a pas pu s\'afficher : ' + esc(e.message)); }
     return alert('info', 'Section inconnue.');
   }
   // ===================================================================== Fichiers et éditeur
   function treeFiles(dir) { const out = []; const rec = (d, depth) => { const ns = FS.ls(L, d).filter(n => n !== '.terraform'); const dirs = ns.filter(n => FS.isDir(L, d + '/' + n)), files = ns.filter(n => FS.isFile(L, d + '/' + n)); for (const f of files.sort()) out.push({ p: d + '/' + f, n: f, depth, t: 'f' }); for (const s of dirs.sort()) { out.push({ p: d + '/' + s, n: s, depth, t: 'd' }); rec(d + '/' + s, depth + 1); } }; rec(dir, 0); return out; }
+  function treeHtml(dir) {
+    const tree = treeFiles(dir);
+    return `<ul class="tf-tree" aria-label="Fichiers du projet">${tree.map(f => f.t === 'd' ? `<li class="tf-tdir" style="--d:${f.depth}">${ic('chev', 'tf-chev')}${ic('dirOpen')}<span>${esc(f.n)}</span></li>` : `<li style="--d:${f.depth}"><button type="button" data-act="open" data-x="${esc(f.p)}" class="tf-tf tf-k-${kindOf(f.n)}${V.ed && V.ed.path === f.p ? ' on' : ''}">${ic('file')}<span>${esc(f.n)}</span>${V.ed && V.ed.path === f.p && V.ed.dirty ? '<i class="tf-dot" aria-label="modifié"></i>' : ''}</button></li>`).join('') || '<li class="tf-sempty">Répertoire vide.</li>'}</ul>
+      <p class="tf-sempty">Le dossier <code>.terraform/</code> (fournisseurs, modules installés) est masqué : il se régénère avec <code>terraform init</code>.</p>`;
+  }
   function vFiles(dir, r) {
     const open = r.startsWith('files/') ? r.slice(6) : (L.ui.file && L.ui.file.startsWith(dir + '/') && FS.isFile(L, L.ui.file) ? L.ui.file : null);
     if (open && (!V.ed || V.ed.path !== open)) V.ed = { path: open, buf: FS.read(L, open) || '', dirty: false };
-    if (open) L.ui.file = open;
-    const tree = treeFiles(dir);
-    const kind = n => /\.tf$/.test(n) ? 'tf' : /\.tfvars$/.test(n) ? 'vars' : /\.tfstate/.test(n) ? 'st' : /\.hcl$/.test(n) ? 'lk' : /\.md$/.test(n) ? 'md' : 'o';
-    const side = `<aside class="tf-tree" aria-label="Fichiers du projet"><div class="tf-tree-h"><b>${esc(P.base(dir))}</b><span>${btn('', 'nav', { x: 'search', ic: 'search', sm: 1, ghost: 1, aria: 'Rechercher dans les fichiers', title: 'Rechercher dans les fichiers' })}${btn('', 'newfile', { ic: 'plus', sm: 1, ghost: 1, aria: 'Nouveau fichier', title: 'Nouveau fichier' })}</span></div>
-      <ul>${tree.map(f => f.t === 'd' ? `<li class="tf-tdir" style="--d:${f.depth}">${ic('dirOpen')}<span>${esc(f.n)}/</span></li>` : `<li style="--d:${f.depth}"><button type="button" data-act="open" data-x="${esc(f.p)}" class="tf-tf tf-k-${kind(f.n)}${V.ed && V.ed.path === f.p ? ' on' : ''}">${ic('file')}<span>${esc(f.n)}</span>${V.ed && V.ed.path === f.p && V.ed.dirty ? '<i class="tf-dot" aria-label="modifié"></i>' : ''}</button></li>`).join('') || '<li class="tf-mut">Répertoire vide.</li>'}</ul>
-      <p class="tf-mut tf-small">Le dossier <code>.terraform/</code> (fournisseurs, modules installés) est masqué : il se régénère avec <code>terraform init</code>.</p></aside>`;
-    if (!V.ed || !open) return `<div class="tf-files">${side}<section class="tf-ed-empty">${ic('file', 'tf-big')}<h2>Choisis un fichier</h2><p>Les modifications enregistrées ici sont immédiatement visibles dans le terminal (<code>cat</code>, <code>terraform plan</code>) : c'est le même disque.</p>${btn('Nouveau fichier', 'newfile', { ic: 'plus', pri: 1 })}</section></div>`;
+    if (open) L.ui.file = open; else if (V.ed && !V.ed.dirty) V.ed = null;
+    if (!V.ed || !open) return `<section class="tf-ed-empty"><span class="tf-wm" aria-hidden="true">${ic('blocks')}</span><h2>Atelier</h2><p>Ouvre un fichier dans l'explorateur, ou crée-le. Les modifications enregistrées ici sont immédiatement visibles dans le terminal (<code>cat</code>, <code>terraform plan</code>) : c'est le même disque.</p><div class="tf-ed-start">${btn('Nouveau fichier', 'newfile', { ic: 'plus', pri: 1 })}${btn('Rechercher dans les fichiers', 'act', { x: 'search', ic: 'search' })}</div><dl class="tf-keys"><div><dt>Enregistrer</dt><dd><kbd>Ctrl</kbd>+<kbd>S</kbd></dd></div><div><dt>Indenter</dt><dd><kbd>Tab</kbd></dd></div><div><dt>Quitter l'éditeur</dt><dd><kbd>Échap</kbd></dd></div></dl></section>`;
     const ro = RO(V.ed.path); const isState = /\.tfstate/.test(V.ed.path); const isPlan = !!L.plans[V.ed.path];
     const n = V.ed.buf.split('\n').length;
-    return `<div class="tf-files">${side}<section class="tf-ed" aria-label="Éditeur">
-      <div class="tf-ed-h"><div class="tf-ed-path">${ic('file')}<code>${esc(V.ed.path.replace(TF.HOME, '~'))}</code>${V.ed.dirty ? badge('non enregistré', 'w') : badge('enregistré', 'ok')}</div>
-        <div class="tf-ed-a">${btn('Formater', 'fmt', { ic: 'wand', sm: 1, dis: ro || !/\.(tf|tfvars)$/.test(V.ed.path), title: 'Équivalent de terraform fmt sur ce fichier' })}${btn('Valider', 'validate', { ic: 'ok', sm: 1, dis: !/\.tf$/.test(V.ed.path) })}${btn('Renommer', 'rename', { ic: 'edit', sm: 1, ghost: 1, dis: ro })}${btn('', 'delfile', { ic: 'trash', sm: 1, ghost: 1, dng: 1, aria: 'Supprimer le fichier' })}${btn('Enregistrer', 'save', { ic: 'save', sm: 1, pri: 1, dis: ro || !V.ed.dirty, title: 'Ctrl+S' })}</div></div>
+    return `<section class="tf-ed" aria-label="Éditeur">
+      <div class="tf-ed-h"><div class="tf-ed-path">${ro || isPlan ? badge('lecture seule', 'n') : ''}</div>
+        <div class="tf-ed-a">${btn('Formater', 'fmt', { ic: 'wand', sm: 1, ghost: 1, dis: ro || !/\.(tf|tfvars)$/.test(V.ed.path), title: 'Mettre en forme le document (équivalent de terraform fmt sur ce fichier)' })}${btn('Valider', 'validate', { ic: 'ok', sm: 1, ghost: 1, dis: !/\.tf$/.test(V.ed.path), title: 'terraform validate sur le module de ce fichier' })}${btn('Renommer', 'rename', { ic: 'edit', sm: 1, ghost: 1, dis: ro })}${btn('', 'delfile', { ic: 'trash', sm: 1, ghost: 1, dng: 1, aria: 'Supprimer le fichier', title: 'Supprimer' })}${btn('Enregistrer', 'save', { ic: 'save', sm: 1, pri: 1, dis: ro || !V.ed.dirty, title: 'Ctrl+S' })}</div></div>
       ${isState ? alert('warn', '<b>Fichier d\'état : lecture seule.</b> On ne modifie jamais un état à la main. Pour déplacer, retirer ou importer, utilise <code>moved</code>, <code>removed</code>, <code>import</code> ou <code>terraform state</code>. Remarque : les secrets y sont stockés <b>en clair</b>.') : ''}
       ${isPlan ? alert('info', 'Plan enregistré (archive binaire). Affiche-le avec <code>terraform show ' + esc(P.base(V.ed.path)) + '</code>.') : ''}
       ${/\.terraform\.lock\.hcl$/.test(V.ed.path) ? alert('info', 'Fichier de verrouillage des dépendances : maintenu par <code>terraform init</code>, à committer, à ne pas éditer à la main.') : ''}
       <div class="tf-code${ro ? ' tf-ro' : ''}"><div class="tf-gut" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<span data-ln="${i + 1}">${i + 1}</span>`).join('')}</div>
         <div class="tf-area"><pre class="tf-hl" aria-hidden="true">${/\.(tf|tfvars|hcl)$/.test(V.ed.path) ? hl(V.ed.buf) : esc(V.ed.buf)}\n</pre><textarea class="tf-ta" data-f="buf" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Contenu de ${esc(P.base(V.ed.path))}"${ro || isPlan ? ' readonly' : ''}>${esc(isPlan ? '(plan binaire)' : V.ed.buf)}</textarea></div></div>
-      <div class="tf-diag" aria-live="polite">${diagHtml()}</div>${outlineHtml()}</section></div>`;
+      <div class="tf-panel"><div class="tf-panel-h" role="tablist" aria-label="Panneau"><span class="on" role="tab" aria-selected="true">Problèmes <i class="tf-cnt">${(() => { const p = problems(); return p.e + p.w; })()}</i></span></div><div class="tf-diag" aria-live="polite">${diagHtml()}</div></div></section>`;
   }
   function quickDiag() { if (!V.ed || !/\.(tf|tfvars)$/.test(V.ed.path)) return []; try { TF.parseHcl(V.ed.buf, P.base(V.ed.path)); return []; } catch (e) { return e instanceof TF.HclErr ? [{ sev: 'error', sum: e.sum, det: e.det, line: e.line }] : []; } }
   function diagHtml() {
@@ -146,7 +204,7 @@ function mount(el, ctx) {
     const ta = el.querySelector('.tf-ta'); if (!ta) return; const pre = el.querySelector('.tf-hl'); const gut = el.querySelector('.tf-gut');
     const sync = () => { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; gut.scrollTop = ta.scrollTop; };
     ta.addEventListener('scroll', sync);
-    ta.addEventListener('input', () => { V.ed.buf = ta.value; V.ed.dirty = V.ed.buf !== (FS.read(L, V.ed.path) || ''); pre.innerHTML = (/\.(tf|tfvars|hcl)$/.test(V.ed.path) ? hl(V.ed.buf) : esc(V.ed.buf)) + '\n'; const n = V.ed.buf.split('\n').length; if (gut.children.length !== n) gut.innerHTML = Array.from({ length: n }, (_, i) => `<span data-ln="${i + 1}">${i + 1}</span>`).join(''); sync(); clearTimeout(timer); timer = setTimeout(() => { if (!alive) return; const dz = el.querySelector('.tf-diag'); if (dz) dz.innerHTML = diagHtml(); const st = el.querySelector('.tf-ed-path .tf-bdg'); if (st) st.outerHTML = V.ed.dirty ? badge('non enregistré', 'w') : badge('enregistré', 'ok'); const sb = el.querySelector('[data-act="save"]'); if (sb) sb.disabled = !V.ed.dirty || RO(V.ed.path); markErr(); }, 220); });
+    ta.addEventListener('input', () => { V.ed.buf = ta.value; V.ed.dirty = V.ed.buf !== (FS.read(L, V.ed.path) || ''); pre.innerHTML = (/\.(tf|tfvars|hcl)$/.test(V.ed.path) ? hl(V.ed.buf) : esc(V.ed.buf)) + '\n'; const n = V.ed.buf.split('\n').length; if (gut.children.length !== n) gut.innerHTML = Array.from({ length: n }, (_, i) => `<span data-ln="${i + 1}">${i + 1}</span>`).join(''); sync(); clearTimeout(timer); timer = setTimeout(() => { if (!alive) return; const dz = el.querySelector('.tf-diag'); if (dz) dz.innerHTML = diagHtml(); const tab = el.querySelector('.tf-etab'); if (tab) tab.classList.toggle('dirty', V.ed.dirty); const pb = problems(); const pc = el.querySelector('.tf-panel-h .tf-cnt'); if (pc) pc.textContent = pb.e + pb.w; const sp = el.querySelector('.tf-sb-pb'); if (sp) sp.innerHTML = `${ic('err')}${pb.e} ${ic('warn')}${pb.w}`; const sb = el.querySelector('[data-act="save"]'); if (sb) sb.disabled = !V.ed.dirty || RO(V.ed.path); markErr(); }, 220); });
     ta.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; } if (e.key === 'Tab' && !e.shiftKey && !ta.readOnly) { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); } if (e.key === 'Escape') ta.blur(); });
     markErr();
   }
@@ -396,17 +454,17 @@ function mount(el, ctx) {
     if (!V.ed || !/\.tf$/.test(V.ed.path)) return ''; let body; try { body = TF.parseHcl(V.ed.buf, P.base(V.ed.path)); } catch (e) { return ''; }
     const blocks = body.filter(b => b.type === 'block'); if (!blocks.length) return '';
     const kindTone = { resource: 'ok', data: 'i', module: 'i', variable: 'n', output: 'n', locals: 'n', moved: 'w', import: 'w', removed: 'w', terraform: 'n', provider: 'n' };
-    return `<details class="tf-det tf-outline"><summary>Structure du fichier (${blocks.length} bloc${blocks.length > 1 ? 's' : ''})</summary><ol>${blocks.map(b => `<li><button type="button" class="tf-lnk" data-act="goline" data-x="${b.line}">${badge(b.btype, kindTone[b.btype] || 'n')} <code>${esc(b.labels.join('.') || b.btype)}</code></button> <small class="tf-mut">lignes ${b.line}–${b.end}</small></li>`).join('')}</ol></details>`;
+    return `<ol class="tf-outline">${blocks.map(b => `<li><button type="button" class="tf-si" data-act="goline" data-x="${b.line}" title="${esc(b.btype)} · lignes ${b.line}–${b.end}"><b class="tf-ob tf-ob-${kindTone[b.btype] || 'n'}">${esc(b.btype.slice(0, 3))}</b><span>${esc(b.labels.join('.') || b.btype)}</span><i>${b.line}</i></button></li>`).join('')}</ol>`;
   }
   // ===================================================================== recherche dans les fichiers du projet
-  function vSearch(dir) {
+  function searchSide(dir) {
     const q = V.sq || ''; const hits = [];
     if (q.length >= 2) { let re; try { re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'); } catch (e) { re = null; }
       if (re) for (const k of FS.walk(L, dir)) { if (L.fs[k].t !== 'f' || k.includes('/.terraform/') || /\.tfstate/.test(k) || L.plans[k]) continue; L.fs[k].c.split('\n').forEach((ln, i) => { if (re.test(ln)) hits.push({ f: k, n: i + 1, ln }); }); } }
-    const mark = ln => esc(ln).replace(new RegExp('(' + esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>');
-    return `<div class="tf-ph"><div><h1>Rechercher dans <code>${esc(P.base(dir))}</code></h1><p>Équivalent de <code>grep -rn</code> (hors <code>.terraform/</code> et fichiers d'état).</p></div></div>
-      <label class="tf-srch tf-srch-l">${ic('search')}<input data-f="sq" value="${esc(q)}" placeholder="aws_instance, var.env, 10.40.…" aria-label="Texte recherché"></label>
-      ${q.length < 2 ? '<p class="tf-mut">Tape au moins deux caractères.</p>' : `<p class="tf-mut">${hits.length} occurrence${hits.length > 1 ? 's' : ''}.</p><ul class="tf-hits">${hits.slice(0, 120).map(h => `<li><button type="button" class="tf-lnk" data-act="hit" data-x="${esc(h.f)}#${h.n}"><code>${esc(P.rel(dir, h.f))}:${h.n}</code></button><pre>${mark(h.ln)}</pre></li>`).join('')}</ul>`}`;
+    const mark = ln => esc(ln.trim()).replace(new RegExp('(' + esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>');
+    const byF = {}; for (const h of hits.slice(0, 120)) (byF[h.f] = byF[h.f] || []).push(h);
+    return `<div class="tf-sfind"><label class="tf-srch">${ic('search')}<input data-f="sq" value="${esc(q)}" placeholder="Rechercher" aria-label="Rechercher dans ${esc(P.base(dir))}"></label><p class="tf-sempty">Dans <code>./${esc(P.base(dir))}</code>, hors <code>.terraform/</code> et <code>*.tfstate</code></p></div>
+      ${q.length < 2 ? '<p class="tf-sempty">Tape au moins deux caractères (<code>aws_instance</code>, <code>var.env</code>, <code>10.40.</code>…).</p>' : !hits.length ? '<p class="tf-sempty">Aucun résultat. Vérifie l\'orthographe ou le dossier ouvert.</p>' : `<p class="tf-sempty">${hits.length} résultat${hits.length > 1 ? 's' : ''} dans ${Object.keys(byF).length} fichier${Object.keys(byF).length > 1 ? 's' : ''}</p><ul class="tf-hits">${Object.entries(byF).map(([f, hs]) => `<li><div class="tf-hf">${ic('chev', 'tf-chev')}${ic('file', 'tf-k-' + kindOf(f))}<b>${esc(P.base(f))}</b><small>${P.dir(f) === dir ? '' : esc(P.rel(dir, P.dir(f)))}</small><i class="tf-cnt">${hs.length}</i></div>${hs.map(h => `<button type="button" class="tf-hl1" data-act="hit" data-x="${esc(h.f)}#${h.n}" title="${esc(P.rel(dir, h.f))}:${h.n}">${mark(h.ln)}</button>`).join('')}</li>`).join('')}</ul>`}`;
   }
   // ===================================================================== comparaison de deux versions d'un état (backend)
   function stateDiff(a, b) {
@@ -471,6 +529,9 @@ function mount(el, ctx) {
   function guard(fn) { if (V.ed && V.ed.dirty) { V.modal = { k: 'unsaved', then: fn }; render(); focusModal(); return; } fn(); }
   const ACT = {
     nav: x => guard(() => nav(x)),
+    act: x => { const A = ACTS[x]; if (!A) return; if (V.act === x && !V.noSide) { V.noSide = true; render(); return; } V.noSide = false; const sec = route().split('/')[0]; if (A.secs.includes(sec) || (x === 'search' && sec === 'files')) { V.act = x; render(); if (x === 'search') { const n = el.querySelector('[data-f="sq"]'); if (n) n.focus(); } return; } guard(() => { V.act = x; nav(A.secs[0]); if (x === 'search') { const n = el.querySelector('[data-f="sq"]'); if (n) n.focus(); } }); },
+    closetab: () => guard(() => { V.ed = null; L.ui.file = null; V.val = null; nav(route().split('/')[0] === 'search' ? 'search' : 'files'); }),
+    ctypenav: x => { V.cloudT = x; tb('cloud').page = 1; if (route() !== 'cloud') nav('cloud'); else render(); },
     open: x => guard(() => nav('files/' + x)),
     newfile: () => { V.modal = { k: 'new', v: '', tpl: 'vide' }; render(); focusModal(); },
     rename: () => { if (!V.ed) return; V.modal = { k: 'rename', path: V.ed.path, v: P.rel(curDir(L), V.ed.path) }; render(); focusModal(); },
@@ -523,9 +584,5 @@ function mount(el, ctx) {
   ctx.setUrl(URL0 + route()); render();
   return { destroy() { alive = false; clearTimeout(timer); }, go(r) { L.ui.route = r || 'files'; V.ed = null; render(); } };
 }
-// ===================================================================== sections additionnelles branchées dans la navigation
-NAV.splice(1, 0, ['vars', 'Entrées / sorties', 'tag']);
-NAV.splice(6, 0, ['review', 'Contrôles', 'ok']);
-NAV.push(['deps', 'Dépendances', 'sort'], ['journal', 'Journal', 'plan'], ['help', 'Aide-mémoire', 'info']);
 TF.consoles = L => [{ id: 'atelier', label: 'Atelier Terraform', url: URL0 + ((L.ui && L.ui.route) || 'files'), icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h7v5H4zM13 12h7v5h-7zM4 14h7v5H4zM13 3h7v5h-7z"/></svg>', mount }];
 })(typeof window !== 'undefined' ? window : globalThis);

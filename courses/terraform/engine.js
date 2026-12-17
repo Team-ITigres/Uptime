@@ -131,7 +131,7 @@ function runPipe(S, pipe, outs, capture) {
     const ctx = { S, L: S.L, cwd: S.cwd, stdin: input, out: s => { o += s; seq.push(s); }, err: s => { e += s; seq.push(s); }, piped: j < pipe.length - 1, tty: !outFile && j === pipe.length - 1 };
     const name = args[0]; const fn = CMDS[name];
     let res;
-    if (!fn) { e += /^\.?\//.test(name) ? `bash: ${name}: No such file or directory\n` : `${name}: command not found\n`; res = 127; }
+    if (!fn) { ctx.err(/^\.?\//.test(name) ? `bash: ${name}: No such file or directory\n` : `bash: ${name}: command not found\n`); res = 127; }
     else { try { res = fn(ctx, args.slice(1)); } catch (er) { if (er instanceof ShErr) { e += er.message + '\n'; res = 1; } else { console.error(er); e += `(simulation) erreur interne : ${er.message}\n`; res = 1; } } }
     if (res && typeof res === 'object' && res.ask) { if (o) outs.push(o.replace(/\n$/, '')); return Object.assign({ code: 0 }, res, { out: (res.out || '') }); }
     if (res && typeof res === 'object' && res.clear) return { code: 0, clear: true };

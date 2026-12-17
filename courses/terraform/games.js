@@ -37,7 +37,7 @@ W.tfBug = (el, o = {}, solve = () => {}) => {
   ];
   K.rounds(el, R, (b, r, done) => {
     const ls = r.code.split('\n');
-    b.innerHTML = `<div class="tf-g"><p class="tf-g-q">Clique sur la ligne que Terraform va refuser.</p><div class="tf-g-lines" role="group" aria-label="Lignes du fichier">${ls.map((l, i) => `<button type="button" class="tf-g-ln" data-i="${i + 1}"><span>${i + 1}</span>${hl(l) || ' '}</button>`).join('')}</div></div>`;
+    b.innerHTML = `<div class="tf-g"><p class="tf-g-q">Clique sur la ligne que Terraform va refuser.</p><div class="tf-g-lines" role="group" aria-label="Lignes du fichier">${ls.map((l, i) => `<button type="button" class="tf-g-ln" data-i="${i + 1}"><span class="tf-g-no">${i + 1}</span><code>${hl(l) || ' '}</code></button>`).join('')}</div></div>`;
     b.addEventListener('click', e => { const t = e.target.closest('.tf-g-ln'); if (!t || b.dataset.lock) return; b.dataset.lock = 1; const ok = Number(t.dataset.i) === r.bad; t.classList.add(ok ? 'right' : 'wrong'); if (!ok) b.querySelector(`[data-i="${r.bad}"]`).classList.add('right'); b.querySelectorAll('.tf-g-ln').forEach(x => { x.disabled = true; }); done(ok, `<pre class="tf-g-err">${esc(r.err)}</pre><div class="tf-g-why">${r.w}</div>`); });
   }, solve, o.intro || 'Chaque extrait contient une erreur que terraform validate ou terraform plan signalera. Repère la ligne, puis lis le vrai message.');
 };
