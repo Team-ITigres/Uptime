@@ -39,7 +39,7 @@ const CLOSED = [
 FW.BIZ = BIZ; FW.CLOSED = CLOSED;
 const openAny = r => !r.disabled && r.action === 'allow' && r.src.includes('any') && r.dst.includes('any') && r.app.includes('any') && r.svc.includes('any');
 
-G.LABS = [
+FW.LABS = G.LABS = [
 // ======================================================================= 1
 { id: 'ngfw-1', n: 1, title: 'Un VLAN pour les imprimantes', level: 'Fondation', mins: 15, tag: 'Zones, interfaces, routage', routers: { fw01: {} }, firstWindow: 'c:fw', start: 'network/interfaces',
   brief: `<p>Lundi, 9 h. Les services généraux installent des imprimantes et des écrans d'affichage connectés. Tu as déjà créé le <b>VLAN 40 « IoT »</b> sur SW-CORE01 et l'as ajouté au trunk vers fw01 (ethernet1/2). Il reste à donner une passerelle à ce VLAN sur le pare-feu.</p>

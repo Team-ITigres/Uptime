@@ -32,7 +32,8 @@ ${Object.entries(o.tags).map(([k, v]) => `      ${k.padEnd(Math.max(...Object.ke
 `;
 const W = (L, p, c) => TF.write(L, p, c);
 // Relecture de la solution dans un terminal neuf (utilisée par solve : mêmes commandes réelles que l'apprenant)
-function replay(lab) { return (L) => { const E = G.ENGINE; for (const r of (lab.solOrder || Object.keys(lab.solution))) { const S = E.session(L, r); for (const ln of String(lab.solution[r]).split('\n')) E.exec(S, ln); } }; }
+const ENG = G.ENGINE; // référence gardée : G.ENGINE change quand un autre cours se charge
+function replay(lab) { return (L) => { const E = ENG; for (const r of (lab.solOrder || Object.keys(lab.solution))) { const S = E.session(L, r); for (const ln of String(lab.solution[r]).split('\n')) E.exec(S, ln); } }; }
 const A = TF.api;
 const tagged = (o, k, v) => !!(o && o.tags_all && o.tags_all[k] === v);
 const instAt = (L, dir, addr, ws) => A.inst(L, dir, addr, ws);

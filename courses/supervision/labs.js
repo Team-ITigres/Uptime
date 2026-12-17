@@ -1,6 +1,6 @@
 (function (G) {
 'use strict';
-const X=G.SUP;
+const X=G.SUP; const ENG=G.ENGINE; // référence gardée : G.ENGINE change quand un autre cours se charge
 const A=X.api;
 const act=(L,name,args)=>A.act(L,name,args,'solution');
 const svc=(L,id)=>L.services[id];
@@ -8,8 +8,8 @@ const config=(L,id,fields)=>act(L,'service',{...svc(L,id),...fields});
 const wait=(L,seconds)=>act(L,'time',{seconds});
 const seen=(L,kind,key)=>L.observed[kind+':'+key];
 const run=(L,...lines)=>{
-  const S=G.ENGINE.session(L,'mon01');
-  for(const line of lines) G.ENGINE.exec(S,line);
+  const S=ENG.session(L,'mon01');
+  for(const line of lines) ENG.exec(S,line);
 };
 const snmp3='-v 3 -l authPriv -u mon-read -a SHA-256 -A atelier-auth -x AES -X atelier-priv';
 const errors='100 * sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))';

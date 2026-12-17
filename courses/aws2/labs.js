@@ -31,7 +31,7 @@ const ev = (L, n, f) => L.ev.some(e => e.name === n && (!f || f(e)));
 const sandboxSetup = L => X.mkSandbox(L);
 
 // rejoue une solution terminal (bouton « Appliquer la solution » des missions mixtes)
-const replay = (lab) => (L) => { const E = G.ENGINE; const S = E.session(L, 'adm-ql01'); for (const l of String(lab.solution['adm-ql01']).split('\n')) E.exec(S, l); };
+const replay = (lab) => (L) => { const E = X.engine || G.ENGINE; const S = E.session(L, 'adm-ql01'); for (const l of String(lab.solution['adm-ql01']).split('\n')) E.exec(S, l); };
 const T = { 'adm-ql01': {} };
 
 const LABS = [

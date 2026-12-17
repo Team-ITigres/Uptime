@@ -1,6 +1,6 @@
 (function (G) {
   'use strict';
-  const A = G.EM;
+  const A = G.EM; const ENG = G.ENGINE; // référence gardée : G.ENGINE change quand un autre cours se charge
   const { domain, relay, supplier, bulk, near } = A;
   const authorizedBulk = 'v=spf1 include:' + supplier + ' -all';
   const enforceSPF = 'v=spf1 ip4:203.0.113.10 -all';
@@ -97,8 +97,8 @@
     for (const id of ids) msg(L, id).status = 'deferred';
   }
   function terminal(L, lines) {
-    const S = G.ENGINE.session(L, admin);
-    for (const line of lines) G.ENGINE.exec(S, line);
+    const S = ENG.session(L, admin);
+    for (const line of lines) ENG.exec(S, line);
   }
   function lab(n, title, level, mins, spec) {
     return { id: 'email-' + n, n, title, level, mins, routers: { [admin]: {} }, consoles: ['email'],

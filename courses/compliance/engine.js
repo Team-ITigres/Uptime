@@ -1354,14 +1354,14 @@ function createLab(spec) {
   L.h[W].jlog.sort((x, y) => x.t - y.t);
   L.h[W].chronyRun.conf = chronySources(L); L.h[W].chronyRun.dir = [];
   L.suppliers = CPL.defaultSuppliers ? CPL.defaultSuppliers() : [];
-  if (spec && typeof spec.setup === 'function') spec.setup(L, G.ENGINE);
+  if (spec && typeof spec.setup === 'function') spec.setup(L, CPL.engine || G.ENGINE);
   L.ev = []; L.ui = { route: (spec && spec.route) || 'home' }; L.R = {};
   return L;
 }
 // rejoue un script de commandes (utilisé par les missions qui s'enchaînent et par solve des missions mixtes)
 CPL.replay = (L, host, script) => { const S = session(L, host); String(script).split('\n').forEach(l => exec(S, l)); return S; };
 
-G.ENGINE = {
+CPL.engine = G.ENGINE = {
   createLab, snapshot: CPL.snapshot, restore: CPL.restore, api: CPL.api,
   session, prompt, exec, complete, help, classify, tabInfo, drawTopo, noHelpKey: true,
   legend: '<span class="cp-topo-legend">Clique sur srv-web01 ou SRV-AD01 pour ouvrir son terminal · pastille verte : contrôle clé conforme</span>',

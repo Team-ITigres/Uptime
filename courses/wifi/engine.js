@@ -977,7 +977,7 @@ function replay(L, script) {
 }
 W.replay = replay;
 W.cli2 = { session, exec, prompt, complete, help, match, EXEC, CONFIG, SUB };
-G.ENGINE = {
+W.engine = G.ENGINE = {
   api: W,
   createLab: lab => W.createLab(lab),
   restore: (lab, snap) => W.restore(lab, snap),

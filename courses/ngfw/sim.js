@@ -283,7 +283,7 @@ function createLab(spec) {
     spec, run: baseConfig(), pend: [], jobs: [], jobN: 1428, now: T0, t0: T0, usage: {}, tests: [], seen: {}, filters: [], cli: { hist: [], ran: [] }, ver: 1, ui: {}, logs: { traffic: [], threat: [], url: [], decryption: [] }, sysEvents: [], cfgEvents: [], flags: {},
   };
   for (const [n, [h, d, f]] of Object.entries(BASEUSE)) L.usage[n] = { hits: h, last: d == null ? null : T0 - (d === 0 ? 3 * MIN : d * D), first: T0 - 420 * D, apps: [] };
-  const labs = G.LABS || [];
+  const labs = FW.LABS || G.LABS || [];
   if (spec.n) for (const lab of labs) if (lab.n < spec.n && typeof lab.solve === 'function') { try { lab.solve(L, FW.api); } catch (e) { console.warn('[ngfw] solve ' + lab.id, e); } }
   if (spec.setup) spec.setup(L, FW);
   // l'historique de la dernière heure est généré avec la configuration de départ

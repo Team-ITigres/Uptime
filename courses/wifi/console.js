@@ -708,7 +708,7 @@ function mount(el, ctx) {
     'cli-mode': b => { st.cliMode = b.dataset.wfId; render(); },
     'cli-run': () => {
       const f = vals(root.querySelector('[data-wf-form="cli"]')); st.cliText = f.cmd;
-      const E = G.ENGINE; if (!E) return err('Interpréteur indisponible');
+      const E = W.engine || G.ENGINE; if (!E) return err('Interpréteur indisponible');
       const S = E.session(L, 'wlc01'), out = [];
       const lines = f.cmd.split('\n').filter(x => x.trim());
       if (st.cliMode === 'Configure') E.exec(S, 'configure terminal');

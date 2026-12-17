@@ -1,7 +1,7 @@
 (function (G) {
 'use strict';
 
-const Z = G.ZT;
+const Z = G.ZT; const ENG = G.ENGINE; // référence gardée : G.ENGINE change quand un autre cours se charge
 const { MIN, byId } = Z;
 const AL = 'allow';
 const script = (...lines) => lines.join('\n');
@@ -162,10 +162,10 @@ mission(2, {
     'openssl s_client -connect 192.0.2.42:443 -servername ' + salesName + ' -brief',
     'curl -vI ' + salesURL, 'ss -tpn') },
   solve(L) {
-    const S = G.ENGINE.session(L, hosts.l);
-    for (const command of ['dig acces.aurora-sport.fr', 'mdatp health']) G.ENGINE.exec(S, command);
+    const S = ENG.session(L, hosts.l);
+    for (const command of ['dig acces.aurora-sport.fr', 'mdatp health']) ENG.exec(S, command);
     fixL(L);
-    for (const command of ['dig acces.aurora-sport.fr', 'curl -I https://billetterie.aurora-sport.fr/']) G.ENGINE.exec(S, command);
+    for (const command of ['dig acces.aurora-sport.fr', 'curl -I https://billetterie.aurora-sport.fr/']) ENG.exec(S, command);
   }
 }),
 mission(3, {
