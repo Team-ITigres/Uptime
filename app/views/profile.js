@@ -52,7 +52,7 @@ U.views.profile = main => {
       <div class="u-prof-xp"><div class="u-bar"><i style="width:${(r.frac * 100).toFixed(1)}%"></i></div><span><b class="u-num">${U.num(P.xp)} XP</b>${r.next ? ` · encore ${U.num(r.nextAt - P.xp)} pour ${esc(r.next)}` : ' · rang maximal'}</span></div>
       <ol class="u-ranks">${S.RANKS.map((x, i) => `<li class="${i <= r.i ? 'y' : ''} ${i === r.i ? 'on' : ''}" title="${esc(x[0])} : ${U.num(x[1])} XP"><i></i><span>${esc(x[0])}</span></li>`).join('')}</ol></div>
   </header>
-
+  ${U.account ? U.account.profileHTML() : ''}
   <div class="u-kpis">${[['flame', S.streakNow(), 'jours de série', `record : ${P.streak.best || 0}`], ['layers', chDone, 'chapitres terminés', ''], ['terminal', labsDone, 'missions réussies', `${P.stats.cmds} commandes tapées`], ['memory', P.stats.rev, 'cartes révisées', `${Object.keys(P.cards).length} en mémoire`], ['target', P.stats.quizN ? U.pct(acc) : '—', 'réponses justes', `${P.stats.quizN} questions`], ['star', `${got}/${ach.length}`, 'succès', '']].map(([ic, v, l, s]) => `<div class="u-kpi">${U.icon(ic)}<b class="u-num">${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
 
   <div class="u-hgrid2 u-sec">
@@ -75,7 +75,7 @@ U.views.profile = main => {
       ${S.storageOK() ? '' : '<p class="u-note">' + U.icon('bulb') + '<span>Le stockage local est indisponible ici : ta progression sera perdue en fermant la page. Pense à l\'exporter.</span></p>'}
     </section>
     <section class="u-card u-pad"><div class="u-cardh"><h2>Tes données</h2></div>
-      <p class="mut u-small">Ta progression reste dans ce navigateur. Pour la sauvegarder ou la transférer, copie l'export puis colle-le ailleurs.</p>
+      <p class="mut u-small">${(U.account && U.account.dataText()) || 'Ta progression reste dans ce navigateur. Pour la sauvegarder ou la transférer, copie l\'export puis colle-le ailleurs.'}</p>
       <div class="u-data-act"><button type="button" class="btn go" data-export>${U.icon('copy')}Copier l'export</button><button type="button" class="btn ghost" data-import>${U.icon('upload')}Importer</button></div>
       <div class="u-imp" hidden><textarea rows="5" placeholder="Colle ici un export Uptime, ou une sauvegarde V1. Tu peux aussi déposer un fichier .json." aria-label="Données à importer"></textarea>
         <div class="u-imp-v1" hidden><label>Cours de cette sauvegarde V1 <select>${['ospf', 'vpn', 'bgp', 'auto'].map(c => `<option value="${c}">${esc(M.course(c).title)}</option>`).join('')}</select></label></div>
@@ -103,7 +103,7 @@ U.views.profile = main => {
       const txt = U.$('.u-imp textarea', main).value; if (!txt.trim()) { $('.u-imp-msg').textContent = 'Colle d\'abord un export (ou dépose un fichier .json).'; return; }
       const v1c = !$('.u-imp-v1').hidden ? U.$('.u-imp-v1 select', main).value : null;
       let pre; try { pre = JSON.parse(txt); } catch (er) { pre = null; }
-      if (pre && pre.v === 2) { const ok = await U.dialog({ title: 'Remplacer ta progression ?', body: 'L\'import remplace toute ta progression actuelle par celle de l\'export.', ok: 'Remplacer', danger: true }); if (!ok) return; }
+      if (pre && pre.v === 2) { const ok = await U.dialog({ title: 'Remplacer ta progression ?', body: U.account && U.account.mode === 'account' ? 'L\'import remplace toute la progression enregistrée sur ton compte par celle de l\'export.' : 'L\'import remplace toute ta progression actuelle par celle de l\'export.', ok: 'Remplacer', danger: true }); if (!ok) return; }
       const res = S.importJSON(txt, v1c);
       if (res.v1) { $('.u-imp-v1').hidden = false; $('.u-imp-msg').textContent = res.msg; return; }
       $('.u-imp-msg').textContent = res.msg;
