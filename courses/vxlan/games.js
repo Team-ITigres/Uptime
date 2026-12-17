@@ -9,6 +9,8 @@
 (function (G) {
 'use strict';
 const W = G.GAMES, K = G.GAMEKIT, esc = K.esc;
+// app/loader.js supprime G.LABS et G.ENGINE après le chargement : on garde une référence pour les ateliers vxTerm.
+const LABS0 = G.LABS, ENGINE0 = G.ENGINE;
 const fmt = (n, d = 0) => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
 function frame(el, title, tag, body) {
   el.innerHTML = `<section class="vx-game"><header><b>${esc(title)}</b><span>${esc(tag)}</span></header>${body}<p class="vx-fb" aria-live="polite"></p></section>`;
@@ -20,7 +22,7 @@ const steps = (i, n) => `<div class="vx-steps" aria-hidden="true">${Array.from({
 // ---------------------------------------------------------------------------------- 1. atelier terminal
 // opts : { lab, host, goal, tip, example, pre: { hôte: 'cmd\ncmd' }, check(L, api), win }
 W.vxTerm = (el, o = {}, solve = () => {}) => {
-  const E = G.ENGINE, LABS = G.LABS || [];
+  const E = G.ENGINE || ENGINE0, LABS = G.LABS || LABS0 || [];
   const spec = LABS.find(l => l.id === o.lab) || LABS[0];
   const host = o.host || Object.keys(spec.routers)[0];
   const ui = frame(el, o.goal || 'Atelier', host, `<pre class="vx-log" role="log" tabindex="0" aria-label="Sortie du terminal ${esc(host)}"></pre><form class="vx-in"><label><span class="vx-ps"></span><input aria-label="Commande pour ${esc(host)}" autocomplete="off" spellcheck="false" autocapitalize="off"></label></form><div class="vx-tools"><button type="button" data-a="tip">Indice</button><button type="button" data-a="ex">Exemple</button><button type="button" data-a="reset">Recommencer</button></div><pre class="vx-ex" hidden></pre>`);

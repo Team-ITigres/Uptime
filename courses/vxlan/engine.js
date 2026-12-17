@@ -37,23 +37,31 @@ function tabInfo(L, n) {
   const ok = full > 0 && full === adj.length && est === nb.length && !L.c.dups.some(x => x.det.includes(n));
   return { ok, label: parts.join(' · ') };
 }
-const legend = '<span class="full">adjacence OSPF FULL</span><span class="stuck">adjacence bloquée (MTU)</span><span class="idle">lien sans OSPF</span><span class="down">lien coupé</span><span class="vx-lg-tun">tunnel VXLAN entre pairs NVE</span><span class="vx-lg-pl">peer-link vPC</span>';
+const legend = '<span class="full">adjacence OSPF FULL</span><span class="stuck">adjacence bloquée (MTU)</span><span class="idle">lien sans OSPF</span><span class="down">lien coupé</span><span class="vx-lg-tun">tunnel VXLAN entre pairs NVE</span><span class="vx-lg-pl">peer-link vPC</span><span class="vx-lg-xl">lien vers le pare-feu fw01</span>';
 
 // ---------------------------------------------------------------------------------- topologie (viewBox 760×300)
 function layout(lab, L) {
   const pos = {};
   const sw = Object.keys(L.D); const spines = sw.filter(n => L.D[n].role === 'spine').sort(); const leaves = sw.filter(n => L.D[n].role === 'leaf').sort();
-  const ext = L.spec.ext; const w = ext ? 640 : 720;
-  spines.forEach((n, i) => { pos[n] = [w / 2 + 20 + (i - (spines.length - 1) / 2) * 240, 46]; });
-  leaves.forEach((n, i) => { pos[n] = [leaves.length === 1 ? w / 2 : 70 + i * ((w - 100) / Math.max(1, leaves.length - 1)), 150]; });
-  const per = {};
+  const ext = L.spec.ext; const w = 720;
+  spines.forEach((n, i) => { pos[n] = [w / 2 + 20 + (i - (spines.length - 1) / 2) * 240, 60]; });
+  leaves.forEach((n, i) => { pos[n] = [leaves.length === 1 ? w / 2 : 70 + i * ((w - 100) / Math.max(1, leaves.length - 1)), 156]; });
+  // rangée des serveurs : position souhaitée sous le leaf (ou entre les deux leafs d'un vPC), puis écartement minimal
+  const per = {}, row = [];
   for (const h of L.spec.hosts || []) { const at = h.at[0][0]; (per[at] ||= []).push(h); }
   for (const h of L.spec.hosts || []) {
-    if (h.at.length > 1) { const xs = h.at.map(a => pos[a[0]][0]); pos[h.name] = [(Math.min(...xs) + Math.max(...xs)) / 2, 258]; continue; }
+    if (h.at.length > 1) { const xs = h.at.map(a => pos[a[0]][0]); row.push([h.name, (Math.min(...xs) + Math.max(...xs)) / 2]); continue; }
     const at = h.at[0][0], list = per[at].filter(x => x.at.length === 1), k = list.indexOf(h);
-    pos[h.name] = [pos[at][0] + (k - (list.length - 1) / 2) * 74, 258];
+    row.push([h.name, pos[at][0] + (k - (list.length - 1) / 2) * 92]);
   }
-  if (ext) { const at = ext.at[0][0]; pos[ext.name] = [Math.min(724, pos[at][0] + 130), 150]; }
+  // pare-feu de sortie : dans la rangée des serveurs, sous son border leaf
+  if (ext) row.push([ext.name, pos[ext.at[0][0]][0]]);
+  row.sort((p, q) => p[1] - q[1]);
+  const gap = row.length > 1 ? Math.min(100, 680 / (row.length - 1)) : 0;
+  for (let i = 1; i < row.length; i++) row[i][1] = Math.max(row[i][1], row[i - 1][1] + gap);
+  if (row.length) { row[row.length - 1][1] = Math.min(row[row.length - 1][1], 718); for (let i = row.length - 2; i >= 0; i--) row[i][1] = Math.min(row[i][1], row[i + 1][1] - gap); }
+  if (row.length && row[0][1] < 42) { const dx = 42 - row[0][1]; for (const r of row) r[1] += dx; }
+  for (const [n, x] of row) pos[n] = [x, n === (ext && ext.name) ? 250 : 254];
   return pos;
 }
 function linkState(L, a, ai, b, bi) {
@@ -70,7 +78,7 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
   esc = esc || esc0;
   const pos = layout(lab, L); const term = new Set(Object.keys((lab && lab.routers) || {}));
   let s = '';
-  s += `<text x="12" y="20" class="vx-zl">DC Marne · fabric AS 65001 · underlay OSPF UNDERLAY</text>`;
+  s += `<text x="12" y="16" class="vx-zl">DC Marne · fabric AS 65001 · underlay OSPF UNDERLAY</text>`;
   // tunnels VXLAN (au-dessus des leafs)
   const leaves = Object.keys(L.D).filter(n => L.D[n].role === 'leaf').sort(); const done = new Set();
   for (const a of leaves) for (const ip of A.peers(L, a)) {
@@ -93,13 +101,13 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
   // serveurs et pare-feu
   for (const h of L.spec.hosts || []) {
     const [hx, hy] = pos[h.name]; const learned = Object.keys(L.D).filter(d => A.learned(L, d).includes(h.name));
-    for (const [dn] of h.at) { if (!pos[dn]) continue; const [x, y] = pos[dn]; s += `<line x1="${x}" y1="${y + 16}" x2="${hx}" y2="${hy - 14}" class="lk ${learned.includes(dn) ? 'full' : 'down'} vx-hl"/>`; }
+    for (const [dn] of h.at) { if (!pos[dn]) continue; const [x, y] = pos[dn]; s += `<line x1="${x}" y1="${y + 50}" x2="${hx}" y2="${hy - 14}" class="lk ${learned.includes(dn) ? 'full' : 'down'} vx-hl"/>`; }
   }
   const e = L.spec.ext;
   if (e && pos[e.name]) {
     const [x, y] = pos[e.name]; const [lx, ly] = pos[e.at[0][0]];
     const up = U.ifUp(L, L.D[e.at[0][0]], U.getIf(L.D[e.at[0][0]], e.at[0][1]) || { shut: true });
-    s += `<line x1="${lx + 30}" y1="${ly}" x2="${x - 36}" y2="${y}" class="lk ${up ? 'ext' : 'down'}"/><g class="vx-fw"><rect x="${x - 36}" y="${y - 16}" width="72" height="32" rx="8"/><path d="M${x - 26},${y - 6}h52M${x - 26},${y + 6}h52M${x - 8},${y - 16}v10M${x + 8},${y - 6}v12M${x - 8},${y + 6}v10"/></g><text x="${x}" y="${y + 32}" class="tnm vx-sm">fw01</text><text x="${x}" y="${y + 46}" class="trid">→ ${esc(e.probe)}</text>`;
+    s += `<line x1="${lx}" y1="${ly + 50}" x2="${x}" y2="${y - 16}" class="lk vx-xl${up ? '' : ' down'}"/><g class="vx-fw"><rect x="${x - 36}" y="${y - 16}" width="72" height="32" rx="8"/><path d="M${x - 26},${y - 6}h52M${x - 26},${y + 6}h52M${x - 8},${y - 16}v10M${x + 8},${y - 6}v12M${x - 8},${y + 6}v10"/></g><text x="${x}" y="${y + 32}" class="tnm vx-sm">fw01</text><text x="${x}" y="${y + 46}" class="trid">→ ${esc(e.probe)}</text>`;
   }
   // nœuds
   for (const [n, [x, y]] of Object.entries(pos)) {
@@ -108,10 +116,11 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
       const cls = (d.role === 'spine' ? 'vx-sp' : 'vx-lf') + (t.ok ? ' vx-ok' : ' vx-warn') + (sel === n ? ' sel' : '');
       const click = term.has(n);
       s += `<g class="tnode vx-node ${cls}"${click ? ` data-r="${n}" tabindex="0" role="button" aria-label="Ouvrir le terminal de ${n}"` : ''}>${swIcon(x, y, cls)}<text x="${x}" y="${y + (d.role === 'spine' ? -22 : 30)}" class="tnm vx-sm">${esc(n)}</text>`;
-      s += `<text x="${x}" y="${y + (d.role === 'spine' ? 31 : 44)}" class="trid">${d.role === 'spine' ? 'RR · lo0 10.0.0.' + n.slice(-1) : vt ? 'VTEP ' + vt : 'pas de VTEP'}</text></g>`;
+      // spine : étiquette à droite du boîtier (au-dessus des liens qui descendent) ; leaf : sous le nom
+      s += d.role === 'spine' ? `<text x="${x + 38}" y="${y + 4}" class="trid vx-side">RR · lo0 10.0.0.${esc(n.slice(-1))}</text></g>` : `<text x="${x}" y="${y + 44}" class="trid">${vt ? 'VTEP ' + vt : 'pas de VTEP'}</text></g>`;
     } else if ((L.spec.hosts || []).some(h => h.name === n)) {
       const h = L.spec.hosts.find(z => z.name === n); const click = term.has(n); const on = Object.keys(L.D).some(d => A.learned(L, d).includes(n));
-      s += `<g class="tnode vx-host ${on ? 'vx-ok' : 'vx-off'} ${sel === n ? 'sel' : ''}"${click ? ` data-r="${n}" tabindex="0" role="button" aria-label="Ouvrir le terminal de ${n}"` : ''}><rect x="${x - 26}" y="${y - 13}" width="52" height="26" rx="5" class="vx-host-b"/><path d="M${x - 18},${y - 4}h26M${x - 18},${y + 4}h20" class="vx-host-l"/><circle cx="${x + 16}" cy="${y}" r="2.6" class="vx-led"/><text x="${x}" y="${y + 26}" class="trid vx-hn">${esc(n)}</text><text x="${x}" y="${y + 38}" class="trid">${esc(h.ip)} · v${h.vlan}</text></g>`;
+      s += `<g class="tnode vx-host ${on ? 'vx-ok' : 'vx-off'} ${sel === n ? 'sel' : ''}"${click ? ` data-r="${n}" tabindex="0" role="button" aria-label="Ouvrir le terminal de ${n}"` : ''}><rect x="${x - 28}" y="${y - 13}" width="56" height="26" rx="5" class="vx-host-b"/><text x="${x - 6}" y="${y + 3.5}" class="vx-vl">VLAN ${esc(h.vlan)}</text><circle cx="${x + 20}" cy="${y}" r="2.6" class="vx-led"/><text x="${x}" y="${y + 26}" class="trid vx-hn">${esc(n)}</text><text x="${x}" y="${y + 38}" class="trid">${esc(h.ip)}</text></g>`;
     }
   }
   svg.innerHTML = s;
@@ -127,7 +136,7 @@ G.ENGINE = {
   complete: (S, line) => VX.complete(S, line),
   help: (S, line) => VX.help(S, line),
   api: A, classify, tabInfo, legend, drawTopo,
-  termBanner: 'Cisco Nexus 9000 (NX-OS 10.4) et Debian 13 · « ? » aide contextuelle sur les commutateurs · Tab complète · ↑ ↓ historique.',
+  termBanner: 'Nexus 9000 (NX-OS 10.4) et Debian 13 · « ? » aide · Tab complète · ↑↓ historique.',
 };
 if (typeof module !== 'undefined') module.exports = G.ENGINE;
 })(typeof window !== 'undefined' ? window : globalThis);

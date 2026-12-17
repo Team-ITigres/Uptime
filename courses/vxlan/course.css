@@ -2,7 +2,7 @@
    Thème clair par défaut, thème sombre par :root[data-theme=dark] et par prefers-color-scheme. */
 
 /* ------------------------------------------------------------------ palette */
-.vx-game, .vx-node, .vx-host, .vx-fw, .vx-mtu, .vx-tun, .vx-zl, .vx-pl, .vx-hl, .vx-lg-tun, .vx-lg-pl {
+.vx-game, .vx-node, .vx-host, .vx-fw, .vx-mtu, .vx-tun, .vx-zl, .vx-pl, .vx-hl, .vx-lg-tun, .vx-lg-pl, .vx-xl, .vx-lg-xl {
   --vx-ink: #102235; --vx-muted: #4a5d70; --vx-bg: #ffffff; --vx-panel: #eef3f8; --vx-panel2: #e2eaf3; --vx-line: #b9c8d8;
   --vx-accent: #0a5fae; --vx-accent-ink: #ffffff; --vx-good: #0b6b45; --vx-good-bg: #e3f4ec; --vx-warn: #8a5800; --vx-warn-bg: #fbf0d9;
   --vx-bad: #a5321c; --vx-bad-bg: #fbe6e1; --vx-tun: #7a3fc2; --vx-ext: #9a5a00;
@@ -12,7 +12,8 @@
 }
 :root[data-theme=dark] .vx-game, :root[data-theme=dark] .vx-node, :root[data-theme=dark] .vx-host, :root[data-theme=dark] .vx-fw,
 :root[data-theme=dark] .vx-mtu, :root[data-theme=dark] .vx-tun, :root[data-theme=dark] .vx-zl, :root[data-theme=dark] .vx-pl,
-:root[data-theme=dark] .vx-hl, :root[data-theme=dark] .vx-lg-tun, :root[data-theme=dark] .vx-lg-pl {
+:root[data-theme=dark] .vx-hl, :root[data-theme=dark] .vx-lg-tun, :root[data-theme=dark] .vx-lg-pl,
+:root[data-theme=dark] .vx-xl, :root[data-theme=dark] .vx-lg-xl {
   --vx-ink: #e3edf8; --vx-muted: #a6b9cd; --vx-bg: #0f1c2b; --vx-panel: #172839; --vx-panel2: #1f3449; --vx-line: #38536f;
   --vx-accent: #7cc0ff; --vx-accent-ink: #08131f; --vx-good: #74dfae; --vx-good-bg: #12352a; --vx-warn: #f2c766; --vx-warn-bg: #3a2e12;
   --vx-bad: #ffa48c; --vx-bad-bg: #3c1d17; --vx-tun: #c9a4ff; --vx-ext: #f0b860;
@@ -23,7 +24,8 @@
   :root:not([data-theme=light]) .vx-game, :root:not([data-theme=light]) .vx-node, :root:not([data-theme=light]) .vx-host,
   :root:not([data-theme=light]) .vx-fw, :root:not([data-theme=light]) .vx-mtu, :root:not([data-theme=light]) .vx-tun,
   :root:not([data-theme=light]) .vx-zl, :root:not([data-theme=light]) .vx-pl, :root:not([data-theme=light]) .vx-hl,
-  :root:not([data-theme=light]) .vx-lg-tun, :root:not([data-theme=light]) .vx-lg-pl {
+  :root:not([data-theme=light]) .vx-lg-tun, :root:not([data-theme=light]) .vx-lg-pl,
+  :root:not([data-theme=light]) .vx-xl, :root:not([data-theme=light]) .vx-lg-xl {
     --vx-ink: #e3edf8; --vx-muted: #a6b9cd; --vx-bg: #0f1c2b; --vx-panel: #172839; --vx-panel2: #1f3449; --vx-line: #38536f;
     --vx-accent: #7cc0ff; --vx-accent-ink: #08131f; --vx-good: #74dfae; --vx-good-bg: #12352a; --vx-warn: #f2c766; --vx-warn-bg: #3a2e12;
     --vx-bad: #ffa48c; --vx-bad-bg: #3c1d17; --vx-tun: #c9a4ff; --vx-ext: #f0b860;
@@ -186,7 +188,6 @@
 .vx-node:focus-visible .vx-sw-b, .vx-host:focus-visible .vx-host-b { filter: drop-shadow(0 0 4px var(--vx-accent)); }
 .vx-sm { font-size: 13.5px; }
 .vx-host .vx-host-b { fill: var(--vx-panel); stroke: var(--vx-line); stroke-width: 1.6; }
-.vx-host .vx-host-l { stroke: var(--vx-muted); stroke-width: 2; stroke-linecap: round; }
 .vx-host .vx-led { fill: var(--vx-muted); }
 .vx-host.vx-ok .vx-led { fill: var(--vx-good); }
 .vx-host.vx-off .vx-led { fill: var(--vx-bad); }
@@ -194,6 +195,9 @@
 .vx-host[data-r] { cursor: pointer; }
 .vx-host[data-r]:hover .vx-host-b, .vx-host.sel .vx-host-b { stroke: var(--vx-accent); stroke-width: 2.4; }
 .vx-hn { font-weight: 600; }
+.tsvg .vx-side { text-anchor: start; }
+.vx-host .vx-vl { fill: var(--vx-muted); font: 600 9.5px var(--vx-mono); text-anchor: middle; }
+.vx-host.vx-ok .vx-vl { fill: var(--vx-ink); }
 .vx-tun { fill: none; stroke: var(--vx-tun); stroke-width: 2.2; stroke-dasharray: 2 6; stroke-linecap: round; opacity: .85; pointer-events: none; animation: vx-flow 1.6s linear infinite; }
 @keyframes vx-flow { to { stroke-dashoffset: -16; } }
 .lk.vx-pl { stroke-width: 3; }
@@ -205,6 +209,9 @@
 .vx-fw path { fill: none; stroke: var(--vx-ext); stroke-width: 2; stroke-linecap: round; }
 .tleg .vx-lg-tun::before { border-color: var(--vx-tun); border-top-style: dotted; }
 .tleg .vx-lg-pl::before { border-color: var(--vx-accent); border-top-width: 4px; }
+.tleg .vx-lg-xl::before { border-color: var(--vx-ext); }
+.lk.vx-xl { stroke: var(--vx-ext); stroke-width: 2.4; }
+.lk.vx-xl.down { stroke-dasharray: 3 5; opacity: .7; }
 
 /* ------------------------------------------------------------------ mouvement réduit */
 @media (prefers-reduced-motion: reduce) {

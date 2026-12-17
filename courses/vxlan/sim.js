@@ -777,6 +777,7 @@ function vniOfVlanByVni(L, d, vni) { const v = vlanOfVni(d, vni); return v; }
 
 // ------------------------------------------------------------------------------------------- interpréteur NX-OS
 const INV = { inv: true };
+const INC = { inv: true, inc: true };
 const PS = { exec: '#', conf: '(config)#', if: '(config-if)#', ifr: '(config-if-range)#', nve: '(config-if-nve)#', nvevni: '(config-if-nve-vni)#', vlan: '(config-vlan)#', vrf: '(config-vrf)#', vrfaf: '(config-vrf-af-ipv4)#', ospf: '(config-router)#', bgp: '(config-router)#', bgpaf: '(config-router-af)#', nbr: '(config-router-neighbor)#', nbraf: '(config-router-neighbor-af)#', bvrf: '(config-router-vrf)#', bvrfaf: '(config-router-vrf-af)#', evpn: '(config-evpn)#', evi: '(config-evpn-evi)#', rmap: '(config-route-map)#', vpcd: '(config-vpc-domain)#' };
 const PARENT = { conf: null, if: 'conf', nve: 'conf', nvevni: 'nve', vlan: 'conf', vrf: 'conf', vrfaf: 'vrf', ospf: 'conf', bgp: 'conf', bgpaf: 'bgp', nbr: 'bgp', nbraf: 'nbr', bvrf: 'bgp', bvrfaf: 'bvrf', evpn: 'conf', evi: 'evpn', rmap: 'conf', vpcd: 'conf' };
 const isCfg = m => m !== 'exec';
@@ -865,6 +866,7 @@ function exec(S, line) {
   if (res.c.w[0] === 'show') { L.ev.push({ t: 'show', dev: d.name, cmd: res.c.w.join(' '), args: res.args.join(' ') }); if (L.ev.length > 400) L.ev.splice(0, L.ev.length - 400); }
   let ask = null;
   if (o && typeof o === 'object' && !Array.isArray(o) && !o.inv) { ask = o.ask; o = o.out || ''; }
+  if (o && o.inc) o = caret(S, cmd, toks.length + shift, '% Incomplete command at \'^\' marker.');
   if (o === INV || (o && o.inv)) o = caret(S, cmd, Math.max(res.c.w.length + shift, toks.length - 1 + shift), '% Invalid parameter detected at \'^\' marker.');
   if (Array.isArray(o)) o = o.join('\n');
   o = o || '';
@@ -962,14 +964,14 @@ function cfgRt(target, isEvi) {
   };
 }
 function cfgRouterOspf(S, a, n) {
-  const d = dev(S); const tag = a[0]; if (!tag || a.length > 1 || tag.length > 20) return INV;
+  const d = dev(S); const tag = a[0]; if (!tag) return INC; if (a.length > 1 || tag.length > 20) return INV;
   if (n) { if (d.ospf && d.ospf.tag === tag) d.ospf = null; return ''; }
   if (d.ospf && d.ospf.tag !== tag) { /* NX-OS accepte plusieurs instances ; le simulateur n'en gère qu'une */ return `% Ce simulateur gère une seule instance OSPF par commutateur (déjà : ${d.ospf.tag})`; }
   d.ospf = d.ospf || { tag, rid: null, logAdj: false };
   S.mode = 'ospf'; S.ctx = {}; return '';
 }
 function cfgRouterBgp(S, a, n) {
-  const d = dev(S); const v = a[0]; if (!v || a.length > 1) return INV;
+  const d = dev(S); const v = a[0]; if (!v) return INC; if (a.length > 1) return INV;
   let asn; if (/^\d+$/.test(v)) asn = +v; else if (/^\d+\.\d+$/.test(v)) { const [x, y] = v.split('.').map(Number); asn = x * 65536 + y; } else return INV;
   if (!(asn >= 1 && asn <= 4294967295)) return INV;
   if (n) { if (d.bgp && d.bgp.asn === asn) d.bgp = null; else if (d.bgp) return `% BGP is already running; AS is ${d.bgp.asn}`; return ''; }
@@ -1531,21 +1533,39 @@ function showIntBrief(S) {
   if (others.length) { o.push('', '--------------------------------------------------------------------------------', 'Interface     Secondary VLAN(Type)                    Status Reason', '--------------------------------------------------------------------------------'); for (const i of others) { const st = ifState(L, d, i); o.push(`${pad(i.k === 'lo' ? i.name : i.name, 14)}${pad('--', 40)}${pad(st.st, 7)}${st.why === 'none' ? '--' : st.why}`); } }
   return o.join('\n');
 }
+function showIntStatus(S) {
+  const L = S.L, d = dev(S);
+  const eth = Object.values(d.ifs).filter(i => i.k === 'eth');
+  const links = (L.spec.links || []).flatMap(l => l).filter(x => x.startsWith(d.name + ':')).map(x => x.split(':')[1]);
+  for (const n of links) if (!eth.some(i => i.name === n)) eth.push(mkIf(n));
+  eth.sort((a, b) => ifOrder(a.name, b.name));
+  const rows = [...eth, ...Object.values(d.ifs).filter(i => i.k === 'po' || i.k === 'lo' || i.k === 'vlan' || i.k === 'nve').sort((a, b) => ifOrder(a.name, b.name))];
+  const o = ['', '--------------------------------------------------------------------------------', 'Port          Name               Status    Vlan      Duplex  Speed   Type', '--------------------------------------------------------------------------------'];
+  const m = getIf(d, 'mgmt0'); o.push(`${pad('mgmt0', 14)}${pad('--', 19)}${pad(m && m.ip != null ? 'connected' : 'notconnec', 10)}${pad('routed', 10)}${pad('full', 8)}${pad('1000', 8)}--`);
+  for (const i of rows) {
+    const st = ifState(L, d, i); const virt = i.k !== 'eth' && i.k !== 'po';
+    const status = i.shut ? 'disabled' : st.st === 'up' ? 'connected' : (i.k === 'eth' && st.why === 'Link not connected') ? 'notconnec' : virt ? 'down' : 'noOperMem';
+    const vlan = i.k === 'eth' && i.cg != null && !i.sw ? 'routed' : i.sw ? (i.mode === 'trunk' ? 'trunk' : String(i.acc)) : virt ? '--' : 'routed';
+    const up = st.st === 'up';
+    o.push(`${pad(shortIf(i.name).slice(0, 13), 14)}${pad((i.desc || '--').slice(0, 18), 19)}${pad(status, 10)}${pad(vlan, 10)}${pad(virt ? 'auto' : up ? 'full' : 'auto', 8)}${pad(virt ? 'auto' : up ? (speedOf(d, i.k === 'po' ? (Object.values(d.ifs).find(x => x.k === 'eth' && x.cg === +i.name.replace('port-channel', '')) || i) : i) === '100G' ? '100G' : '25G') : 'auto', 8)}${i.k === 'eth' ? (speedOf(d, i) === '100G' ? 'QSFP-100G-SR4' : '10Gbase-SR') : '--'}`);
+  }
+  return o.join('\n');
+}
 function showInterface(S, a) {
   const L = S.L, d = dev(S); if (!a.length) return showIntBrief(S);
   if (a[0].toLowerCase() === 'brief') return showIntBrief(S);
+  if ('status'.startsWith(a[0].toLowerCase()) && a[0].length > 1) return showIntStatus(S);
   const p = parseIfs(a); if (!p) return INV; const n = p.names[0];
   if (!portExists(d, n)) return '                         ^\nInvalid range at \'^\' marker.';
   const i = getIf(d, n) || mkIf(n); const st = ifState(L, d, i);
-  const o = [`${n} is ${st.st}${st.st === 'down' && st.why !== 'none' ? ' (' + st.why + ')' : ''}`, `admin state is ${i.shut ? 'down' : 'up'},${i.k === 'eth' ? ' Dedicated Interface' : ''}`];
-  if (i.k === 'eth') o.push(`  Hardware: 10000/25000/40000/100000 Ethernet, address: ${d.sysmac} (bia ${d.sysmac})`);
+  const o = i.k === 'vlan' ? [`${n} is ${i.shut ? 'administratively down' : st.st}, line protocol is ${st.st}, autostate enabled`] : [`${n} is ${st.st}${st.st === 'down' && st.why !== 'none' ? ' (' + st.why + ')' : ''}`, `admin state is ${i.shut ? 'down' : 'up'},${i.k === 'eth' ? ' Dedicated Interface' : ''}`];
+  if (i.k === 'eth') o.push(`  Hardware: ${speedOf(d, i) === '100G' ? '40000/100000' : '1000/10000/25000'} Ethernet, address: ${d.sysmac} (bia ${d.sysmac})`);
   if (i.k === 'vlan') o.push(`  Hardware is EtherSVI, address is  ${i.agw && d.agwMac ? d.agwMac : d.sysmac}`);
   if (i.k === 'lo') o.push('  Hardware: Loopback');
   if (i.k === 'nve') return showNveIf(S, ['nve1', 'detail']);
   if (i.desc) o.push('  Description: ' + i.desc);
   if (i.ip != null) o.push(`  Internet Address is ${n2ip(i.ip)}/${i.len}`);
   for (const s of i.sec) o.push(`  Internet Address is ${n2ip(s.ip)}/${s.len} secondary`);
-  if (i.k === 'vlan' && i.agw) o.push('  Fabric forwarding mode : anycast-gateway' + (d.agwMac ? '' : ' (anycast-gateway-mac not configured)'));
   o.push(`  MTU ${i.k === 'lo' ? 1500 : i.mtu} bytes, BW ${i.k === 'eth' ? (speedOf(d, i) === '100G' ? '100000000' : '25000000') : i.k === 'lo' ? '8000000' : '1000000'} Kbit, DLY ${i.k === 'lo' ? 5000 : 10} usec`);
   o.push('  reliability 255/255, txload 1/255, rxload 1/255');
   if (i.k === 'eth') {
@@ -1755,7 +1775,7 @@ function nbrRoutes(L, d, ip, adv) {
   o.push('', `Number of prefixes: ${rows.length}`);
   return o.join('\n');
 }
-const BGP_HEAD = (d) => [`BGP routing table information for VRF default, address family L2VPN EVPN`, `BGP table version is ${40 + hash(d.name) % 30}, Local Router ID is ${n2ip(bgpRid(d) || 0)}`, 'Status: s-suppressed, x-deleted, S-stale, d-dampened, h-history, *-valid, >-best', 'Path type: i-internal, e-external, c-confed, l-local, a-aggregate, r-redist, I-injected', 'Origin codes: i - IGP, e - EGP, ? - incomplete, | - multipath & - backup, 2 - best2', '', '   Network            Next Hop            Metric     LocPrf     Weight Path'];
+const BGP_HEAD = (d) => [`BGP routing table information for VRF default, address family L2VPN EVPN`, `BGP table version is ${40 + hash(d.name) % 30}, Local Router ID is ${n2ip(bgpRid(d) || 0)}`, 'Status: s-suppressed, x-deleted, S-stale, d-dampened, h-history, *-valid, >-best', 'Path type: i-internal, e-external, c-confed, l-local, a-aggregate, r-redist, I-injected', 'Origin codes: i - IGP, e - EGP, ? - incomplete, | - multipath, & - backup, 2 - best2', '', '   Network            Next Hop            Metric     LocPrf     Weight Path'];
 function rdSections(L, d) {
   // sections : RD reçus/locaux, puis les RD locaux des VNI et VRF où des routes ont été importées
   const secs = {};
@@ -1921,8 +1941,44 @@ function showL2route(S, a) {
   return caret(S, 'show l2route evpn ' + a.slice(1).join(' '), 3, '% Invalid command at \'^\' marker.');
 }
 // ---------------------------------------------------------------------- show : vPC, port-channel, journal
+// show vpc consistency-parameters global : paramètres de type 1 comparés entre les deux pairs (extrait)
+function vpcConsRows(L, d) {
+  const n = nveIf(d), vt = L.c.vni[d.name] || {};
+  const l2 = Object.values(vt).filter(v => v && typeof v === 'object' && !v.l3).map(v => v.vni).sort((x, y) => x - y);
+  const maps = Object.values(d.vlans).filter(v => v.vni != null).length;
+  const lo = n && n.nve.src ? getIf(d, n.nve.src) : null; const sec = lo && lo.sec[0] ? n2ip(lo.sec[0].ip) : '0.0.0.0';
+  const svis = Object.values(d.ifs).filter(i => i.k === 'vlan' && !i.shut).map(i => +i.name.slice(4)).sort((x, y) => x - y);
+  return [
+    ['Vlan to Vn-segment Map', '1', `${maps} Relevant Map(s)`],
+    ['STP Mode', '1', 'Rapid-PVST'],
+    ['STP Disabled', '1', 'None'],
+    ['STP Loopguard', '1', 'Disabled'],
+    ['STP Bridge Assurance', '1', 'Enabled'],
+    ['Nve Admin State, Src Admin State, Secondary IP, Host Reach Mode', '1', n ? `${n.shut ? 'Down' : 'Up'}, ${lo && !lo.shut ? 'Up' : 'Down'}, ${sec}, ${n.nve.hr ? 'CP' : 'DP'}` : '-'],
+    ['Nve Vni Configuration', '1', l2.length ? l2.join(',') : '-'],
+    ['Interface-vlan admin up', '2', svis.length ? compress(svis) : '-'],
+    ['Allowed VLANs', '-', compress(Object.keys(d.vlans).map(Number))],
+    ['Local suspended VLANs', '-', '-'],
+  ];
+}
+function showVpcCons(S, a) {
+  const L = S.L, d = dev(S); const w = (a[0] || '').toLowerCase();
+  if (!w) return INC;
+  if (!'global'.startsWith(w)) return 'vpc'.startsWith(w) ? '% Ce simulateur ne détaille que « show vpc consistency-parameters global »' : INV;
+  const v = L.c.vpc[d.name]; const peer = v && v.adj ? L.D[v.peer] : null;
+  const mine = vpcConsRows(L, d), other = peer ? vpcConsRows(L, peer) : null;
+  const wrap = (t, n) => { const out = []; let cur = ''; for (const x of String(t).split(' ')) { if (cur && (cur + ' ' + x).length > n) { out.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x; } out.push(cur); return out; };
+  const o = ['', '    Legend:', '        Type 1 : vPC will be suspended in case of mismatch', '', 'Name                        Type  Local Value            Peer Value             ', '-------------               ----  ---------------------- -----------------------'];
+  mine.forEach((r, k) => {
+    const nm = wrap(r[0], 27), lv = wrap(r[2], 22), pv = wrap(other ? other[k][2] : '-', 22);
+    for (let j = 0; j < Math.max(nm.length, lv.length, pv.length); j++) o.push(`${pad(nm[j] || '', 28)}${pad(j ? '' : r[1], 6)}${pad(lv[j] || '', 23)}${pv[j] || ''}`.trimEnd());
+  });
+  return o.join('\n');
+}
 function showVpc(S, a) {
   const L = S.L, d = dev(S); if (!feat(d, 'vpc')) return '';
+  if (a[0] && 'consistency-parameters'.startsWith(a[0].toLowerCase())) return showVpcCons(S, a.slice(1));
+  if (a[0] && !'brief'.startsWith(a[0].toLowerCase())) return INV;
   if (!d.vpc) return 'vPC domain id                     : Not configured';
   const v = L.c.vpc[d.name] || { adj: false, ka: false, vpcs: {}, why: 'peer-keepalive not configured', role: 'none established' };
   const pl = v.pl ? getIf(d, v.pl) : null;
@@ -1985,13 +2041,13 @@ function doPing(S, a) {
   }
   L.ev.push({ t: 'ping', dev: d.name, dst: ip, vrf, ok, size, df, src });
   const hd = `PING ${n2ip(ip)} (${n2ip(ip)})${src != null && vrf === 'default' ? ' from ' + n2ip(src) : ''}: ${size} data bytes`;
-  const o = [hd];
+  const o = [hd]; const rtt = [];
   for (let k = 0; k < count; k++) {
-    if (ok) o.push(`${size + 8} bytes from ${n2ip(ip)}: icmp_seq=${k} ttl=${ownsIp(d, ip) ? 255 : 253} time=${(0.6 + (hash(String(ip) + k) % 900) / 1000).toFixed(3)} ms`);
+    if (ok) { const t = 0.6 + (hash(String(ip) + k) % 900) / 1000; rtt.push(t); o.push(`${size + 8} bytes from ${n2ip(ip)}: icmp_seq=${k} ttl=${ownsIp(d, ip) ? 255 : 253} time=${t.toFixed(3)} ms`); }
     else o.push(why === 'noroute' ? `ping: sendto ${n2ip(ip)} 64 chars, No route to host` : `Request ${k} timed out`);
   }
   o.push('', `--- ${n2ip(ip)} ping statistics ---`, `${count} packets transmitted, ${ok ? count : 0} packets received, ${ok ? '0.00' : '100.00'}% packet loss`);
-  if (ok) o.push('round-trip min/avg/max = 0.612/0.904/1.418 ms');
+  if (ok) o.push(`round-trip min/avg/max = ${Math.min(...rtt).toFixed(3)}/${(rtt.reduce((x, y) => x + y, 0) / rtt.length).toFixed(3)}/${Math.max(...rtt).toFixed(3)} ms`);
   return o.join('\n');
 }
 
@@ -2018,7 +2074,7 @@ const SHOW = [
   C_('show feature', showFeature),
   C_('show hostname', S => dev(S).host),
   C_('show clock', () => { const t = new Date(); return t.toTimeString().slice(0, 8) + '.' + String(t.getMilliseconds()).padStart(3, '0') + ' CET ' + DAYS[t.getDay()] + ' ' + MON[t.getMonth()] + ' ' + t.getDate() + ' ' + t.getFullYear() + '\nTime source is NTP'; }),
-  C_('show interface', showInterface, { rest: 1, sub: [['brief', 'Show brief info of interface']], ph: '<interface>' }),
+  C_('show interface', showInterface, { rest: 1, sub: [['brief', 'Show brief info of interface'], ['status', 'Show interface line status']], ph: '<interface>' }),
   C_('show ip interface brief', showIpIntBrief, { rest: 1, sub: [['vrf', 'Display per-VRF information']] }),
   C_('show ip route', showIpRoute, { rest: 1, sub: [['vrf', 'Display per-VRF information'], ['summary', 'Summary information'], ['ospf', 'OSPF routes'], ['bgp', 'BGP routes'], ['direct', 'Directly connected routes'], ['static', 'Static routes']], ph: 'A.B.C.D[/LEN]' }),
   C_('show ip arp', showArp, { rest: 1, sub: [['vrf', 'Display per-VRF information']] }),
@@ -2040,7 +2096,7 @@ const SHOW = [
   C_('show vrf', showVrf, { rest: 1 }),
   C_('show mac address-table', showMac, { rest: 1, sub: [['vlan', 'Display entries in a VLAN'], ['address', 'Display entries for a MAC address'], ['dynamic', 'Display dynamic entries'], ['interface', 'Display entries on an interface']] }),
   C_('show l2route', showL2route, { rest: 1, need: 'nv overlay', sub: [['evpn', 'EVPN information']] }),
-  C_('show vpc', showVpc, { rest: 1, need: 'vpc', sub: [['brief', 'Brief vPC information']] }),
+  C_('show vpc', showVpc, { rest: 1, need: 'vpc', sub: [['brief', 'Brief vPC information'], ['consistency-parameters', 'Show vPC consistency parameters']] }),
   C_('show port-channel summary', showPoSum),
   C_('show logging logfile', showLog),
   C_('show logging last', showLog, { rest: 1, ph: '<1-9999>' }),
@@ -2158,16 +2214,16 @@ function hostExec(S, line) {
     const sameNet = inNet(ip, ip2n(h.ip), h.len); const T = hostByIp(L, ip);
     if (sameNet) st.neigh[dst] = r.ok || r.why === 'mtu' || r.why === 'dup' ? { mac: T ? T.mac : null } : { mac: null };
     else { const A = hostLeafs(L, h)[0]; const svi = A && getIf(A.d, 'Vlan' + h.vlan); st.neigh[h.gw] = svi && ifUp(L, A.d, svi) && svi.ip === ip2n(h.gw) ? { mac: svi.agw && A.d.agwMac ? A.d.agwMac : A.d.sysmac } : { mac: null }; }
-    const o = [`PING ${dst} (${dst}) ${size}(${size + 28}) bytes of data.`];
+    const o = [`PING ${dst} (${dst}) ${size}(${size + 28}) bytes of data.`]; const rtt = [];
     if (r.why === 'local-mtu') { for (let k = 0; k < n; k++) o.push(`ping: local error: message too long, mtu=${h.mtu || 1500}`); }
-    else if (r.ok) { if (!quiet) for (let k = 1; k <= n; k++) o.push(`${size + 8} bytes from ${dst}: icmp_seq=${k} ttl=${r.ttl} time=${((r.routed ? 0.31 : 0.21) + (hash(dst + k) % 200) / 1000).toFixed(3)} ms`); }
+    else if (r.ok) { for (let k = 1; k <= n; k++) { const t = (r.routed ? 0.31 : 0.21) + (hash(dst + k) % 200) / 1000; rtt.push(t); if (!quiet) o.push(`${size + 8} bytes from ${dst}: icmp_seq=${k} ttl=${r.ttl} time=${t.toFixed(3)} ms`); } }
     else if (['no-arp', 'no-gw', 'src-unlearned'].includes(r.why)) { for (let k = 1; k <= n; k++) if (k % 3 === 1 || k === n) o.push(`From ${h.ip} icmp_seq=${k} Destination Host Unreachable`); }
     o.push('', `--- ${dst} ping statistics ---`);
     const ms = (n - 1) * 1000 + 3 + hash(dst) % 60;
-    if (r.ok) o.push(`${n} packets transmitted, ${n} received, 0% packet loss, time ${ms}ms`, `rtt min/avg/max/mdev = 0.198/0.${240 + hash(dst) % 90}/0.${410 + hash(dst) % 90}/0.0${30 + hash(dst) % 60} ms`);
+    if (r.ok) o.push(`${n} packets transmitted, ${n} received, 0% packet loss, time ${ms}ms`, (() => { const avg = rtt.reduce((x, y) => x + y, 0) / rtt.length; const mdev = Math.sqrt(rtt.reduce((x, y) => x + (y - avg) ** 2, 0) / rtt.length); return `rtt min/avg/max/mdev = ${Math.min(...rtt).toFixed(3)}/${avg.toFixed(3)}/${Math.max(...rtt).toFixed(3)}/${mdev.toFixed(3)} ms`; })());
     else if (r.why === 'local-mtu' || ['no-arp', 'no-gw', 'src-unlearned'].includes(r.why)) o.push(`${n} packets transmitted, 0 received, +${n} errors, 100% packet loss, time ${ms}ms`);
     else o.push(`${n} packets transmitted, 0 received, 100% packet loss, time ${ms}ms`);
-    if (count == null) o.splice(o.length - 3, 0, '^C');
+    if (count == null) o.splice(o.lastIndexOf(''), 0, '^C');
     return { out: o.join('\n') };
   }
   return { out: `bash: ${c}: command not found` };
