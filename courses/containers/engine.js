@@ -329,10 +329,16 @@ DOCKER.ps = (S, D, a) => {
   for (const f of arr(o.f || o.filter)) { const [k, v] = String(f).split('='); list = list.filter(c => k === 'name' ? c.name.includes(v) : k === 'status' ? (v === 'running' ? c.state === 'running' : c.state === v) : k === 'label' ? c.labels && (v.includes('=') ? c.labels[v.split('=')[0]] === v.split('=')[1] : v in c.labels) : true); }
   list = list.slice().sort((x, y) => y.created - x.created);
   if (o.q || o.quiet) return R(list.map(c => shortId(c.id)).join('\n'));
-  if (o.format) return R(list.map(c => gofmt(o.format, ctrView(S, D, c))).join('\n'));
+  if (o.format) return R(gofmtAll(o.format, list.map(c => ctrView(S, D, c))));
+  if (D.kind === 'podman') { // podman ps : colonnes séparées de deux espaces, COMMAND sans guillemets (CMD seul), ports IPv4 seuls
+    const pcmd = c => { const img = D.images.find(i => i.id === c.imageId), t = (c.cmd.length ? c.cmd : (img && img.config.Cmd) || []).join(' '); return t.length > 20 ? t.slice(0, 17) + '...' : t; };
+    return R(table([['CONTAINER ID', 'IMAGE', 'COMMAND', 'CREATED', 'STATUS', 'PORTS', 'NAMES']].concat(list.map(c => [shortId(c.id), podRepo(c.image), pcmd(c), dAgo(S.L.clock - c.created) + ' ago', statusStr(S, D, c), (c.ports || []).map(p => `${p.ip || '0.0.0.0'}:${p.host}->${p.cont}/${p.proto}`).join(', '), c.name])), 2));
+  }
   const rows = [['CONTAINER ID', 'IMAGE', 'COMMAND', 'CREATED', 'STATUS', 'PORTS', 'NAMES']].concat(list.map(c => [shortId(c.id), c.image, cmdLine(D, c), dAgo(S.L.clock - c.created) + ' ago', statusStr(S, D, c), portsStr(c), c.name]));
   return R(table(rows, 3));
 };
+// Podman affiche les noms d'image complètement qualifiés (docker.io/library/…, localhost/… pour une image construite)
+function podRepo(ref, built) { const first = ref.split('/')[0]; if (ref.includes('/') && (/[.:]/.test(first) || first === 'localhost')) return ref; return built ? 'localhost/' + ref : 'docker.io/' + (ref.includes('/') ? '' : 'library/') + ref; }
 function ctrView(S, D, c) {
   const img = D.images.find(i => i.id === c.imageId), h = CT.health(S.L, S.host, D, c);
   return { ID: shortId(c.id), Id: c.id, Names: c.name, Name: '/' + c.name, Image: c.image, Status: statusStr(S, D, c), State: { Status: c.state, Running: c.state === 'running', ExitCode: c.exitCode, Health: h ? { Status: h.status, FailingStreak: h.streak || 0, Log: [{ ExitCode: h.code, Output: h.log }] } : undefined, StartedAt: new Date((c.started || c.created) * 1000).toISOString() },
@@ -341,6 +347,14 @@ function ctrView(S, D, c) {
     HostConfig: { RestartPolicy: { Name: c.restart.split(':')[0], MaximumRetryCount: +(c.restart.split(':')[1] || 0) }, ReadonlyRootfs: c.readOnly, Memory: c.memory, NanoCpus: c.cpus * 1e9, PortBindings: Object.fromEntries((c.ports || []).map(p => [p.cont + '/' + p.proto, [{ HostIp: p.ip, HostPort: String(p.host) }]])), CapDrop: c.capDrop, SecurityOpt: c.secOpt },
     Mounts: (c.mounts || []).map(m => ({ Type: m.type === 'secret' ? 'bind' : m.type, Name: m.type === 'volume' ? m.src : undefined, Source: m.type === 'volume' ? '/var/lib/docker/volumes/' + m.src + '/_data' : m.type === 'secret' ? m.src : m.src, Destination: m.dst, RW: !m.ro })),
     NetworkSettings: { Networks: Object.fromEntries(Object.entries(c.nets || {}).map(([k, v]) => [k, { IPAddress: v.ip, Aliases: v.aliases || null }])) }, Networks: Object.keys(c.nets || {}).join(','), Size: '0B' };
+}
+// --format "table …" : en-têtes en capitales et colonnes alignées, comme la CLI Docker
+const FMT_HEAD = { ID: 'CONTAINER ID', Names: 'NAMES', Image: 'IMAGE', Command: 'COMMAND', RunningFor: 'CREATED', CreatedSince: 'CREATED', CreatedAt: 'CREATED AT', Status: 'STATUS', State: 'STATE', Ports: 'PORTS', Repository: 'REPOSITORY', Tag: 'TAG', Size: 'SIZE', Networks: 'NETWORKS', Mounts: 'MOUNTS', Labels: 'LABELS' };
+function gofmtAll(f, items, idHead) {
+  if (!/^table\s/.test(String(f))) return items.map(v => gofmt(f, v)).join('\n');
+  const body = String(f).replace(/^table\s+/, '');
+  const head = body.replace(/\{\{\s*(?:json\s+)?\.(\w+)[^}]*\}\}/g, (m, k) => k === 'ID' && idHead ? idHead : FMT_HEAD[k] || k.toUpperCase());
+  return table([head].concat(items.map(v => gofmt(body, v))).map(l => l.replace(/\\t/g, '\t').split('\t')), 3);
 }
 function gofmt(f, v) { // gabarits Go simples : {{.A.B}}, {{json .X}}, {{.X}}\t{{.Y}}, {{range .Mounts}}…{{end}}
   f = String(f).replace(/^table\s+/, '');
@@ -357,7 +371,8 @@ DOCKER.images = (S, D, a) => {
   const rows = [];
   for (const i of list) { if (!i.tags.length) { if (o.a || !o._.length) rows.push(['<none>', '<none>', i]); continue; } i.tags.forEach(t => { const k = t.lastIndexOf(':'); rows.push([t.slice(0, k), t.slice(k + 1), i]); }); }
   if (o.q || o.quiet) return R([...new Set(rows.map(r => shortId(r[2].id)))].join('\n'));
-  if (o.format) return R(rows.map(([repo, tag, i]) => gofmt(o.format, { Repository: repo, Tag: tag, ID: shortId(i.id), Size: dSize(i.size), CreatedSince: dAgo(S.L.clock - i.created) + ' ago' })).join('\n'));
+  if (o.format) return R(gofmtAll(o.format, rows.map(([repo, tag, i]) => ({ Repository: repo, Tag: tag, ID: shortId(i.id), Size: dSize(i.size), CreatedSince: dAgo(S.L.clock - i.created) + ' ago' })), 'IMAGE ID'));
+  if (D.kind === 'podman') return R(table([['REPOSITORY', 'TAG', 'IMAGE ID', 'CREATED', 'SIZE']].concat(rows.map(([repo, tag, i]) => [repo === '<none>' ? repo : podRepo(repo, i.built), tag, shortId(i.id), dAgo(S.L.clock - i.created) + ' ago', dSize(i.size).replace(/([\d.])([kMG]?B)$/, '$1 $2')])), 2));
   return R(table([['REPOSITORY', 'TAG', 'IMAGE ID', 'CREATED', 'SIZE']].concat(rows.map(([repo, tag, i]) => [repo, tag, shortId(i.id), dAgo(S.L.clock - i.created) + ' ago', dSize(i.size)])), 3));
 };
 DOCKER.history = (S, D, a) => {
@@ -776,12 +791,13 @@ function rowsFor(S, kind, list, wide, withNs) {
   if (withNs) head.unshift('NAMESPACE');
   return [head].concat(rows);
 }
+const srtKeys = v => Array.isArray(v) ? v.map(srtKeys) : isObj(v) ? Object.fromEntries(Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => [k, srtKeys(v[k])])) : v;
 function cleanObj(S, o) {
   const L = S.L;
   if (o.kind === 'Node') return o;
   const x = clone(o);
   ['_la', 'owner', 'hash', 'revision', 'revHist', 'cause', 'ownerRS', 'static', 'schedMsg', 'terminating', 'rolloutAt', 'lbIp', 'failed', 'svc', 'pods'].forEach(k => delete x[k]);
-  if (o._la) x.metadata.annotations = Object.assign({}, x.metadata.annotations, { 'kubectl.kubernetes.io/last-applied-configuration': o._la + '\n' });
+  if (o._la) x.metadata.annotations = Object.assign({}, x.metadata.annotations, { 'kubectl.kubernetes.io/last-applied-configuration': JSON.stringify(srtKeys(JSON.parse(o._la))) + '\n' });
   if (x.metadata.annotations && !Object.keys(x.metadata.annotations).length) delete x.metadata.annotations;
   x.metadata.creationTimestamp = new Date(o.metadata.creationTimestamp * 1000).toISOString().replace('.000', '');
   if (o.kind === 'ReplicaSet') { x.metadata.annotations = Object.assign({ 'deployment.kubernetes.io/revision': String(o.revision) }, o.revHist.length ? { 'deployment.kubernetes.io/revision-history': o.revHist.join(',') } : {}, o.cause ? { 'kubernetes.io/change-cause': o.cause } : {}); x.metadata.ownerReferences = [{ apiVersion: 'apps/v1', kind: 'Deployment', name: o.owner, controller: true }]; x.spec = { replicas: o.replicas, selector: { matchLabels: o.template.metadata.labels }, template: o.template }; delete x.template; delete x.replicas; }
@@ -829,8 +845,10 @@ function outFmt(S, o, kind, objs, single) {
   const fmt = o.o || o.output;
   const clean = objs.map(x => cleanObj(S, x));
   const wrap = single && clean.length === 1 ? clean[0] : { apiVersion: 'v1', kind: 'List', items: clean, metadata: { resourceVersion: '' } };
-  if (fmt === 'yaml') return CT.yaml.dump(wrap).replace(/\n$/, '');
-  if (fmt === 'json') return JSON.stringify(wrap, null, 4);
+  // kubectl sérialise des objets non typés : clés triées par ordre alphabétique à tous les niveaux
+  const srt = srtKeys;
+  if (fmt === 'yaml') return CT.yaml.dump(srt(wrap)).replace(/\n$/, '');
+  if (fmt === 'json') return JSON.stringify(srt(wrap), null, 4);
   if (fmt === 'name') return objs.map(x => kref(kind) + '/' + x.metadata.name).join('\n');
   if (/^jsonpath=/.test(fmt)) return jsonpath(fmt.slice(9), wrap);
   if (/^custom-columns=/.test(fmt)) { const cols = fmt.slice(15).split(',').map(c => c.split(':')); return table([cols.map(c => c[0])].concat(clean.map(x => cols.map(c => { const v = jsonpath('{' + c[1] + '}', x); return v === '' ? '<none>' : v; }))), 3); }
@@ -925,7 +943,7 @@ KUBE.get = (S, o, ns) => {
   return errs.length ? { out: warn + out.join('\n\n'), err: errs.join('\n'), code: 1 } : R(warn + out.join('\n\n'));
 };
 function eventsOf(S, ns) {
-  const L = S.L, evs = L.k8s.events.filter(e => !ns || e.ns === ns).map(e => Object.assign({}, e));
+  const L = S.L, evs = L.k8s.events.filter(e => (!ns || e.ns === ns) && e.msg).map(e => Object.assign({}, e));
   K.list(L, 'Pod', ns).forEach(p => { const v = CT.podView(L, p); v.events.filter(e => e[0] === 'Warning' || e[1] === 'BackOff').forEach(e => evs.push({ ns: p.metadata.namespace, type: e[0], reason: e[1], obj: 'pod/' + p.metadata.name, msg: e[3], at: L.clock - 20 })); });
   K.list(L, 'ReplicaSet', ns).filter(r => r.failed).forEach(r => evs.push({ ns: r.metadata.namespace, type: 'Warning', reason: 'FailedCreate', obj: 'replicaset/' + r.metadata.name, msg: 'Error creating: ' + r.failed, at: L.clock - 5 }));
   return evs.sort((x, y) => x.at - y.at).slice(-40);
@@ -943,7 +961,6 @@ function contBlock(c, ind) {
   if (c.readinessProbe) out.push(`${sp}  Readiness:    ${probeStr(c.readinessProbe)}`);
   if (c.envFrom) { out.push(`${sp}  Environment Variables from:`); c.envFrom.forEach(e => out.push(`${sp}    ${(e.configMapRef || e.secretRef).name}  ${e.configMapRef ? 'ConfigMap' : 'Secret'}  Optional: false`)); }
   out.push(`${sp}  Environment:`); if (!(c.env || []).length) out.push(`${sp}    <none>`); else c.env.forEach(e => out.push(`${sp}    ${e.name}:  ${e.value !== undefined ? e.value : e.valueFrom.secretKeyRef ? `<set to the key '${e.valueFrom.secretKeyRef.key}' in secret '${e.valueFrom.secretKeyRef.name}'>  Optional: false` : e.valueFrom.configMapKeyRef ? `<set to the key '${e.valueFrom.configMapKeyRef.key}' of config map '${e.valueFrom.configMapKeyRef.name}'>  Optional: false` : '<set>'}`));
-  if (c.securityContext) out.push(`${sp}  SecurityContext: ${JSON.stringify(c.securityContext)}`);
   return out;
 }
 function evTable(S, evs) {
@@ -966,7 +983,7 @@ KUBE.describe = (S, o, ns) => {
 };
 function describeOne(S, kind, x) {
   const L = S.L, md = x.metadata, out = [];
-  const hdr = (k, v) => out.push((k + ':').padEnd(Math.max(18, k.length + 3)) + v);
+  let W = 18; const hdr = (k, v) => out.push((k + ':').padEnd(Math.max(W, k.length + 3)) + v);
   if (kind === 'Pod') {
     const v = CT.podView(L, x), c = x.spec.containers[0];
     ev(S, { t: 'describe', kind, ns: md.namespace, name: md.name, reason: v.last ? v.last.reason : v.status });
@@ -989,14 +1006,13 @@ function describeOne(S, kind, x) {
   if (kind === 'Deployment') {
     const st = CT.deployStatus(L, x), rs = st.rs;
     ev(S, { t: 'describe', kind, ns: md.namespace, name: md.name });
-    hdr('Name', md.name); hdr('Namespace', md.namespace); hdr('CreationTimestamp', fdate(md.creationTimestamp)); hdr('Labels', kvBlock(md.labels, 18));
-    hdr('Annotations', 'deployment.kubernetes.io/revision: ' + (st.cur ? st.cur.revision : 1) + ((md.annotations || {})['kubernetes.io/change-cause'] ? '\n                  kubernetes.io/change-cause: ' + md.annotations['kubernetes.io/change-cause'] : ''));
+    W = 24; hdr('Name', md.name); hdr('Namespace', md.namespace); hdr('CreationTimestamp', fdate(md.creationTimestamp)); hdr('Labels', kvBlock(md.labels, 24));
+    hdr('Annotations', 'deployment.kubernetes.io/revision: ' + (st.cur ? st.cur.revision : 1) + ((md.annotations || {})['kubernetes.io/change-cause'] ? '\n' + ' '.repeat(24) + 'kubernetes.io/change-cause: ' + md.annotations['kubernetes.io/change-cause'] : ''));
     hdr('Selector', Object.entries(x.spec.selector.matchLabels || {}).map(([k, v]) => k + '=' + v).join(','));
     hdr('Replicas', `${x.spec.replicas} desired | ${st.updated} updated | ${st.replicas} total | ${st.available} available | ${Math.max(0, st.replicas - st.available)} unavailable`);
     hdr('StrategyType', x.spec.strategy.type); hdr('MinReadySeconds', x.spec.minReadySeconds || 0);
-    if (x.spec.strategy.rollingUpdate) out.push(`RollingUpdateStrategy:  ${x.spec.strategy.rollingUpdate.maxUnavailable} max unavailable, ${x.spec.strategy.rollingUpdate.maxSurge} max surge`);
-    out.push('Pod Template:', '  Labels:  ' + kvBlock(x.spec.template.metadata.labels, 11), '  Containers:', ...contBlock(x.spec.template.spec.containers[0], 3));
-    if (x.spec.template.spec.securityContext) out.push('  Security Context: ' + JSON.stringify(x.spec.template.spec.securityContext));
+    if (x.spec.strategy.rollingUpdate) hdr('RollingUpdateStrategy', `${x.spec.strategy.rollingUpdate.maxUnavailable} max unavailable, ${x.spec.strategy.rollingUpdate.maxSurge} max surge`);
+    out.push('Pod Template:', '  Labels:  ' + kvBlock(x.spec.template.metadata.labels, 11), '  Containers:', ...contBlock(x.spec.template.spec.containers[0], 2).map((l, i) => i ? l : ' ' + l), '    Mounts:         <none>', '  Volumes:          <none>', '  Node-Selectors:   ' + (x.spec.template.spec.nodeSelector ? kvBlock(x.spec.template.spec.nodeSelector, 20) : '<none>'), '  Tolerations:      <none>');
     out.push('Conditions:', '  Type           Status  Reason', '  ----           ------  ------', `  Available      ${st.ready >= x.spec.replicas - CT.intOrPct(dget(x, 'spec.strategy.rollingUpdate.maxUnavailable'), x.spec.replicas, false) ? 'True ' : 'False'}   ${st.ready >= x.spec.replicas ? 'MinimumReplicasAvailable' : 'MinimumReplicasUnavailable'}`, `  Progressing    ${st.deadline ? 'False' : 'True '}   ${st.deadline ? 'ProgressDeadlineExceeded' : st.complete ? 'NewReplicaSetAvailable' : 'ReplicaSetUpdated'}`);
     const old = rs.filter(r => r !== st.cur && r.replicas > 0);
     out.push('OldReplicaSets:  ' + (old.length ? old.map(r => `${r.metadata.name} (${r.replicas}/${r.replicas} replicas created)`).join(', ') : '<none>'));
@@ -1174,6 +1190,8 @@ KUBE.delete = (S, o, ns, stdin) => {
     const KK = CT.KINDS[t.kind]; if (!KK) { errs.push(`error: the server doesn't have a resource type "${t.kind}"`); continue; }
     const f = forbid(S, o, 'delete', t.kind, t.ns, t.name); if (f) { errs.push(f); continue; }
     const x = K.get(L, t.kind, KK.ns ? t.ns : null, t.name); if (!x) { errs.push(nf(t.kind, t.name)); continue; }
+    const dm = dryMode(o); if (dm === 'bad') return E(`error: Invalid dry-run value (${o['dry-run']}). Must be "none", "server", or "client".`);
+    if (dm) { out.push(`${kref(t.kind)} "${t.name}" deleted (${dm === 'server' ? 'server ' : ''}dry run)`); continue; }
     if (t.kind === 'Namespace') { if (['default', 'kube-system', 'kube-public', 'kube-node-lease'].includes(t.name)) { errs.push(`Error from server (Forbidden): namespaces "${t.name}" is forbidden: this namespace may not be deleted`); continue; } Object.keys(L.k8s.o).forEach(kd => { if (CT.KINDS[kd] && CT.KINDS[kd].ns) K.list(L, kd, t.name).forEach(y => K.del(L, kd, t.name, y.metadata.name)); }); }
     K.del(L, t.kind, KK.ns ? t.ns : null, t.name);
     if (t.kind === 'Deployment') { CT.rsOf(L, x).forEach(r => { K.list(L, 'Pod', t.ns).filter(p => p.ownerRS === r.metadata.name).forEach(p => K.del(L, 'Pod', t.ns, p.metadata.name)); K.del(L, 'ReplicaSet', t.ns, r.metadata.name); }); K.list(L, 'HorizontalPodAutoscaler', t.ns).filter(h => h.spec.scaleTargetRef.name === t.name); }
@@ -1512,7 +1530,7 @@ KUBE.top = (S, o, ns) => {
     const rows = ps.map(p => [p, CT.podView(L, p)]).filter(([, v]) => v.cstate === 'Running' || v.last);
     ev(S, { t: 'top', ns });
     if (!rows.length) return E(`error: Metrics not available for pod ${ns}, age: 0s`);
-    return R(table([(o.A ? ['NAMESPACE'] : []).concat(['NAME', 'CPU(cores)', 'MEMORY(bytes)'])].concat(rows.map(([p, v]) => (o.A ? [p.metadata.namespace] : []).concat([p.metadata.name, v.cpu + 'm', Math.round(v.mem) + 'Mi']))), 3));
+    return R(table([(o.A ? ['NAMESPACE'] : []).concat(['NAME', 'CPU(cores)', 'MEMORY(bytes)'])].concat(rows.map(([p, v]) => (o.A ? [p.metadata.namespace] : []).concat([p.metadata.name, Math.max(1, v.cpu + (v.cpu > 20 ? CT.util.h32(p.metadata.name) % 21 - 10 : 0)) + 'm', Math.round(v.mem + (v.mem > 40 ? CT.util.h32(p.metadata.name + 'm') % 17 - 8 : 0)) + 'Mi']))), 3));
   }
   return E('error: unknown command "' + (what || '') + '"\nAvailable Commands:\n  node        Display resource (CPU/memory) usage of nodes\n  pod         Display resource (CPU/memory) usage of pods');
 };

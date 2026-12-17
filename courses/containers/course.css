@@ -32,6 +32,7 @@
 .ct-acts, .ct-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ct-ctl label { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
 .ct-fb { min-height: 1.6em; padding: 8px 12px; border-radius: 8px; background: var(--ct-panel); border-inline-start: 4px solid var(--ct-line); }
+.ct-fb:empty { display: none; }
 .ct-fb[data-ok="1"] { border-color: var(--ct-good); }
 .ct-fb[data-ok="0"] { border-color: var(--ct-bad); }
 /* atelier terminal */

@@ -119,11 +119,11 @@ W.ctSched = (el, o = {}, solve = () => {}) => {
 
 // ---------------------------------------------------------------------------------- 4. sélecteurs et NetworkPolicy
 const PODS = [
-  { n: 'api-7c9-x2k4q', ns: 'billetterie', l: { app: 'api', tier: 'backend' } },
-  { n: 'api-7c9-m8p2d', ns: 'billetterie', l: { app: 'api', tier: 'backend', canary: 'true' } },
-  { n: 'worker-5d4-q9r1', ns: 'billetterie', l: { app: 'worker', tier: 'backend' } },
-  { n: 'boutique-web-6f8-z7t2', ns: 'boutique', l: { app: 'boutique-web', tier: 'frontend' } },
-  { n: 'traefik-6sx-cf4mw', ns: 'traefik', l: { 'app.kubernetes.io/name': 'traefik' } },
+  { n: 'api-7c9d5bf64-x2k4q', ns: 'billetterie', l: { app: 'api', tier: 'backend' } },
+  { n: 'api-7c9d5bf64-m8p2d', ns: 'billetterie', l: { app: 'api', tier: 'backend', canary: 'true' } },
+  { n: 'worker-5d4c8f97b-q9r2x', ns: 'billetterie', l: { app: 'worker', tier: 'backend' } },
+  { n: 'boutique-web-h86ps6b526-z7t2w', ns: 'boutique', l: { app: 'boutique-web', tier: 'frontend' } },
+  { n: 'traefik-6sxdkljt78-cf4mw', ns: 'traefik', l: { 'app.kubernetes.io/name': 'traefik' } },
 ];
 const SEL_ROUNDS = [
   { q: 'Service <code>api</code> du namespace billetterie, <code>selector: { app: api }</code>', m: p => p.ns === 'billetterie' && p.l.app === 'api', w: 'Le Service ne regarde que son namespace et tous les labels du sélecteur doivent être présents : le label canary en plus ne gêne pas.' },
@@ -175,7 +175,7 @@ W.ctRollout = (el, o = {}, solve = () => {}) => {
   const want = 3; let surge = 1, unav = 1, bad = false, st = null, seenSafe = false, seenBad = false;
   const ui = frame(el, 'Rolling update de api (3 réplicas)', 'Deployment', `<div class="ct-ctl"><label>maxSurge <select data-k="s"><option>0</option><option selected>1</option><option>2</option></select></label><label>maxUnavailable <select data-k="u"><option>0</option><option selected>1</option><option>2</option></select></label><label><input type="checkbox" data-k="b"> image 1.6.0 défaillante</label></div><div class="ct-pods2" aria-live="polite"></div><div class="ct-acts"><button type="button" data-a="start" class="ct-primary">Démarrer la mise à jour</button><button type="button" data-a="step">Étape suivante</button></div><pre class="ct-out"></pre>`);
   const draw = () => {
-    if (!st) { ui.q('.ct-pods2').innerHTML = ''; return; }
+    if (!st) { ui.q('.ct-pods2').innerHTML = '<span class="ct-p ct-old">1.5.0</span>'.repeat(want); ui.q('.ct-out').textContent = `pods : ${want}   prêts : ${want}   (1.5.0 en service, aucune bascule en cours)`; return; }
     ui.q('.ct-pods2').innerHTML = st.pods.map(p => `<span class="ct-p ct-${p.v}${p.ready ? '' : ' ct-nr'}">${p.v === 'old' ? '1.5.0' : '1.6.0'}${p.ready ? '' : ' ✗'}</span>`).join('');
     const ready = st.pods.filter(p => p.ready).length;
     ui.q('.ct-out').textContent = `pods : ${st.pods.length} (max ${want + surge})   prêts : ${ready} (min ${want - unav})\n` + st.log.join('\n');

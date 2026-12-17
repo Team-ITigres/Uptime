@@ -855,7 +855,7 @@ function oneShot(L, host, c, img, cmd) {
   if (/^cat \/etc\/os-release/.test(w)) return { code: 0, out: containerFile(L, host, c, '/etc/os-release').trimEnd() };
   if (/^id$/.test(w)) { const u = uidOf(CUSER(img, c)); return { code: 0, out: `uid=${u}(${u === 0 ? 'root' : CUSER(img, c).replace(/^\d+$/, 'u' + u)}) gid=${u}(${u === 0 ? 'root' : 'node'})` }; }
   if (/^whoami$/.test(w)) return { code: 0, out: uidOf(CUSER(img, c)) === 0 ? 'root' : CUSER(img, c) };
-  if (/^uname/.test(w)) return { code: 0, out: 'Linux' + (/-a/.test(w) ? ' ' + c.id.slice(0, 12) + ' 6.12.57+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.57-1 (2025-11-05) x86_64 Linux' : '') };
+  if (/^uname/.test(w)) return { code: 0, out: /-a/.test(w) ? 'Linux ' + c.id.slice(0, 12) + ' 6.12.57+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.57-1 (2025-11-05) x86_64 Linux' : /-r/.test(w) ? '6.12.57+deb13-amd64' : /-m/.test(w) ? 'x86_64' : 'Linux' };
   if (/^(wget|curl)\b/.test(w)) { const m = w.match(/https?:\/\/\S+/); return { code: 0, out: m ? 'Connecting to ' + m[0].split('/')[2] : '' }; }
   if (!img.sh && /^\/bin\/sh/.test(cmd[0] || '')) return { code: 127, out: 'exec /bin/sh: no such file or directory' };
   return { code: 0, out: '' };
