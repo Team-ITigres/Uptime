@@ -24,6 +24,7 @@
   }
   const sources = {
     files: {
+      job: "BJ-FICHIERS01",
       label: "SRV-FICHIERS01",
       owner: "Léa",
       size: 620,
@@ -33,6 +34,7 @@
       test: "Ouvrir Budget.xlsx avec un compte DAF, comparer les formules et vérifier le refus au compte boutique.",
     },
     sql: {
+      job: "BJ-SQL01",
       label: "SQL01 · Billetterie",
       owner: "Sofiane",
       size: 240,
@@ -42,6 +44,7 @@
       test: "Contrôler la base restaurée, rapprocher le dernier billet et vérifier une réservation avec annulation.",
     },
     ad: {
+      job: "BJ-AD01",
       label: "SRV-AD01",
       owner: "Quentin",
       size: 80,
@@ -51,6 +54,7 @@
       test: "Suivre le plan de récupération de forêt en enclave. Contrôler DNS, SYSVOL, authentification et réplication avant reconnexion.",
     },
     mail: {
+      job: "BJ-M365",
       label: "M365 · Aurora",
       owner: "Hugo",
       size: 450,
@@ -65,6 +69,7 @@
       test: "Comparer expéditeur, pièce jointe et destinataires dans une boîte témoin. Contrôler les droits de partage à part.",
     },
     entra: {
+      job: "BJ-ENTRA",
       label: "Entra · aurora-sport.fr",
       owner: "Quentin",
       size: 12,
@@ -74,6 +79,7 @@
       test: "Comparer les identifiants des groupes et les références des stratégies dans le bac de recette. Aucun secret exporté.",
     },
     web: {
+      job: "BJ-WEB01",
       label: "web01",
       owner: "Sofiane",
       size: 40,
@@ -135,7 +141,7 @@
       exports: [],
       repo: {
         local: {
-          label: "Coffre Linux",
+          label: "Repo01-Durci",
           site: "Siège",
           type: "XFS",
           limit: 12000,
@@ -144,7 +150,7 @@
           online: true,
         },
         cloud: {
-          label: "Objet distant",
+          label: "S3-Paris",
           site: "Paris · eu-west-3",
           type: "S3",
           limit: 24000,
@@ -153,7 +159,7 @@
           online: true,
         },
         tape: {
-          label: "Rotation externe",
+          label: "Bandes-Ondalis",
           site: "Ondalis",
           type: "LTO",
           limit: 8000,
@@ -218,6 +224,13 @@
     for (const field of Object.values(fields)) L.controls[field.id] = field.initial;
     return L;
   }
+  // Nom de la sauvegarde tel que Veeam l'affiche : tâche primaire, tâche de copie ou tâche de bande.
+  function backupName(L, job, repo) {
+    const j = L.jobs[job], name = sources[job].job;
+    if (repo === "tape") return "TJ-" + name.slice(3) + "-Ondalis";
+    if (repo === j.repo) return name;
+    return j.copyName || "BCJ-" + name.slice(3) + "-" + (L.repo[repo]?.label || repo);
+  }
   function getPoint(L, id) {
     return L.points.find((p) => p.id === id);
   }
@@ -237,7 +250,7 @@
   function maintenanceReady(L) {
     const h = L.host;
     return h.vaultAccount && h.vaultPasswordLocked && h.vaultShell === "/usr/sbin/nologin" &&
-      sshRestricted(L) && h.firewall.rules.some((rule) => rule.port === 7443 && rule.from === "10.40.8.0/24");
+      sshRestricted(L) && h.firewall.rules.some((rule) => [6162, 7443].includes(rule.port) && rule.from === "10.40.8.0/24");
   }
   function hardened(L) {
     let h = L.host;
@@ -718,6 +731,7 @@
     );
   }
   Object.assign(B, {
+    backupName,
     base,
     clone,
     date,

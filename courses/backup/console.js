@@ -5,37 +5,93 @@ B.mount=function(el,ctx){
 
 const L=ctx.L, {sources,stages,groups,fields,date,day}=B;
 const roles=['Quentin','Karim','Sofiane','Hugo','Léa','Thomas','Ondalis'];
-const nav={
-'Pilotage':{home:'Synthèse',alerts:'Alertes',coverage:'Couverture',timeline:'Horloge',events:'Journal'},
-'Protection':{jobs:'Tâches',runs:'Exécutions',connectors:'Connecteurs',points:'Points',retention:'Rétention'},
-'Infrastructure':{repos:'Dépôts',host:'Hôte Linux',keys:'Clés',capacity:'Capacité',copies:'Copies'},
-'Reprise':{tests:'Essais',reports:'Rapports',plan:'Plan de reprise',transfer:'Transfert',drill:'Panne simulée'},
-'Assurance':{audit:'Audit',reviews:'Revues',exports:'Bilans',notes:'Consignes',guides:'Procédures'}
-};
-const titles=Object.assign({},...Object.values(nav),{job:'Paramètres de tâche',repo:'Paramètres du dépôt',point:'Point de restauration',test:'Détail de l’essai',report:'Preuve de reprise',group:'Dossier d’audit',control:'Fiche de contrôle',auditfile:'Bilan figé',guide:'Mode opératoire',source:'Fiche de charge',compare:'Comparer les points',key:'Version de clé',run:'Session de collecte',incident:'Chronologie de crise',forecast:'Projection des écritures',search:'Recherche globale',note:'Suivi de consigne',calendar:'Échéancier',trace:'Traçabilité',diff:'Écart entre bilans',matrix:'Dépendances',window:'Fenêtre de reprise',simulation:'Simulation enregistrée'});
-const parents={job:'jobs',repo:'repos',point:'points',test:'tests',report:'reports',group:'audit',control:'audit',auditfile:'exports',guide:'guides',source:'coverage',compare:'points',key:'keys',run:'runs',incident:'plan',forecast:'capacity',search:'home',note:'notes',calendar:'timeline',trace:'reports',diff:'exports',matrix:'audit',window:'plan',simulation:'drill'};
+// Vues du volet de navigation (bas gauche) et arborescence de chaque vue, comme dans la console Veeam B&R.
+// Les identifiants de page restent ceux de la version précédente (L.ui.route est sauvegardé).
+const VIEWS=[
+ {id:'home',label:'Home',icon:'home',tree:[
+  ['home','Threat Center'],
+  ['jobs','Jobs',[['jobs','Backup'],['retention','GFS Retention']]],
+  ['points','Backups',[['points/local','Disk'],['points/cloud','Object Storage'],['points/tape','Tape']]],
+  ['runs/24h','Last 24 Hours',[['runs/ok','Success'],['runs/warn','Warning'],['runs/fail','Failed']]],
+  ['plan','Recovery Plans',[['incident','Crisis Timeline'],['window','Recovery Window'],['matrix','Dependencies'],['transfer','Transfer Estimate'],['drill','Failure Simulation']]],
+  ['audit','Security & Compliance',[['reviews','Reviews'],['exports','Snapshots']]]
+ ]},
+ {id:'inventory',label:'Inventory',icon:'inventory',tree:[
+  ['coverage','Protected Workloads'],['connectors','Microsoft 365 & Entra ID'],['alerts','Malware Detection & Alarms']
+ ]},
+ {id:'infra',label:'Backup Infrastructure',icon:'infra',tree:[
+  ['repos','Backup Repositories',[['repo/local','Repo01-Durci'],['repo/cloud','S3-Paris']]],
+  ['host','Managed Servers',[['host','repo01 (Linux)']]],
+  ['keys','Credentials & Passwords',[['keys','Data Encryption Passwords']]]
+ ]},
+ {id:'storage',label:'Storage Infrastructure',icon:'storage',tree:[
+  ['capacity','Capacity Planning'],['copies','Off-site Copies']
+ ]},
+ {id:'tape',label:'Tape Infrastructure',icon:'tape',tree:[
+  ['repo/tape','Libraries',[['repo/tape','MSL-Ondalis']]],['points/tape','Media',[['points/tape','ONDA01L9']]]
+ ]},
+ {id:'files',label:'Files',icon:'files',tree:[
+  ['guides','vbr01',[['guides','C:\\PRA\\Procédures'],['notes','C:\\PRA\\Consignes']]],['host','repo01',[['host','/srv/vault']]]
+ ]},
+ {id:'history',label:'History',icon:'history',tree:[
+  ['runs','Jobs'],['tests','Restore'],['reports','Restore Reports'],['events','System'],['timeline','Lab Clock',[['calendar','Schedule']]]
+ ]}
+];
+const titles={home:'Threat Center',alerts:'Malware Detection & Alarms',coverage:'Protected Workloads',timeline:'Lab Clock',events:'System',
+ jobs:'Jobs',runs:'Sessions',connectors:'Microsoft 365 & Entra ID',points:'Backups',retention:'GFS Retention',
+ repos:'Backup Repositories',host:'repo01 (Linux)',keys:'Data Encryption Passwords',capacity:'Capacity Planning',copies:'Off-site Copies',
+ tests:'Restore',reports:'Restore Reports',plan:'Recovery Plans',transfer:'Transfer Estimate',drill:'Failure Simulation',
+ audit:'Security & Compliance',reviews:'Reviews',exports:'Snapshots',notes:'Consignes',guides:'Procédures',
+ job:'Edit Backup Job',repo:'Edit Backup Repository',point:'Restore Point',test:'Restore Session',report:'Restore Report',group:'Control Group',control:'Control',auditfile:'Compliance Snapshot',guide:'Procédure',source:'Workload',compare:'Compare Restore Points',key:'Data Encryption Password',run:'Session Report',incident:'Crisis Timeline',forecast:'Write Forecast',search:'Search',note:'Consigne',calendar:'Schedule',trace:'Traceability',diff:'Snapshot Diff',matrix:'Dependencies',window:'Recovery Window',simulation:'Simulation Result'};
+const parents={job:'jobs',repo:'repos',point:'points',test:'tests',report:'reports',group:'audit',control:'audit',auditfile:'exports',guide:'guides',source:'coverage',compare:'points',key:'keys',run:'runs',incident:'plan',forecast:'capacity',search:'home',note:'notes',calendar:'timeline',trace:'reports',diff:'exports',matrix:'plan',window:'plan',simulation:'drill',retention:'jobs'};
 const icons={
-'Pilotage':'M3 19V5m0 14h18M6 15l4-5 4 2 6-7',
-'Protection':'M12 3 4 6v6q0 6 8 9 8-3 8-9V6z M8 12l3 3 5-6',
-'Infrastructure':'M3 4h18v6H3z M3 14h18v6H3z M6 7h3m-3 10h3',
-'Reprise':'M4 10a8 8 0 1 1 1 7 M4 4v6h6 M12 8v5l3 2',
-'Assurance':'M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h4',
+'home':'M3 11l9-7 9 7v9H5v-9 M9 20v-6h6v6',
+'inventory':'M4 5h16v4H4z M4 11h16v4H4z M4 17h16v3H4z',
+'infra':'M3 4h18v6H3z M3 14h18v6H3z M6 7h3m-3 10h3',
+'storage':'M4 6c0-2 16-2 16 0v12c0 2-16 2-16 0z M4 6c0 2 16 2 16 0 M4 12c0 2 16 2 16 0',
+'tape':'M3 6h18v12H3z M8 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M16 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M8 14.5h8',
+'files':'M3 6h7l2 2h9v11H3z',
+'history':'M4 10a8 8 0 1 1 1 7 M4 4v6h6 M12 8v5l3 2',
 'Retour':'M18 12H5m7-7-7 7 7 7',
 'Actualiser':'M4 10a8 8 0 1 1 1 7 M4 4v6h6',
-'Recherche':'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6'
+'Recherche':'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+'menu':'M4 6h16M4 12h16M4 18h16',
+'job':'M4 5h16v14H4z M4 9h16 M8 13h8',
+'start':'M7 4l13 8-13 8z',
+'full':'M5 4h14v16H5z M9 9h6 M9 13h6',
+'stop':'M6 6h12v12H6z',
+'restore':'M4 12a8 8 0 1 0 3-6.3 M4 4v5h5',
+'validate':'M5 12l4 4 10-10',
+'scan':'M12 3 4 6v6q0 6 8 9 8-3 8-9V6z M9 12l2 2 4-4',
+'copy':'M8 8h12v12H8z M4 4h12v4 M4 4v12h4',
+'edit':'M4 20h4L19 9l-4-4L4 16z',
+'enable':'M12 3v9 M6.3 7.3a8 8 0 1 0 11.4 0',
+'repo':'M4 6c0-2 16-2 16 0v12c0 2-16 2-16 0z M4 6c0 2 16 2 16 0',
+'secure':'M6 11h12v9H6z M8 11V7a4 4 0 0 1 8 0v4',
+'clock':'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18 M12 7v5l3 2',
+'import':'M12 3v12 M7 10l5 5 5-5 M4 20h16',
+'export':'M12 15V3 M7 8l5-5 5 5 M4 20h16',
+'key':'M14 7a4 4 0 1 1-1.2 2.8L4 18v2h3v-2h2v-2h2l1.8-1.8',
+'plan':'M5 4h14v16H5z M8 9h8 M8 13h8 M8 17h4',
+'chevron':'M9 6l6 6-6 6'
 };
+const viewOf=route=>{const [pg,ix]=route.split('/');for(const v of VIEWS){const flat=v.tree.flatMap(([r,,kids])=>[r,...(kids||[]).map(k=>k[0])]);if(flat.includes(route))return v.id}for(const v of VIEWS){const flat=v.tree.flatMap(([r,,kids])=>[r,...(kids||[]).map(k=>k[0])]).map(x=>x.split('/')[0]);if(flat.includes(pg))return v.id}return 'home'};
 const esc=x=>String(x??'').replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]));
 const svg=name=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
 const fmt=n=>Number(n).toLocaleString('fr-FR');
 const gib=n=>fmt(n)+' Gio',min=n=>n==null?'Non mesuré':fmt(n)+' min',pct=(a,b)=>b?Math.round(a/b*100):0;
-const jobName=id=>sources[id]?.label||id,repoName=id=>L.repo[id]?.label||id||'Aucune';
+const jobName=id=>sources[id]?.job||id,repoName=id=>L.repo[id]?.label||id||'Aucune';
 const labels=obj=>Object.entries(obj).map(([id,x])=>[id,x.label]);
 const repoOptions=()=>labels(L.repo);
 const keyOptions=()=>Object.keys(L.key.versions);
 const idList=(list,key='id')=>list.map(x=>x[key]);
 const tag=(s,type='neutral')=>`<span class="bk-tag bk-${type}">${esc(s)}</span>`;
 const status=(ok,yes='Oui',no='Non')=>tag(ok?yes:no,ok?'ok':'warn');
-const verdict=s=>tag(s,['OK','Éprouvé','Sans détection','Validé'].includes(s)?'ok':['Alerte','Urgent','Échec','Écart','Critique'].includes(s)?'bad':'warn');
+const verdict=s=>tag(s,['OK','Éprouvé','Sans détection','Validé','Success','Clean'].includes(s)?'ok':['Alerte','Urgent','Échec','Écart','Critique','Failed','Infected'].includes(s)?'bad':'warn');
+const vdate=t=>{if(t==null)return '';const d=date(t);return d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4)+' '+d.slice(11)};
+const vres=s=>({OK:'Success',Partiel:'Warning','Échec':'Failed'}[s]||s);
+const fmtDur=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+':00';
+const jobType=id=>id==='mail'?'Microsoft 365 Backup':id==='entra'?'Entra ID Backup':'VMware Backup';
 const small=x=>`<span class="bk-sub">${esc(x)}</span>`;
 const mono=x=>`<code>${esc(x)}</code>`;
 const stamp=t=>t==null?'—':`<time datetime="${date(t).replace(' ','T')}:00Z">${date(t)}</time>`;
@@ -90,12 +146,13 @@ function check(name,label,value,help=''){
 }
 const plain=html=>String(html??'').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
 const fold=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const compactTables=['Jobs','Sessions','Backup Repositories','Restore','Data Encryption Passwords','Restore points','Targets','RPO','Objects','Objects in job','Projected sessions'];
 function table(name,heads,rows,emptyText='Aucune ligne pour cette sélection.'){
  if(!rows.length)return empty(emptyText);
  const key=String(++sequence);
  cache[key]={name,heads,rows,emptyText};
  const st=tableState[name]??={q:'',order:-1,dir:1,offset:0,size:12};
- return `<div class="bk-table" data-table="${key}"><div class="bk-tools"><label>${svg('Recherche')}<input type="search" value="${esc(st.q)}" placeholder="Filtrer…" aria-label="Filtrer ${esc(name)}"></label></div><div data-results>${tableBody(key)}</div></div>`
+ return `<div class="bk-table${compactTables.includes(name)?' vb-compact':''}" data-table="${key}"><div class="bk-tools"><label>${svg('Recherche')}<input type="search" value="${esc(st.q)}" placeholder="Type in an object name to search for" aria-label="Search ${esc(name)}"></label></div><div data-results>${tableBody(key)}</div></div>`
 }
 function tableBody(key){
  const {name,heads,rows}=cache[key],st=tableState[name];
@@ -143,12 +200,12 @@ function confirm(title,description,label,fn){
  modal.innerHTML=`<h3>${esc(title)}</h3>${text(description)}${actions(button('Annuler',dismiss),button(label,()=>{dismiss();fn()},'danger'))}`;
  modal.addEventListener('cancel',e=>{e.preventDefault();dismiss()});root.appendChild(modal);modal.showModal()
 }
-function go(route){
+function go(route,silent=false){
  const parts=String(route||'home').split('/');
  page=Object.hasOwn(titles,parts[0])?parts[0]:'home';id=parts[1]||'';extra=parts[2]||'';
  L.ui.route=[page,id,extra].filter(Boolean).join('/');
- ctx.setUrl('backup.aurora.local/'+L.ui.route);
- render(true);ctx.changed()
+ ctx.setUrl('vbr01.aurora.local/console/'+L.ui.route);
+ render(true);if(!silent)ctx.changed()
 }
 function missing(route='home'){
  return empty('Élément absent','La référence a expiré ou la session a changé.',link(route,titles[route],'primary'))
@@ -156,29 +213,35 @@ function missing(route='home'){
 function owners(name='owner',current='Quentin'){return select(name,'Responsable',roles,current)}
 function metricAge(ex){return ex.age==null?'—':min(ex.age)}
 function rangeLabel(a,b){return date(a)+' → '+date(b)+' UTC'}
-function connection(k){return status(B.ready(L,k),'Accessible','Indisponible')}
+function connection(k){return status(B.ready(L,k),'Available','Unavailable')}
 function integrity(p){
  const reason=B.reason(L,p);
- return reason?tag(reason,'bad'):p.verified?tag('Chaîne vérifiée','ok'):tag('À vérifier','warn')
+ return reason?tag(reason,'bad'):p.verified?tag('Validated','ok'):tag('Not validated','warn')
 }
 function lockInfo(p){
- if(p.hold)return tag('Gel actif','info');
- if(!p.until)return tag('Sans verrou');
- return tag((p.until>L.now?'Jusqu’au ':'Expiré le ')+date(p.until),p.until>L.now?'ok':'warn')
+ if(p.hold)return tag('Legal hold','info');
+ if(!p.until)return tag('Not immutable');
+ return tag((p.until>L.now?'Immutable until ':'Expired ')+vdate(p.until),p.until>L.now?'ok':'warn')
 }
 function jobBadges(j){
  return row(status(j.enabled,'Active','Suspendue'),tag(j.method,j.method==='Crash'?'warn':'info'),j.crypto?tag('Chiffrée','ok'):tag('En clair','warn'))
 }
 function home(){
- const jobs=Object.values(L.jobs),exposures=jobs.map(j=>B.exposure(L,j.id)),alerts=B.tasks(L);
- const urgent=alerts.filter(a=>a.level==='Urgent'),active=jobs.filter(j=>j.enabled),successful=L.runs.filter(r=>r.status==='OK');
+ const jobs=Object.values(L.jobs),ex=jobs.map(j=>B.exposure(L,j.id)),alerts=B.tasks(L);
+ const active=jobs.filter(j=>j.enabled),day=L.runs.filter(r=>L.now-r.time<1440);
+ const score=(n,d)=>d?Math.round(n/d*100):0;
+ const cards=[['Platform Security Compliance',score(Object.keys(groups).reduce((n,g)=>n+B.score(L,g).ok,0),Object.keys(fields).length),'audit'],
+  ['Data Recovery Health',score(ex.filter(x=>x.safe>0).length,jobs.length),'points'],
+  ['Data Protection Status',score(active.length,jobs.length),'jobs'],
+  ['Backup Immutability',score(ex.filter(x=>x.immutable>0).length,jobs.length),'repos']];
  return stack(
- `<div class="bk-hero"><div><span class="bk-eyebrow">Aurora · exploitation</span><h2>${esc(L.spec?.title||'Protection et restauration')}</h2>${text(L.plan.incident?'Collecte suspendue. Travaille depuis le réseau de reprise.':'Les heures du laboratoire sont en UTC. Les tâches planifiées s’exécutent quand tu avances l’horloge.')}</div>${link(L.plan.incident?'incident':'jobs',L.plan.incident?'Ouvrir la crise':'Gérer les tâches','primary')}</div>`,
- stats(metric('Tâches actives',active.length+' / '+jobs.length,'Sources configurées'),metric('Points',L.points.length,exposures.reduce((n,x)=>n+x.valid,0)+' accessibles'),metric('Sessions réussies',successful.length+' / '+L.runs.length,'Copies comprises'),metric('Alertes urgentes',urgent.length,'À qualifier',urgent.length?'bad':'ok')),
- section('Accès direct',actions(...['jobs','repos','points','keys','tests','plan','audit'].map(k=>link(k,titles[k],'quiet')))),
- grid(section('Occupation',stack(...Object.keys(L.repo).map(repo=>storageBar(repo))),link('capacity','Prévoir')),section('Garanties observées',stack(meter(exposures.filter(x=>x.immutable).length,jobs.length,'Sources avec chaîne verrouillée'),meter(exposures.filter(x=>x.safe).length,jobs.length,'Source vérifiée et analysée'),meter(exposures.filter(x=>x.evidence).length,jobs.length,'Source avec rapport')),link('coverage','Détailler'))),
- section('À traiter',alertRows(alerts.slice(0,5)),link('alerts','Toutes les alertes')),
- section('Dernières opérations',eventRows(L.ev.slice(0,6)),link('events','Journal complet'))
+ L.plan.incident?hint('Incident en cours','Collecte suspendue. Travaille depuis le réseau de reprise : Recovery Plans › Crisis Timeline.','bad'):'',
+ section('Data Platform Scorecard',`<div class="vb-score">${cards.map(([t,v,r])=>{const k=++sequence;callbacks[k]=()=>go(r);return `<button type="button" class="vb-card" data-bk="${k}"><span>${esc(t)}</span><strong class="bk-${v>=80?'ok':v>=40?'warn':'bad'}">${v} %</strong><progress value="${v}" max="100" aria-label="${esc(t)}"></progress></button>`}).join('')}</div>`),
+ grid(section('Malware Detection',kv([['Clean restore points',L.points.filter(p=>p.scan==='Sans détection').length],['Infected',L.points.filter(p=>p.scan==='Alerte').length],['Not scanned',L.points.filter(p=>p.scan==='À analyser').length]]),link('alerts','Details')),
+  section('Last 24 Hours',kv([['Sessions',day.length],['Success',day.filter(r=>r.status==='OK').length],['Warning',day.filter(r=>r.status==='Partiel').length],['Failed',day.filter(r=>r.status==='Échec').length]]),link('runs/24h','Show sessions'))),
+ section('Top Protected Workloads with RPO Anomalies',table('RPO',['Workload','Job','Last restore point','Age','RPO','Status'],ex.map(x=>[link('source/'+x.id,sources[x.id].label),jobLink(x.id),pointLink(B.latest(L,x.id)?.id),x.age==null?'—':min(x.age),min(L.plan.rpo),x.age==null?tag('No restore point','warn'):verdict(x.age<=L.plan.rpo?'Success':'Warning')]))),
+ section('Storage',stack(...Object.keys(L.repo).map(repo=>storageBar(repo))),link('capacity','Capacity Planning')),
+ alerts.length?section('Attention Required',alertRows(alerts.slice(0,5)),link('alerts','All alarms')):''
  )
 }
 function storageBar(id){
@@ -214,7 +277,7 @@ function source(){
  const s=sources[id];if(!s)return missing('coverage');
  const ex=B.exposure(L,id),j=L.jobs[id];
  return stack(section(s.label,kv([['Référent',esc(s.owner)],['Taille logique',gib(s.size)],['Changement par passage',gib(s.delta)],['Méthode attendue',esc(s.method)],['Mise en œuvre',jobBadges(j)],['RPO courant du plan',min(L.plan.rpo)],['Âge du dernier lisible',metricAge(ex)],['Prochaine collecte',j.enabled?stamp(j.next):'Inactive']]),link('job/'+id,'Paramètres')),
- grid(section('Objets disponibles',list(s.objects.map(mono))),section('Contrôle métier',text(s.test)+link('tests','Essais'))),
+ grid(section('Objets disponibles',list(s.objects.map(mono))),section('Contrôle métier',text(s.test)+link('tests','Restore'))),
  section('Points de la charge',pointRows(L.points.filter(p=>p.job===id))),section('Historique de preuve',reportRows(L.reports.filter(r=>r.job===id))))
 }
 
@@ -234,66 +297,90 @@ const methodText={
  entra:'Collecte des manifestes de configuration et des correspondances. Les certificats privés et autres secrets ne figurent pas dans ces exports.',
  web:'Le script de préparation stabilise les fichiers avant la prise de vue. Les secrets de déploiement suivent un processus de récupération distinct.'
 };
+
+
+
+
+
+
+
+
 function jobs(){
- const rows=Object.values(L.jobs).map(j=>[jobLink(j.id),jobBadges(j),esc(j.mode)+small('Toutes les '+min(j.interval)),repoLink(j.repo)+small('Copie · '+repoName(j.copy)),j.enabled?stamp(j.next):'—',button('Exécuter',()=>execute(j.id))]);
- return stack(section('Politiques de collecte',table('Tâches',['Charge','État','Méthode','Destination','Échéance UTC','Action'],rows),link('runs','Exécutions')),
- grid(section('Lire une tâche',text('Ouvre le nom de la charge pour régler sa fréquence, sa chaîne et ses copies. Enregistrer recalcule la prochaine échéance depuis l’heure courante. Une exécution à la demande ne la décale pas.')+link('calendar','Échéancier')),
- section('Avant une collecte distante',text('La destination de copie doit être en ligne, avec assez d’espace pour une image autonome. Un défaut de cette deuxième écriture laisse le premier point disponible.')+link('repos','Vérifier les dépôts'))),
- details('Comparatif des types',kv(modes.map(m=>[m,esc(modeText[m])]))))
+ const rows=Object.values(L.jobs).map(j=>{
+  const r=L.runs.find(x=>x.job===j.id),last=r?vres(r.status):'';
+  return [jobLink(j.id),esc(jobType(j.id)),esc(sources[j.id].label),esc(j.enabled?'Stopped':'Disabled'),r?vdate(r.time):'',last?verdict(last):'',j.enabled?vdate(j.next):'&lt;Disabled&gt;',esc(repoName(j.repo))+(j.copy?small('Copy → '+B.backupName(L,j.id,j.copy)):''),button('Start',()=>execute(j.id),'quiet',!j.enabled,'start')]
+ });
+ return stack(table('Jobs',['Name','Type','Objects','Status','Last Run','Last Result','Next Run','Target',''],rows),
+ hint('Lire la grille','Le nom ouvre l’assistant Edit Backup Job. Start lance un passage immédiat avec la politique enregistrée sans décaler Next Run. Une tâche désactivée (Disable) ne s’exécute ni à la demande ni à l’échéance.'),
+ details('Types de sauvegarde du simulateur',kv(modes.map(m=>[modeLabel[m],esc(modeText[m])]))))
 }
 function execute(job,force){
- mutate(()=>B.run(L,job,force),p=>'Point '+p.id+' écrit · '+p.type+' · '+gib(p.size)+(L.jobs[job].copy?' · copie terminée':''))
+ mutate(()=>B.run(L,job,force),p=>jobName(job)+' · '+(p.full?'full':'incremental')+' restore point '+p.id+' · '+gib(p.size)+(L.jobs[job].copy?' · backup copy completed':''))
 }
-function controlsJob(j){
- const api=Object.hasOwn(L.scopes,j.id);
- return check('enabled','Activer la tâche',j.enabled,'Prérequis de toute exécution')+
- check('crypto','Chiffrer les données',j.crypto,'Clé à la prochaine écriture · '+L.key.active)+
- select('repo','Dépôt principal',repoOptions().filter(([k])=>k!=='tape'),j.repo)+
- select('copy','Copie automatique',[['','Aucune'],...repoOptions()],j.copy,'Autre dépôt, une image autonome par passage')+
- select('mode','Type de sauvegarde',modes,j.mode)+
- select('method','Cohérence applicative',['Crash',sources[j.id].method],j.method)+
- number('interval','Période en minutes',j.interval,15,10080,'Une journée = 1 440 min')+
- number('cycle','Points par cycle',j.cycle,2,90,'Base comprise, hors complètes systématiques')+
- (api?hint('Collecte logique','CBT indisponible sur les connecteurs API.'):check('cbt','Suivi des blocs (CBT)',j.cbt,'Réduit la lecture des changements'))+
- (j.id==='sql'?number('log','Journaux SQL en minutes',j.log,0,1440,'0 pour désactiver, méthode SQL requise'): '')
+const typeLabel=t=>({'Complète':'Full','Incrémentale':'Increment','Différentielle':'Differential','Synthétique':'Synthetic full','Copie autonome':'Full (copy)'}[t]||t);
+const modeLabel={'Complète':'Active full on every run','Incrémentale':'Incremental','Différentielle':'Differential (simulation)','Synthétique':'Incremental + synthetic full'};
+const methodLabel=m=>({Crash:'Disabled (crash-consistent)',VSS:'Application-aware processing (VSS)',SQL:'Application-aware processing + SQL Server','État système':'Application-aware processing (system state)',API:'Microsoft Graph API (no guest processing)',Script:'Pre-freeze / post-thaw scripts'}[m]||m);
+function wizard(name,stepsList,body,label,fn){
+ const key=++sequence;forms[key]=fn;
+ const cur=Math.min(local.wizard?.[name]??0,stepsList.length-1);
+ return `<form class="bk-form vb-wizard" data-form="${key}" data-wizard="${esc(name)}" aria-label="${esc(name)}"><ol class="vb-wsteps">${stepsList.map((t,i)=>`<li><button type="button" data-wstep="${i}"${i===cur?' aria-current="step"':''}>${esc(t)}</button></li>`).join('')}</ol><div class="vb-wbody">${body.map((b,i)=>`<section class="vb-wpage" data-i="${i}"${i===cur?'':' hidden'}><h3>${esc(stepsList[i])}</h3>${b}</section>`).join('')}<div class="vb-wnav"><button type="button" class="bk-btn" data-wmove="-1">&lt; Previous</button><button type="button" class="bk-btn" data-wmove="1">Next &gt;</button><button type="submit" class="bk-btn bk-primary">${esc(label)}</button><span class="bk-error" role="alert"></span></div></div></form>`
+}
+function job(){
+ const j=L.jobs[id],s=sources[id];if(!j)return missing('jobs');
+ const api=Object.hasOwn(L.scopes,id),preview=B.layout(L,j),last=B.latest(L,id,j.repo),session=L.runs.find(x=>x.job===id);
+ const warnings=[];
+ if(!B.ready(L,j.repo))warnings.push('Target repository unavailable.');
+ if(j.copy&&!B.ready(L,j.copy))warnings.push('Backup copy target unavailable.');
+ if(api&&!L.scopes[id])warnings.push('Microsoft 365 / Entra ID permissions not granted (Inventory).');
+ if(j.crypto&&!L.key.versions[L.key.active].available)warnings.push('Active encryption password unavailable.');
+ if(j.method==='Crash')warnings.push('Application-aware processing is disabled: crash-consistent backups only.');
+ if(L.plan.incident)warnings.push('Collecte suspendue pendant le confinement.');
+ const stepsList=['Name',api?'Objects':'Virtual Machines','Storage','Secondary Target','Guest Processing','Schedule','Summary'];
+ const pages=[
+  field('Name',`<input type="text" value="${esc(s.job)}" readonly>`)+field('Description',`<textarea rows="2" readonly>${esc('Sauvegarde de '+s.label+' · référent '+s.owner)}</textarea>`,'',true),
+  `<div class="vb-objs">${table('Objects in job',['Name','Type','Size'],[[esc(s.label),esc(api?'Microsoft 365 / Entra ID':'Virtual machine'),gib(s.size)]])}</div>`+small('Éléments restaurables : '+s.objects.join(' · ')),
+  select('repo','Backup repository',repoOptions().filter(([k])=>k!=='tape'),j.repo,'Free: '+gib(L.repo[j.repo].limit-B.used(L,j.repo)))+
+  number('cycle','Retention policy · restore points in chain',j.cycle,2,90,'Simulation : une nouvelle complète démarre quand la chaîne atteint ce nombre.')+
+  `<fieldset class="vb-adv"><legend>Advanced Settings</legend>${select('mode','Backup mode',modes.map(m=>[m,modeLabel[m]]),j.mode)}${check('crypto','Enable backup file encryption',j.crypto,'Password: '+L.key.active+(L.key.versions[L.key.active].available?'':' (unavailable)'))}${api?hint('Changed block tracking','Not applicable to Microsoft 365 / Entra ID backups (API).'):check('cbt','Use changed block tracking data',j.cbt,'Lit seulement les blocs modifiés sur la source.')}</fieldset>`,
+  select('copy','Configure secondary destinations for this job',[['','None'],...repoOptions().filter(([k])=>k!==j.repo&&k!=='tape').map(([k,l])=>[k,'Backup copy job → '+l])],j.copy,'Immediate copy: une image autonome est écrite sur le second dépôt après chaque passage.'),
+  select('method','Guest processing',['Crash',s.method].map(m=>[m,methodLabel(m)]),j.method)+(id==='sql'?number('log','SQL Server · Backup logs every (minutes)',j.log,0,1440,'0 = Truncate logs only. Requires application-aware processing.'):''),
+  check('enabled','Run the job automatically',j.enabled,'Décoché = tâche désactivée (Disable).')+number('interval','Periodically every (minutes)',j.interval,15,10080,'1 440 = Daily at 22:00'),
+  kv([['Job name',esc(s.job)],['Source',esc(s.label)],['Target',esc(repoName(j.repo))],['Next restore point',esc(typeLabel(preview.type))+' · '+gib(preview.size)],['Source read',gib(preview.read)],['Secondary target',j.copy?esc(repoName(j.copy)):'None'],['Repository immutability',esc(L.repo[j.repo].mode==='Aucun'?'Disabled':L.repo[j.repo].mode+' · '+L.repo[j.repo].days+' days')]])+small('Finish enregistre la tâche. Start (ruban) lance un passage immédiat.')
+ ];
+ return stack(warnings.length?hint('Attention required',warnings.join(' '),'warn'):'',
+  wizard('job-'+id,stepsList,pages,'Finish',submit(d=>B.config(L,id,readJob(d)),'Job saved. Use Start to run it now.')),
+  grid(section('Last session',kv([['Last restore point',pointLink(last?.id)],['Result',session?verdict(vres(session.status)):'None'],['Details',esc(session?.detail||'—')],['Owner',esc(s.owner)]])+actions(link('runs','History'),api?link('connectors','Permissions'):'')),
+  section('Next run',kv([['Start',j.enabled?vdate(j.next):'&lt;Disabled&gt;'],['Type',esc(typeLabel(preview.type))],['Parent',pointLink(preview.parent)],['Write',gib(preview.size)],['Copy',gib(j.copy?s.size:0)]]))),
+  section('Sessions',runRows(L.runs.filter(r=>r.job===id))))
 }
 function readJob(d){
  return {enabled:!!d.enabled,crypto:!!d.crypto,repo:d.repo,copy:d.copy,mode:d.mode,method:d.method,interval:+d.interval,cycle:+d.cycle,cbt:!!d.cbt,log:+(d.log||0)}
 }
-function job(){
- const j=L.jobs[id],s=sources[id];if(!j)return missing('jobs');
- const preview=B.layout(L,j),last=B.latest(L,id,j.repo),session=L.runs.find(x=>x.job===id);
- const warnings=[];
- if(!B.ready(L,j.repo))warnings.push('Dépôt principal inaccessible.');
- if(j.copy&&!B.ready(L,j.copy))warnings.push('Copie en attente d’une destination connectée.');
- if(j.id in L.scopes&&!L.scopes[j.id])warnings.push('Consentement API absent.');
- if(j.crypto&&!L.key.versions[L.key.active].available)warnings.push('Clé active suspendue.');
- if(j.method==='Crash')warnings.push('Pas de traitement applicatif pour cette tâche.');
- if(L.plan.incident)warnings.push('Collecte suspendue pendant le confinement.');
- return stack(section(s.label,stack(jobBadges(j),text(methodText[id]),actions(button('Exécuter',()=>execute(id),'primary'),button('Complète forcée',()=>execute(id,'Complète')),link('source/'+id,'Inventaire'),link('forecast/'+id,'Projection'))),link('jobs','Toutes les tâches')),
- warnings.length?hint('Points de vigilance',warnings.join(' '),'warn'):'',
- section('Modifier la tâche',form('Modifier '+s.label,controlsJob(j),'Enregistrer la tâche',submit(d=>B.config(L,id,readJob(d)),'Tâche enregistrée. Exécuter lance un passage immédiat.'),'Enregistre avant d’exécuter. Les commandes de lancement utilisent uniquement la politique enregistrée.')),
- grid(section('Prochain passage',kv([['Début prévu',j.enabled?stamp(j.next):'Sur activation'],['Type estimé',esc(preview.type)],['Parent',pointLink(preview.parent)],['Lecture source',gib(preview.read)],['Écriture primaire',gib(preview.size)],['Écriture secondaire',gib(j.copy?s.size:0)],['Verrou du dépôt',esc(L.repo[j.repo].mode)]])),
- section('Dernier passage',kv([['Dernier point principal',pointLink(last?.id)],['État de session',session?verdict(session.status):'Aucune session'],['Détail',esc(session?.detail||'—')],['Propriétaire',esc(s.owner)]])+actions(link('runs','Historique'),link('connectors','Connecteurs')))),
- hint('Type enregistré · '+j.mode,modeText[j.mode]),section('Historique de la charge',runRows(L.runs.filter(r=>r.job===id))))
-}
+function runDuration(r){return r.read==null?0:Math.max(1,Math.round((r.read*1024)/(r.job==='mail'||r.job==='entra'?60:r.read===r.size?380:240)/60))}
+function bottleneck(r){const q=B.getPoint(L,r.secondary);return q&&q.repo==='cloud'?'Network':r.read&&r.read<(sources[r.job]?.size||0)?'Target':r.job==='mail'||r.job==='entra'?'Source (API throttling)':'Source'}
 function runRows(rows, projected=false){
- return table(projected?'Sessions projetées':'Sessions',['Début UTC','Tâche','État','Lecture','Écriture','Primaire','Copie','Détail'],rows.map(r=>[projected?stamp(r.time):link('run/'+(L.runs.length-L.runs.indexOf(r)),date(r.time)),jobLink(r.job),verdict(r.status),r.read==null?'—':gib(r.read),r.size==null?'—':gib(r.size),pointLink(r.point),pointLink(r.secondary),esc(r.detail)]),'Aucune exécution enregistrée. Lance une tâche activée.')
+ return table(projected?'Projected sessions':'Sessions',['Job Name','Session Type','Status','Start Time','End Time','Read','Transferred','Details'],rows.map(r=>[projected?esc(jobName(r.job)):link('run/'+(L.runs.length-L.runs.indexOf(r)),jobName(r.job)),esc(r.secondary?'Backup + Backup Copy':r.detail==='Incrémentale'?'Incremental':'Backup'),projected?'—':verdict(vres(r.status)),vdate(r.time),projected?'—':vdate(r.time+runDuration(r)),r.read==null?'—':gib(r.read),r.size==null?'—':gib(r.size),esc(r.status==='OK'?(r.point?r.point+(r.secondary?' + '+r.secondary:''):''):r.detail)]),'No sessions. Start an enabled job.')
 }
 function runs(){
- const failed=L.runs.filter(x=>x.status!=='OK'),partial=failed.filter(x=>x.status==='Partiel');
- return stack(stats(metric('Sessions',L.runs.length,'Manuelles et planifiées'),metric('Partielles',partial.length,'Première image conservée',partial.length?'warn':'ok'),metric('Échecs',failed.length-partial.length,'Sans nouvel original',failed.length>partial.length?'bad':'ok')),
- section('Exécutions par ordre de lancement',runRows(L.runs),link('jobs','Ouvrir les tâches')),hint('Suite à une erreur','Identifie la première étape en défaut. Si l’image principale est valide, copie-la depuis son détail pour éviter une nouvelle lecture de production. La session initiale restera partielle dans le journal.'))
+ const f={ok:r=>r.status==='OK',warn:r=>r.status==='Partiel',fail:r=>r.status==='Échec','24h':r=>L.now-r.time<1440}[id]||(()=>true);
+ const rows=L.runs.filter(f),failed=L.runs.filter(x=>x.status==='Échec').length,partial=L.runs.filter(x=>x.status==='Partiel').length;
+ return stack(stats(metric('Sessions',rows.length,id?'Filtre actif':'Toutes'),metric('Success',L.runs.filter(x=>x.status==='OK').length,'',''),metric('Warning',partial,'Copie ou seconde écriture en défaut',partial?'warn':'ok'),metric('Failed',failed,'Aucun point écrit',failed?'bad':'ok')),
+ runRows(rows),hint('Suite à une erreur','Ouvre la session pour lire le journal d’actions. Si l’image principale existe, copie-la depuis Backups (Copy Backup) plutôt que de relire la production. La session initiale reste en Warning.'))
 }
 function run(){
  const r=L.runs[L.runs.length-Number(id)];if(!r)return missing('runs');
- const p=B.getPoint(L,r.point),q=B.getPoint(L,r.secondary);
- return stack(section('Session '+id+' · '+jobName(r.job),kv([['Lancement',stamp(r.time)],['État final',verdict(r.status)],['Détail',esc(r.detail)],['Lecture logique',r.read!=null?gib(r.read):'—'],['Écriture principale',r.size!=null?gib(r.size):'—'],['Copie',q?gib(q.size):'—']]),jobLink(r.job)),
- section('Déroulement',steps([
- stepLine('Acquisition',text(p?'Image produite à partir de '+jobName(p.job):r.point?'Image retirée du catalogue.':'Aucune image créée.'),pointLink(r.point),r.point?'ok':'bad'),
- stepLine('Dépôt principal',p?row(repoLink(p.repo),integrity(p)):text(r.detail),p?lockInfo(p):'',p?'ok':'warn'),
- stepLine('Externalisation',q?row(repoLink(q.repo),pointLink(q.id),integrity(q)):text(r.status==='Partiel'?r.detail:'Aucune copie automatique visible.'),q?lockInfo(q):'',q?'ok':'normal')
- ])),section('Opérations à la même minute',eventRows(L.ev.filter(e=>e.time===r.time))))
+ const p=B.getPoint(L,r.point),q=B.getPoint(L,r.secondary),dur=runDuration(r),bn=bottleneck(r);
+ const rate=r.read?Math.round(r.read*1024/Math.max(1,dur*60)):0;
+ const lines=[[0,'Job started at '+vdate(r.time)+':00','ok'],[0,'Building list of objects to process','ok'],
+  ...(p?[[0,'Processing '+sources[r.job].label,'ok'],[0,(r.read===r.size?'Full backup: ':'Using changed block tracking: ')+gib(r.read)+' read','ok'],[dur,'Restore point '+p.id+' created on '+repoName(p.repo)+(p.until?' (immutable until '+vdate(p.until)+')':''),'ok']]:[[0,r.detail,'bad']]),
+  ...(q?[[dur,'Backup copy: '+q.id+' written to '+repoName(q.repo),'ok']]:r.status==='Partiel'?[[dur,'Backup copy failed: '+r.detail,'warn']]:[]),
+  [dur,'Load: Source '+(bn.startsWith('Source')?93:41)+'% > Proxy 38% > Network '+(bn==='Network'?91:22)+'% > Target '+(bn==='Target'?88:17)+'%','ok'],
+  [dur,'Primary bottleneck: '+bn,'ok'],[dur,'Job finished at '+vdate(r.time+dur)+':00',r.status==='OK'?'ok':'warn']];
+ return stack(`<div class="vb-report"><div class="vb-rhead"><b>Job: ${esc(jobName(r.job))}</b>${verdict(vres(r.status))}</div>
+ <div class="vb-rsum">${kv([['Duration',fmtDur(dur)],['Processing rate',rate+' MB/s'],['Bottleneck',esc(bn)]])}${kv([['Processed',gib(sources[r.job].size)],['Read',r.read!=null?gib(r.read):'—'],['Transferred',r.size!=null?gib(r.size)+(q?' + '+gib(q.size):''):'—']])}${kv([['Success',r.status==='OK'?1:0],['Warnings',r.status==='Partiel'?1:0],['Errors',r.status==='Échec'?1:0]])}</div>
+ ${table('Objects',['Name','Status','Start time','End time','Size','Read','Transferred','Duration'],[[esc(sources[r.job].label),verdict(vres(r.status)),vdate(r.time),vdate(r.time+dur),gib(sources[r.job].size),r.read!=null?gib(r.read):'—',r.size!=null?gib(r.size):'—',fmtDur(dur)]])}
+ <ol class="vb-log">${lines.map(([t,txt,k])=>`<li class="vb-${k}"><time>${esc(vdate(r.time+t).slice(11))}</time><span>${esc(txt)}</span></li>`).join('')}</ol></div>`,
+ section('Opérations à la même minute',eventRows(L.ev.filter(e=>e.time===r.time))),actions(jobLink(r.job),pointLink(r.point)))
 }
 function connectors(){
  return stack(hint('Autorisation de laboratoire','L’accord porte sur les charges listées. La simulation ne demande aucun secret ni jeton réel. La révocation empêche les prochaines collectes et laisse intactes les copies déjà produites.'),
@@ -303,26 +390,8 @@ function connectors(){
  actions(allowed?button('Révoquer',()=>confirm('Suspendre la lecture ?','Les nouveaux passages de cette source échoueront tant que le consentement sera absent.','Révoquer',()=>mutate(()=>B.authorize(L,k,false),'Périmètre révoqué.')),'danger'):action('Accorder le périmètre',()=>B.authorize(L,k,true),'Autorisation de lecture enregistrée.',null,'primary'),link('job/'+k,'Configurer la tâche'),link('source/'+k,'Contrôler la collecte'))))
  }),section('Révision des consentements',text('Valide le traitement des nouveaux sites, les limites de débit et les correspondances d’objets dans la revue SaaS.')+link('group/saas','Ouvrir la revue SaaS')))
 }
-function repos(){
- return stack(grid(...Object.entries(L.repo).map(([k,r])=>section(r.label,stack(storageBar(k),kv([['Site',esc(r.site)],['Technologie',mono(r.type)],['Défaut des nouvelles écritures',esc(r.mode)],['Durée',r.days+' j'],['Points présents',L.points.filter(p=>p.repo===k).length]]),link('repo/'+k,'Modifier le dépôt','primary'))))),
- section('Destinations utilisées',table('Affectation',['Tâche','Activation','Principal','Copie','Dernier principal'],Object.values(L.jobs).map(j=>[jobLink(j.id),status(j.enabled),repoLink(j.repo),j.copy?repoLink(j.copy):'—',pointLink(B.latest(L,j.id,j.repo)?.id)]))),
- hint('Portée des réglages','Une politique par défaut s’applique aux nouvelles écritures. Elle ne raccourcit pas le verrou d’une version existante. Pour les chaînes dépendantes du laboratoire, une nouvelle écriture protégée prolonge au besoin ses parents.'))
-}
-function repo(){
- const r=L.repo[id];if(!r)return missing('repos');
- const modes=id==='cloud'?['Aucun','Governance','Compliance']:id==='local'?['Aucun','Linux']:['Aucun'];
- const guidance={
- local:['Dépôt durci','L’agent exige le montage, le temps synchronisé, vault:vault en mode 700 et un service persistant avec SSH désactivé. Les contrôles système se font sur la console locale de repo01.'],
- cloud:['Object Lock','Le stockage objet du laboratoire possède des versions. Governance autorise un contournement avec droit et demande explicites. Compliance interdit de réduire la durée d’une version protégée. Ce simulateur ne propose aucun contournement.'],
- tape:['Support amovible','Connecte le lecteur pour écrire ou relire une image. Après contrôle, déconnecte-le afin de représenter le retrait physique. Une copie de bande hors ligne figure dans l’inventaire sans être immédiatement lisible.']
- };
- const points=L.points.filter(p=>p.repo===id);
- return stack(section(r.label,storageBar(id)+kv([['Emplacement',esc(r.site)],['Support',esc(r.type)],['Volume libre',gib(r.limit-B.used(L,id))],['Versions sous protection',points.filter(p=>B.locked(L,p)).length]]),back('repos','Dépôts')),
- hint(...guidance[id]),
- section('Politique des nouvelles écritures',form('Configurer le dépôt',select('mode','Mode de verrouillage',modes,r.mode)+number('days','Durée en jours',r.days,0,3650,'Aucun = 0, autre mode = 1 jour minimum')+number('limit','Capacité en Gio',r.limit,Math.max(1,B.used(L,id)),1000000,'Impossible de descendre sous le volume occupé')+check('online','Connexion active',r.online,'Retirer la connexion empêche toute lecture ou écriture.'),'Enregistrer le dépôt',submit(d=>B.setRepo(L,id,{mode:d.mode,days:+d.days,limit:+d.limit,online:!!d.online}),'Politique de dépôt enregistrée.'))),
- id==='local'?section('Système hôte',row(status(B.hardened(L),'Durci','À durcir'),link('host','Vérifier repo01'))):'',
- section('Catalogue sur ce support',pointRows(points)),actions(link('capacity','Capacité'),link('copies','Externalisation'),link('drill','Tester une perte de support')))
-}
+
+
 function host(){
  const h=L.host;
  const checks=[
@@ -330,8 +399,8 @@ function host(){
  ['Propriété',h.owner==='vault'&&h.group==='vault',h.owner+':'+h.group,'stat -c "%U:%G" /srv/vault','sudo chown vault:vault /srv/vault'],
  ['Permissions',h.mode==='700',h.mode,'stat -c "%a" /srv/vault','sudo chmod 700 /srv/vault'],
  ['Temps synchronisé',h.sync,h.sync?'Oui':'Non','timedatectl status','sudo timedatectl set-ntp true'],
- ['Agent en service',h.service,h.service?'Actif':'Arrêté','systemctl is-active vault-agent','sudo systemctl start vault-agent'],
- ['Agent au démarrage',h.boot,h.boot?'Activé':'Désactivé','systemctl is-enabled vault-agent','sudo systemctl enable vault-agent'],
+ ['Veeam Data Mover',h.service,h.service?'active':'inactive','systemctl is-active veeamtransport','sudo systemctl start veeamtransport'],
+ ['Data Mover au démarrage',h.boot,h.boot?'enabled':'disabled','systemctl is-enabled veeamtransport','sudo systemctl enable veeamtransport'],
  ['SSH arrêté',!h.ssh,h.ssh?'En écoute':'Arrêté','systemctl is-active sshd','sudo systemctl stop sshd'],
  ...(L.n===3?[[
  'Compte et pare-feu',B.maintenanceReady(L),h.vaultAccount?'Compte présent':'Compte absent','id vault · sudo ufw status verbose','Voir les indices de la mission'
@@ -341,63 +410,115 @@ function host(){
  return stack(section('repo01 · 10.40.8.12',stack(row(status(B.hardened(L),'Durci','Durcissement incomplet'),connection('local'),repoLink('local')),meter(checks.filter(c=>c[1]).length,checks.length,'Contrôles satisfaits'))),
  hint('Console de maintenance locale','Utilise le terminal repo01. Vérifie que le canal de secours fonctionne avant toute coupure de SSH. Les modifications du terminal sont visibles dans cette vue. Actualise au besoin.','warn'),
  section('État système',table('Durcissement',['Contrôle','Mesure','Verdict','Lecture','Correction possible'],checks.map(([name,ok,current,cmd,fix])=>[esc(name),mono(current),status(ok,'Conforme','Écart'),mono(cmd),ok?'—':mono(fix)]))),
- grid(section('Diagnostic rapide',list(['vaultctl status','df -hT /srv/vault','journalctl -u vault-agent -n 10','sudo lsattr /srv/vault'].map(mono))),section('Politique de conservation',text('Le verrou exige que les contrôles de durcissement soient satisfaits. Configure la durée du dépôt puis crée un nouveau point. Les permissions observées sur un manifeste ne prouvent pas la capacité de restaurer la charge.')+link('repo/local','Configurer le verrou Linux'))),
+ grid(section('Diagnostic rapide',list(['sudo systemctl status veeamtransport','df -hT /srv/vault','journalctl -u veeamtransport -n 10','sudo lsattr /srv/vault/BJ-AD01'].map(mono))),section('Politique de conservation',text('Le verrou exige que les contrôles de durcissement soient satisfaits. Configure la durée du dépôt puis crée un nouveau point. Le verrou se règle dans Backup Repositories › Repo01-Durci (Make recent backups immutable) ou avec Set-VBRBackupRepository sur vbr01.')+link('repo/local','Edit Repo01-Durci'))),
  section('Événements de maintenance',eventRows(L.ev.filter(e=>['repo01','systemd','Dépôt'].includes(e.category)))))
 }
-function keys(){
- const data=Object.entries(L.key.versions);
- return stack(stats(metric('Pour les nouvelles écritures',L.key.active,'Version active'),metric('Récupérations testées',data.filter(([,k])=>k.tested).length+' / '+data.length,'Toutes générations'),metric('Images en clair',L.points.filter(p=>!p.key).length,'À requalifier')),
- section('Trousseau de chiffrement',table('Clés',['Version','Service','Séquestre','Test','Références','Opérations'],data.map(([k,v])=>[link('key/'+k,k)+(k===L.key.active?small('Active'):''),status(v.available,'Disponible','Suspendue'),status(v.escrow),status(v.tested),L.points.filter(p=>p.key===k).length,keyActions(k)])),
- button('Rotation',()=>confirm('Créer une version ?','La nouvelle version devient active pour les prochaines écritures. Les points existants conservent leurs références. Conserve et teste les clés historiques.','Créer une version',()=>mutate(()=>B.rotate(L),()=>'Version active · '+L.key.active)),'primary')),
- hint('Séquestre externe','Seules les références sont affichées. Dans cet exercice, Tester la récupération simule le recours au séquestre et réactive une version suspendue. La rotation ne rechiffre pas l’historique.'),
- section('Contrôles croisés',actions(link('drill','Simuler une indisponibilité'),link('group/object','Revue des versions'),link('points','Points de restauration'))))
-}
-function keyActions(k){
- const v=L.key.versions[k];
- return actions(!v.escrow?action('Placer sous séquestre',()=>B.keys(L,k,'escrow'),'Séquestre indépendant enregistré.'):tag('Séquestre actif','ok'),
- action('Tester la récupération',()=>B.keys(L,k,'test'),'Récupération réussie · '+k,null,'primary'),
- v.available?button('Suspendre',()=>confirm('Suspendre '+k+' ?','Toutes les chaînes faisant référence à cette version deviendront illisibles jusqu’à récupération. Le séquestre doit déjà exister.','Suspendre',()=>mutate(()=>B.keys(L,k,'disable'),'Version suspendue.')),'danger'):'')
-}
-function key(){
- const v=L.key.versions[id];if(!v)return missing('keys');
- const direct=L.points.filter(p=>p.key===id),dependent=L.points.filter(p=>p.key!==id&&B.chain(L,p).some(q=>q.key===id));
- return stack(section('Version '+id,kv([['Usage',id===L.key.active?'Nouvelles écritures':'Historique'],['Disponibilité',status(v.available)],['Séquestre',status(v.escrow)],['Récupération testée',status(v.tested)]])+keyActions(id)),section('Points chiffrés avec cette clé',pointRows(direct)),section('Dépendances indirectes',pointRows(dependent)),hint('Changement de génération','Un incrément sous une nouvelle clé peut dépendre de sa base sous une ancienne version. L’inventaire des références directes est donc insuffisant pour décider du retrait.'))
-}
+
 
 
 function pointRows(rows){
- return table('Points',['Point','Source et capture UTC','Dépôt','Type','Protection','Contrôles'],rows.map(p=>[pointLink(p.id),esc(jobName(p.job))+small(date(p.time)),repoLink(p.repo),esc(p.type)+small(gib(p.size)),lockInfo(p)+small(p.mode+' · '+(p.key||'En clair')),stack(integrity(p),verdict(p.scan))]),'Aucun point. Vérifie les filtres et les exécutions.')
+ return table('Restore points',['Restore point','Backup · creation time','Repository','Type','Immutability','Health'],rows.map(p=>[pointLink(p.id),esc(B.backupName(L,p.job,p.repo))+small(vdate(p.time)),repoLink(p.repo),esc(p.type==='Copie autonome'?'Full (copy)':p.full?'Full':'Increment')+small(gib(p.size)),lockInfo(p)+small((p.key?'Encrypted · '+p.key:'Not encrypted')),stack(integrity(p),verdict(scanLabel(p.scan)))]),'No restore points. Check the filter and the job sessions.')
 }
+const scanLabel=s=>({'Sans détection':'Clean','Alerte':'Infected','À analyser':'Not scanned'}[s]||s);
 function points(){
- const f=local.points||{};
- const rows=L.points.filter(p=>(!f.job||f.job===p.job)&&(!f.repo||f.repo===p.repo)&&(!f.lock||B.locked(L,p))&&(!f.available||!B.reason(L,p))&&(!f.until||L.now-p.time<=Number(f.until))&&(!f.scan||p.scan===f.scan));
- return stack(section('Filtrer le catalogue',form('Sélection de points',select('job','Source',[['','Toutes'],...labels(sources)],f.job)+select('repo','Dépôt',[['','Tous'],...repoOptions()],f.repo)+select('scan','Analyse',[['','Tous les états'],'À analyser','Sans détection','Alerte'],f.scan)+select('until','Âge maximal',[['','Sans limite'],[60,'1 heure'],[1440,'24 heures'],[10080,'7 jours']],f.until)+check('lock','Chaînes avec point final verrouillé',f.lock)+check('available','Points accessibles',f.available),'Filtrer',d=>{local.points=d;render()}),button('Réinitialiser',()=>{delete local.points;delete tableState.Points;render()})),
- section('Points de restauration · '+rows.length,pointRows(rows),link('compare','Comparer')),
- hint('Choisir un point','Ouvre son identifiant pour vérifier le chemin, analyser le contenu et restaurer un objet. L’heure de capture est conservée à la copie. Le verrou de destination est calculé au moment de l’écriture.'))
+ const repo=Object.hasOwn(L.repo,id)?id:'';
+ const groups=[];
+ for(const p of L.points.slice().reverse()){if(repo&&p.repo!==repo)continue;let g=groups.find(x=>x.job===p.job&&x.repo===p.repo);if(!g)groups.push(g={job:p.job,repo:p.repo,list:[]});g.list.unshift(p)}
+ const q=fold(local.pointsQuery||'');
+ const shown=groups.filter(g=>!q||fold(B.backupName(L,g.job,g.repo)+' '+sources[g.job].label).includes(q));
+ const searchKey=++sequence;forms[searchKey]=d=>{local.pointsQuery=d.q;render()};
+ return stack(`<form class="vb-search" data-form="${searchKey}" role="search"><label>${svg('Recherche')}<input type="search" name="q" value="${esc(local.pointsQuery||'')}" placeholder="Type in an object name to search for" aria-label="Search backups"></label></form>`,
+ shown.length?`<div class="bk-scroll vb-grid" tabindex="0" role="region" aria-label="Backups"><table><thead><tr><th scope="col">Job Name</th><th scope="col">Creation Time</th><th scope="col">Restore Points</th><th scope="col">Repository</th><th scope="col">Immutable Until</th><th scope="col">Malware</th></tr></thead><tbody>${shown.map(g=>{
+  const first=g.list[g.list.length-1],locked=g.list.filter(p=>p.until>L.now).map(p=>p.until);
+  return `<tr class="vb-grp"><td><b>${esc(B.backupName(L,g.job,g.repo))}</b>${small(sources[g.job].label)}</td><td>${vdate(first.time)}</td><td>${g.list.length}</td><td>${repoLink(g.repo)}</td><td>${locked.length?vdate(Math.max(...locked)):'—'}</td><td>${g.list.some(p=>p.scan==='Alerte')?verdict('Infected'):''}</td></tr>`+
+  g.list.map(p=>`<tr class="vb-sub"><td>${pointLink(p.id)} <span class="bk-sub">${esc(p.type==='Copie autonome'?'Full (copy)':p.full?'Full':'Increment')}</span></td><td>${vdate(p.time)}</td><td>${gib(p.size)}</td><td>${integrity(p)}</td><td>${lockInfo(p)}</td><td>${verdict(scanLabel(p.scan))}</td></tr>`).join('')
+ }).join('')}</tbody></table></div>`:empty(repo?'No backups on '+repoName(repo):'No backups','Start a job, or check the selected node in the tree.',link('jobs','Jobs','primary')),
+ hint('Choisir un point','Ouvre un point de restauration : le ruban Backup propose Validate (relecture de toute la chaîne), Scan Backup (antivirus) et Copy Backup. L’assistant Restore est en bas de la fiche. L’heure de capture est conservée à la copie, le verrou de destination est calculé à l’écriture.'))
 }
 function pointOptions(points=L.points){
- return points.map(p=>[p.id,p.id+' · '+jobName(p.job)+' · '+date(p.time)+' · '+repoName(p.repo)])
+ return points.map(p=>[p.id,p.id+' · '+B.backupName(L,p.job,p.repo)+' · '+vdate(p.time)])
+}
+function restoreWizard(p){
+ const s=sources[p.job],targets=['Enclave','Recette','Dossier alternatif',...(p.job==='mail'?['Boîte témoin']:[])];
+ const api=p.job==='mail'||p.job==='entra';
+ const modesList=api?[['items','Restore items (Microsoft Graph)'],['all','Restore entire organization data']]:[['all','Entire VM restore'],['instant','Instant Recovery'],['items',p.job==='sql'?'Application items (SQL Server)':p.job==='ad'?'Application items (Active Directory)':'Guest files restore']];
+ const chain=B.chain(L,p);
+ const pages=[
+  `<div class="vb-radio">${modesList.map(([k,l],i)=>`<label><input type="radio" name="rmode" value="${k}"${i===0?' checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`+small('Entire VM / Instant Recovery restaurent la charge complète (« Tout »). Le mode granulaire restaure un seul élément.'),
+  kv([['Restore point',esc(p.id+' · '+vdate(p.time))],['Backup',esc(B.backupName(L,p.job,p.repo))],['Repository',esc(repoName(p.repo))],['Chain',esc(chain.map(x=>x.id+(x.full?' (full)':'')).join(' → ')||'broken')],['Malware',esc(scanLabel(p.scan))]]),
+  select('object','Item to restore (granular mode)',p.objects,p.objects[0],'Ignoré en Entire VM / Instant Recovery.'),
+  select('target','Restore destination',targets,'Enclave','La production ne figure pas parmi les destinations.'),
+  input('reason','Restore reason',p.job==='mail'?'Devis manquant · SD-241':'Exercice de restauration','Consigné dans l’historique de restauration.',120,false),
+  text('Finish lance la session de restauration. Elle apparaît dans History › Restore, où le référent valide la recette.')
+ ];
+ return wizard('restore-'+p.id,['Restore Mode','Restore Point','Items','Destination','Reason','Summary'],pages,'Finish',submit(d=>B.restore(L,p.id,d.rmode==='items'?d.object:'Tout',d.target),t=>'Restore session '+t.id+' started. Business validation pending in History › Restore.',t=>'test/'+t.id));
 }
 function point(){
  const p=B.getPoint(L,id);if(!p)return missing('points');
  const chain=B.chain(L,p),children=L.points.filter(x=>x.parent===id),s=sources[p.job];
- const reasons=B.keep(L)[p.id]||[];
- const related=L.points.filter(q=>q.origin===id);
- const options=['Enclave','Recette','Dossier alternatif',...(p.job==='mail'?['Boîte témoin']:[])];
+ const reasons=B.keep(L)[p.id]||[],related=L.points.filter(q=>q.origin===id);
  return stack(
- section(p.id+' · '+s.label,stack(row(tag(p.type,'info'),integrity(p),verdict(p.scan),status(p.consistent,'Cohérence applicative','Cohérence de panne')),kv([['Capture UTC',stamp(p.time)],['Âge',min(L.now-p.time)],['Emplacement',repoLink(p.repo)],['Origine',pointLink(p.origin)],['Taille du point',gib(p.size)],['Charge à restaurer',gib(s.size)],['Protection',lockInfo(p)],['Méthode',esc(p.method)],['Clé',p.key?link('key/'+p.key,p.key):'Aucune'],['Rétention',esc(reasons.map(ruleLabel).join(' · ')||'Purge possible')]]),
- actions(action('Vérifier',()=>B.verify(L,id),'Tous les éléments de la chaîne sont lisibles et leur empreinte correspond.',null,'primary'),action('Analyser',()=>B.scan(L,id),result=>'Analyse · '+result),link('compare/'+id,'Comparer'),link('trace/'+id,'Traçabilité'))),back('points','Catalogue')),
- L.plan.incident?hint('Limite d’investigation · '+date(L.plan.cutoff)+' UTC',p.time>=L.plan.cutoff?'Point trop récent pour la reprise. Préserve cette version pour analyse.':'Vérifie la cohérence avec les journaux externes avant de restaurer dans l’enclave.',p.time>=L.plan.cutoff?'bad':'warn'):'',
- p.scan==='Alerte'?hint('Quarantaine','Le signal détecté sur la chaîne interdit la restitution. Préserve le point et cherche une autre génération.','bad'):'',
- section('Restauration granulaire',stack(text(s.test),form('Restaurer un objet',select('object','Contenu',['Tout',...p.objects],'Tout','Tout restaure la charge complète.')+select('target','Cible de restauration',options,'Enclave','La production ne figure pas parmi les cibles.'),'Restaurer',submit(d=>B.restore(L,id,d.object,d.target),t=>'Essai '+t.id+' créé. Termine la recette.',t=>'test/'+t.id)))),
- section('Chaîne requise · '+chain.length,chain.length?steps(chain.map(q=>stepLine(q.id+' · '+q.type,row(stamp(q.time),mono(q.key||'En clair'),lockInfo(q)),row(pointLink(q.id),tag(gib(q.size)),q.id===id?tag('Sélection','info'):tag('Parent')),B.reason(L,q)?'bad':'ok'))):hint('Rupture','Aucune base complète accessible dans le catalogue.','bad')),
- section('Copie indépendante',copyForm(p),link('copies','Toutes les copies')),
- p.repo==='cloud'&&p.mode!=='Aucun'?section('Gel de conservation',stack(text('Le gel maintient cette version indépendamment de la date de rétention. Sa levée laisse en vigueur toute durée restante.'),p.hold?button('Lever le gel',()=>confirm('Lever le gel ?','Confirme que la demande de conservation spécifique est levée. La date de verrouillage initiale reste applicable.','Lever le gel',()=>mutate(()=>B.hold(L,id,false),'Fin du gel enregistrée.')),'danger'):action('Appliquer un gel',()=>B.hold(L,id,true),'Gel appliqué.'))):'',
- details('Points dépendants et copies',stack(pointRows(children),pointRows(related))),details('Manifeste technique',kv([['Référence',mono(p.id)],['Base',pointLink(p.parent)],['Politique',mono(p.mode)],['Journaux demandés',min(p.log)],['Analyse',stamp(p.scanned)],['Objets',list(p.objects.map(mono))]])))
+ section(p.id+' · '+B.backupName(L,p.job,p.repo),stack(row(tag(p.type==='Copie autonome'?'Full (copy)':p.full?'Full':'Increment','info'),integrity(p),verdict(scanLabel(p.scan)),status(p.consistent,'Application-consistent','Crash-consistent')),kv([['Creation time',vdate(p.time)+' UTC'],['Age',min(L.now-p.time)],['Repository',repoLink(p.repo)],['Source restore point',pointLink(p.origin)],['Backup size',gib(p.size)],['Source size',gib(s.size)],['Immutability',lockInfo(p)],['Guest processing',esc(methodLabel(p.method))],['Encryption password',p.key?link('key/'+p.key,p.key):'None'],['Retention reason',esc(reasons.map(ruleLabel).join(' · ')||'Can be deleted')]]),
+ actions(action('Validate',()=>B.verify(L,id),'Backup Validator: all files of the chain match their checksums.',null,'primary'),action('Scan Backup',()=>B.scan(L,id),r=>'Scan Backup · '+scanLabel(r))))),
+ L.plan.incident?hint('Limite d’investigation · '+vdate(L.plan.cutoff)+' UTC',p.time>=L.plan.cutoff?'Point trop récent pour la reprise. Préserve cette version pour analyse.':'Vérifie la cohérence avec les journaux externes avant de restaurer dans l’enclave.',p.time>=L.plan.cutoff?'bad':'warn'):'',
+ p.scan==='Alerte'?hint('Infected','Le signal détecté sur la chaîne interdit la restitution. Préserve le point et cherche une autre génération.','bad'):'',
+ `<section class="bk-panel" id="vb-restore"><header><h3>Restore</h3></header><div class="bk-body">${text(s.test)}${restoreWizard(p)}</div></section>`,
+ section('Restore point chain · '+chain.length,chain.length?steps(chain.map(q=>stepLine(q.id+' · '+(q.full?'Full':'Increment'),row(esc(vdate(q.time)),mono(q.key||'Not encrypted'),lockInfo(q)),row(pointLink(q.id),tag(gib(q.size)),q.id===id?tag('Selected','info'):tag('Parent')),B.reason(L,q)?'bad':'ok'))):hint('Broken chain','No accessible full backup in the catalog.','bad')),
+ `<section class="bk-panel" id="vb-copy"><header><h3>Copy Backup</h3>${link('copies','Off-site Copies')}</header><div class="bk-body">${copyForm(p)}</div></section>`,
+ p.repo==='cloud'&&p.mode!=='Aucun'?section('Legal hold',stack(text('Le gel maintient cette version indépendamment de la date de rétention. Sa levée laisse en vigueur toute durée restante.'),p.hold?button('Remove hold',()=>confirm('Remove the legal hold?','La date de verrouillage initiale reste applicable.','Remove hold',()=>mutate(()=>B.hold(L,id,false),'Hold removed.')),'danger'):action('Apply legal hold',()=>B.hold(L,id,true),'Legal hold applied.'))):'',
+ details('Dependent restore points and copies',stack(pointRows(children),pointRows(related))),details('Technical details',kv([['Id',mono(p.id)],['Parent',pointLink(p.parent)],['Immutability mode',mono(p.mode)],['SQL log backup',min(p.log)],['Scanned',p.scanned!=null?vdate(p.scanned):'—'],['Items',list(p.objects.map(mono))]])))
 }
 function copyForm(p){
  const targets=repoOptions().filter(([key])=>key!==p.repo);
- return form('Copier '+p.id,select('repo','Destination de la copie',targets,targets[0][0],'Taille logique · '+gib(sources[p.job].size)),'Copie autonome',submit(d=>B.copy(L,p.id,d.repo),q=>'Copie '+q.id+' créée. Vérifie-la avant de retirer le support.',q=>'point/'+q.id),'Une copie matérialise toute la chaîne en une image indépendante dans le dépôt sélectionné. Les contrôles doivent être refaits sur la destination.')
+ return form('Copy '+p.id,select('repo','Target repository',targets,targets[0][0],'Taille d’une image autonome · '+gib(sources[p.job].size)),'Copy',submit(d=>B.copy(L,p.id,d.repo),q=>'Copy '+q.id+' created. Validate and scan it before removing the media.',q=>'point/'+q.id),'Copy Backup matérialise toute la chaîne en une image indépendante sur la cible. Les contrôles se refont sur la copie.')
+}
+function repos(){
+ const rows=Object.entries(L.repo).map(([k,r])=>[repoLink(k),esc({local:'Linux (Hardened Repository)',cloud:'S3 Compatible',tape:'Tape library'}[k]),esc({local:'repo01.aurora.local',cloud:'s3-paris.aurora.local',tape:'vbr01 (MSL-Ondalis)'}[k]),mono({local:'/srv/vault',cloud:'aurora-backup-paris/veeam',tape:'ONDA01L9'}[k]),gib(r.limit),gib(r.limit-B.used(L,k)),esc(r.mode==='Aucun'?'—':(r.mode==='Linux'?'Immutable':r.mode)+' · '+r.days+' days'),status(B.ready(L,k),k==='tape'?'In library':'Available',k==='tape'?'Exported':'Unavailable')]);
+ return stack(table('Backup Repositories',['Name','Type','Host','Path','Capacity','Free','Immutability','Status'],rows),
+ section('Jobs targeting these repositories',table('Targets',['Job','Enabled','Repository','Backup copy','Last restore point'],Object.values(L.jobs).map(j=>[jobLink(j.id),status(j.enabled,'Yes','No'),repoLink(j.repo),j.copy?repoLink(j.copy):'—',pointLink(B.latest(L,j.id,j.repo)?.id)]))),
+ hint('Portée des réglages','L’immuabilité s’applique aux nouvelles écritures. Elle ne raccourcit jamais le verrou d’un point existant. Dans le simulateur, une nouvelle écriture protégée prolonge au besoin le verrou de ses parents.'))
+}
+function repo(){
+ const r=L.repo[id];if(!r)return missing('repos');
+ const guidance={
+ local:['Hardened Repository','Le dépôt exige le volume monté, le temps synchronisé, vault:vault en mode 700, le service veeamtransport actif au démarrage et SSH coupé. Ces contrôles se font sur la console locale de repo01.'],
+ cloud:['S3 Object Lock','Le bucket est versionné. Governance autorise un contournement avec droit et demande explicites. Compliance interdit de réduire la durée d’une version protégée, même au compte racine. Veeam s’appuie sur Compliance.'],
+ tape:['Tape','Import Tape place la cartouche dans la librairie pour écrire ou relire. Après contrôle, Export Tape la sort par l’I/E slot pour la remise au convoyeur. Une bande exportée figure dans l’inventaire sans être lisible.']
+ };
+ const pts=L.points.filter(p=>p.repo===id),locked=r.mode!=='Aucun';
+ const fields=id==='tape'?check('online','Tape in library (imported)',r.online,'Décoché = cartouche exportée hors de la librairie.'):
+  check('immutable','Make recent backups immutable for the number of days below',locked,id==='local'?'Hardened Repository : verrou posé par le service sur le système de fichiers XFS.':'S3 Object Lock : verrou posé sur chaque version d’objet.')+
+  number('days','Immutability period (days)',r.days||(id==='local'?21:14),1,3650,'Veeam impose 7 jours minimum en production.')+
+  (id==='cloud'?select('lockmode','Object Lock mode (bucket)',['Compliance','Governance'],r.mode==='Governance'?'Governance':'Compliance'):'')+
+  check('online','Repository reachable',r.online,'Décoché = simulation de perte du site ou du serveur.');
+ return stack(section(r.label,stack(storageBar(id),kv([['Location',esc(r.site)],['Type',esc(r.type)],['Free',gib(r.limit-B.used(L,id))],['Immutable restore points',pts.filter(p=>B.locked(L,p)).length]])),back('repos','Backup Repositories')),
+ hint(...guidance[id]),
+ `<section class="bk-panel" id="vb-repoform"><header><h3>${esc(id==='tape'?'Tape media':'Repository')}</h3></header><div class="bk-body">${form('Repository',fields+number('limit','Capacity (GB)',r.limit,Math.max(1,B.used(L,id)),1000000,'Impossible de descendre sous le volume occupé.'),'Apply',submit(d=>B.setRepo(L,id,readRepo(d)),'Repository settings saved.'))}</div></section>`,
+ id==='local'?section('Managed server',row(status(B.hardened(L),'Hardened','Not hardened'),link('host','repo01 (Linux)'))):'',
+ section('Restore points on this repository',pointRows(pts)),actions(link('capacity','Capacity Planning'),link('copies','Off-site Copies'),link('drill','Failure Simulation')))
+}
+function readRepo(d){
+ if(id==='tape')return {online:!!d.online,limit:+d.limit};
+ const on=!!d.immutable;
+ return {mode:on?(id==='local'?'Linux':d.lockmode||'Compliance'):'Aucun',days:on?+d.days:0,online:!!d.online,limit:+d.limit};
+}
+function keys(){
+ const data=Object.entries(L.key.versions);
+ return stack(stats(metric('Active password',L.key.active,'Nouvelles écritures'),metric('Recovery tested',data.filter(([,k])=>k.tested).length+' / '+data.length,'Toutes générations'),metric('Unencrypted restore points',L.points.filter(p=>!p.key).length,'À requalifier')),
+ table('Data Encryption Passwords',['Hint','Last edit','State','Escrow (SequestreAurora)','Recovery tested','Restore points','Actions'],data.map(([k,v])=>[link('key/'+k,k)+(k===L.key.active?small('Active'):''),vdate(v.created??-43200),status(v.available,'Available','Suspended'),status(v.escrow,'Escrowed','No'),status(v.tested,'Tested','No'),L.points.filter(p=>p.key===k).length,keyActions(k)])),
+ hint('Séquestre','Seul l’indice du mot de passe est affiché. Escrow dépose le mot de passe dans le coffre SequestreAurora (hors domaine) ; Test recovery le relit depuis ce coffre et réactive une version suspendue. Add Password (ruban) ne rechiffre pas l’historique.'),
+ section('Contrôles croisés',actions(link('drill','Failure Simulation'),link('group/object','Revue des versions'),link('points','Backups'))))
+}
+function keyActions(k){
+ const v=L.key.versions[k];
+ return actions(!v.escrow?action('Escrow',()=>B.keys(L,k,'escrow'),'Password '+k+' escrowed in SequestreAurora.'):tag('Escrowed','ok'),
+ action('Test recovery',()=>B.keys(L,k,'test'),'Recovery from escrow succeeded · '+k,null,'primary'),
+ v.available?button('Suspend',()=>confirm('Suspend '+k+'?','Every restore point encrypted with this password becomes unreadable until it is recovered from escrow.','Suspend',()=>mutate(()=>B.keys(L,k,'disable'),'Password suspended.')),'danger'):'')
+}
+function key(){
+ const v=L.key.versions[id];if(!v)return missing('keys');
+ const direct=L.points.filter(p=>p.key===id),dependent=L.points.filter(p=>p.key!==id&&B.chain(L,p).some(q=>q.key===id));
+ return stack(section('Password '+id,kv([['Usage',id===L.key.active?'New backups':'History only'],['State',status(v.available,'Available','Suspended')],['Escrow',status(v.escrow,'Escrowed','No')],['Recovery tested',status(v.tested,'Tested','No')]])+keyActions(id)),section('Restore points encrypted with this password',pointRows(direct)),section('Indirect dependencies',pointRows(dependent)),hint('Changement de génération','Un incrément sous un nouveau mot de passe peut dépendre de sa base sous l’ancien. L’inventaire des références directes ne suffit pas pour décider d’un retrait.'))
 }
 function copies(){
  const rows=L.points.filter(p=>p.origin);
@@ -409,7 +530,7 @@ function copies(){
  }),[...new Set(data.map(p=>L.repo[p.repo].site))].length]
  });
  return stack(section('Répartition hors production',table('Répartition',['Source',...Object.values(L.repo).map(r=>r.label),'Sites'],units)),section('Trajets réalisés',table('Trajets',['Source','Original','Copie','Lieu','Verrou','Lecture'],rows.map(p=>[esc(jobName(p.job)),pointLink(p.origin),pointLink(p.id),repoLink(p.repo),lockInfo(p),integrity(p)]),'Aucune copie matérialisée.')),
- section('Nouvelle copie',L.points.length?form('Choisir un point',select('point','Point de départ',pointOptions(),L.points[0]?.id),'Ouvrir pour copier',d=>go('point/'+d.point)):empty('Catalogue vide','Crée une image de départ avant la copie.',link('jobs','Tâches'))),
+ section('Nouvelle copie',L.points.length?form('Choisir un point',select('point','Point de départ',pointOptions(),L.points[0]?.id),'Ouvrir pour copier',d=>go('point/'+d.point)):empty('Catalogue vide','Crée une image de départ avant la copie.',link('jobs','Jobs'))),
  hint('Indépendance','Deux chaînes sur le même support n’ajoutent aucun site de secours. Vérifie aussi les dépendances communes au coffre de clés, au lecteur et au plan de contrôle.'))
 }
 function compare(){
@@ -433,24 +554,27 @@ function retention(){
  section('Prévisualiser la purge',table('Justifications',['Point','Source','Capture UTC','Dépôt','Motifs de conservation','Taille'],L.points.map(p=>[pointLink(p.id),esc(jobName(p.job)),stamp(p.time),repoLink(p.repo),reasons[p.id]?esc(reasons[p.id].map(ruleLabel).join(' · ')):tag(B.ready(L,p.repo)?'Purge possible':'Dépôt absent','warn'),gib(p.size)]),'Aucun point à évaluer.')),
  section('Maintenance manuelle',text('Seuls les points non retenus sur un dépôt accessible seront retirés du catalogue. Les rapports historiques restent consultables.')+button('Purger les points expirés',()=>confirm('Confirmer la purge ?','La sélection comporte '+eligible.length+' point(s) pour '+gib(volume)+'. Cette opération supprime les versions de la simulation.','Confirmer la purge',()=>mutate(()=>B.purge(L),'Purge effectuée. Consulte le journal.')),'danger',!eligible.length)))
 }
+
+
+
 function tests(){
  const passed=L.tests.filter(t=>t.passed),schedule=L.schedule;
- return stack(stats(metric('Essais',L.tests.length,'Toutes les cibles'),metric('Validés',passed.length,'Recette métier'),metric('Rappel',schedule.interval?schedule.interval+' j':'Inactif',schedule.interval?'Prochain · '+date(schedule.next):'À programmer')),
- section('Restaurations de contrôle',testRows(L.tests),link('points','Nouvel essai')),
- section('Rappel de recette',form('Rappel des essais',number('interval','Période en jours',schedule.interval,0,365,'0 suspend les rappels. Le contrôle reste manuel.'),'Enregistrer le rappel',submit(d=>B.schedule(L,d.interval),'Calendrier des essais enregistré.'))),
- section('À contrôler',eventRows(L.ev.filter(e=>e.category==='Exercices'&&e.status==='À faire'))),hint('Conserver la preuve','Une restauration crée un essai. Après la recette par le responsable de la charge, émets un rapport pour figer l’état du plan à cet instant.'))
+ return stack(stats(metric('Restore sessions',L.tests.length,'Toutes destinations'),metric('Validated',passed.length,'Recette métier'),metric('Test reminder',schedule.interval?schedule.interval+' days':'Off',schedule.interval?'Next · '+vdate(schedule.next):'À programmer')),
+ testRows(L.tests),
+ section('Restore test reminder',form('Restore test reminder',number('interval','Remind every (days)',schedule.interval,0,365,'0 suspend les rappels. Le contrôle reste manuel.'),'Apply',submit(d=>B.schedule(L,d.interval),'Restore test reminder saved.'))),
+ section('À contrôler',eventRows(L.ev.filter(e=>e.category==='Exercices'&&e.status==='À faire'))),hint('Conserver la preuve','Chaque restauration crée une session. Le référent de la charge valide la recette depuis la session, puis Issue report fige l’état du plan à cet instant.'))
 }
 function testRows(rows){
- return table('Essais',['Essai','Point','Contenu','Destination','Durée','Recette'],rows.map(t=>[link('test/'+t.id,t.id)+small(date(t.time)),pointLink(t.point),esc(jobName(t.job))+small(t.object),esc(t.target),min(t.minutes),status(t.passed,'Validé','En attente')+small(t.reviewer)]),'Aucune restauration enregistrée.')
+ return table('Restore',['Name','Restore Type','Initiated By','Status','Start Time','Destination','Business validation'],rows.map(t=>[link('test/'+t.id,t.id+' · '+sources[t.job].label.split(' ')[0])+small(t.object),esc(t.object==='Tout'?(t.target==='Enclave'?'Entire VM restore':'Entire VM restore'):t.job==='mail'?'Microsoft 365 items':t.job==='sql'?'Application items':'Guest files restore'),'AURORA\\quentin',verdict('Success'),vdate(t.time),esc(t.target),status(t.passed,'Validated','Pending')+small(t.reviewer)]),'No restore sessions yet.')
 }
 function test(){
  const t=L.tests.find(t=>t.id===id);if(!t)return missing('tests');
  const p=B.getPoint(L,t.point),s=sources[t.job];
- return stack(section('Essai '+t.id+' · '+s.label,kv([['Début',stamp(t.time)],['Source',pointLink(t.point)],['Objet',esc(t.object)],['Destination',esc(t.target)],['Durée estimée',min(t.minutes)],['Âge à la restitution',p?min(t.time-p.time):'Source retirée'],['Validation',status(t.passed,'Validé','À effectuer')]]),back('tests','Essais')),
- p?section('Prérequis',stack(row(integrity(p),verdict(p.scan),status(p.consistent,'Cohérence applicative','Image de panne')),actions(action('Vérifier',()=>B.verify(L,p.id),'Chaîne relue.'),action('Analyser',()=>B.scan(L,p.id),result=>'Analyse · '+result),pointLink(p.id)))):hint('Source expirée','L’essai reste dans le registre mais le point n’est plus disponible pour un nouveau rapport.','warn'),
- section('Recette métier',stack(hint('Contrôles attendus · '+s.owner,s.test),t.passed?row(tag('Validé par '+t.reviewer,'ok'),action('Émettre le rapport',()=>B.report(L,id),r=>'Rapport '+r.id+' figé.',r=>'report/'+r.id,'primary')):form('Valider la recette',select('reviewer','Valideur',roles,s.owner)+check('done','Je confirme les contrôles décrits pour cet objet',false,'Attestation de recette simulée.'),'Valider la recette',submit(d=>{B.requireState(d.done,'Confirme la réalisation des contrôles métier.');B.accept(L,id,d.reviewer)},'Recette validée. Tu peux émettre le rapport.')))),
- section('État du plan à cet instant',kv([['Étapes terminées',L.plan.started.length+' / '+Object.keys(stages).length],['Temps du plan',min(L.plan.elapsed)],['Objectif de reprise',min(L.plan.rto)]]),link('plan','Plan de reprise')),
- section('Versions du rapport',reportRows(L.reports.filter(r=>r.test===t.id))))
+ return stack(section('Restore session '+t.id+' · '+s.label,kv([['Start time',vdate(t.time)],['Restore point',pointLink(t.point)],['Item',esc(t.object==='Tout'?'Entire VM':t.object)],['Destination',esc(t.target)],['Duration',min(t.minutes)],['Restore point age',p?min(t.time-p.time):'Restore point removed'],['Business validation',status(t.passed,'Validated','Pending')]]),back('tests','Restore')),
+ p?section('Prerequisites',stack(row(integrity(p),verdict(scanLabel(p.scan)),status(p.consistent,'Application-consistent','Crash-consistent')),actions(action('Validate',()=>B.verify(L,p.id),'Chain read successfully.'),action('Scan Backup',()=>B.scan(L,p.id),r=>'Scan Backup · '+scanLabel(r)),pointLink(p.id)))):hint('Restore point expired','La session reste dans l’historique mais le point n’est plus disponible pour un nouveau rapport.','warn'),
+ section('Business validation',stack(hint('Contrôles attendus · '+s.owner,s.test),t.passed?row(tag('Validated by '+t.reviewer,'ok'),action('Issue report',()=>B.report(L,id),r=>'Report '+r.id+' issued.',r=>'report/'+r.id,'primary')):form('Validate restore',select('reviewer','Validated by',roles,s.owner)+check('done','Je confirme les contrôles décrits pour cet objet',false,'Attestation de recette simulée.'),'Validate',submit(d=>{B.requireState(d.done,'Confirme la réalisation des contrôles métier.');B.accept(L,id,d.reviewer)},'Validation saved. You can issue the report.')))),
+ section('Recovery plan at this time',kv([['Steps completed',L.plan.started.length+' / '+Object.keys(stages).length],['Plan time',min(L.plan.elapsed)],['RTO',min(L.plan.rto)]]),link('plan','Recovery Plans')),
+ section('Reports for this session',reportRows(L.reports.filter(r=>r.test===t.id))))
 }
 function reportRows(rows){
  return table('Rapports',['Référence','Émission UTC','Charge','Objet','Valideur','Point','Temps du plan'],rows.map(r=>[link('report/'+r.id,r.id),stamp(r.issued),esc(jobName(r.job)),esc(r.object),esc(r.reviewer),pointLink(r.point),r.steps.length?min(r.elapsed):'Non exercé']),'Aucun rapport émis sur ce périmètre.')
@@ -508,7 +632,7 @@ function plan(){
 }
 function incident(){
  const a=L.plan;
- if(!a.incident)return section('Situation nominale',stack(text('Aucun incident déclaré dans cet atelier. Le plan est disponible pour un exercice isolé.'),link('plan','Plan de reprise','primary')));
+ if(!a.incident)return section('Situation nominale',stack(text('Aucun incident déclaré dans cet atelier. Le plan est disponible pour un exercice isolé.'),link('plan','Recovery Plans','primary')));
  const candidates=L.points.filter(p=>p.job==='sql').slice().sort((x,y)=>y.time-x.time);
  return stack(
  hint('Siège confiné', 'Garde le coffre local déconnecté. Récupère les accès depuis un poste sain. La limite d’investigation est fixée au premier indice crédible dans cet exercice.','warn'),
@@ -584,12 +708,12 @@ function timeline(){
 }
 function calendar(){
  const upcoming=Object.values(L.jobs).filter(j=>j.enabled).map(j=>[j.next,jobName(j.id),'Collecte',jobLink(j.id)]);
- if(L.schedule.interval)upcoming.push([L.schedule.next,'Contrôle de restauration','Recette',link('tests','Essais')]);
+ if(L.schedule.interval)upcoming.push([L.schedule.next,'Contrôle de restauration','Recette',link('tests','Restore')]);
  for (const [k,v] of Object.entries(L.exceptions)) upcoming.push([v.until,fields[k].title,'Dérogation',link('control/'+k,'Contrôle')]);
  for (const p of L.points) if(p.until>L.now) upcoming.push([p.until,p.id,'Fin du verrou',pointLink(p.id)]);
  upcoming.sort((a,b)=>a[0]-b[0]);
  return stack(section('Échéances UTC',table('Échéances',['Date','Type','Objet','Accès'],upcoming.map(([when,what,type,ref])=>[stamp(when),tag(type),esc(what),ref]),'Aucune échéance enregistrée.')),
- section('État des engagements',actions(link('timeline','Horloge'),link('tests','Rappel de recette'),link('retention','Politique GFS'),link('reviews','Contrôles'))),
+ section('État des engagements',actions(link('timeline','Lab Clock'),link('tests','Rappel de recette'),link('retention','Politique GFS'),link('reviews','Contrôles'))),
  hint('Expiration','La fin d’un verrou rend une suppression possible du point de vue du stockage. Le calendrier GFS, le gel spécifique et les dépendances peuvent encore imposer la conservation.'));
 }
 function drill(){
@@ -866,35 +990,74 @@ const views={
  audit,reviews,exports:exportsView,notes,guides,job,repo,point,test,report,group,control,auditfile,guide,source,compare,key,run,incident,
  forecast:forecastView,search,note:noteView,calendar,trace,diff:diffView,matrix,window:windowReport,simulation
 };
+function ribbonButton(label,icon,fn,disabled=false,small=false){
+ const key=++sequence;callbacks[key]=fn;
+ return `<button type="button" class="vb-rb${small?' vb-rb-s':''}" data-bk="${key}"${disabled?' disabled':''}>${svg(icon)}<span>${esc(label)}</span></button>`
+}
+const rgroup=(label,...xs)=>`<div class="vb-rgroup"><div class="vb-rbtns">${xs.join('')}</div><span class="vb-rlabel">${esc(label)}</span></div>`;
+function contextual(){
+ if(page==='job'&&L.jobs[id]){const j=L.jobs[id];return ['Job',[
+  rgroup('Job Control',ribbonButton('Start','start',()=>execute(id)),ribbonButton('Active Full','full',()=>execute(id,'Complète')),ribbonButton(j.enabled?'Disable':'Enable','enable',()=>mutate(()=>B.config(L,id,{enabled:!j.enabled}),j.enabled?'Job disabled.':'Job enabled.'))),
+  rgroup('Details',ribbonButton('Statistics','history',()=>{const r=L.runs.find(x=>x.job===id);go(r?'run/'+(L.runs.length-L.runs.indexOf(r)):'runs')},!L.runs.some(x=>x.job===id)),ribbonButton('Backups','repo',()=>go('points/'+j.repo)))]]}
+ if(page==='point'&&B.getPoint(L,id)){const p=B.getPoint(L,id);return ['Backup',[
+  rgroup('Restore',ribbonButton('Restore','restore',()=>root.querySelector('#vb-restore')?.scrollIntoView({block:'start'}))),
+  rgroup('Actions',ribbonButton('Validate','validate',()=>mutate(()=>B.verify(L,id),'Backup Validator: all files of the chain match their checksums.')),ribbonButton('Scan Backup','scan',()=>mutate(()=>B.scan(L,id),r=>'Scan Backup · '+(r==='Alerte'?'Infected':'Clean'))),ribbonButton('Copy Backup','copy',()=>root.querySelector('#vb-copy')?.scrollIntoView({block:'start'}))),
+  rgroup('Compare',ribbonButton('Compare','full',()=>go('compare/'+id)),ribbonButton('Trace','plan',()=>go('trace/'+id)))]]}
+ if(page==='repo'&&L.repo[id]){const r=L.repo[id];return [id==='tape'?'Tape':'Repository',[
+  id==='tape'?rgroup('Media',ribbonButton('Import Tape','import',()=>mutate(()=>B.setRepo(L,'tape',{online:true}),'ONDA01L9 imported into slot 3.'),r.online),ribbonButton('Export Tape','export',()=>mutate(()=>B.setRepo(L,'tape',{online:false}),'ONDA01L9 moved to the I/E slot and handed to Ondalis.'),!r.online)):
+  rgroup('Manage',ribbonButton('Edit Repository','edit',()=>root.querySelector('#vb-repoform')?.scrollIntoView({block:'start'})),ribbonButton('Rescan','Actualiser',()=>{tell('Rescan completed · '+r.label+' · '+(B.ready(L,id)?'available':'unavailable'),B.ready(L,id)?'ok':'bad');render()})),
+  rgroup('Backups',ribbonButton('Show Backups','repo',()=>go('points/'+id)))]]}
+ if(page==='keys'||page==='key')return ['Passwords',[rgroup('Manage',ribbonButton('Add Password','key',()=>confirm('Add a new data encryption password?','The new password becomes the active one for the next backups. Existing restore points keep their password: escrow and test the older ones too.','Add',()=>mutate(()=>B.rotate(L),()=>'Active password · '+L.key.active))))]];
+ if(page==='run')return ['Session',[rgroup('Report',ribbonButton('All Sessions','history',()=>go('runs')))]];
+ return null;
+}
+function ribbon(ctxTab){
+ const tab=local.tab==='ctx'&&!ctxTab?'home':local.tab||'home';
+ let body;
+ if(tab==='view')body=[rgroup('Layout',ribbonButton(local.navHidden?'Show Navigation':'Hide Navigation','menu',()=>{local.navHidden=!local.navHidden;render()})),rgroup('Data',ribbonButton('Refresh','Actualiser',()=>render()),ribbonButton('Search','Recherche',()=>go('search')))];
+ else if(tab==='ctx')body=ctxTab[1];
+ else body=[
+  rgroup('Primary Jobs',ribbonButton('Backup Job','job',()=>go('jobs'))),
+  rgroup('Restore',ribbonButton('Restore','restore',()=>go('points'))),
+  rgroup('Plans',ribbonButton('Recovery Plans','plan',()=>go('plan'))),
+  rgroup('Security',ribbonButton('Security & Compliance','scan',()=>go('audit')),ribbonButton('Passwords','key',()=>go('keys'))),
+  rgroup('Lab',ribbonButton('Lab Clock','clock',()=>go('timeline')))];
+ const tabs=[['home','Home'],['view','View'],...(ctxTab?[['ctx',ctxTab[0]]]:[])];
+ const tabKey=t=>{const k=++sequence;callbacks[k]=()=>{local.tab=t;render()};return k};
+ return `<div class="vb-tabs" role="tablist">${tabs.map(([t,label])=>`<button type="button" role="tab" class="vb-tab${t===tab?' vb-on':''}${t==='ctx'?' vb-ctx':''}" aria-selected="${t===tab}" data-bk="${tabKey(t)}">${esc(label)}</button>`).join('')}</div><div class="vb-ribbon" role="toolbar" aria-label="Ribbon">${body.join('')}</div>`;
+}
+function treeHtml(view,route){
+ const node=(r,label,kids,level)=>{
+  const on=r===route,open=kids&&(kids.some(k=>k[0]===route)||on||level===0);
+  const key=++sequence;callbacks[key]=()=>{local.view=view.id;go(r)};
+  return `<li><button type="button" class="vb-node${on?' vb-sel':''}" data-bk="${key}" style="--lvl:${level}"${on?' aria-current="page"':''}>${kids?svg('chevron'):'<i></i>'}<span>${esc(label)}</span></button>${kids&&open?`<ul>${kids.map(([kr,kl])=>node(kr,kl,null,level+1)).join('')}</ul>`:''}</li>`;
+ };
+ return `<ul class="vb-tree" role="tree" aria-label="${esc(view.label)}">${view.tree.map(([r,l,k])=>node(r,l,k,0)).join('')}</ul>`;
+}
 function render(navigate=false){
  if(destroyed)return;
  const main=root.querySelector('.bk-content'), offset=navigate?0:main?.scrollTop||0;
- const navOffset=root.querySelector('.bk-nav')?.scrollTop||0;
  callbacks={};forms={};cache={};sequence=0;
- const current=parents[page]||page;
- const groupsHtml=Object.entries(nav).map(([label,links])=>'<details class="bk-navgroup"'+
- ((Object.hasOwn(links,current)||local.navigation?.[label])?' open':'')+' data-group="'+esc(label)+'">'+
- '<summary>'+svg(label)+'<span>'+esc(label)+'</span></summary>'+
- '<div>'+Object.entries(links).map(([route,label])=>link(route,label,route===current?'selected':'navitem')).join('')+'</div></details>').join('');
+ const route=[page,id].filter(Boolean).join('/');
+ const inView=v=>v.tree.flatMap(([r,,k])=>[r,...(k||[]).map(x=>x[0])]).some(r=>r===route||r===page||r===(parents[page]||''));
+ const view=VIEWS.find(v=>v.id===local.view&&inView(v))||VIEWS.find(v=>v.id===viewOf(route))||VIEWS[0];
+ local.view=view.id;
+ const ctxTab=contextual();
+ if(navigate&&ctxTab&&local.tabPage!==route){local.tab='ctx';local.tabPage=route}
  const body=views[page]();
- root.innerHTML=`<header class="bk-top"><div class="bk-product">${svg('Protection')}<span>Sauvegardes <b>Aurora</b></span></div>
- <div class="bk-toptools">${tag(date(L.now)+' UTC','neutral')}${button('Recherche',()=>go('search'),'quiet',false,'Recherche')}${button('Actualiser',()=>render(),'quiet',false,'Actualiser')}</div></header>
- <div class="bk-shell"><nav class="bk-nav" aria-label="Navigation de sauvegarde">${groupsHtml}</nav>
+ const crumbs=[view.label,...(parents[page]&&parents[page]!==page?[titles[parents[page]]]:[]),titles[page]+(id&&!['points','runs'].includes(page)?' · '+(page==='job'?jobName(id):page==='repo'?repoName(id):id):page==='points'&&id?' · '+({local:'Disk',cloud:'Object Storage',tape:'Tape'}[id]||id):page==='runs'&&id?' · '+({ok:'Success',warn:'Warning',fail:'Failed','24h':'Last 24 Hours'}[id]||id):'')];
+ const viewButtons=VIEWS.map(v=>{const k=++sequence;callbacks[k]=()=>{local.view=v.id;go(v.tree[0][0])};return `<button type="button" class="vb-view${v.id===view.id?' vb-on':''}" data-bk="${k}"${v.id===view.id?' aria-current="true"':''}>${svg(v.icon)}<span>${esc(v.label)}</span></button>`}).join('');
+ root.innerHTML=`<header class="vb-top"><button type="button" class="vb-menu" aria-label="Main menu" data-bk="${(()=>{const k=++sequence;callbacks[k]=()=>go('search');return k})()}">${svg('menu')}</button>${ribbon(ctxTab)}</header>
+ <div class="bk-shell${local.navHidden?' vb-nonav':''}"><nav class="bk-nav vb-nav" aria-label="Navigation"><div class="vb-navhead">${esc(view.label)}</div><div class="vb-navtree">${treeHtml(view,route)}</div><div class="vb-views">${viewButtons}</div></nav>
  <main class="bk-content" aria-label="${esc(titles[page])}">
- <header class="bk-pagehead"><div class="bk-crumb">${current!=='home'?link('home','Synthèse'):''}${current!==page?link(current,titles[current]):''}</div><h2 tabindex="-1">${esc(titles[page])}</h2></header>
- <div class="bk-notice" hidden aria-live="polite"></div><div class="bk-pagebody">${body}</div></main></div>`;
+ <header class="bk-pagehead"><div class="bk-crumb">${crumbs.slice(0,-1).map(c=>`<span>${esc(c)}</span>`).join('')}</div><h2 tabindex="-1">${esc(crumbs[crumbs.length-1])}</h2></header>
+ <div class="bk-notice" hidden aria-live="polite"></div><div class="bk-pagebody">${body}</div></main></div>
+ <footer class="vb-status"><span>${svg('infra')}Connected to: vbr01.aurora.local</span><span>AURORA\\quentin</span><span class="vb-grow"></span><span>Lab time (UTC): ${esc(date(L.now))}</span><span>Enterprise Plus Edition</span></footer>`;
  const scroller=root.querySelector('.bk-content');scroller.scrollTop=offset;
- root.querySelector('.bk-nav').scrollTop=navOffset;
- const selected=root.querySelector('.bk-selected');
- selected?.setAttribute('aria-current','page');
+ root.querySelector('.vb-sel')?.scrollIntoView?.({block:'nearest'});
  lastSeq=L.seq;
  if(notice)announce();
  else if(navigate)root.querySelector('h2[tabindex]')?.focus({preventScroll:true});
-}
-function watchNavigation(e){
- const element=e.target;
- if(!element.matches?.('[data-group]'))return;
- (local.navigation??={})[element.dataset.group]=element.open;
 }
 function click(e){
  const choice=e.target.closest('button');
@@ -909,6 +1072,16 @@ function click(e){
  const dir=+choice.dataset.page;
  refreshTable(tab,s=>{s.offset=Math.max(0,s.offset+dir*s.size)});
  (tab.querySelector('[data-page="'+dir+'"]:not(:disabled)')||tab.querySelector('.bk-scroll'))?.focus();return;
+ }
+ const wiz=choice.closest('[data-wizard]');
+ if(wiz&&(choice.dataset.wstep||choice.dataset.wmove)){
+  const pages=[...wiz.querySelectorAll('.vb-wpage')],cur=pages.findIndex(x=>!x.hidden);
+  const next=choice.dataset.wstep!=null?+choice.dataset.wstep:Math.max(0,Math.min(pages.length-1,cur+ +choice.dataset.wmove));
+  pages.forEach((x,i)=>x.hidden=i!==next);
+  wiz.querySelectorAll('[data-wstep]').forEach((b,i)=>i===next?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+  (local.wizard??={})[wiz.dataset.wizard]=next;
+  wiz.querySelector('[data-wstep="'+next+'"]')?.focus();
+  return;
  }
  if(choice.hasAttribute('data-bk')){
  const fn=callbacks[choice.dataset.bk];
@@ -934,9 +1107,9 @@ function onSubmit(e){
 root.addEventListener('click',click);
 root.addEventListener('input',filter);
 root.addEventListener('submit',onSubmit);
-root.addEventListener('toggle',watchNavigation,true);
 const first=L.ui.route||'home';
-go(first);
+// Pas de ctx.changed() pendant le montage : l'espace de mission n'est pas encore prêt à enregistrer.
+go(first,true);
 const sync=setInterval(()=>{
  if(destroyed||L.seq===lastSeq)return;
  if(root.querySelector('dialog[open]')||root.contains(document.activeElement))return;
