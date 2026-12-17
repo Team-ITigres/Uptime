@@ -190,7 +190,7 @@ G.LABS = [
 ];
 
 G.COURSE = Object.assign(G.COURSE || {}, {
-  termBanner: 'Windows PowerShell 5.1 · module ActiveDirectory (simulé) sur PAW-QUENTIN. Get-Help <commande> -Examples, Tab complète, ↑↓ historique.',
+  termBanner: 'Windows PowerShell 5.1 sur PAW-QUENTIN (module ActiveDirectory simulé). Aide : Get-Help <commande> -Examples',
   ach: [['rw-read', 'Lecteur d\'incident', 'Construire la chronologie d\'une attaque à partir des alertes'], ['rw-zero', 'Patient zéro', 'Trouver l\'accès initial dans les journaux du VPN'], ['rw-ariane', 'Fil d\'Ariane', 'Reconstituer le mouvement latéral d\'un attaquant'], ['rw-contain', 'Main froide', 'Contenir une attaque sans détruire une seule preuve'], ['rw-paths', 'Zéro chemin', 'Couper tous les chemins vers les Admins du domaine'], ['rw-backup', 'Dernier rempart', 'Restaurer sans se réinfecter et rendre les sauvegardes immuables'], ['rw-plan', 'Stratège', 'Bâtir un plan de remédiation priorisé'], ['rw-boss', 'La nuit tenue', 'Vaincre le boss final du cours Rançongiciel']],
   missionAch: { 'rw-1': 'rw-read', 'rw-2': 'rw-zero', 'rw-3': 'rw-ariane', 'rw-4': 'rw-contain', 'rw-5': 'rw-paths', 'rw-6': 'rw-backup', 'rw-7': 'rw-plan', 'rw-8': 'rw-boss' },
 });

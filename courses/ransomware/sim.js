@@ -314,7 +314,7 @@ RW.GNODES = [
   { id: 'GPP', label: 'GP-Prestataires', kind: 'group', x: 230, y: 340 },
   { id: 'MAINT', label: 'SRV-MAINT01', kind: 'computer', x: 410, y: 310 },
   { id: 'BKP', label: 'SRV-BACKUP01', kind: 'computer', x: 330, y: 200 },
-  { id: 'TPL', label: 'Modèle Aurora-Utilisateur-Auth', kind: 'template', x: 300, y: 40 },
+  { id: 'TPL', label: 'Modèle Aurora-Utilisateur-Auth', kind: 'template', x: 300, y: 40, top: true },
   { id: 'SQL', label: 'svc-sql', kind: 'user', x: 300, y: 120 },
   { id: 'THOMAS', label: 'adm-thomas', kind: 'user', x: 590, y: 300 },
   { id: 'SVCB', label: 'svc-sauvegarde', kind: 'user', x: 530, y: 200 },
