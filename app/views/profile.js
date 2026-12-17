@@ -56,17 +56,6 @@ U.views.profile = main => {
   <div class="u-kpis">${[['flame', S.streakNow(), 'jours de série', `record : ${P.streak.best || 0}`], ['layers', chDone, 'chapitres terminés', ''], ['terminal', labsDone, 'missions réussies', `${P.stats.cmds} commandes tapées`], ['memory', P.stats.rev, 'cartes révisées', `${Object.keys(P.cards).length} en mémoire`], ['target', P.stats.quizN ? U.pct(acc) : '—', 'réponses justes', `${P.stats.quizN} questions`], ['star', `${got}/${ach.length}`, 'succès', '']].map(([ic, v, l, s]) => `<div class="u-kpi">${U.icon(ic)}<b class="u-num">${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
 
   <div class="u-hgrid2 u-sec">
-    <section class="u-card u-pad"><div class="u-cardh"><h2>Activité</h2><span class="mut">6 derniers mois</span></div>${calendar()}</section>
-    <section class="u-card u-pad"><div class="u-cardh"><h2>Compétences</h2><span class="mut">par domaine</span></div>${radar(CAT.domains)}</section>
-  </div>
-
-  <section class="u-sec"><div class="u-sech"><h2>Certifications visées</h2></div>
-    <div class="u-certs">${CAT.phases.filter(p => p.cert).map(p => { const f = M.phaseFrac(p.id); return `<div class="u-certc ${f >= 1 ? 'y' : ''}">${U.ring(f, 52, 4.5, '', U.icon('cert'))}<div><b>${esc(p.cert.name)}</b><span>${esc(p.cert.full)}</span><small>Phase ${p.n} · ${esc(p.when)} · ${U.pct(f)}</small></div></div>`; }).join('')}</div></section>
-
-  <section class="u-sec"><div class="u-sech"><h2>Succès</h2><span class="mut">${got} / ${ach.length}</span></div>
-    <div class="u-achs">${ach.map(a => `<div class="u-ach ${P.ach[a[0]] ? 'y' : ''}" title="${P.ach[a[0]] ? 'Débloqué le ' + new Date(P.ach[a[0]]).toLocaleDateString('fr-FR') : 'À débloquer'}"><span class="u-ach-ic">${U.icon(P.ach[a[0]] ? (a[3] || 'star') : 'lock')}</span><b>${esc(a[1])}</b><small>${esc(a[2])}</small>${a[4] ? `<em>${esc(M.course(a[4]) ? M.course(a[4]).title : a[4])}</em>` : ''}</div>`).join('')}</div></section>
-
-  <div class="u-hgrid2 u-sec">
     <section class="u-card u-pad"><div class="u-cardh"><h2>Réglages</h2></div>
       <label class="u-field"><span>Ton prénom <small>affiché dans la salutation</small></span><input type="text" class="u-name" maxlength="30" value="${esc(P.name)}" placeholder="Facultatif" autocomplete="given-name"></label>
       <div class="u-switch-row"><div><b>Objectif quotidien</b><small>Règle le plan du jour et l'anneau de l'accueil (${S.goalXP()} XP par jour)</small></div><div class="u-goalseg" role="radiogroup" aria-label="Objectif quotidien">${[15, 30, 45].map(m => `<button type="button" role="radio" data-goalset="${m}" aria-checked="${(P.goal || 15) === m}">${m} min</button>`).join('')}</div></div>
@@ -87,6 +76,18 @@ U.views.profile = main => {
       <button type="button" class="lnk u-danger" data-reset>${U.icon('reset')}Tout remettre à zéro</button>
     </section>
   </div>
+
+  <div class="u-hgrid2 u-sec">
+    <section class="u-card u-pad"><div class="u-cardh"><h2>Activité</h2><span class="mut">6 derniers mois</span></div>${calendar()}</section>
+    <section class="u-card u-pad"><div class="u-cardh"><h2>Compétences</h2><span class="mut">par domaine</span></div>${radar(CAT.domains)}</section>
+  </div>
+
+  <section class="u-sec"><div class="u-sech"><h2>Certifications visées</h2></div>
+    <div class="u-certs">${CAT.phases.filter(p => p.cert).map(p => { const f = M.phaseFrac(p.id); return `<div class="u-certc ${f >= 1 ? 'y' : ''}">${U.ring(f, 52, 4.5, '', U.icon('cert'))}<div><b>${esc(p.cert.name)}</b><span>${esc(p.cert.full)}</span><small>Phase ${p.n} · ${esc(p.when)} · ${U.pct(f)}</small></div></div>`; }).join('')}</div></section>
+
+  <section class="u-sec"><div class="u-sech"><h2>Succès</h2><span class="mut">${got} / ${ach.length}</span></div>
+    <div class="u-achs">${ach.map(a => `<div class="u-ach ${P.ach[a[0]] ? 'y' : ''}" title="${P.ach[a[0]] ? 'Débloqué le ' + new Date(P.ach[a[0]]).toLocaleDateString('fr-FR') : 'À débloquer'}"><span class="u-ach-ic">${U.icon(P.ach[a[0]] ? (a[3] || 'star') : 'lock')}</span><b>${esc(a[1])}</b><small>${esc(a[2])}</small>${a[4] ? `<em>${esc(M.course(a[4]) ? M.course(a[4]).title : a[4])}</em>` : ''}</div>`).join('')}</div></section>
+
   </div>`;
 
   const $ = s => U.$(s, main);
