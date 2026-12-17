@@ -868,7 +868,7 @@ C.dirname = (c, a) => { c.out(dirname(a[0] || '.') + '\n'); return 0; };
 C.stat = (c, args) => { const o = opts(args, 'c', { format: 'c' }); let code = 0; for (const f of o.args) { const p = norm(f, c.cwd); const n = node(c.H, p, false); if (!n) { c.err(`stat: cannot statx '${f}': No such file or directory\n`); code = 1; continue; } const H = c.H;
     const oct = (n.m & 0o7777).toString(8).padStart(4, '0');
     if (o.v.c) { c.out(o.v.c.replace(/%a/g, (n.m & 0o7777).toString(8)).replace(/%A/g, modeStr(n).replace('+', '')).replace(/%U/g, uname(H, n.u)).replace(/%G/g, gname(H, n.g)).replace(/%s/g, fsz(n)).replace(/%n/g, f).replace(/%y/g, fmt.isot(n.mt)) + '\n'); continue; }
-    c.out(`  File: ${f}${n.t === 'l' ? ' -> ' + n.to : ''}\n  Size: ${pad(fsz(n), 15)} Blocks: ${pad(Math.ceil(fsz(n) / 512 / 8) * 8, 10)} IO Block: 4096   ${n.t === 'd' ? 'directory' : n.t === 'l' ? 'symbolic link' : fsz(n) ? 'regular file' : 'regular empty file'}\nDevice: 8,2\tInode: ${hash(p) % 900000 + 100000}      Links: ${linksOf(H, p, n)}\nAccess: (${oct}/${modeStr(n).replace('+', '')})  Uid: (${lpad(n.u, 5)}/${lpad(uname(H, n.u), 8)})   Gid: (${lpad(n.g, 5)}/${lpad(gname(H, n.g), 8)})\nAccess: ${fmt.isot(n.mt)}.000000000 +0100\nModify: ${fmt.isot(n.mt)}.000000000 +0100\nChange: ${fmt.isot(n.mt)}.000000000 +0100\n Birth: ${fmt.isot(n.mt)}.000000000 +0100\n`); }
+    c.out(`  File: ${f}${n.t === 'l' ? ' -> ' + n.to : ''}\n  Size: ${pad(fsz(n), 15)} Blocks: ${pad(Math.ceil(fsz(n) / 512 / 8) * 8, 10)} IO Block: 4096   ${n.t === 'd' ? 'directory' : n.t === 'l' ? 'symbolic link' : fsz(n) ? 'regular file' : 'regular empty file'}\nDevice: 8,2\tInode: ${hash(p) % 900000 + 100000}      Links: ${linksOf(H, p, n)}\nAccess: (${oct}/${modeStr(n).replace('+', '')})  Uid: (${lpad(n.u, 5)}/${lpad(uname(H, n.u), 8)})   Gid: (${lpad(n.g, 5)}/${lpad(gname(H, n.g), 8)})\nAccess: ${fmt.isot(n.mt)}.000000000 ${tzOff(n.mt)}\nModify: ${fmt.isot(n.mt)}.000000000 ${tzOff(n.mt)}\nChange: ${fmt.isot(n.mt)}.000000000 ${tzOff(n.mt)}\n Birth: ${fmt.isot(n.mt)}.000000000 ${tzOff(n.mt)}\n`); }
   return code; };
 C.file = (c, args) => { for (const f of args) { const n = node(c.H, norm(f, c.cwd)); if (!n) { c.out(`${f}: cannot open \`${f}' (No such file or directory)\n`); continue; } c.out(`${f}: ${n.t === 'd' ? 'directory' : n.tar ? 'gzip compressed data, from Unix' : n.gz ? 'gzip compressed data, from Unix' : n.bin ? 'ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, stripped' : /^#!.*bash/.test(n.c || '') ? 'Bourne-Again shell script, UTF-8 text executable' : !(n.c || '').length && n.sz == null ? 'empty' : /\r\n/.test(n.c || '') ? 'ASCII text, with CRLF line terminators' : 'ASCII text'}\n`); } return 0; };
 C.tree = (c, args) => { const o = opts(args, 'L'); const root = o.args[0] || '.'; const p = norm(root, c.cwd); const H = c.H; let nd = 0, nf = 0; const max = +(o.v.L || 99); c.out(root + '\n');
@@ -1209,7 +1209,7 @@ C.df = (c, args) => {
   if (o.args.length === 0 && !F.has('a')) ms = ms.filter(m => m.show !== false);
   const rows = ms.map(m => { const r = dfRow(H, m); const sz = x => F.has('h') ? (x ? fmt.hsize(x) : '0') : String(Math.round(x / 1024)); return [m.dev, m.fs, sz(m.size), sz(r.used), sz(r.avail), r.pct + '%', m.mp]; });
   const hd = ['Filesystem', 'Type', F.has('h') ? 'Size' : '1K-blocks', 'Used', F.has('h') ? 'Avail' : 'Available', 'Use%', 'Mounted on'];
-  const all = [hd, ...rows]; const w = hd.map((_, k) => Math.max(...all.map(r => r[k].length)));
+  const all = [hd, ...rows]; const MINW = [14, 0, 5, 5, 5, 4, 0]; const w = hd.map((_, k) => Math.max(MINW[k], ...all.map(r => r[k].length)));
   c.out(all.map(r => [pad(r[0], w[0]), F.has('T') ? pad(r[1], w[1]) : null, lpad(r[2], w[2]), lpad(r[3], w[3]), lpad(r[4], w[4]), lpad(r[5], w[5]), r[6]].filter(x => x != null).join(' ')).join('\n') + '\n');
   return 0;
 };
@@ -1436,7 +1436,8 @@ C.setfacl = (c, args) => {
 
 // ===================================================================== journald
 const PRIO = ['emerg', 'alert', 'crit', 'err', 'warning', 'notice', 'info', 'debug'];
-function jlog(L, H, ident, msg, prio = 6, o = {}) { if (L.mute) return; H.journal.push({ t: o.t || L.now, ident, pid: o.pid != null ? o.pid : (ident === 'systemd' ? 1 : ident === 'kernel' ? null : H.nextPid - 1), msg, prio, unit: o.unit || null, cat: o.cat || null }); if (H.journal.length > 4000) H.journal.splice(0, H.journal.length - 4000); }
+const logPid = (H, ident) => { const p = (H.procs || []).find(x => x.comm === ident || (x.cmd || '').split(' ')[0].endsWith('/' + ident)); return p ? p.pid : ident === 'sudo' ? H.nextPid++ : H.nextPid - 1; };
+function jlog(L, H, ident, msg, prio = 6, o = {}) { if (L.mute) return; H.journal.push({ t: o.t || L.now, ident, pid: o.pid != null ? o.pid : (ident === 'systemd' ? 1 : ident === 'kernel' ? null : logPid(H, ident)), msg, prio, unit: o.unit || null, cat: o.cat || null }); if (H.journal.length > 4000) H.journal.splice(0, H.journal.length - 4000); }
 X.jlog = jlog;
 const CAT = {
   failed: (u, r) => `Subject: Unit failed\nDefined-By: systemd\nSupport: SUPPORT\n\nThe unit ${u} has entered the 'failed' state with result '${r}'.`,
@@ -1541,7 +1542,9 @@ function stopUnit(L, H, name) { const s = svcOf(H, name); const ini = iniParse(s
 X.startUnit = startUnit; X.stopUnit = stopUnit;
 // ports écoutés par d'autres processus
 const portBusy = (H, port, except) => H.procs.find(p => p.svc !== except && (p.ports || []).some(x => x.port === port && x.proto === 'tcp'));
-const mkProc = (H, o) => { const p = Object.assign({ pid: newPid(H), ppid: 1, user: 'root', cpu: 0, mem: 0.1, rss: 4000, vsz: 20000, stat: 'Ss', start: H.L ? H.L.now : 0, tty: '?', nice: 0 }, o); H.procs.push(p); return p; };
+const VSZ = { systemd: 22068, 'systemd-journal': 41352, 'systemd-logind': 18592, 'systemd-timesyn': 91024, cron: 6672, sshd: 11804, nginx: 13660, gunicorn: 34120, 'aurora-backup': 7880 };
+const vszOf = p => p.vsz && p.vsz !== 20000 ? p.vsz : Math.max(p.rss + 2400, VSZ[p.comm] || p.rss * 2 + 9000); // ancien instantané : vsz 20000 partout
+const mkProc = (H, o) => { const p = Object.assign({ pid: newPid(H), ppid: 1, user: 'root', cpu: 0, mem: 0.1, rss: 4000, vsz: null, stat: 'Ss', start: H.L ? H.L.now : 0, tty: '?', nice: 0 }, o); H.procs.push(p); return p; };
 X.mkProc = mkProc;
 // ---------------------------------------------------------------- comportements des services
 const KINDS = {};
@@ -1600,10 +1603,10 @@ KINDS['nginx.service'] = {
     const t = nginxTest(H); const pre = H.nextPid++;
     if (t.err) { for (const l of t.err) jlog(L, H, 'nginx', l, 3, { unit: name, pid: pre }); jlog(L, H, 'nginx', 'nginx: configuration file /etc/nginx/nginx.conf test failed', 3, { unit: name, pid: pre }); return { ok: false, code: '1/FAILURE', control: true, result: 'exit-code', exec: { pre, fail: true } }; }
     for (const pt of t.listen) { const b = portBusy(H, pt, name); if (b) { const pid = H.nextPid++; for (let k = 0; k < 5; k++) jlog(L, H, 'nginx', `nginx: [emerg] bind() to 0.0.0.0:${pt} failed (98: Address already in use)`, 3, { unit: name, pid }); jlog(L, H, 'nginx', 'nginx: [emerg] still could not bind()', 3, { unit: name, pid }); return { ok: false, code: '1/FAILURE', control: true, result: 'exit-code', exec: { pre, start: pid, fail: true } }; } }
-    const ports = t.listen.map(p => ({ proto: 'tcp', addr: '0.0.0.0', port: p }));
+    const ports = t.listen.map(p => ({ proto: 'tcp', addr: '0.0.0.0', port: p })); const st = H.nextPid++;
     const m = mkProc(H, { cmd: 'nginx: master process /usr/sbin/nginx -g daemon on; master_process on;', comm: 'nginx', svc: name, ports, holds: ['/var/log/nginx/access.log', '/var/log/nginx/error.log'], mem: 0.1, rss: 2100 });
     [1, 2].forEach(() => mkProc(H, { ppid: m.pid, user: 'www-data', cmd: 'nginx: worker process', comm: 'nginx', svc: name, stat: 'S', mem: 0.2, rss: 6800, holds: ['/var/log/nginx/access.log', '/var/log/nginx/error.log'] }));
-    return { ok: true, pid: m.pid, exec: { pre, start: m.pid - 1 } };
+    return { ok: true, pid: m.pid, exec: { pre, start: st } };
   },
   reload(L, H, name) { const t = nginxTest(H); if (t.err) return { ok: false, err: t.err.join('\n') }; return { ok: true }; },
 };
@@ -1636,6 +1639,8 @@ const envFile = (H, p) => { const o = {}; const n = p && node(H, p); if (!n) ret
 
 // ===================================================================== systemctl
 const DOT = s => s.active === 'active' ? '●' : s.active === 'failed' ? '×' : s.active === 'reloading' ? '↻' : '○';
+function upStr(up) { const d = Math.floor(up / 864e5), hh = Math.floor(up % 864e5 / 36e5), mm = Math.floor(up % 36e5 / 6e4); return `${d ? d + ' day' + (d > 1 ? 's' : '') + ', ' : ''}${lpad(hh, 2)}:${p2(mm)}`; }
+function tzOff(t) { const y = new Date(t).getUTCFullYear(); const lastSun = m => { const e = new Date(Date.UTC(y, m + 1, 0)); return Date.UTC(y, m, e.getUTCDate() - e.getUTCDay(), 1); }; return t >= lastSun(2) && t < lastSun(9) ? '+0200' : '+0100'; } // heure d'été de Paris
 function dur(ms) { const s = Math.max(0, Math.floor(ms / 1000)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return [d ? d + (d > 1 ? ' days' : ' day') : '', h ? h + 'h' : '', m ? m + 'min' : '', !d && !h && ss ? ss + 's' : ''].filter(Boolean).join(' ') || '0s'; }
 function statusText(c, name, withLog = true) {
   const H = c.H, L = c.L; const p = unitPath(H, name);
@@ -1657,7 +1662,7 @@ function statusText(c, name, withLog = true) {
   else if (s.exec && s.exec.exe) o += `    Process: ${s.exec.pid || s.mainPid || 0} ExecStart=${s.exec.exe} (code=exited, status=${s.exec.code ? s.exec.code + '/FAILURE' : '0/SUCCESS'})\n`;
   if (s.active === 'active' && s.mainPid) { const ps = H.procs.filter(x => x.svc === name); const mp = H.procs.find(x => x.pid === s.mainPid);
     o += `   Main PID: ${s.mainPid} (${mp ? mp.comm : '?'})\n      Tasks: ${ps.length + (name === 'aurora-api.service' ? 2 : 0)} (limit: 4596)\n     Memory: ${(ps.reduce((a, x) => a + x.rss, 0) / 1024).toFixed(1)}M (peak: ${(ps.reduce((a, x) => a + x.rss, 0) / 1024 * 1.3).toFixed(1)}M)\n        CPU: ${40 + hash(name) % 900}ms\n     CGroup: /system.slice/${name}\n`;
-    ps.forEach((x, k) => { o += `             ${k === ps.length - 1 ? '└─' : '├─'}${x.pid} ${x.cmd.includes(' ') ? `"${x.cmd}"` : x.cmd}\n`; }); }
+    ps.forEach((x, k) => { o += `             ${k === ps.length - 1 ? '└─' : '├─'}${x.pid} ${/^[^\s/]+:/.test(x.cmd) ? `"${x.cmd}"` : x.cmd}\n`; }); }
   else if (s.active === 'failed') o += `        CPU: ${12 + hash(name) % 40}ms\n`;
   if (withLog) { const E = H.journal.filter(e => e.unit === name).slice(-10); if (E.length && canReadJournal(H, c.user)) o += '\n' + E.map(e => jfmt(H, e)).join('\n') + '\n'; }
   return o;
@@ -1764,28 +1769,33 @@ const procLine = (H, p) => p;
 function psRows(H) { return H.procs.slice().sort((a, b) => a.pid - b.pid); }
 C.ps = (c, args) => {
   const H = c.H, L = c.L; const a = args.join(' '); let rows = psRows(H);
+  if (!/-p\s*\d|-C\s|-u\s/.test(a) && !H.procs.some(p => p.pid === 4242)) { const t = L.t0 - 35 * 6e4; // la session SSH en cours, comme sur un vrai serveur
+    rows.push({ pid: 4121, ppid: 384, user: 'root', comm: 'sshd-session', cmd: 'sshd-session: quentin [priv]', stat: 'Ss', tty: '?', cpu: 0, mem: 0.3, rss: 11400, vsz: 19384, start: t, nice: 0 },
+      { pid: 4135, ppid: 4121, user: 'quentin', comm: 'sshd-session', cmd: 'sshd-session: quentin@pts/0', stat: 'S', tty: '?', cpu: 0, mem: 0.2, rss: 6900, vsz: 19644, start: t, nice: 0 },
+      { pid: 4242, ppid: 4135, user: 'quentin', comm: 'bash', cmd: '-bash', stat: 'Ss', tty: 'pts/0', cpu: 0, mem: 0.1, rss: 5200, vsz: 8696, start: t, nice: 0 },
+      { pid: H.nextPid + 4300, ppid: 4242, user: c.user, comm: 'ps', cmd: 'ps ' + a, stat: 'R+', tty: 'pts/0', cpu: 0, mem: 0.1, rss: 4400, vsz: 11440, start: L.now, nice: 0 }); }
   const so = (/--sort[= ]([-+]?)(\S+)/.exec(a)); const sortBy = so ? so[2] : null;
   if (/-p\s*(\d+)/.test(a)) { const want = /-p\s*([\d,]+)/.exec(a)[1].split(',').map(Number); rows = rows.filter(p => want.includes(p.pid)); }
   if (/-C\s+(\S+)/.test(a)) { const nm = /-C\s+(\S+)/.exec(a)[1]; rows = rows.filter(p => p.comm === nm); }
   if (/-u\s+(\S+)/.test(a)) { const nm = /-u\s+(\S+)/.exec(a)[1]; rows = rows.filter(p => p.user === nm); }
   if (sortBy) { const k = sortBy.replace('%', ''); rows.sort((x, y) => (k === 'cpu' ? x.cpu - y.cpu : k === 'mem' ? x.mem - y.mem : k === 'rss' ? x.rss - y.rss : x.pid - y.pid) * (so[1] === '-' ? -1 : 1)); }
   const st = p => p.start ? (L.now - p.start < 864e5 ? fmt.hm(p.start) : MON[loc(p.start).getUTCMonth()] + p2(loc(p.start).getUTCDate())) : 'Dec05';
-  const tm = p => { const s = Math.floor(((p.cpu || 0) * 60 + (hash(p.cmd) % 9)) ); return `${Math.floor(s / 60)}:${p2(s % 60)}`; };
+  const tm = p => { const s = p.comm === 'ps' ? 0 : Math.floor(((p.cpu || 0) * 60 + (hash(p.cmd) % 9)) ); return `${Math.floor(s / 60)}:${p2(s % 60)}`; };
   const ow = /-o\s+(\S+)/.exec(a) || /-eo\s+(\S+)/.exec(a);
   if (ow) { const cols = ow[1].split(','); const map = { pid: ['PID', p => p.pid, 7], ppid: ['PPID', p => p.ppid, 7], user: ['USER', p => p.user, 10], '%cpu': ['%CPU', p => p.cpu.toFixed(1), 5], '%mem': ['%MEM', p => p.mem.toFixed(1), 5], rss: ['RSS', p => p.rss, 7], ni: ['NI', p => p.nice, 3], comm: ['COMMAND', p => p.comm, 15], cmd: ['CMD', p => p.cmd, 0], args: ['COMMAND', p => p.cmd, 0], stat: ['STAT', p => p.stat, 4], etime: ['ELAPSED', p => dur(L.now - (p.start || H.boot)), 10] };
     const sel = cols.map(k => map[k.toLowerCase()] || [k.toUpperCase(), () => '-', 6]); c.out(sel.map(s => s[2] ? (s[0] === 'USER' || s[0] === 'COMMAND' && s[2] === 15 ? pad(s[0], s[2]) : lpad(s[0], s[2])) : s[0]).join(' ') + '\n' + rows.map(p => sel.map(s => { const v = String(s[1](p)); return s[2] ? (s[0] === 'USER' || (s[0] === 'COMMAND' && s[2] === 15) ? pad(v, s[2]) : lpad(v, s[2])) : v; }).join(' ')).join('\n') + '\n'); return 0; }
   if (/(^|\s)-?[a-z]*[aux]/.test(a) && !/-ef|-e\b/.test(a) && (a.includes('aux') || a.includes('ax') || a === 'u')) {
-    c.out('USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND\n' + rows.map(p => `${pad(p.user.length > 8 ? p.user.slice(0, 7) + '+' : p.user, 8)} ${lpad(p.pid, 7)} ${lpad(p.cpu.toFixed(1), 4)} ${lpad(p.mem.toFixed(1), 4)} ${lpad(p.vsz || p.rss * 3, 6)} ${lpad(p.rss, 5)} ${pad(p.tty || '?', 8)} ${pad(p.stat, 4)} ${pad(st(p), 5)} ${lpad(tm(p), 6)} ${p.cmd}`).join('\n') + '\n'); return 0; }
+    c.out('USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND\n' + rows.map(p => `${pad(p.user.length > 8 ? p.user.slice(0, 7) + '+' : p.user, 8)} ${lpad(p.pid, 7)} ${lpad(p.cpu.toFixed(1), 4)} ${lpad(p.mem.toFixed(1), 4)} ${lpad(vszOf(p), 6)} ${lpad(p.rss, 5)} ${pad(p.tty || '?', 8)} ${pad(p.stat, 4)} ${pad(st(p), 5)} ${lpad(tm(p), 6)} ${p.cmd}`).join('\n') + '\n'); return 0; }
   if (/-e|-A/.test(a)) {
-    if (/f/.test(a)) { c.out('UID          PID    PPID  C STIME TTY          TIME CMD\n' + rows.map(p => `${pad(p.user.length > 8 ? p.user.slice(0, 7) + '+' : p.user, 8)} ${lpad(p.pid, 7)} ${lpad(p.ppid, 7)} ${lpad(Math.round(p.cpu), 2)} ${pad(st(p), 5)} ${pad(p.tty || '?', 8)} 00:00:0${hash(p.cmd) % 9} ${p.cmd}`).join('\n') + '\n'); return 0; }
+    if (/f/.test(a)) { c.out('UID          PID    PPID  C STIME TTY          TIME CMD\n' + rows.map(p => `${pad(p.user.length > 8 ? p.user.slice(0, 7) + '+' : p.user, 8)} ${lpad(p.pid, 7)} ${lpad(p.ppid, 7)} ${lpad(Math.round(p.cpu), 2)} ${pad(st(p), 5)} ${pad(p.tty || '?', 8)} 00:00:0${p.comm === 'ps' ? 0 : hash(p.cmd) % 9} ${p.cmd}`).join('\n') + '\n'); return 0; }
     c.out('    PID TTY          TIME CMD\n' + rows.map(p => `${lpad(p.pid, 7)} ${pad(p.tty || '?', 8)} 00:00:0${hash(p.cmd) % 9} ${p.comm}`).join('\n') + '\n'); return 0; }
-  const mine = rows.filter(p => p.tty === 'pts/0' && p.user === c.user);
-  c.out('    PID TTY          TIME CMD\n' + [...mine, { pid: 4242, comm: 'bash' }, { pid: H.nextPid, comm: 'ps' }].map(p => `${lpad(p.pid, 7)} pts/0    00:00:00 ${p.comm}`).join('\n') + '\n'); return 0;
+  const mine = rows.filter(p => p.tty === 'pts/0' && p.pid !== 4242 && p.comm !== 'ps' && p.user === c.user);
+  c.out('    PID TTY          TIME CMD\n' + [{ pid: 4242, comm: 'bash' }, ...mine, { pid: H.nextPid + 4300, comm: 'ps' }].map(p => `${lpad(p.pid, 7)} pts/0    00:00:00 ${p.comm}`).join('\n') + '\n'); return 0;
 };
 C.top = (c, args) => {
   const H = c.H, L = c.L; const rows = psRows(H).sort((a, b) => b.cpu - a.cpu || b.mem - a.mem).slice(0, 15); const busy = H.procs.reduce((s, p) => s + p.cpu, 0);
   const memT = H.mem || 3916.2; const used = H.procs.reduce((s, p) => s + p.rss, 0) / 1024 + 380;
-  c.out(`top - ${fmt.hms(L.now)} up ${dur(L.now - H.boot).replace(/ \d+min$/, '').replace('h', ':' + p2(Math.floor((L.now - H.boot) % 36e5 / 6e4))).replace(/:(\d\d):/, ':$1')},  1 user,  load average: ${(busy / 100).toFixed(2)}, ${(busy / 130).toFixed(2)}, ${(busy / 160).toFixed(2)}\nTasks: ${H.procs.length + 84} total,   ${H.procs.filter(p => p.cpu > 20).length + 1} running, ${H.procs.length + 83 - H.procs.filter(p => p.cpu > 20).length} sleeping,   0 stopped,   0 zombie\n%Cpu(s): ${lpad(Math.min(99, busy / 2).toFixed(1), 4)} us,  0.6 sy,  0.0 ni, ${lpad(Math.max(0, 98.9 - busy / 2).toFixed(1), 4)} id,  0.2 wa,  0.0 hi,  0.1 si,  0.0 st\nMiB Mem :   ${memT.toFixed(1)} total,   ${(memT - used - 900).toFixed(1)} free,    ${used.toFixed(1)} used,    912.4 buff/cache\nMiB Swap:    975.0 total,    975.0 free,      0.0 used.   ${(memT - used).toFixed(1)} avail Mem\n\n    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND\n` + rows.map(p => `${lpad(p.pid, 7)} ${pad(p.user.length > 8 ? p.user.slice(0, 7) + '+' : p.user, 8)}  ${lpad(20 + (p.nice || 0), 2)} ${lpad(p.nice || 0, 3)} ${lpad(p.vsz || p.rss * 3, 7)} ${lpad(p.rss, 6)} ${lpad(Math.round(p.rss / 3), 6)} ${p.cpu > 20 ? 'R' : 'S'} ${lpad(p.cpu.toFixed(1), 5)} ${lpad(p.mem.toFixed(1), 5)} ${lpad(Math.floor(p.cpu * 3) + ':' + p2(hash(p.cmd) % 60) + '.' + p2(hash(p.cmd + 'x') % 100), 9)} ${p.comm}`).join('\n') + '\n');
+  c.out(`top - ${fmt.hms(L.now)} up ${upStr(L.now - H.boot)},  1 user,  load average: ${(busy / 100).toFixed(2)}, ${(busy / 130).toFixed(2)}, ${(busy / 160).toFixed(2)}\nTasks: ${H.procs.length + 84} total,   ${H.procs.filter(p => p.cpu > 20).length + 1} running, ${H.procs.length + 83 - H.procs.filter(p => p.cpu > 20).length} sleeping,   0 stopped,   0 zombie\n%Cpu(s): ${lpad(Math.min(99, busy / 2).toFixed(1), 4)} us,  0.6 sy,  0.0 ni, ${lpad(Math.max(0, 98.9 - busy / 2).toFixed(1), 4)} id,  0.2 wa,  0.0 hi,  0.1 si,  0.0 st\nMiB Mem :   ${memT.toFixed(1)} total,   ${(memT - used - 900).toFixed(1)} free,    ${used.toFixed(1)} used,    912.4 buff/cache\nMiB Swap:    975.0 total,    975.0 free,      0.0 used.   ${(memT - used).toFixed(1)} avail Mem\n\n    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND\n` + rows.map(p => `${lpad(p.pid, 7)} ${pad(p.user.length > 8 ? p.user.slice(0, 7) + '+' : p.user, 8)}  ${lpad(20 + (p.nice || 0), 2)} ${lpad(p.nice || 0, 3)} ${lpad(vszOf(p), 7)} ${lpad(p.rss, 6)} ${lpad(Math.round(p.rss / 3), 6)} ${p.cpu > 20 ? 'R' : 'S'} ${lpad(p.cpu.toFixed(1), 5)} ${lpad(p.mem.toFixed(1), 5)} ${lpad(Math.floor(p.cpu * 3) + ':' + p2(hash(p.cmd) % 60) + '.' + p2(hash(p.cmd + 'x') % 100), 9)} ${p.comm}`).join('\n') + '\n');
   if (c.tty && !args.includes('-b')) c.err('(simulation : instantané unique. Dans le vrai top : q pour quitter, M trie par mémoire, P par CPU, k pour tuer.)\n');
   return 0;
 };
@@ -1825,10 +1835,10 @@ C.pgrep = (c, args) => { const o = opts(args); const pat = o.args[0]; if (!pat) 
 C.pidof = (c, args) => { const ps = c.H.procs.filter(p => args.includes(p.comm)); if (!ps.length) return 1; c.out(ps.map(p => p.pid).reverse().join(' ') + '\n'); return 0; };
 C.nice = (c, args) => { let i = 0; if (args[0] === '-n') i = 2; else if (/^-\d+$/.test(args[0] || '')) i = 1; if (!args[i]) { c.out('0\n'); return 0; } return dispatch(args.slice(i), c.ctx, c.io, {}); };
 C.renice = (c, args) => { const o = opts(args, 'np'); const n = +(o.v.n != null ? o.v.n : o.args.shift()); let code = 0; for (const a of o.args.concat(o.v.p ? [o.v.p] : [])) { const p = c.H.procs.find(x => x.pid === +a); if (!p) { c.err(`renice: failed to get priority for ${a} (process ID): No such process\n`); code = 1; continue; } if (!isRoot(c) && (p.user !== c.user || n < p.nice)) { c.err(`renice: failed to set priority for ${a} (process ID): Permission denied\n`); code = 1; continue; } c.out(`${a} (process ID) old priority ${p.nice}, new priority ${n}\n`); p.nice = n; } return code; };
-C.free = (c, args) => { const H = c.H; const h = args.includes('-h'); const T = (H.mem || 3916.2) * 1024; const used = Math.round(H.procs.reduce((s, p) => s + p.rss, 0) + 380 * 1024); const cache = 934 * 1024; const f = x => h ? fmt.hsize(x * 1024).replace(/([KMG])$/, '$1i') : String(Math.round(x)); c.out(`               total        used        free      shared  buff/cache   available\nMem:      ${lpad(f(T), 10)}  ${lpad(f(used), 10)}  ${lpad(f(T - used - cache), 10)}  ${lpad(f(1200), 10)}  ${lpad(f(cache), 10)}  ${lpad(f(T - used), 10)}\nSwap:     ${lpad(f(998396), 10)}  ${lpad(f(0), 10)}  ${lpad(f(998396), 10)}\n`); return 0; };
+C.free = (c, args) => { const H = c.H; const h = args.includes('-h') || args.includes('--human'); const dv = args.some(x => /^-(m|-mebi)$/.test(x)) ? 1024 : args.some(x => /^-(g|-gibi)$/.test(x)) ? 1048576 : 1; const T = (H.mem || 3916.2) * 1024; const used = Math.round(H.procs.reduce((s, p) => s + p.rss, 0) + 380 * 1024); const cache = 934 * 1024; const f = x => h ? fmt.hsize(x * 1024).replace(/([KMG])$/, '$1i') : String(Math.floor(x / dv)); c.out(`               total        used        free      shared  buff/cache   available\nMem:      ${lpad(f(T), 10)}  ${lpad(f(used), 10)}  ${lpad(f(T - used - cache), 10)}  ${lpad(f(1200), 10)}  ${lpad(f(cache), 10)}  ${lpad(f(T - used), 10)}\nSwap:     ${lpad(f(998396), 10)}  ${lpad(f(0), 10)}  ${lpad(f(998396), 10)}\n`); return 0; };
 C.uptime = (c, args) => { const H = c.H, L = c.L; const up = L.now - H.boot; const d = Math.floor(up / 864e5), hh = Math.floor(up % 864e5 / 36e5), mm = Math.floor(up % 36e5 / 6e4); if (args.includes('-p')) { c.out(`up ${d ? d + ' day' + (d > 1 ? 's' : '') + ', ' : ''}${hh} hour${hh > 1 ? 's' : ''}, ${mm} minutes\n`); return 0; } if (args.includes('-s')) { c.out(fmt.isot(H.boot) + '\n'); return 0; } const busy = H.procs.reduce((s, p) => s + p.cpu, 0); c.out(` ${fmt.hms(L.now)} up ${d ? d + ' day' + (d > 1 ? 's' : '') + ', ' : ''}${lpad(hh, 2)}:${p2(mm)},  1 user,  load average: ${(busy / 100).toFixed(2)}, ${(busy / 130).toFixed(2)}, ${(busy / 160).toFixed(2)}\n`); return 0; };
-C.w = (c) => { const L = c.L; c.out(` ${fmt.hms(L.now)} up ${Math.floor((L.now - c.H.boot) / 864e5)} days,  1 user,  load average: 0.08, 0.03, 0.01\nUSER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU  WHAT\nquentin  pts/0    10.20.0.10       ${fmt.hm(L.t0)}    0.00s  0.04s  0.00s w\n`); return 0; };
-C.who = (c) => { c.out(`quentin  pts/0        ${fmt.iso(c.L.t0)} ${fmt.hm(c.L.t0)} (10.20.0.10)\n`); return 0; };
+C.w = (c) => { const L = c.L; c.out(` ${fmt.hms(L.now)} up ${upStr(L.now - c.H.boot)},  1 user,  load average: 0.08, 0.03, 0.01\nUSER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU  WHAT\nquentin  pts/0    10.20.0.10       ${fmt.hm(L.t0 - 35 * 6e4)}    0.00s  0.04s  0.00s w\n`); return 0; };
+C.who = (c) => { c.out(`quentin  pts/0        ${fmt.iso(c.L.t0)} ${fmt.hm(c.L.t0 - 35 * 6e4)} (10.20.0.10)\n`); return 0; };
 C.uname = (c, args) => { const H = c.H; const a = args.join(''); const k = H.kernel, ver = H.os === 'ubuntu' ? '#31-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 21 10:12:44 UTC 2026' : '#1 SMP PREEMPT_DYNAMIC Debian 6.12.117-1 (2026-11-14)'; if (!a || a === '-s') { c.out('Linux\n'); return 0; } if (a === '-r') { c.out(k + '\n'); return 0; } if (a === '-n') { c.out(H.name + '\n'); return 0; } if (a === '-m') { c.out('x86_64\n'); return 0; } if (a === '-v') { c.out(ver + '\n'); return 0; } if (a === '-o') { c.out('GNU/Linux\n'); return 0; } c.out(`Linux ${H.name} ${k} ${ver} x86_64 GNU/Linux\n`); return 0; };
 C.hostname = (c, args) => { const H = c.H; if (args[0] === '-I') { c.out(H.ip + ' \n'); return 0; } if (args[0] === '-f') { c.out(H.name + '.aurora-sport.fr\n'); return 0; } if (args[0] === '-i') { c.out(H.ip + '\n'); return 0; } if (args[0] && !args[0].startsWith('-')) { if (!isRoot(c)) { c.err('hostname: you must be root to change the host name\n'); return 1; } c.err('(simulation) on garde les noms des serveurs d\'Aurora.\n'); return 1; } c.out(H.name + '\n'); return 0; };
 C.hostnamectl = (c, args) => { const H = c.H; if (args[0] && args[0] !== 'status') { if (args[0] === 'hostname') { c.out(H.name + '\n'); return 0; } c.err('(simulation) on garde les noms des serveurs d\'Aurora.\n'); return 1; } const os = H.fs['/etc/os-release'].c; const pretty = /PRETTY_NAME="([^"]+)"/.exec(os)[1];
@@ -2363,8 +2373,12 @@ C.ss = (c, args) => {
   if (!lis || all) for (const S of c.L.sessions || []) if (S.home === H.name && S.via && !S.console && tcp) rows.push({ st: 'ESTAB', proto: 'tcp', rq: 0, sq: 0, la: `${H.ip}:${num ? 22 : 'ssh'}`, pa: `${c.L.H[S.via].ip}:5${hash(S.home) % 9000 + 1000}`, pr: `users:(("sshd-session",pid=${4100 + hash(S.home) % 90},fd=7))` });
   const sel = rows.filter(r => lis ? r.st !== 'ESTAB' || all : r.st === 'ESTAB' || all);
   const showP = proc && isRoot(c);
-  const hd = `${udp && tcp ? 'Netid ' : ''}State  Recv-Q Send-Q Local Address:Port  Peer Address:Port${showP ? 'Process' : ''}`;
-  c.out(hd + '\n' + sel.map(r => `${udp && tcp ? pad(r.proto, 5) + ' ' : ''}${pad(r.st, 6)} ${lpad(r.rq, 6)} ${lpad(r.sq, 6)} ${lpad(r.la, 18)} ${lpad(r.pa, 18)}${showP ? "    " + r.pr : ''}`).join('\n') + (sel.length ? '\n' : ''));
+  // format d'iproute2 6.x : files d'attente alignées à gauche, adresse alignée à droite sur le « : », port à gauche
+  const sp = a => { const k = a.lastIndexOf(':'); return [a.slice(0, k), a.slice(k + 1)]; };
+  const la = sel.map(r => sp(r.la)), pa = sel.map(r => sp(r.pa));
+  const wla = Math.max(13, ...la.map(x => x[0].length)), wlp = Math.max(4, ...la.map(x => x[1].length)), wpa = Math.max(13, ...pa.map(x => x[0].length)), wpp = Math.max(4, ...pa.map(x => x[1].length));
+  const hd = `${udp && tcp ? 'Netid ' : ''}${pad('State', 6)} Recv-Q Send-Q ${lpad('Local Address', wla)}:${pad('Port', wlp)} ${lpad('Peer Address', wpa)}:${pad('Port', wpp)}${proc ? 'Process' : ''}`;
+  c.out(hd.trimEnd() + '\n' + sel.map((r, k) => `${udp && tcp ? pad(r.proto, 5) + ' ' : ''}${pad(r.st, 6)} ${pad(r.rq, 6)} ${pad(r.sq, 6)} ${lpad(la[k][0], wla)}:${pad(la[k][1], wlp)} ${lpad(pa[k][0], wpa)}:${pad(pa[k][1], wpp)}${showP ? ' ' + r.pr : ''}`.trimEnd()).join('\n') + (sel.length ? '\n' : ''));
   return 0;
 };
 C.ping = (c, args) => {
@@ -2389,7 +2403,7 @@ C.dig = (c, args) => {
   if (!reach) { if (short) { c.out(`;; communications error to ${ns}#53: timed out\n;; communications error to ${ns}#53: timed out\n;; communications error to ${ns}#53: timed out\n`); return 9; } c.out(`;; communications error to ${ns}#53: timed out\n;; communications error to ${ns}#53: timed out\n;; communications error to ${ns}#53: timed out\n\n; <<>> DiG 9.20.15-1~deb13u1-Debian <<>> ${args.join(' ')}\n;; global options: +cmd\n;; no servers could be reached\n`); return 9; }
   const fq = (q.endsWith('.') ? q.slice(0, -1) : q).toLowerCase(); const ip = L.dns[fq];
   if (short) { if (ip && type === 'A') c.out(ip + '\n'); return 0; }
-  c.out(`\n; <<>> DiG 9.20.15-1~deb13u1-Debian <<>> ${args.join(' ')}\n;; global options: +cmd\n;; Got answer:\n;; ->>HEADER<<- opcode: QUERY, status: ${ip ? 'NOERROR' : 'NXDOMAIN'}, id: ${hash(q) % 65535}\n;; flags: qr ${ip ? 'aa ' : ''}rd ra; QUERY: 1, ANSWER: ${ip && type === 'A' ? 1 : 0}, AUTHORITY: ${ip ? 0 : 1}, ADDITIONAL: 1\n\n;; OPT PSEUDOSECTION:\n; EDNS: version: 0, flags:; udp: 1232\n;; QUESTION SECTION:\n;${fq}.\t\t\tIN\t${type}\n\n${ip && type === 'A' ? `;; ANSWER SECTION:\n${fq}.\t3600\tIN\tA\t${ip}\n\n` : !ip ? `;; AUTHORITY SECTION:\naurora-sport.fr.\t3600\tIN\tSOA\tdc01.aurora-sport.fr. hostmaster.aurora-sport.fr. 2026120701 900 600 86400 3600\n\n` : ''};; Query time: 1 msec\n;; SERVER: ${ns}#53(${ns}) (UDP)\n;; WHEN: ${fmt.date(L.now).replace(/ (\d) /, ' 0$1 ')}\n;; MSG SIZE  rcvd: ${ip ? 65 : 112}\n\n`);
+  c.out(`\n; <<>> DiG 9.20.15-1~deb13u1-Debian <<>> ${args.join(' ')}\n;; global options: +cmd\n;; Got answer:\n;; ->>HEADER<<- opcode: QUERY, status: ${ip ? 'NOERROR' : 'NXDOMAIN'}, id: ${hash(q) % 65535}\n;; flags: qr ${ip ? 'aa ' : ''}rd ra; QUERY: 1, ANSWER: ${ip && type === 'A' ? 1 : 0}, AUTHORITY: ${ip ? 0 : 1}, ADDITIONAL: 1\n\n;; OPT PSEUDOSECTION:\n; EDNS: version: 0, flags:; udp: 1232\n;; QUESTION SECTION:\n;${fq}.\t\t\tIN\t${type}\n\n${ip && type === 'A' ? `;; ANSWER SECTION:\n${fq}.\t3600\tIN\tA\t${ip}\n\n` : !ip ? (/(^|\.)aurora-sport\.fr$/.test(fq) ? `;; AUTHORITY SECTION:\naurora-sport.fr.\t3600\tIN\tSOA\tdc01.aurora-sport.fr. hostmaster.aurora-sport.fr. 2026120701 900 600 86400 3600\n\n` : `;; AUTHORITY SECTION:\n.\t\t\t86400\tIN\tSOA\ta.root-servers.net. nstld.verisign-grs.com. 2026120700 1800 900 604800 86400\n\n`) : ''};; Query time: 1 msec\n;; SERVER: ${ns}#53(${ns}) (UDP)\n;; WHEN: ${fmt.date(L.now).replace(/  ?(\d) /, ' 0$1 ')}\n;; MSG SIZE  rcvd: ${ip ? 65 : 112}\n\n`);
   return 0;
 };
 C.host = (c, args) => { const r = dnsQuery(c.L, c.H, args[0] || ''); if (r.err) { c.out(`;; communications error to ${r.ns}#53: timed out\n;; no servers could be reached\n`); return 1; } if (!r.ip) { c.out(`Host ${args[0]} not found: 3(NXDOMAIN)\n`); return 1; } c.out(`${r.name} has address ${r.ip}\n`); return 0; };
@@ -2899,7 +2913,7 @@ function hostHealth(L, n) {
   return { ok: !failed.length && root.pct < 90 && web, failed, pct: root.pct };
 }
 function tabInfo(L, name) { const S = (L.sessions || []).find(x => x.name === name); const n = S ? S.home : name; const H = L.H[n]; if (!H) return { ok: true, label: '' }; const h = hostHealth(L, n); return { ok: h.ok, label: `${H.os === 'ubuntu' ? 'Ubuntu 26.04' : 'Debian 13'} · ${H.ip}${S && S.console ? ' · console' : ''}` }; }
-const legend = '<span class="full">serveur sain</span><span class="stuck">service en échec, disque &gt; 90 % ou site arrêté</span><span class="idle">hors de la mission</span>';
+const legend = '<span class="full">serveur sain</span><span class="lx-lg-down">service en échec, disque &gt; 90 % ou site arrêté</span><span class="idle">hors de la mission</span>';
 function drawTopo(svg, lab, L, sel, RT, esc) {
   const tabs = Object.keys(lab.routers || {});
   const P = { bastion: [120, 168], fw: [372, 150], web01: [610, 82], mon01: [610, 226] };
@@ -2907,8 +2921,8 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
     const sub = n === 'web01' ? `nginx ${(H.svc['nginx.service'] || {}).active === 'active' ? '●' : '×'} · api ${(H.svc['aurora-api.service'] || {}).active === 'active' ? '●' : '×'} · / ${h.pct} %` : n === 'mon01' ? `Centreon · / ${h.pct} %` : `rebond SSH · / ${h.pct} %`;
     return `<g class="lx-tn ${st} ${sel === n ? 'sel' : ''}" ${on ? `data-r="${n}" tabindex="0" role="button" aria-label="Terminal de ${n}"` : ''}><rect x="${x - 78}" y="${y - 40}" width="156" height="80" rx="14" class="lx-tbox"/><rect x="${x - 62}" y="${y - 26}" width="22" height="30" rx="4" class="lx-tsrv"/><line x1="${x - 57}" y1="${y - 17}" x2="${x - 45}" y2="${y - 17}" class="lx-tsl"/><line x1="${x - 57}" y1="${y - 10}" x2="${x - 45}" y2="${y - 10}" class="lx-tsl"/><circle cx="${x - 51}" cy="${y - 1}" r="2.6" class="lx-tled"/><text x="${x - 30}" y="${y - 10}" class="lx-tnm">${esc(n)}</text><text x="${x - 30}" y="${y + 7}" class="lx-tip">${H.ip}</text><text x="${x - 66}" y="${y + 28}" class="lx-tsub">${esc(sub)}</text></g>`; };
   let s = `<rect x="22" y="38" width="196" height="232" rx="22" class="lx-vlan a"/><text x="38" y="62" class="lx-vl">VLAN admin · 10.20.0.0/24</text><rect x="510" y="14" width="232" height="276" rx="22" class="lx-vlan b"/><text x="526" y="34" class="lx-vl">VLAN serveurs · 10.20.10.0/24</text>`;
-  s += `<path d="M198 168 C 280 168, 290 150, 330 150" class="lx-tl"/><path d="M414 150 C 470 150, 480 82, 532 82" class="lx-tl"/><path d="M414 150 C 470 150, 480 226, 532 226" class="lx-tl"/>`;
-  s += `<g class="lx-fw"><rect x="330" y="122" width="84" height="56" rx="12"/><text x="372" y="146" class="lx-tnm" style="text-anchor:middle">pa-fw01</text><text x="372" y="163" class="lx-tip" style="text-anchor:middle">routage inter-VLAN</text></g>`;
+  s += `<path d="M198 168 C 260 168, 270 150, 306 150" class="lx-tl"/><path d="M438 150 C 484 150, 490 82, 532 82" class="lx-tl"/><path d="M438 150 C 484 150, 490 226, 532 226" class="lx-tl"/>`;
+  s += `<g class="lx-fw"><rect x="306" y="122" width="132" height="56" rx="12"/><text x="372" y="146" class="lx-tnm" style="text-anchor:middle">pa-fw01</text><text x="372" y="164" class="lx-tsub" style="text-anchor:middle">routage inter-VLAN</text></g>`;
   for (const n of ['bastion', 'web01', 'mon01']) s += node0(n, P[n]);
   svg.innerHTML = s;
 }

@@ -27,7 +27,8 @@
 .lx-tled{fill:var(--dim)}
 .lx-tn.up .lx-tled{fill:var(--signal)}
 .lx-tn.down .lx-tled{fill:#e5484d}
-.lx-tn.down .lx-tbox{stroke:#e5484d}
+.lx-tn.down .lx-tbox,.lx-tn.down[data-r]:hover .lx-tbox,.lx-tn.down[data-r]:focus-visible .lx-tbox{stroke:#e5484d}
+.tleg .lx-lg-down::before{border-color:#e5484d}
 .lx-tn.idle{opacity:.55}
 .lx-tnm{font:600 14.5px var(--font);fill:var(--ink)}
 .lx-tip{font:12.5px var(--mono);fill:var(--mute)}
@@ -62,7 +63,8 @@
 .lx-g-bit.on{background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
 .lx-g-spec{display:flex;gap:8px;flex-wrap:wrap}
 .lx-g-sp.on{background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
-.lx-g-read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.lx-g-read{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr);gap:10px}
+@media (max-width:720px){.lx-g-read{grid-template-columns:1fr}}
 .lx-g-read>div{padding:10px 14px;border-radius:12px;background:var(--term);color:var(--term-ink)}
 .lx-g-read small{color:var(--term-dim)}
 .lx-g-read code{display:block;margin-top:4px;padding:0;background:none;color:#4ee3a1;font-size:15px;white-space:pre;overflow-x:auto}
