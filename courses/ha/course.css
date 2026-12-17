@@ -1,0 +1,231 @@
+/* Uptime — cours « Haute disponibilité et répartition de charge » : topologie (VIP, répartiteurs, frontaux, cluster),
+   mini-jeux et reproduction de la page de statistiques HAProxy. Préfixe unique .ha- ; palette claire par défaut,
+   surchargée en thème sombre (attribut data-theme et préférence système). */
+
+.ha-game, .ha-g-card, .ha-leg, .tsvg .ha-tn, .tsvg .ha-vip, .tsvg .ha-l, .tsvg .ha-res, .tsvg .ha-ring, .tsvg .ha-tl, .tsvg .ha-st, .tsvg .ha-bad, .tsvg .ha-dot-vip {
+  --ha-ink: #14212d;
+  --ha-mute: #50637a;
+  --ha-line: #c8d4df;
+  --ha-line2: #98adbf;
+  --ha-card: #ffffff;
+  --ha-soft: #eef3f8;
+  --ha-accent: #1f5ea8;
+  --ha-accent-soft: #dfeaf7;
+  --ha-ok: #13663f;
+  --ha-ok-bg: #ddf2e6;
+  --ha-ko: #a12a37;
+  --ha-ko-bg: #f9e3e6;
+  --ha-warn: #8a5300;
+  --ha-warn-bg: #fcecca;
+  --ha-drain: #1f5fb0;
+  --ha-maint: #8a5a1c;
+  --ha-focus: #7a4dc2;
+  --ha-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* couleurs d'état de la page de statistiques HAProxy (thème clair d'origine) */
+  --ha-s-up: #c0ffc0;
+  --ha-s-goingdown: #ffffa0;
+  --ha-s-goingup: #ffd020;
+  --ha-s-down: #ff9090;
+  --ha-s-nocheck: #e0e0e0;
+  --ha-s-maint: #c07820;
+  --ha-s-drain: #20a0ff;
+  --ha-s-ink: #000000;
+  --ha-sp-bg: #ffffff;
+  --ha-sp-cap: #20a0ff;
+  --ha-sp-front: #b0d0ff;
+  --ha-sp-back: #b0d0ff;
+  --ha-sp-head: #ffffd0;
+  --ha-sp-line: #808080;
+}
+:root[data-theme=dark] :is(.ha-game, .ha-g-card, .ha-leg, .tsvg .ha-tn, .tsvg .ha-vip, .tsvg .ha-l, .tsvg .ha-res, .tsvg .ha-ring, .tsvg .ha-tl, .tsvg .ha-st, .tsvg .ha-bad, .tsvg .ha-dot-vip) {
+  --ha-ink: #e3ecf4;
+  --ha-mute: #a9bccd;
+  --ha-line: #34495b;
+  --ha-line2: #4d677c;
+  --ha-card: #15212c;
+  --ha-soft: #1c2b37;
+  --ha-accent: #78b2f1;
+  --ha-accent-soft: #18324d;
+  --ha-ok: #82dba9;
+  --ha-ok-bg: #133525;
+  --ha-ko: #f3a2ac;
+  --ha-ko-bg: #3c1a21;
+  --ha-warn: #f2c66e;
+  --ha-warn-bg: #3a2b0f;
+  --ha-drain: #8cc4ff;
+  --ha-maint: #e2b073;
+  --ha-focus: #ba9af4;
+  --ha-s-up: #1f5a33;
+  --ha-s-goingdown: #5a5718;
+  --ha-s-goingup: #6b5110;
+  --ha-s-down: #6e2630;
+  --ha-s-nocheck: #3b434b;
+  --ha-s-maint: #6e4513;
+  --ha-s-drain: #164e7d;
+  --ha-s-ink: #eef3f7;
+  --ha-sp-bg: #10181f;
+  --ha-sp-cap: #3a8fd6;
+  --ha-sp-front: #213a59;
+  --ha-sp-back: #213a59;
+  --ha-sp-head: #2c2c1d;
+  --ha-sp-line: #4a5866;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.ha-game, .ha-g-card, .ha-leg, .tsvg .ha-tn, .tsvg .ha-vip, .tsvg .ha-l, .tsvg .ha-res, .tsvg .ha-ring, .tsvg .ha-tl, .tsvg .ha-st, .tsvg .ha-bad, .tsvg .ha-dot-vip) {
+    --ha-ink: #e3ecf4;
+    --ha-mute: #a9bccd;
+    --ha-line: #34495b;
+    --ha-line2: #4d677c;
+    --ha-card: #15212c;
+    --ha-soft: #1c2b37;
+    --ha-accent: #78b2f1;
+    --ha-accent-soft: #18324d;
+    --ha-ok: #82dba9;
+    --ha-ok-bg: #133525;
+    --ha-ko: #f3a2ac;
+    --ha-ko-bg: #3c1a21;
+    --ha-warn: #f2c66e;
+    --ha-warn-bg: #3a2b0f;
+    --ha-drain: #8cc4ff;
+    --ha-maint: #e2b073;
+    --ha-focus: #ba9af4;
+    --ha-s-up: #1f5a33;
+    --ha-s-goingdown: #5a5718;
+    --ha-s-goingup: #6b5110;
+    --ha-s-down: #6e2630;
+    --ha-s-nocheck: #3b434b;
+    --ha-s-maint: #6e4513;
+    --ha-s-drain: #164e7d;
+    --ha-s-ink: #eef3f7;
+    --ha-sp-bg: #10181f;
+    --ha-sp-cap: #3a8fd6;
+    --ha-sp-front: #213a59;
+    --ha-sp-back: #213a59;
+    --ha-sp-head: #2c2c1d;
+    --ha-sp-line: #4a5866;
+  }
+}
+
+/* ------------------------------------------------------------ topologie (svg 760×300 dessiné par engine.js) */
+.tsvg .ha-tn rect { fill: var(--ha-card); stroke: var(--ha-line2); stroke-width: 1.5; }
+.tsvg .ha-tn .ha-tn-n { font: 600 14px var(--ha-mono); fill: var(--ha-ink); }
+.tsvg .ha-tn .ha-tn-r { font: 11.5px system-ui, sans-serif; fill: var(--ha-mute); }
+.tsvg .ha-tn-click { cursor: pointer; }
+.tsvg .ha-tn-click:hover rect { stroke: var(--ha-accent); }
+.tsvg .ha-tn-click:focus-visible { outline: none; }
+.tsvg .ha-tn-click:focus-visible rect { stroke: var(--ha-focus); stroke-width: 3; }
+.tsvg .ha-tn-sel rect { stroke: var(--ha-accent); stroke-width: 2.5; fill: var(--ha-accent-soft); }
+.tsvg .ha-tn-bad rect { stroke: var(--ha-ko); fill: var(--ha-ko-bg); }
+.tsvg .ha-tn-off rect { stroke-dasharray: 5 4; fill: var(--ha-soft); }
+.tsvg .ha-tn-off text { fill: var(--ha-mute); }
+.tsvg .ha-vip rect { fill: var(--ha-ok-bg); stroke: var(--ha-ok); stroke-width: 1.5; }
+.tsvg .ha-vip text { font: 600 13px var(--ha-mono); fill: var(--ha-ok); }
+.tsvg .ha-vip-split rect { fill: var(--ha-ko-bg); stroke: var(--ha-ko); animation: ha-blink 1.2s ease-in-out infinite; }
+.tsvg .ha-vip-split text { fill: var(--ha-ko); }
+.tsvg .ha-vip-none rect { fill: var(--ha-soft); stroke: var(--ha-line2); stroke-dasharray: 5 4; }
+.tsvg .ha-vip-none text { fill: var(--ha-mute); }
+.tsvg .ha-dot-vip { fill: var(--ha-ok); stroke: var(--ha-card); stroke-width: 2; }
+.tsvg .ha-l { stroke-width: 2.5; fill: none; }
+.tsvg .ha-l-on { stroke: var(--ha-ok); }
+.tsvg .ha-l-ko { stroke: var(--ha-ko); stroke-dasharray: 6 5; }
+.tsvg .ha-l-drain { stroke: var(--ha-drain); stroke-dasharray: 2 4; }
+.tsvg .ha-l-maint { stroke: var(--ha-maint); stroke-dasharray: 2 6; opacity: .8; }
+.tsvg .ha-st { font: 11px var(--ha-mono); fill: var(--ha-mute); }
+.tsvg .ha-st-up { fill: var(--ha-ok); }
+.tsvg .ha-st-down { fill: var(--ha-ko); }
+.tsvg .ha-st-drain { fill: var(--ha-drain); }
+.tsvg .ha-st-maint { fill: var(--ha-maint); }
+.tsvg .ha-tl { font: 12px system-ui, sans-serif; fill: var(--ha-mute); }
+.tsvg .ha-bad { font: 600 12px system-ui, sans-serif; fill: var(--ha-ko); }
+.tsvg .ha-ring { stroke: var(--ha-line2); stroke-width: 3; }
+.tsvg .ha-res rect { fill: var(--ha-accent-soft); stroke: var(--ha-accent); }
+.tsvg .ha-res text { font: 600 11px var(--ha-mono); fill: var(--ha-accent); }
+.tsvg .ha-res-app rect { fill: var(--ha-ok-bg); stroke: var(--ha-ok); }
+.tsvg .ha-res-app text { fill: var(--ha-ok); }
+.ha-leg { color: var(--ha-mute); font-size: 13px; line-height: 1.5; }
+.ha-leg b { color: var(--ha-ink); }
+@keyframes ha-blink { 50% { opacity: .55; } }
+
+/* ------------------------------------------------------------ mini-jeux : cadre commun */
+.ha-game, .ha-g-card { color: var(--ha-ink); }
+.rcard.ha-g-card { max-width: none; }
+.ha-g-intro, .ha-g-q { margin: 0 0 10px; line-height: 1.5; color: var(--ha-ink); }
+.ha-g-q small { color: var(--ha-mute); }
+.ha-g-opts { display: grid; gap: 8px; }
+.ha-g-row { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.ha-g-opts code { font-family: var(--ha-mono); font-size: 13.5px; }
+.ha-g-fb { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--ha-soft); color: var(--ha-ink); line-height: 1.5; min-height: 1.5em; }
+.ha-g-fb.ha-g-ok { background: var(--ha-ok-bg); }
+.ha-g-btn { font: 600 13px system-ui, sans-serif; color: var(--ha-accent); background: var(--ha-card); border: 1px solid var(--ha-accent); border-radius: 8px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+.ha-g-btn:hover { background: var(--ha-accent-soft); }
+.ha-g-btn:focus-visible { outline: 3px solid var(--ha-focus); outline-offset: 2px; }
+.ha-g-btn[aria-pressed=true] { background: var(--ha-accent); color: var(--ha-card); }
+
+/* ------------------------------------------------------------ jeu 1 : budget des neuf */
+.ha-game { container-type: inline-size; }
+.ha-n-chain { display: grid; gap: 6px; }
+.ha-n-link { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--ha-line); border-radius: 12px; background: var(--ha-card); }
+.ha-n-link.ha-on { border-color: var(--ha-ok); background: var(--ha-ok-bg); }
+.ha-n-name b { display: block; font-size: 14px; }
+.ha-n-name small, .ha-n-val small { color: var(--ha-mute); font-size: 12px; }
+.ha-n-val { text-align: right; font-family: var(--ha-mono); font-size: 13px; }
+.ha-n-val span { display: block; font-weight: 600; }
+.ha-n-arrow { text-align: center; color: var(--ha-mute); font-size: 13px; line-height: 1; transform: rotate(90deg); }
+.ha-n-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.ha-n-sum div { padding: 10px; border-radius: 10px; background: var(--ha-soft); }
+.ha-n-sum span { display: block; font-size: 12px; color: var(--ha-mute); }
+.ha-n-sum b { font-family: var(--ha-mono); font-size: 14px; }
+.ha-good { color: var(--ha-ok); }
+.ha-badv { color: var(--ha-ko); }
+@container (max-width: 620px) {
+  .ha-n-link { grid-template-columns: 1fr auto; }
+  .ha-n-link .ha-g-btn { grid-column: 1 / -1; justify-self: start; }
+  .ha-n-sum { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ------------------------------------------------------------ jeu 2 : page de statistiques HAProxy */
+/* Fidèle à la page « stats » de HAProxy : police sans empattement serrée, tableau par proxy, en-têtes groupés,
+   ligne Frontend/Backend bleutée, couleur de ligne = état du serveur. */
+.ha-sp { overflow-x: auto; max-width: 100%; margin: 4px 0 12px; padding: 10px; border: 1px solid var(--ha-line); border-radius: 10px; background: var(--ha-sp-bg); color: var(--ha-s-ink); font: 11px/1.25 Arial, Helvetica, sans-serif; }
+.ha-sp:focus-visible { outline: 3px solid var(--ha-focus); outline-offset: 2px; }
+.ha-sp-top h1 { margin: 0; font: bold 16px Arial, Helvetica, sans-serif; color: var(--ha-sp-cap); }
+.ha-sp-top h2 { margin: 2px 0 10px; padding: 2px 6px; font: bold 12px Arial, Helvetica, sans-serif; background: var(--ha-sp-cap); color: #ffffff; display: inline-block; }
+.ha-sp-tbl { border-collapse: collapse; margin: 0 0 12px; white-space: nowrap; }
+.ha-sp-tbl caption { text-align: left; padding: 2px 6px; font: bold 12px Arial, Helvetica, sans-serif; background: var(--ha-sp-cap); color: #ffffff; width: max-content; }
+.ha-sp-tbl caption a { color: inherit; text-decoration: none; }
+.ha-sp-tbl th, .ha-sp-tbl td { border: 1px solid var(--ha-sp-line); padding: 1px 4px; text-align: right; color: var(--ha-s-ink); }
+.ha-sp-tbl th { background: var(--ha-sp-head); font-weight: normal; text-align: center; }
+.ha-sp-tbl .ha-sp-name { text-align: left; font-weight: bold; min-width: 70px; }
+.ha-sp-tbl .ha-sp-st { text-align: center; font-weight: bold; }
+.ha-sp-tbl .ha-sp-srv { font-weight: normal; }
+.ha-sp-front td, .ha-sp-back td { background: var(--ha-sp-front); font-weight: bold; }
+.ha-s-up td, td.ha-s-up { background: var(--ha-s-up); }
+.ha-s-goingdown td, td.ha-s-goingdown { background: var(--ha-s-goingdown); }
+.ha-s-goingup td, td.ha-s-goingup { background: var(--ha-s-goingup); }
+.ha-s-down td, td.ha-s-down { background: var(--ha-s-down); }
+.ha-s-nocheck td, td.ha-s-nocheck { background: var(--ha-s-nocheck); }
+.ha-s-maint td, td.ha-s-maint { background: var(--ha-s-maint); }
+.ha-s-drain td, td.ha-s-drain { background: var(--ha-s-drain); }
+.ha-sp-legend table { border-collapse: collapse; }
+.ha-sp-legend td { padding: 1px 6px; border: 0; font-size: 11px; color: var(--ha-s-ink); }
+.ha-sp-legend td[class^=ha-s-] { width: 22px; border: 1px solid var(--ha-sp-line); }
+.ha-sp-legend p { margin: 4px 0 0; font-size: 11px; }
+
+/* ------------------------------------------------------------ jeu 3 : algorithmes */
+.ha-bal { display: grid; gap: 6px; margin-top: 12px; }
+.ha-bal:empty { display: none; }
+.ha-bal div { display: grid; grid-template-columns: 56px 1fr 28px; gap: 8px; align-items: center; font: 12px var(--ha-mono); color: var(--ha-ink); }
+.ha-bal i { display: block; height: 12px; border-radius: 6px; background: var(--ha-accent); transition: width .5s ease; }
+.ha-bal small { color: var(--ha-mute); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .ha-bal i { transition: none; } .tsvg .ha-vip-split rect { animation: none; } }
+
+/* ------------------------------------------------------------ jeux 4 et 5 : VRRP et quorum */
+.ha-v-svg { width: 100%; max-width: 560px; height: auto; display: block; margin: 4px 0 10px; }
+.ha-v-node rect, .ha-q-node rect { fill: var(--ha-card); stroke: var(--ha-line2); stroke-width: 1.5; }
+.ha-v-master rect { fill: var(--ha-ok-bg); stroke: var(--ha-ok); stroke-width: 2.5; }
+.ha-v-fault rect { fill: var(--ha-ko-bg); stroke: var(--ha-ko); }
+.ha-v-n, .ha-q-node text { font: 600 14px var(--ha-mono); fill: var(--ha-ink); }
+.ha-v-s { font: 12px var(--ha-mono); fill: var(--ha-mute); }
+.ha-v-t { font: 12px system-ui, sans-serif; fill: var(--ha-mute); }
+.ha-v-link { stroke: var(--ha-line2); stroke-width: 2; stroke-dasharray: 6 4; }
+.ha-q-part { fill: var(--ha-accent-soft); stroke: var(--ha-accent); stroke-dasharray: 5 4; }
