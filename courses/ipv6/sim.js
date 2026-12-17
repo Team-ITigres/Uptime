@@ -417,6 +417,8 @@ const iosV6 = i => i.v6en || i.addrs.length > 0 || !!i.ll;
 function swPort(L, dn, ifn) { const sw = L.D['sw-acces01']; const p = SWPORT[dn + '|' + ifn]; return sw && p ? { sw, port: p } : null; }
 function iosUp(L, d, ifn) {
   const i = d.ifs[ifn]; if (!i || i.shut) return false; if (ifn.startsWith('Lo')) return true; if (!i.seg) return false;
+  // lien physique (opérateur, transit) : il faut l'équipement d'en face dans le laboratoire, sinon pas de porteuse (down/down)
+  if (!/^v\d/.test(i.seg) && !Object.values(L.D).some(o => o !== d && Object.values(o.ifs).some(x => x.seg === i.seg))) return false;
   const sp = swPort(L, d.name, ifn); return !(sp && sp.sw.ifs[sp.port].shut);
 }
 function hostUp(L, d, ifn) { const i = d.ifs[ifn]; if (!i || !i.up) return false; const sp = swPort(L, d.name, ifn); return !(sp && sp.sw.ifs[sp.port].shut); }
@@ -1147,7 +1149,7 @@ function cfgV6Addr(S, a, n) {
     const v = p6(a[0]); if (v == null) return INV; if (!isLL(v)) return '% Invalid link-local address';
     return eachIf(S, i => { i.ll = n ? null : f6(v); });
   }
-  const q = pp(a[0]); if (!q) return INV;
+  const q = pp(a[0]); if (!q) return !kw && p6(a[0]) != null ? '% Incomplete command.' : INV;
   if (isLL(q.n) || isMC(q.n) || q.n === 0n) return '% Invalid address';
   if (kw && !(kw.length >= 2 && ('eui-64'.startsWith(kw) || 'anycast'.startsWith(kw)))) return INV;
   const eui = kw.startsWith('eu'), any = kw.startsWith('an');

@@ -415,17 +415,18 @@ CMDS.ping = (S, a) => {
   if (isLL(dst) && !iface) warn.push('ping: Warning: IPv6 link-local address on ICMP datagram socket may require ifname or scope-id => use: address%<ifname|scope-id>');
   if (iface && iface !== 'ens18' && iface !== 'lo') return { err: `ping: SO_BINDTODEVICE ${iface}: No such device`, code: 2 };
   const r = V.ping(L, S.rn, dst, { count: true });
-  const label = name ? `${name} (${f6(dst)})` : f6(dst);
+  const label = name ? `${name} (${f6(dst)})` : f6(dst) + (iface && isLL(dst) ? '%' + iface : '');
   V.ev(L, 'ping', { d: S.rn, dst: f6(dst), ok: r.ok, name, src: r.src != null ? f6(r.src) : null, nat64: !!r.nat64 });
   if (!r.ok && (r.why === 'nosrc' || (r.why === 'noroute' && r.at === S.rn))) return { err: [...warn, 'ping: connect: Network is unreachable'].join('\n'), code: 2 };
-  const o = [...warn, `PING ${host.replace(/%\w+$/, '')}${name ? ` (${f6(dst)})` : ` (${f6(dst)})`} 56 data bytes`];
+  const scope = iface && isLL(dst) ? '%' + iface : ''; // iputils garde l'identifiant de zone des adresses lien-local
+  const o = [...warn, `PING ${name ? host : f6(dst) + scope} (${f6(dst)}${scope}) 56 data bytes`];
   const routers = r.hops ? r.hops.filter(h => L.D[h.d].kind === 'ios').length - (r.ok && L.D[r.at] && L.D[r.at].kind === 'ios' ? 1 : 0) : 0;
   const ttl = 64 - Math.max(0, routers) - (r.nat64 ? 7 : 0);
   if (r.ok) {
     const base = r.nat64 ? 18.4 : 0.3 + routers * 0.21; const t = [];
-    for (let k = 1; k <= count; k++) { const v = +(base + ((k * 37) % 11) / 100).toFixed(3); t.push(v); o.push(`64 bytes from ${label}: icmp_seq=${k} ttl=${ttl} time=${v} ms`); }
+    for (let k = 1; k <= count; k++) { const v = +(base + ((k * 37) % 11) / 100).toFixed(3); t.push(v); o.push(`64 bytes from ${label}: icmp_seq=${k} ttl=${ttl} time=${v.toFixed(v < 1 ? 3 : v < 10 ? 2 : 1)} ms`); }
     const avg = t.reduce((s, x) => s + x, 0) / t.length;
-    o.push('', `--- ${host.replace(/%\w+$/, '')} ping statistics ---`, `${count} packets transmitted, ${count} received, 0% packet loss, time ${(count - 1) * 1001}ms`, `rtt min/avg/max/mdev = ${Math.min(...t).toFixed(3)}/${avg.toFixed(3)}/${Math.max(...t).toFixed(3)}/0.021 ms`);
+    o.push('', `--- ${name ? host : f6(dst) + (iface && isLL(dst) ? '%' + iface : '')} ping statistics ---`, `${count} packets transmitted, ${count} received, 0% packet loss, time ${(count - 1) * 1001}ms`, `rtt min/avg/max/mdev = ${Math.min(...t).toFixed(3)}/${avg.toFixed(3)}/${Math.max(...t).toFixed(3)}/0.021 ms`);
     return { out: o.join('\n') };
   }
   let errLine = null;
@@ -435,7 +436,7 @@ CMDS.ping = (S, a) => {
   else if (r.why === 'acl' && !r.back) { const ad = routerHopAddr(L, r); errLine = `From ${ad != null ? f6(ad) : r.at} icmp_seq=%d Destination unreachable: Administratively prohibited`; }
   else if (r.why === 'nd' && L.D[r.at].kind === 'ios' && !r.back) { const ad = routerHopAddr(L, r); errLine = `From ${ad != null ? f6(ad) : r.at} icmp_seq=%d Destination unreachable: Address unreachable`; }
   if (errLine) for (let k = 1; k <= count; k++) o.push(errLine.replace('%d', k));
-  o.push('', `--- ${host.replace(/%\w+$/, '')} ping statistics ---`, `${count} packets transmitted, 0 received, ${errLine ? `+${count} errors, ` : ''}100% packet loss, time ${(count - 1) * 1013 + 29}ms`, '');
+  o.push('', `--- ${name ? host : f6(dst) + (iface && isLL(dst) ? '%' + iface : '')} ping statistics ---`, `${count} packets transmitted, 0 received, ${errLine ? `+${count} errors, ` : ''}100% packet loss, time ${(count - 1) * 1013 + 29}ms`, '');
   return { out: o.join('\n').replace(/\n$/, ''), code: 1 };
 };
 CMDS.traceroute = CMDS.traceroute6 = (S, a) => {
@@ -798,10 +799,11 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
   for (const [seg, P] of Object.entries(lab.segs || {})) {
     const [sx, sy] = P; const mem = [];
     for (const [dn, d] of Object.entries(L.D)) { if (!pos[dn] || (d.kind === 'ios' && d.sw)) continue; for (const [ifn, i] of Object.entries(d.ifs)) if (i.seg === seg) mem.push([dn, ifn]); }
-    const ras = (c.ra[seg] || []).length;
+    const ras = /^v\d/.test(seg) ? (c.ra[seg] || []).length : 0; // des RA concurrents n'inquiètent que sur un VLAN d'hôtes
     for (const [dn, ifn] of mem) { const [x, y] = pos[dn]; const st = devState(dn, ifn); s += `<line x1="${sx}" y1="${sy}" x2="${x}" y2="${y}" class="lk ${st}"/>`; }
     if (L.D['sw-acces01'] && pos['sw-acces01'] && seg === 'v10') s += '';
-    s += `<g class="v6-seg ${ras > 1 ? 'warn' : ''}"><rect x="${sx - 70}" y="${sy - 13}" width="140" height="26" rx="13"/><text x="${sx}" y="${sy + 4}">${esc(SEGLBL[seg] || seg)}${ras > 1 ? ' · ' + ras + ' RA' : ''}</text></g>`;
+    const lbl = (SEGLBL[seg] || seg) + (ras > 1 ? ' · ' + ras + ' RA' : ''), hw = Math.max(60, Math.ceil(lbl.length * 3.5) + 14); // 11 px mono : ~7 px par caractère
+    s += `<g class="v6-seg ${ras > 1 ? 'warn' : ''}"><rect x="${sx - hw}" y="${sy - 13}" width="${hw * 2}" height="26" rx="13"/><text x="${sx}" y="${sy + 4}">${esc(lbl)}</text></g>`;
     if (ras > 1) s = s.replace(new RegExp(`(<line x1="${sx}" y1="${sy}"[^>]*class="lk) full"`, 'g'), '$1 stuck"');
   }
   for (const [a, b] of lab.p2p || []) {
