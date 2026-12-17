@@ -19,7 +19,7 @@ function stopsOf(CAT) {
 function stState(c) { const f = M.courseFrac(c.id); return c.status !== 'ready' ? 's' : f >= 1 ? 'y' : f > 0 ? 'p' : 'r'; }
 function stSub(c, cur) {
   const st = stState(c), f = M.courseFrac(c.id);
-  return st === 's' ? 'Bientôt' : st === 'y' ? 'Terminé' : st === 'p' ? `En cours · ${U.pct(f)}` : cur ? 'Prochain cours' : 'Jouable';
+  return st === 's' ? 'Bientôt' : st === 'y' ? 'Terminé' : st === 'p' ? `En cours · ${U.pct(f)}` : cur ? 'Prochain cours' : ''; // un cours ouvert et pas commencé n'affiche aucune mention
 }
 
 // ------------------------------------------------------------ plan horizontal (SVG + étiquettes HTML)
@@ -49,8 +49,8 @@ function metroH(W, seq, curIdx, litIdx, anim) {
     if (s.t === 'cert') { const fr = M.phaseFrac(s.p.id); return `<span class="u-ms-cert ${fr >= 1 ? 'y' : ''}" style="${pos};${dl}" title="${esc(s.p.cert.full)}">${U.icon('cert')}</span>
       <div class="u-ms-l cert ${above ? 'up' : 'dn'}" style="${lab};${dl}"><b>${esc(s.p.cert.name)}</b><small>Terminus · ${U.pct(fr)}</small></div>`; }
     const c = s.c, st = stState(c), d = M.dom(c.dom), here = i === curIdx, tag = st === 's' ? 'span' : 'a', href = st === 's' ? '' : `href="#c-${c.id}"`;
-    return `<${tag} class="u-ms u-h ${st} ${here ? 'here' : ''}" ${href} data-dom="${c.dom}" style="--h:${d.hue};--f:${M.courseFrac(c.id).toFixed(3)};${pos};${dl}" aria-label="${esc(c.title)} : ${esc(stSub(c, here))}">${st === 'y' ? U.icon('check') : ''}</${tag}>
-      <${tag} class="u-ms-l c u-h ${st} ${above ? 'up' : 'dn'} ${here ? 'here' : ''}" ${href} data-dom="${c.dom}" style="--h:${d.hue};${lab};${dl}" tabindex="-1" aria-hidden="true">${here ? '<em>Tu es ici</em>' : ''}<b>${esc(c.title)}</b>${st !== 's' ? `<small><i class="u-dot"></i>${esc(stSub(c, here))}</small>` : ''}</${tag}>`;
+    return `<${tag} class="u-ms u-h ${st} ${here ? 'here' : ''}" ${href} data-dom="${c.dom}" style="--h:${d.hue};--f:${M.courseFrac(c.id).toFixed(3)};${pos};${dl}" aria-label="${esc(c.title)}${stSub(c, here) ? ' : ' + esc(stSub(c, here)) : ''}">${st === 'y' ? U.icon('check') : ''}</${tag}>
+      <${tag} class="u-ms-l c u-h ${st} ${above ? 'up' : 'dn'} ${here ? 'here' : ''}" ${href} data-dom="${c.dom}" style="--h:${d.hue};${lab};${dl}" tabindex="-1" aria-hidden="true">${here ? '<em>Tu es ici</em>' : ''}<b>${esc(c.title)}</b>${st !== 's' && stSub(c, here) ? `<small><i class="u-dot"></i>${esc(stSub(c, here))}</small>` : ''}</${tag}>`;
   }).join('');
   return `<div class="u-metro-h ${anim ? 'anim' : ''}" style="height:${H}px"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${full}" class="u-mt-track"/>${lit ? `<path d="${lit}" class="u-mt-lit" pathLength="1"/>` : ''}</svg>
     ${lit && !U.reduced() ? `<i class="u-mt-pulse" style="offset-path:path('${lit}')"></i>` : ''}${html}</div>`;
@@ -65,7 +65,7 @@ function metroV(seq, curIdx, litIdx) {
     if (s.t === 'cert') { const fr = M.phaseFrac(s.p.id); return `<li class="u-mv-cert ${lit}"><span class="u-ms-cert ${fr >= 1 ? 'y' : ''}">${U.icon('cert')}</span><div><small>Terminus de la phase ${s.p.n}</small><b>${esc(s.p.cert.name)}</b><span>${esc(s.p.cert.full)} · ${U.pct(fr)}</span></div></li>`; }
     const c = s.c, st = stState(c), d = M.dom(c.dom), here = i === curIdx, tag = st === 's' ? 'div' : 'a';
     return `<li class="u-mv-st ${lit}" data-dom="${c.dom}"><${tag} class="u-mv-a u-h ${st} ${here ? 'here' : ''}" ${st === 's' ? '' : `href="#c-${c.id}"`} style="--h:${d.hue};--f:${M.courseFrac(c.id).toFixed(3)}"><span class="u-ms u-h ${st} ${here ? 'here' : ''}" style="--h:${d.hue}">${st === 'y' ? U.icon('check') : ''}</span>
-      <span class="u-mv-t">${here ? '<em>Tu es ici</em>' : ''}<b>${esc(c.title)}</b><small>${esc(c.sub)}</small></span><span class="u-mv-s"><i class="u-dot"></i>${esc(d.short)} · ${esc(stSub(c, here))}</span></${tag}></li>`;
+      <span class="u-mv-t">${here ? '<em>Tu es ici</em>' : ''}<b>${esc(c.title)}</b><small>${esc(c.sub)}</small></span><span class="u-mv-s"><i class="u-dot"></i>${esc(d.short)}${stSub(c, here) ? ' · ' + esc(stSub(c, here)) : ''}</span></${tag}></li>`;
   }).join('')}</ol>`;
 }
 
