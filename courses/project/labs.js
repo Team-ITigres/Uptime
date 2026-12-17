@@ -175,7 +175,7 @@ const M8_NIGHT = night('avant_bascule2', 'billetterie-final2.dump').concat([
   `curl -sSI https://billetterie.aurora-sport.fr/`,
 ]).join('\n');
 
-G.LABS = [
+G.LABS = PJ.LABS = [
 // ===================================================================== 1
 { id: 'project-1', n: 1, title: 'Une note de cadrage qui tient debout', level: 'Fondation', mins: 25, routers: {}, consoles: ['pj'], firstWindow: 'c:pj', route: 'cadrage',
   brief: `<p>Lundi 7 décembre 2026. Karim veut valider le cadrage du projet <b>BIL-DC</b> (transfert de la billetterie du stade vers le datacenter Ondalis) avant le comité de mercredi. Le brouillon a été rempli à la hâte.</p>

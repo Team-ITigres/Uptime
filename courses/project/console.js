@@ -90,9 +90,9 @@ PJ.mount = function (el, ctx) {
     const clock = L.w.phase || L.pj.clock >= '2027-01-05' ? `${TM.long(L.w.t)}, ${TM.hm(L.w.t)}` : (() => { const [d, h] = L.pj.clock.split('T'); const dt = new Date(d + 'T00:00:00Z'); return `${['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][dt.getUTCDay()]} ${+d.slice(8)} ${['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][+d.slice(5, 7) - 1]} ${d.slice(0, 4)}, ${h}`; })();
     return `<header class="pj-top"><button type="button" class="pj-ib pj-burger" data-a="burger" aria-label="Menu">${ic('menu')}</button>
       <div class="pj-brand" data-go="home">${LOGO}<b>Aurora</b><span>Projets IT</span></div><span class="pj-sim" title="Outil simulé dans Uptime : données fictives">Simulation</span>
-      <div class="pj-gs">${ic('search')}<input type="search" data-k="__gs" value="${esc(ui.gq)}" placeholder="Rechercher une tâche, un risque, une étape…" aria-label="Recherche dans le projet" autocomplete="off">
+      <div class="pj-gs">${ic('search')}<input type="search" data-k="__gs" value="${esc(ui.gq)}" placeholder="Rechercher dans BIL-DC" aria-label="Recherche dans le projet" autocomplete="off">
       ${res ? `<div class="pj-gsr" role="listbox">${res.length ? res.map(([k, t, go]) => `<button type="button" role="option" data-go="${esc(go)}"><small>${esc(k)}</small><span>${esc(t)}</span></button>`).join('') : '<p>Aucun résultat.</p>'}</div>` : ''}</div>
-      <div class="pj-topr"><span class="pj-date" title="Date simulée">${ic('clock')}<span>${esc(clock)}</span></span><span class="pj-me"><span class="pj-av" aria-hidden="true">RI</span><span>Chef de projet</span></span></div></header>`;
+      <div class="pj-topr"><span class="pj-date" title="Date simulée">${ic('clock')}<span>${esc(clock)}</span></span><span class="pj-me"><span class="pj-av" aria-hidden="true">CP</span><span>Chef de projet</span></span></div></header>`;
   }
   function render() {
     const ae = document.activeElement; let fsel = null, s0 = null, s1 = null;

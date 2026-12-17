@@ -10,7 +10,9 @@ const TM = PJ.TM, U = PJ.util;
 const HOME = '/home/quentin';
 const fail = (m, code = 1) => { const e = new Error(m); e.sh = true; e.code = code; throw e; };
 const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-const human = b => b >= 1e12 ? (b / 1099511627776).toFixed(1) + 'T' : b >= 1e9 ? (b / 1073741824).toFixed(1) + 'G' : b >= 1e6 ? (b / 1048576).toFixed(1) + 'M' : b >= 1e3 ? Math.round(b / 1024) + 'K' : b + '';
+// format coreutils -h : une décimale sous 10, entier au-delà, toujours arrondi au-dessus (59G, 2.2G, 412K)
+const hu = (v, u) => { const d = Math.ceil(v * 10) / 10; return d < 10 ? d.toFixed(1) + u : Math.ceil(v) + u; };
+const human = b => b >= 1e12 ? hu(b / 1099511627776, 'T') : b >= 1e9 ? hu(b / 1073741824, 'G') : b >= 1e6 ? hu(b / 1048576, 'M') : b >= 1e3 ? hu(b / 1024, 'K') : b + '';
 const pad = (s, n) => String(s).padEnd(n), lpad = (s, n) => String(s).padStart(n);
 
 // ===================================================================== système de fichiers (statique dérivé de l'état + fichiers créés)
@@ -230,6 +232,8 @@ def('ls', 'ls [-l] [-a] [-h] [-d] [CHEMIN]', (C, a) => {
   const { f, pos } = flags(a, {}); const p = resolvePath(C, pos[0] || '.'); const fs = staticFiles(C.L, C.host); const dirs = dirsOf(C.L, C.host);
   const long = f.l; const mk = (name, n, dir) => long ? `${dir ? 'd' : '-'}${mode(n.mode || (dir ? '755' : '644'))} 1 ${pad(n.owner || 'root', 8)} ${pad(n.group || n.owner || 'root', 8)} ${lpad(f.h ? human(n.size || (n.body || '').length) : (n.size || (n.body || '').length), f.h ? 5 : 10)} ${monthDay(C.L, n.t)} ${name}` : name;
   if (!dirs.includes(p)) { const n = fs[p]; if (!n) fail(`ls: cannot access '${pos[0]}': No such file or directory`, 2); return out(mk(pos[0], n, false) + '\n'); }
+  if (p === '/var/lib/postgresql/16/main' && !isRoot(C)) fail(`ls: cannot open directory '${pos[0] || p}': Permission denied`, 2); // 700 postgres:postgres
+  if (p === '/var/lib/postgresql/16/main') { const n = { mode: '700', owner: 'postgres', size: 4096 }; const ds = ['base', 'global', 'pg_commit_ts', 'pg_dynshmem', 'pg_logical', 'pg_multixact', 'pg_notify', 'pg_replslot', 'pg_serial', 'pg_snapshots', 'pg_stat', 'pg_stat_tmp', 'pg_subtrans', 'pg_tblspc', 'pg_twophase', 'pg_wal', 'pg_xact']; return out((long ? 'total 84\n' : '') + ds.map(x => mk(x, n, true)).concat([mk('PG_VERSION', { mode: '600', owner: 'postgres', size: 3 }, false), mk('postgresql.auto.conf', { mode: '600', owner: 'postgres', size: 88 }, false), mk('postmaster.opts', { mode: '600', owner: 'postgres', size: 130 }, false), mk('postmaster.pid', { mode: '600', owner: 'postgres', size: 108 }, false)]).join(long ? '\n' : '  ') + '\n'); }
   if (/^\/srv\/billetterie/.test(p) && !isRoot(C)) fail(`ls: cannot open directory '${pos[0] || p}': Permission denied`, 2);
   if (p === '/srv/billetterie/media') { const m = C.L.w.h[C.host].media; const names = PJ.mediaN(m) ? ['2024', '2025', '2026', '2027'] : []; if (m.nested) names.push('media'); const n = { owner: 'billetterie', group: 'billetterie', mode: '750', size: 4096 }; return out(names.length ? (long ? `total ${Math.round(PJ.mediaFiles(C.L, C.host) * 341000 / 1024)}\n` : '') + names.map(x => mk(x, n, true)).join(long ? '\n' : '  ') + '\n' : ''); }
   if (f.d) return out(mk(pos[0] || '.', { mode: '755', owner: 'root' }, true) + '\n');
@@ -504,8 +508,11 @@ function statusOf(C, u) {
   const since = u.k === 'postgresql' ? L.w.t0 - 86400 * 19 : (H.svc && H.svc[u.k] ? H.svc[u.k].since : L.w.t0); const timer = u.name.endsWith('.timer');
   const pid = 1200 + (u.k.length * 131) % 700;
   const logs = (L.w.log[C.host] || []).filter(e => e.u === u.k || e.u === u.k.replace('.timer', '') || (e.u === 'systemd' && e.m.includes(u.name))).slice(-5).map(e => jline(C.host, e));
-  let s = `${on ? '●' : '○'} ${u.name} - ${PJ.UNITS[u.k] ? PJ.UNITS[u.k].d : u.k}\n     Loaded: loaded (/${u.k === 'postgresql' || u.k === 'nginx' ? 'lib' : 'etc'}/systemd/system/${u.name}; ${en ? 'enabled' : 'disabled'}; preset: enabled)\n`;
-  if (timer) s += `     Active: ${on ? 'active (waiting)' : 'inactive (dead)'} since ${full(since)}; ${ago(L.w.t - since)}\n${on ? `    Trigger: ${full(Math.ceil((L.w.t + 1) / 300) * 300)}; ${Math.round(Math.ceil((L.w.t + 1) / 300) * 300 - L.w.t)}s left\n` : '    Trigger: n/a\n'}   Triggers: ● billetterie-export.service\n`;
+  // postgresql.service (Debian) n'est qu'une unité parapluie ; le vrai serveur tourne dans postgresql@16-main.service
+  const inst = u.k === 'postgresql' && u.name.startsWith('postgresql@');
+  let s = `${on ? '●' : '○'} ${u.name} - ${u.k === 'postgresql' && !inst ? 'PostgreSQL RDBMS' : PJ.UNITS[u.k] ? PJ.UNITS[u.k].d : u.k}\n     Loaded: loaded (/${u.k === 'postgresql' || u.k === 'nginx' ? 'lib' : 'etc'}/systemd/system/${inst ? 'postgresql@.service' : u.name}; ${en ? (inst ? 'enabled-runtime' : 'enabled') : 'disabled'}; preset: enabled)\n`;
+  if (inst) s += `     Active: ${on ? 'active (running)' : 'inactive (dead)'} since ${full(since)}; ${ago(L.w.t - since)}\n${on ? `    Process: ${pid - 21} ExecStart=/usr/bin/pg_ctlcluster --skip-systemctl-redirect 16-main start (code=exited, status=0/SUCCESS)\n   Main PID: ${pid} (postgres)\n      Tasks: 7 (limit: 9415)\n     Memory: ${PJ.UNITS.postgresql.mem}\n        CPU: 1h 2min 7.284s\n     CGroup: /system.slice/system-postgresql.slice/postgresql@16-main.service\n             ├─${pid} /usr/lib/postgresql/16/bin/postgres -D /var/lib/postgresql/16/main -c config_file=/etc/postgresql/16/main/postgresql.conf\n             ├─${pid + 1} "postgres: 16/main: checkpointer "\n             ├─${pid + 2} "postgres: 16/main: background writer "\n             ├─${pid + 4} "postgres: 16/main: walwriter "\n             ├─${pid + 5} "postgres: 16/main: autovacuum launcher "\n             └─${pid + 6} "postgres: 16/main: logical replication launcher "\n` : ''}`;
+  else if (timer) s += `     Active: ${on ? 'active (waiting)' : 'inactive (dead)'} since ${full(since)}; ${ago(L.w.t - since)}\n${on ? `    Trigger: ${full(Math.ceil((L.w.t + 1) / 300) * 300)}; ${Math.round(Math.ceil((L.w.t + 1) / 300) * 300 - L.w.t)}s left\n` : '    Trigger: n/a\n'}   Triggers: ● billetterie-export.service\n`;
   else if (u.k === 'postgresql') s += `     Active: ${on ? 'active (exited)' : 'inactive (dead)'} since ${full(since)}; ${ago(L.w.t - since)}\n    Process: ${pid} ExecStart=/bin/true (code=exited, status=0/SUCCESS)\n   Main PID: ${pid} (code=exited, status=0/SUCCESS)\n        CPU: 1ms\n`;
   else s += `     Active: ${on ? 'active (running)' : 'inactive (dead)'} since ${full(since)}; ${ago(L.w.t - since)}\n${on ? `   Main PID: ${pid} (${PROC[u.k] || u.k})\n      Tasks: ${u.k === 'billetterie' ? 9 : 3} (limit: 9415)\n     Memory: ${PJ.UNITS[u.k].mem}\n        CPU: 2h 13min 41.112s\n     CGroup: /system.slice/${u.name}\n             └─${pid} ${PJ.UNITS[u.k].bin}\n` : ''}`;
   return s + (logs.length ? '\n' + logs.join('\n') + '\n' : '');
@@ -607,7 +614,16 @@ function psqlMeta(C, c, line, o) {
   const L = C.L; const H = L.w.h[c.dbh]; const t = line.trim().split(/\s+/); const cmd = t[0];
   if (cmd === '\\q') return { quit: true };
   if (cmd === '\\conninfo') return { out: c.remote ? `You are connected to database "${c.db}" as user "${c.user}" on host "${c.host || c.dbh}" (address "${PJ.HOSTS[c.dbh].ip}") at port "5432".\nSSL connection (protocol: TLSv1.3, cipher: TLS_AES_256_GCM_SHA384, compression: off)\n` : `You are connected to database "${c.db}" as user "${c.user}" via socket in "/var/run/postgresql" at port "5432".\n` };
-  if (cmd === '\\l') return { out: table(['Name', 'Owner', 'Encoding', 'Locale Provider', 'Collate', 'Ctype'], [['postgres', 'postgres', 'UTF8', 'libc', 'fr_FR.UTF-8', 'fr_FR.UTF-8']].concat(Object.entries(H.pg.dbs).map(([k, v]) => [k, v.owner, 'UTF8', 'libc', 'fr_FR.UTF-8', 'fr_FR.UTF-8'])).concat([['template0', 'postgres', 'UTF8', 'libc', 'fr_FR.UTF-8', 'fr_FR.UTF-8'], ['template1', 'postgres', 'UTF8', 'libc', 'fr_FR.UTF-8', 'fr_FR.UTF-8']]), {}).replace(/^/, '                                                  List of databases\n') };
+  if (cmd === '\\l') { // format psql 16 : colonnes ICU et droits d'accès ; une ligne de continuation se signale par « + »
+    const row = (n, o, acl) => [n, o, 'UTF8', 'libc', 'fr_FR.UTF-8', 'fr_FR.UTF-8', '', '', acl];
+    const cont = ['', '', '', '', '', '', '', '', 'postgres=CTc/postgres'];
+    const rows = [row('postgres', 'postgres', '')].concat(Object.keys(H.pg.dbs).sort().map(k => row(k, H.pg.dbs[k].owner, ''))).concat([row('template0', 'postgres', '=c/postgres'), cont, row('template1', 'postgres', '=c/postgres'), cont]);
+    const n = rows.filter(r => r[0]).length;
+    const ls = table(['Name', 'Owner', 'Encoding', 'Locale Provider', 'Collate', 'Ctype', 'ICU Locale', 'ICU Rules', 'Access privileges'], rows, {}).split('\n');
+    for (let i = 3; i < ls.length; i++) if (/^ {2,}\|/.test(ls[i])) ls[i - 1] = ls[i - 1].replace(/ $/, '+');
+    const txt = ls.join('\n').replace(/\(\d+ rows?\)/, `(${n} rows)`);
+    return { out: ' '.repeat(Math.floor((ls[0].length - 17) / 2)) + 'List of databases\n' + txt };
+  }
   if (cmd === '\\dt') { const d = H.pg.dbs[c.db]; if (!d || !d.n) return { out: 'Did not find any relations.\n' }; return { out: '              List of relations\n' + table(['Schema', 'Name', 'Type', 'Owner'], PJ.TABLES.map(x => ['public', x, 'table', d.ownOk ? 'billetterie' : 'postgres']), {}) }; }
   if (cmd === '\\du') return { out: '                             List of roles\n' + table(['Role name', 'Attributes'], [['postgres', 'Superuser, Create role, Create DB, Replication, Bypass RLS']].concat(Object.keys(H.pg.roles).map(r => [r, ''])), {}) };
   if (cmd === '\\c' || cmd === '\\connect') { const db = t[1]; if (!db) return { out: `You are now connected to database "${c.db}" as user "${c.user}".\n` }; if (!H.pg.dbs[db] && db !== 'postgres') return { out: `connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: FATAL:  database "${db}" does not exist\nPrevious connection kept\n` }; c.db = db; return { out: `You are now connected to database "${db}" as user "${c.user}".\n` }; }
@@ -793,7 +809,7 @@ function complete(S, line) {
 PJ.sh = function (L, script, host) { const S = session(L, '__solve'); if (host && host !== 'bastion') S.stack.push({ host, user: 'quentin', cwd: HOME }); for (const l of String(script).split('\n')) exec(S, l); delete L.R.__solve; return S; };
 PJ.api.sh = PJ.sh;
 function createLab(spec) {
-  const L = PJ.createBase(); const labs = (G.LABS || []).slice().sort((x, y) => x.n - y.n);
+  const L = PJ.createBase(); const labs = (PJ.LABS || G.LABS || []).slice().sort((x, y) => x.n - y.n); // PJ.LABS : le chargeur de l'application efface G.LABS au chargement d'un autre cours
   for (const lb of labs) {
     if (lb.n >= spec.n) break;
     if (PJ.STAGE[lb.n]) PJ.STAGE[lb.n](L);
