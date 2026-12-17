@@ -448,3 +448,39 @@
   .bg-g-meter i,.bg-g-step,.bg-g-two button,.bg-g-accts button,.bg-g-line button{transition:none}
   .bg-g-accts button:hover:not(:disabled){transform:none}
 }
+
+/* ----- passe de finition : corrections de mise en page relevées au navigateur */
+.bg-root .bg-kpi{margin:0} /* neutralise la règle .w{margin:22px 0} du kit (classe d'état w des indicateurs) */
+.bg-tabs button{flex:none}
+.bg-al li>span{flex:1;min-width:0}
+.bg-al li>.bg-lk{flex:none;white-space:nowrap}
+.bg-nw{white-space:nowrap}
+.bg-t td.bg-wide{min-width:190px}
+.bg-twrap th,.bg-twrap th.r{white-space:normal;vertical-align:bottom}
+.bg-t td.bg-st .bg-pill{white-space:normal}
+.bg-t td.bg-st .bg-dim{max-width:220px}
+.bg-t td.bg-empty{text-align:center;color:var(--b-ink3);padding:22px 10px}
+.bg-cred th{white-space:normal}
+.bg-twrap :is(th,td){padding-left:8px;padding-right:8px}
+.bg-sub{display:block;line-height:1.7}
+.bg-sub .bg-pill{vertical-align:1px;margin-left:2px}
+.bg-tb select[data-c="blnat"]{min-width:80px}
+.bg-tb select[data-c="blacct"]{min-width:120px;max-width:140px}
+.bg-chart[style*="max-width"]{margin-inline:auto}
+.bg-mew{position:relative}
+button.bg-me{color:inherit;padding:3px 6px 3px 3px;border-radius:999px}
+button.bg-me:hover,button.bg-me[aria-expanded="true"]{background:rgba(255,255,255,.1)}
+button.bg-me .bg-ic.xs{opacity:.7}
+.bg-acm{position:absolute;right:0;top:40px;width:270px;background:var(--b-card);color:var(--b-ink);border:1px solid var(--b-line);border-radius:8px;box-shadow:var(--b-sh2);padding:6px;z-index:30;font-size:12.5px}
+.bg-acmh{display:flex;gap:10px;align-items:center;padding:8px 8px 10px;border-bottom:1px solid var(--b-line)}
+.bg-acmh b{display:block;font-weight:600}
+.bg-acmh small{color:var(--b-ink3)}
+.bg-acm dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;padding:8px;margin:0;border-bottom:1px solid var(--b-line)}
+.bg-acm dt{color:var(--b-ink3)}
+.bg-acm dd{margin:0}
+.bg-acm button{display:flex;width:100%;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;text-align:left;color:var(--b-ink)}
+.bg-acm button:hover:not(:disabled){background:var(--b-accbg)}
+.bg-acm button:disabled{color:var(--b-ink3);cursor:not-allowed}
+.bg-chk li>span{flex:1;min-width:0}
+.bg-chk li>.bg-lk{flex:none;white-space:nowrap}
+.bg-t td.bg-st .bg-pill{border-radius:6px;display:inline-block;line-height:1.45;padding:2px 7px}

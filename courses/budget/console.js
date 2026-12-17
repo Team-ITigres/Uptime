@@ -26,6 +26,10 @@ const NAV = [
   { sec: 'Service', items: [['sla', 'Niveaux de service', 'gauge']] },
   { sec: 'Aide', items: [['ref', 'Référentiel', 'book'], ['journal', 'Journal', 'list']] },
 ];
+// libellés des sous-pages (onglets, étapes) pour le fil d'Ariane ; les fiches (B01, R03, IMM-…) gardent leur identifiant
+const SUBTITLES = { 'rfp/cdc': 'Cahier des charges', 'rfp/offers': 'Offres et conformité', 'rfp/grid': 'Grille d\'analyse', 'rfp/nego': 'Négociation', 'rfp/award': 'Attribution',
+  'sla/month': 'Relevé et crédit', 'sla/chain': 'Chaîne de service', 'sla/ola': 'Accords internes (OLA)', 'sla/calc': 'Calculateur de disponibilité', 'renew/cal': 'Calendrier',
+  'tco/cmp': 'Comparaison', 'tco/energy': 'Calcul de l\'énergie', 'tco/reco': 'Recommandation', 'var/inbox': 'Informations reçues', 'var/lines': 'Atterrissage par ligne', 'var/options': 'Options d\'économie', 'var/note': 'Note à la direction' };
 const TITLES = { home: 'Tableau de bord', budget: 'Budget 2027', assets: 'Immobilisations', var: 'Suivi et reprévision', tco: 'Coût complet (TCO)', renew: 'Renouvellements', rfp: 'Consultations', contract: 'Contrats', vendors: 'Fournisseurs', sla: 'Niveaux de service', ref: 'Référentiel', journal: 'Journal' };
 
 // ===================================================================== petits composants
@@ -39,17 +43,20 @@ const money = (x, k = '') => `<span class="bg-n ${k}">${eur(x)}</span>`;
 const signed = x => `<span class="bg-n ${x > 0.004 ? 'up' : x < -0.004 ? 'down' : ''}">${x > 0.004 ? '+' : ''}${eur(x)}</span>`;
 const fld = (label, inner, hint, id) => `<label class="bg-f" ${id ? `for="${id}"` : ''}><span>${label}</span>${inner}${hint ? `<small>${hint}</small>` : ''}</label>`;
 const opt = (list, v, empty) => (empty != null ? `<option value="">${esc(empty)}</option>` : '') + list.map(o => { const [val, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}" ${String(val) === String(v == null ? '' : v) ? 'selected' : ''}>${esc(t)}</option>`; }).join('');
+// État d'un engagement : pastille courte, précision en dessous (« Préavis dépassé » / « reconduit jusqu'au … »)
+const statePill = (t, k) => { const m = /^(.+?)(?: : | \(| · )(.+?)\)?$/.exec(t); return m ? `${pill(m[1], k)}<small class="bg-dim">${esc(m[2])}</small>` : pill(t, k); };
 const lvlK = l => ({ ko: 'ko', warn: 'warn', ok: 'ok', done: 'done', info: 'info', err: 'ko' })[l] || '';
 function hbars(items, o = {}) {
+  // échelle 1:1 (max-width = largeur du viewBox) : le texte garde sa taille réelle quelle que soit la largeur de la carte
   const max = Math.max(1, ...items.map(x => Math.abs(x.v))); const h = 26;
-  return `<svg class="bg-chart" viewBox="0 0 560 ${items.length * h + 8}" role="img" aria-label="${esc(o.label || 'Graphique')}">${items.map((x, k) => { const w = Math.round(Math.abs(x.v) / max * 300); const y = 4 + k * h;
-    return `<text x="0" y="${y + 16}" class="bg-cl">${esc(x.label.length > 34 ? x.label.slice(0, 33) + '…' : x.label)}</text><rect x="230" y="${y + 4}" width="${Math.max(2, w)}" height="16" rx="3" class="bg-cb-${x.cls || 'a'}"/><text x="${236 + w}" y="${y + 16}" class="bg-cv">${esc(o.fmt ? o.fmt(x.v) : eur(x.v))}</text>`; }).join('')}</svg>`;
+  return `<svg class="bg-chart" viewBox="0 0 720 ${items.length * h + 8}" style="max-width:720px" role="img" aria-label="${esc(o.label || 'Graphique')}">${items.map((x, k) => { const w = Math.round(Math.abs(x.v) / max * 380); const y = 4 + k * h;
+    return `<text x="0" y="${y + 16}" class="bg-cl">${esc(x.label.length > 40 ? x.label.slice(0, 39) + '…' : x.label)}</text><rect x="240" y="${y + 4}" width="${Math.max(2, w)}" height="16" rx="3" class="bg-cb-${x.cls || 'a'}"/><text x="${246 + w}" y="${y + 16}" class="bg-cv">${esc(o.fmt ? o.fmt(x.v) : eur(x.v))}</text>`; }).join('')}</svg>`;
 }
 function stack(series, cats, o = {}) {
   // barres empilées : series = [{ label, parts: [v par catégorie] }]
   const max = Math.max(1, ...series.map(s => s.parts.reduce((a, b) => a + b, 0))); const W = 120, gap = 40, H = 180;
   const width = series.length * (W + gap) + 20;
-  return `<svg class="bg-chart" viewBox="0 0 ${width} ${H + 60}" role="img" aria-label="${esc(o.label || 'Comparaison')}">${series.map((s, k) => { let y = H + 10; const x = 10 + k * (W + gap);
+  return `<svg class="bg-chart" viewBox="0 0 ${width} ${H + 60}" style="max-width:${width}px" role="img" aria-label="${esc(o.label || 'Comparaison')}">${series.map((s, k) => { let y = H + 10; const x = 10 + k * (W + gap);
     const rects = s.parts.map((v, c) => { const h = Math.round(v / max * H); y -= h; return h > 0 ? `<rect x="${x}" y="${y}" width="${W}" height="${h}" class="bg-st${c % 8}"><title>${esc(cats[c])} : ${eur(v)}</title></rect>` : ''; }).join('');
     const tot = s.parts.reduce((a, b) => a + b, 0); return `${rects}<text x="${x + W / 2}" y="${y - 6}" text-anchor="middle" class="bg-cv">${eur(r2(tot))}</text><text x="${x + W / 2}" y="${H + 30}" text-anchor="middle" class="bg-cl">${esc(s.label)}</text>`; }).join('')}</svg>
     <div class="bg-leg">${cats.map((c, k) => `<span><i class="bg-st${k % 8}"></i>${esc(c)}</span>`).join('')}</div>`;
@@ -62,7 +69,7 @@ B.mount = function (el, ctx) {
   const root = document.createElement('div'); root.className = 'bg-root'; el.innerHTML = ''; el.appendChild(root);
   const V = { L, ui, ctx, root };
   const emit = () => ctx.setUrl && ctx.setUrl('pilotage.aurora-sport.fr/#' + L.ui.route);
-  V.go = (r) => { ui.modal = null; L.ui.route = r; render(); emit(); ctx.changed && ctx.changed(); const m = root.querySelector('.bg-main'); if (m) m.scrollTop = 0; };
+  V.go = (r) => { ui.modal = null; ui.acct = false; L.ui.route = r; render(); emit(); ctx.changed && ctx.changed(); const m = root.querySelector('.bg-main'); if (m) m.scrollTop = 0; };
   V.act = (op, a, okMsg) => { try { const r = B.act(L, op, a); if (okMsg) V.toast(typeof okMsg === 'function' ? okMsg(r) : okMsg, 'ok'); ctx.changed && ctx.changed(); render(); return r === undefined ? true : r; } catch (e) { if (!e.bg) console.error(e); V.toast(esc(e.message), 'ko'); render(); return undefined; } };
   V.toast = (h, k = 'info') => { const t = { h, k }; ui.toasts.push(t); paintToasts(); setTimeout(() => { ui.toasts = ui.toasts.filter(x => x !== t); paintToasts(); }, k === 'ko' ? 7000 : 4000); };
   V.F = key => (ui.f[key] = ui.f[key] || {});
@@ -87,9 +94,12 @@ B.mount = function (el, ctx) {
     const res = ui.gq.trim().length >= 2 ? B.search(L, ui.gq) : null;
     return `<header class="bg-top"><button type="button" class="bg-ib bg-burger" data-a="burger" aria-label="Menu">${ic('menu')}</button>
       <div class="bg-brand" data-go="home">${LOGO}<b>Aurora</b><span>Pilotage IT</span></div><span class="bg-sim" title="Outil simulé dans Uptime : données fictives">Simulation</span>
-      <div class="bg-gs">${ic('search')}<input type="search" data-k="__gs" value="${esc(ui.gq)}" placeholder="Rechercher une ligne, un contrat, un fournisseur…" aria-label="Recherche globale" autocomplete="off">
+      <div class="bg-gs">${ic('search')}<input type="search" data-k="__gs" value="${esc(ui.gq)}" placeholder="Rechercher une ligne, un contrat…" aria-label="Recherche globale" autocomplete="off">
       ${res ? `<div class="bg-gsr" role="listbox">${res.length ? res.map(([k, t, go]) => `<button type="button" role="option" data-go="${esc(go)}" data-a="gsclose"><small>${esc(k)}</small><span>${esc(t)}</span></button>`).join('') : '<p>Aucun résultat.</p>'}</div>` : ''}</div>
-      <div class="bg-topr"><span class="bg-date" title="Date simulée">${ic('clock')}<span>${esc(DT.long(L.today))}</span></span><span class="bg-me"><span class="bg-av" aria-hidden="true">RI</span><span>Responsable infrastructure</span></span></div></header>`;
+      <div class="bg-topr"><span class="bg-date" title="Date simulée">${ic('clock')}<span>${esc(DT.long(L.today))}</span></span><span class="bg-mew"><button type="button" class="bg-me" data-a="acct" aria-haspopup="true" aria-expanded="${!!ui.acct}"><span class="bg-av" aria-hidden="true">RI</span><span>Responsable infrastructure</span>${ic('chev', 'xs')}</button>
+      ${ui.acct ? `<div class="bg-acm" role="menu"><div class="bg-acmh"><span class="bg-av" aria-hidden="true">RI</span><div><b>Responsable infrastructure</b><small>DSI · Aurora Sport</small></div></div>
+        <dl><dt>Profil</dt><dd>Gestionnaire budgétaire (DSI)</dd><dt>Exercice</dt><dd>2027 (ouvert)</dd><dt>Devise</dt><dd>EUR, montants hors taxes</dd></dl>
+        <button type="button" role="menuitem" data-go="journal" data-a="acct">${ic('list')}<span>Mon activité</span></button><button type="button" role="menuitem" disabled title="Indisponible dans la simulation">${ic('lock')}<span>Se déconnecter</span></button></div>` : ''}</span></div></header>`;
   }
   function render() {
     const ae = document.activeElement; let fsel = null, s0 = null, s1 = null;
@@ -105,6 +115,7 @@ B.mount = function (el, ctx) {
   }
   root.addEventListener('click', e => {
     const g = e.target.closest('[data-go]'); const a = e.target.closest('[data-a]');
+    if (ui.acct && !e.target.closest('.bg-mew')) { ui.acct = false; if (!g && !a) { render(); return; } }
     if (a && root.contains(a) && !a.disabled && a.tagName !== 'SELECT' && a.type !== 'checkbox' && a.type !== 'radio') { const f = ACT[a.dataset.a]; if (f) { e.preventDefault(); f(V, a.dataset.x, a, e); if (!g) return; } }
     if (g && root.contains(g)) { e.preventDefault(); ui.gq = ''; if (root.classList.contains('narrow')) ui.nav = false; V.go(g.dataset.go); }
   });
@@ -114,7 +125,7 @@ B.mount = function (el, ctx) {
     if (t.dataset.c) { const f = CH[t.dataset.c]; if (f) f(V, t.dataset.x, t); }
   });
   root.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { if (ui.modal) { ui.modal = null; render(); } else if (ui.gq) { ui.gq = ''; render(); } }
+    if (e.key === 'Escape') { if (ui.acct) { ui.acct = false; render(); } else if (ui.modal) { ui.modal = null; render(); } else if (ui.gq) { ui.gq = ''; render(); } }
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.k === '__gs') { const b = root.querySelector('.bg-gsr [data-go]'); if (b) b.click(); }
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.enter) { const b = root.querySelector(`[data-a="${e.target.dataset.enter}"]`); if (b) { e.preventDefault(); b.click(); } }
   });
@@ -137,7 +148,8 @@ function PAGE(V) {
 }
 function crumbs(p) {
   if (p[0] === 'home' || !TITLES[p[0]]) return '';
-  return `<nav class="bg-crumbs" aria-label="Fil d'Ariane">${lk('Accueil', 'home')}<span>›</span>${p[1] ? lk(TITLES[p[0]], p[0]) : `<b>${esc(TITLES[p[0]])}</b>`}${p[1] ? `<span>›</span><b>${esc(p[1])}</b>` : ''}</nav>`;
+  const sub = p[1] && (SUBTITLES[p[0] + '/' + p[1]] || (p[0] === 'tco' && /^[A-Z]$/.test(p[1]) ? 'Scénario ' + p[1] : p[1]));
+  return `<nav class="bg-crumbs" aria-label="Fil d'Ariane">${lk('Accueil', 'home')}<span>›</span>${p[1] ? lk(TITLES[p[0]], p[0]) : `<b>${esc(TITLES[p[0]])}</b>`}${p[1] ? `<span>›</span><b>${esc(sub)}</b>` : ''}</nav>`;
 }
 const tabs = (list, cur) => `<div class="bg-tabs" role="tablist">${list.map(([go, t, n]) => `<button type="button" role="tab" class="${cur === go ? 'on' : ''}" aria-selected="${cur === go}" data-go="${go}">${esc(t)}${n ? `<em>${n}</em>` : ''}</button>`).join('')}</div>`;
 const PAGES = {};
@@ -220,9 +232,9 @@ function assetList(V) {
   ${L.assets.sent ? ban('ok', `Plan transmis à Paul Leroy le ${DT.fr(L.assets.sent.d)} : dotations ${L.assets.sent.y} = <b>${eur(L.assets.sent.total)}</b>.`) : ''}
   ${ch.length ? `<ul class="bg-chk">${ch.map(c => `<li class="${c.sev}">${ic(c.sev === 'err' ? 'err' : c.sev === 'warn' ? 'warn' : 'info')}<span>${esc(c.t)}</span>${lk('Ouvrir', 'assets/' + c.id)}</li>`).join('')}</ul>` : ''}
   <div class="bg-kpis">${kpi('Dotations 2027', eur(tot), 'compte 6811', 'a')}${kpi('Valeur brute en service', eur(sum(L.assets.list.filter(a => !a.out).map(a => a.base))), 'hors sorties', 'b')}${kpi('VNC au 31/12/2027', eur(sum(L.assets.list.filter(a => !a.out).map(a => B.vncAt(a, 2027)))), 'valeur nette comptable', 'c')}</div>
-  <div class="bg-tw"><table class="bg-t"><thead><tr><th>N°</th><th>Libellé</th><th>Compte</th><th class="r">Base HT</th><th>Mise en service</th><th class="r">Durée</th><th>Mode</th><th class="r">Dotation 2027</th><th class="r">VNC fin 2027</th><th>Statut</th></tr></thead><tbody>
-  ${L.assets.list.map(a => `<tr class="bg-rowlk" data-go="assets/${a.id}"><td><b>${esc(a.id)}</b></td><td>${esc(a.label)}</td><td>${esc(a.acct)}</td><td class="r">${money(a.base)}</td><td>${DT.fr(a.start)}</td><td class="r">${a.years} ans</td><td>${a.mode === 'deg' ? 'Dégressif' : 'Linéaire'}</td><td class="r">${money(B.dotation(a, y))}</td><td class="r">${money(B.vncAt(a, y))}</td><td>${a.out ? pill('Sortie le ' + DT.fr(a.out), 'done') : B.vncAt(a, DT.y(L.today)) === 0 ? pill('Totalement amortie', 'warn') : pill('En service', 'ok')}</td></tr>`).join('')}
-  </tbody><tfoot><tr><td colspan="7">Total</td><td class="r">${money(tot)}</td><td colspan="2"></td></tr></tfoot></table></div>
+  <div class="bg-tw"><table class="bg-t bg-twrap"><thead><tr><th>N°</th><th>Libellé</th><th class="r">Base HT</th><th>Mise en service</th><th>Plan</th><th class="r">Dotation 2027</th><th class="r">VNC fin 2027</th><th>Statut</th></tr></thead><tbody>
+  ${L.assets.list.map(a => `<tr class="bg-rowlk" data-go="assets/${a.id}"><td class="bg-nw"><b>${esc(a.id)}</b></td><td>${esc(a.label)}<small class="bg-dim">Compte ${esc(a.acct)}</small></td><td class="r">${money(a.base)}</td><td class="bg-nw">${DT.fr(a.start)}</td><td>${a.mode === 'deg' ? 'Dégressif' : 'Linéaire'} · ${a.years} ans</td><td class="r">${money(B.dotation(a, y))}</td><td class="r">${money(B.vncAt(a, y))}</td><td>${a.out ? pill('Sortie le ' + DT.fr(a.out), 'done') : B.vncAt(a, DT.y(L.today)) === 0 ? pill('Totalement amortie', 'warn') : pill('En service', 'ok')}</td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="5">Total</td><td class="r">${money(tot)}</td><td colspan="2"></td></tr></tfoot></table></div>
   ${card('Pièces reçues pour les acquisitions 2027', acqHTML(V))}`;
 }
 function acqHTML(V) {
@@ -325,8 +337,8 @@ function renewList(V) {
   const kinds = [...new Set(L.renew.map(r => r.kind))];
   return `<div class="bg-h1"><div><h1>Renouvellements</h1><p class="bg-sub">Licences, abonnements, contrats, supports, certificats et noms de domaine · ${L.renew.length} engagements suivis</p></div><div class="bg-acts">${btn('Calendrier', null, { i: 'cal' }).replace('<button', '<button data-go="renew/cal"')}</div></div>
   <div class="bg-tools"><label class="bg-inl">Type <select data-k="rkind">${opt(kinds, f, 'Tous')}</select></label></div>
-  <div class="bg-tw"><table class="bg-t"><thead><tr><th>Engagement</th><th>Type</th><th>Échéance</th><th>Reconduction</th><th>Date limite</th><th class="r">Montant annuel HT</th><th>État</th></tr></thead><tbody>
-  ${rows.map(([r, i]) => `<tr class="bg-rowlk" data-go="renew/${r.id}"><td><b>${esc(r.label)}</b><small class="bg-dim">${esc(B.vname(r.vendor))}</small></td><td>${esc(r.kind)}</td><td>${DT.fr(r.end)}</td><td>${r.tacit ? `tacite, préavis ${r.noticeM} mois` : r.kind === 'Fin de support' ? '—' : 'non (à renouveler)'}</td><td>${i.dl ? DT.fr(i.dl) : '—'}</td><td class="r">${r.annual ? money(r.annual) : '—'}</td><td>${pill(i.t, lvlK(i.lvl))}</td></tr>`).join('')}
+  <div class="bg-tw"><table class="bg-t bg-twrap"><thead><tr><th>Engagement</th><th>Échéance</th><th>Reconduction</th><th>Date limite</th><th class="r">Montant annuel HT</th><th>État</th></tr></thead><tbody>
+  ${rows.length ? rows.map(([r, i]) => `<tr class="bg-rowlk" data-go="renew/${r.id}"><td class="bg-wide"><b>${esc(r.label)}</b><small class="bg-dim">${esc(r.kind)} · ${esc(B.vname(r.vendor))}</small></td><td class="bg-nw">${DT.fr(r.end)}</td><td>${r.tacit ? `Tacite<small class="bg-dim">préavis ${r.noticeM} mois</small>` : r.kind === 'Fin de support' ? '—' : 'Non'}</td><td class="bg-nw">${i.dl ? DT.fr(i.dl) : '—'}</td><td class="r">${r.annual ? money(r.annual) : '—'}</td><td class="bg-st">${statePill(i.t, lvlK(i.lvl))}</td></tr>`).join('') : `<tr><td colspan="6" class="bg-empty">Aucun engagement de ce type.</td></tr>`}
   </tbody></table></div>`;
 }
 function renewCal(V) {
@@ -470,12 +482,12 @@ function slaMonth(V) {
   const L = V.L, S = L.sla; const c = B.slaCalc(S); const dl = B.claimDeadline(S); const lock = !!S.claim; const k = 'claim';
   return `<div class="bg-g2"><div>
   ${card(`Contrat Nuvalia : engagement et paliers`, `<dl class="bg-dl"><dt>Engagement</dt><dd>Disponibilité mensuelle ≥ ${num(S.contract.target, 1)} %, mesurée 24×7</dd><dt>Exclusions</dt><dd>Maintenances planifiées notifiées au moins ${S.contract.noticeH} h à l'avance ; causes imputables au client ; force majeure</dd><dt>Redevance mensuelle</dt><dd>${eur(S.contract.fee)} HT</dd><dt>Crédits</dt><dd>${S.contract.tiers.map(([t, p]) => `${p} % si &lt; ${num(t, 1)} %`).join(' · ')}</dd><dt>Réclamation</dt><dd>Par ticket, dans les ${S.contract.claimDays} jours suivant la fin du mois, soit avant le ${DT.fr(dl)}</dd></dl>`)}
-  ${card(`Événements de ${DT.monthLabel(S.month)}`, `<div class="bg-tw"><table class="bg-t"><thead><tr><th>Date</th><th>Durée</th><th>Nature déclarée</th><th>Description</th><th>Classement</th></tr></thead><tbody>${S.events.map(e => `<tr><td>${DT.fr(e.date)} ${esc(e.time)}</td><td>${e.dur} min</td><td>${esc(e.kind)}${e.notice != null ? `<small class="bg-dim">notifiée ${e.notice} h avant</small>` : ''}</td><td><small>${esc(e.desc)}</small></td><td><select data-c="slacls" data-x="${e.id}" ${lock ? 'disabled' : ''} aria-label="Classement ${e.id}">${opt(Object.entries(B.SLA_CLS), e.cls, '— À qualifier —')}</select></td></tr>`).join('')}</tbody></table></div>`)}
   </div><div class="bg-side">
   ${card('Calcul du mois', `<dl class="bg-dl"><dt>Minutes du mois</dt><dd>${c.days} j × 1 440 = ${num(c.total)}</dd><dt>Indisponibilité tolérée à ${num(S.contract.target, 1)} %</dt><dd>${num(c.budget, 1)} min</dd><dt>Indisponibilité comptée</dt><dd>${num(c.counted)} min</dd><dt>Disponibilité mesurée</dt><dd><b>${c.unclassified ? '—' : pct(c.avail, 3)}</b></dd><dt>Palier atteint</dt><dd>${c.unclassified ? 'à calculer' : c.pct ? c.pct + ' % de crédit' : 'aucun crédit'}</dd></dl>
     <div class="bg-gauge"><i style="width:${Math.min(100, c.counted / Math.max(1, c.budget) * 100)}%" class="${c.counted > c.budget ? 'ko' : ''}"></i></div><small class="bg-dim">Budget d'erreur consommé : ${num(c.counted / Math.max(1, c.budget) * 100, 0)} %</small>`)}
   ${card('Demande de crédit de service', lock ? ban('done', `Envoyée le ${DT.fr(S.claim.d)} : ${eur(S.claim.amount)} HT.`) : `<div class="bg-form">${fld('Montant réclamé HT (€)', `<input type="text" inputmode="decimal" data-k="${k}|amount" value="${esc(V.fv(k, 'amount', ''))}">`, 'À calculer toi-même à partir du palier atteint.')}${fld('Référence', `<input type="text" data-k="${k}|ref" value="${esc(V.fv(k, 'ref', 'Contrat NUVA-2023-07, annexe 2'))}">`)}<div class="bg-row">${btn('Envoyer la réclamation', 'slaclaim', { pri: 1, i: 'send' })}</div></div>`)}
-  </div></div>`;
+  </div></div>
+  ${card(`Événements de ${DT.monthLabel(S.month)}`, `<div class="bg-tw"><table class="bg-t"><thead><tr><th>Date</th><th>Durée</th><th>Nature déclarée</th><th>Description</th><th>Classement</th></tr></thead><tbody>${S.events.map(e => `<tr><td>${DT.fr(e.date)} ${esc(e.time)}</td><td>${e.dur} min</td><td>${esc(e.kind)}${e.notice != null ? `<small class="bg-dim">notifiée ${e.notice} h avant</small>` : ''}</td><td><small>${esc(e.desc)}</small></td><td><select data-c="slacls" data-x="${e.id}" ${lock ? 'disabled' : ''} aria-label="Classement ${e.id}">${opt(Object.entries(B.SLA_CLS), e.cls, '— À qualifier —')}</select></td></tr>`).join('')}</tbody></table></div>`)}`;
 }
 function slaChain(V) {
   const L = V.L, S = L.sla; const comp = B.composite(B.CHAIN.map(x => x[1])); const k = 'int';
@@ -580,6 +592,7 @@ const pick = (V, key, fields) => { const o = V.ui.f[key] || {}; const r = {}; fi
 const ACT = {
   burger: (V) => { const narrow = V.root.classList.contains('narrow'); V.ui.nav = V.ui.nav == null ? narrow : !V.ui.nav; V.paint(); },
   gsclose: (V) => { V.ui.gq = ''; },
+  acct: (V) => { V.ui.acct = !V.ui.acct; V.paint(); },
   mclose: (V) => { V.ui.modal = null; V.paint(); },
   csv: (V) => { V.ui.modal = { kind: 'csv' }; V.paint(); },
   // budget
