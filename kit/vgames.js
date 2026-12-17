@@ -81,18 +81,28 @@ W.sort = (el, o = {}, solve = () => {}) => {
 
 // ------------------------------------------------------------ échange de messages pas à pas (IKE)
 W.exchange = (el, o = {}, solve = () => {}) => {
-  const S = o.steps, N = o.names || ['Paris', 'Lyon'];
-  el.innerHTML = `<div class="game xch"><svg viewBox="0 0 640 200" class="gsvg"><line x1="120" y1="30" x2="120" y2="190" class="vl"/><line x1="520" y1="30" x2="520" y2="190" class="vl"/>${RT(120, 30, 22)}${RT(520, 30, 22)}<text x="120" y="72" class="lbl">${N[0]}</text><text x="520" y="72" class="lbl">${N[1]}</text><g class="arw"></g></svg><div class="xlist"></div><p class="ftxt"></p><div class="ctl"><button type="button" class="btn ghost" data-a="p">Précédent</button><span class="fcount"></span><button type="button" class="btn" data-a="n">Message suivant</button></div></div>`;
-  let i = -1;
+  const steps = o.steps, names = o.names || ['Paris', 'Lyon'];
+  const endpoint = name => `<div class="xhost"><svg aria-hidden="true" viewBox="0 0 52 42">${RT(26, 21, 21)}</svg>${name}</div>`;
+  el.innerHTML = `<div class="game xch">
+    <div class="xroute">${endpoint(names[0])}<div class="xarrow" aria-hidden="true"></div>${endpoint(names[1])}</div>
+    <div class="xbody" aria-live="polite"></div>
+    <div class="ctl"><button type="button" class="btn ghost" data-a="p">Précédent</button><span class="fcount"></span><button type="button" class="btn" data-a="n">Suivant</button></div>
+  </div>`;
+  let i = o.intro ? -1 : 0, solved = false;
+  const prev = $(el, '[data-a=p]'), next = $(el, '[data-a=n]');
   const show = () => {
-    const done = S.slice(0, i + 1);
-    $(el, '.arw').innerHTML = done.map((s, k) => { const y = 100 + k * (80 / Math.max(1, S.length - 1)); const [x1, x2] = s.from === 0 ? [130, 510] : [510, 130]; return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" class="ma ${k === i ? 'cur' : ''}"/><path d="M${x2},${y} l${s.from === 0 ? -10 : 10},-6 v12z" class="mh ${k === i ? 'cur' : ''}"/>`; }).join('');
-    $(el, '.xlist').innerHTML = S.map((s, k) => `<div class="xm ${k <= i ? 'on' : ''} ${k === i ? 'cur' : ''}"><b>${s.from === 0 ? N[0] + ' → ' + N[1] : N[1] + ' → ' + N[0]}</b><span>${s.label}</span><small>${s.detail}</small></div>`).join('');
-    $(el, '.ftxt').innerHTML = i < 0 ? (o.intro || 'Clique sur « Message suivant ».') : S[i].text;
-    $(el, '.fcount').textContent = `${Math.max(0, i + 1)} / ${S.length}`;
-    if (i === S.length - 1) solve();
+    const s = steps[i];
+    $(el, '.xarrow').className = 'xarrow ' + (!s ? 'idle' : s.from === 0 ? 'right' : 'left');
+    $(el, '.xbody').innerHTML = s
+      ? `<h3>${s.label}</h3><div class="xdetail">${s.detail}</div><p>${s.text}</p>`
+      : o.intro;
+    $(el, '.fcount').textContent = `${i + 1} / ${steps.length}`;
+    prev.disabled = i === (o.intro ? -1 : 0);
+    next.disabled = i === steps.length - 1;
+    if (next.disabled && !solved) { solved = true; solve(); }
   };
-  el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; i = b.dataset.a === 'n' ? Math.min(S.length - 1, i + 1) : Math.max(-1, i - 1); show(); });
+  prev.onclick = () => { i--; show(); };
+  next.onclick = () => { i++; show(); };
   show();
 };
 

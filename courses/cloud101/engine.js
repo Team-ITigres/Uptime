@@ -859,6 +859,9 @@ function suggestWords(S, line) { return null; }
 // ===================================================================== adaptateur ENGINE
 function mkSession(L, name) { L.R = L.R || {}; L.R[name] = L.R[name] || { out: [] }; L.shell.files = L.shell.files || {}; return { L, name, status: 0, noHelpKey: true, pending: null }; }
 G.ENGINE = {
+  writeText(S, file, value) {
+    files(S)[file.replace(/^\.\//, '')] = value;
+  },
   createLab: spec => CL.createLab(spec),
   api: CL.api,
   session: mkSession,

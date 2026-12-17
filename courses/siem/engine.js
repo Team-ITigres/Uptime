@@ -875,6 +875,10 @@ function drawTopo(svgEl, lab, L, selectedRouter, ROUTER_SVG, esc) {
 
 // ===================================================================== Adaptateur officiel G.ENGINE
 G.ENGINE = {
+  writeText(S, file, value) {
+    S.L.collector.files[resolvePath(S.cwd, file)] = value;
+    SM.act(S.L, 'collector.sync');
+  },
   noHelpKey: true,
   createLab(labSpec) {
     return SM.createState(labSpec);

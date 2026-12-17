@@ -1,7 +1,7 @@
 /* Uptime — styles des vues : accueil, parcours, cours, mémoire, codex, profil, recherche, accueil premier lancement. */
 
 /* ------------------------------------------------------------ carte de cours */
-.u-ccgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.u-ccgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
 .u-cc{position:relative;display:flex;flex-direction:column;gap:6px;padding:18px 18px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;transition:border-color .2s,transform .2s var(--ease),box-shadow .2s;min-height:178px}
 a.u-cc:hover{border-color:var(--dom);transform:translateY(-2px);box-shadow:var(--shadow)}
 .u-cc h3{font-size:18px;letter-spacing:-.02em;margin-top:8px}
@@ -190,7 +190,7 @@ a.u-cc:hover{border-color:var(--dom);transform:translateY(-2px);box-shadow:var(-
 .u-chero-ring b{font-size:40px;font-weight:600}.u-chero-ring b small{font-size:18px;color:var(--mute);margin-left:1px}
 .u-chero-ring em{font-style:normal;font:500 13px var(--font);color:var(--mute);margin-top:6px}
 .u-cmap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;margin-top:32px;align-items:start}
-.u-pathw{border-radius:28px;background:var(--bg2);border:1px solid var(--line);padding:10px 0 4px;overflow:hidden}
+.u-pathw{container-type:inline-size;border-radius:16px;background:var(--bg2);border:1px solid var(--line);padding:10px 0 4px;overflow:hidden}
 .u-path{position:relative;min-height:200px}
 .u-path-svg{position:absolute;left:0;top:0;pointer-events:none}
 .u-path-bg{fill:none;stroke:var(--line2);stroke-width:3;stroke-dasharray:2 9;stroke-linecap:round}
@@ -238,7 +238,7 @@ a.u-cc:hover{border-color:var(--dom);transform:translateY(-2px);box-shadow:var(-
 .u-learn i .u-ic{width:13px;height:13px;stroke-width:2.6}
 .u-learn li.y i{background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
 .u-course>.u-hgrid2 .u-learn{columns:1}
-.u-labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.u-labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
 .u-lab{display:flex;align-items:center;gap:14px;min-height:72px;padding:12px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;transition:border-color .2s}
 .u-lab:hover{border-color:var(--ink)}
 .u-lab-n{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--term);color:var(--term-ink);font-size:16px;font-weight:600}
@@ -264,12 +264,12 @@ a.u-cc:hover{border-color:var(--dom);transform:translateY(-2px);box-shadow:var(-
 .u-minicards .u-ic{width:15px;height:15px}
 @media (max-width:1100px){.u-cmap{grid-template-columns:minmax(0,1fr) 320px}}
 @media (max-width:860px){.u-cmap{grid-template-columns:minmax(0,1fr)}.u-chdet{position:static}.u-chero{grid-template-columns:minmax(0,1fr)}.u-chero-r{width:100%;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:start}}
-@media (max-width:640px){.u-chero-r .u-ring{--s:110px!important}.u-chero-ring b{font-size:30px}.u-pn-l{width:min(220px,calc(100vw - 220px))}.u-labs{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.u-chero-r .u-ring{--s:110px!important}.u-chero-ring b{font-size:30px}.u-labs{grid-template-columns:minmax(0,1fr)}}
 .u-learn.cols{display:block;columns:3 260px;column-gap:28px}
 .u-learn.cols li{break-inside:avoid;margin-bottom:9px}
 .u-ccards{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:8px 28px;align-items:start}
 .u-ccards>p{grid-column:1;margin:0}
-.u-ccards .u-minicards{grid-column:2;grid-row:1/4;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.u-ccards .u-minicards{grid-column:2;grid-row:1/4;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
 .u-ccards>.lnk{grid-column:1}
 @media (max-width:760px){.u-ccards{grid-template-columns:minmax(0,1fr)}.u-ccards .u-minicards{grid-column:1;grid-row:auto}}
 
@@ -304,7 +304,7 @@ a.u-cc:hover{border-color:var(--dom);transform:translateY(-2px);box-shadow:var(-
 .u-fc i{width:100%;border-radius:5px 5px 3px 3px;background:var(--violet,var(--signal))}
 .u-fc>div:first-child i{background:var(--signal)}
 .u-fc b{font-size:13px;font-weight:600}.u-fc small{font-size:13px;color:var(--dim)}
-.u-rev-courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.u-rev-courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}
 .u-rev-courses a{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14.5px}
 .u-rev-courses a:hover{border-color:var(--dom)}
 .u-rev-courses b{font-weight:600}
@@ -364,7 +364,7 @@ a.u-cc:hover{border-color:var(--dom);transform:translateY(-2px);box-shadow:var(-
 .u-cdx-ch h3 span{font:500 13px var(--font);color:var(--dom)}
 .u-cdx-ch h3 small{display:inline-flex;align-items:center;gap:4px;font:500 13px var(--font);color:var(--dim)}
 .u-cdx-ch h3 small .u-ic{width:13px;height:13px}
-.u-cdx-ch dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}
+.u-cdx-ch dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px}
 .u-note-c{position:relative;padding:14px 16px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .u-note-c dt{font-weight:600;font-size:15px;padding-right:44px}
 .u-note-c dd{margin:6px 0 0;color:var(--mute);font-size:14.5px;line-height:1.5}
@@ -892,3 +892,31 @@ a.u-mv-a:hover{background:var(--card)}
 }
 @media (max-width:860px){:root[data-theme=dark] .u-art{opacity:.42}}
 @media (max-width:860px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) .u-art{opacity:.42}}
+
+/* Sur une colonne étroite, laisser la hauteur des titres déterminer celle des lignes. */
+@container (max-width:519px){
+  .u-path{height:auto!important;padding:0 14px}
+  .u-path-svg{display:none}
+  .u-path .u-pn{position:static;transform:none;width:auto;height:auto;display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:14px;padding:16px 0}
+  .u-pn+.u-pn{border-top:1px solid var(--line)}
+  .u-pn .u-pn-b{position:relative;inset:auto;width:46px;height:46px}
+  .u-path .u-pn .u-pn-l{position:static;width:auto;text-align:left;overflow-wrap:anywhere}
+  .u-pn.cur .u-pn-b::after{display:none}
+}
+
+/* Raccourcis du parcours, avec les mêmes commandes que le plan du jour. */
+.u-road-next{margin-top:20px}
+.u-road-next .u-pl-t{min-width:0;overflow-wrap:anywhere}
+.u-road-tools,.u-road-results:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+.u-road-tools :is(input,select){min-width:0;min-height:44px;flex:1 1 240px;padding:8px 12px;border:1px solid var(--line2);border-radius:12px;font:inherit;color:var(--ink);background:var(--card)}
+.u-road-tools+.u-filters{margin:12px 0 16px}
+.u-road :is(a,button,input,select,[tabindex]):focus-visible{outline:3px solid var(--signal-2);outline-offset:3px}
+.u-road :is(.u-mv-ph,.u-phase,a){scroll-margin-block:76px}
+.u-ms:focus-visible+.u-ms-l b{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){
+  .u-road .u-filters{flex-wrap:wrap;overflow:visible;padding:0;gap:6px}
+  .u-road .u-filters button{padding-inline:10px;min-height:44px}
+  .u-road-next{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+  .u-road-next .u-pl-cta{grid-column:1/-1;justify-content:center;min-height:44px}
+  .u-road .u-mv-t{min-width:0;overflow-wrap:anywhere}
+}

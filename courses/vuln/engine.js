@@ -2251,6 +2251,9 @@
    * ========================================================================= */
 
   const ENGINE = {
+  writeText(S, file, value) {
+    writeLinuxFile(S.L, V.asset(S.L, S.host), file, value, false);
+  },
     noHelpKey: true,
     api: V,
     createLab(labSpec) {

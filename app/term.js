@@ -11,6 +11,62 @@ const classify = t => /^(fatal: |ERROR!|\S+ \| (FAILED|UNREACHABLE)!|curl: \(|ba
 U.classify = classify;
 const CONF = m => m && m !== 'exec' && m !== 'priv';
 
+// Les moteurs Bash utilisent leur propre redirection, avec les droits de la session.
+// Les shells sans heredoc fournissent writeText pour leur système de fichiers.
+const shells = new Set('auto aws2 azure backup bcp compliance containers email incident ipv6 linux netsvc pam pki storage supervision terraform virtu zerotrust'.split(' '));
+const elevated = new Set('backup bcp compliance ipv6 linux netsvc pam pki storage'.split(' '));
+const pathOK = /^(?!-)(?!.*(?:^|\/)(?:__proto__|constructor|prototype)(?:\/|$))[\w.~@+/-]+$/u;
+function writeText(E, S, file, value, sudo) {
+  if (!pathOK.test(file)) throw Error('Chemin invalide');
+  if (E.writeText) return E.writeText(S, file, value);
+  const lines = value ? value.replace(/\n$/, '').split('\n') : [];
+  let end = 'NANO_END';
+  while (lines.some(l => l.trim() === end)) end += '_';
+  const cmd = sudo ? 'sudo tee ' : 'cat > ';
+  let res = E.exec(S, cmd + file + " <<'" + end + "'");
+  for (const l of [...lines, end]) {
+    if (!res.ask && !S.here && !S.pending && E.prompt(S).trim() !== '>') throw Error(res.out || 'Écriture indisponible');
+    res = E.exec(S, l);
+  }
+  if (res.ask || (res.out && (!sudo || res.out.trimEnd() !== value.trimEnd()))) throw Error(res.out || 'Écriture incomplète');
+}
+
+function editor(el, file, initial, save, focus) {
+  const d = document.createElement('dialog');
+  d.className = 'u-nano';
+  d.setAttribute('aria-label', 'nano ' + file);
+  d.innerHTML = '<header><b>nano</b><span></span></header><textarea spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Contenu du fichier"></textarea><output></output><footer><button class="btn">Enregistrer <kbd>Ctrl O</kbd></button><button class="btn ghost">Quitter <kbd>Ctrl X</kbd></button></footer>';
+  el.append(d);
+  const area = d.querySelector('textarea'), status = d.querySelector('output');
+  const [write, quit] = d.querySelectorAll('button');
+  d.querySelector('span').textContent = file;
+  area.value = initial;
+  let saved = area.value;
+  area.oninput = () => { status.textContent = area.value === saved ? '' : 'Modifié'; };
+  write.onclick = () => {
+    try {
+      save(area.value);
+      saved = area.value;
+      status.textContent = 'Fichier enregistré';
+    } catch (e) { status.textContent = e.message; }
+    area.focus();
+  };
+  quit.onclick = () => {
+    if (saved === area.value || confirm('Quitter sans enregistrer les modifications ?')) d.close();
+  };
+  d.oncancel = e => { e.preventDefault(); quit.click(); };
+  d.onclose = () => { d.remove(); focus(); };
+  d.onkeydown = e => {
+    e.stopPropagation();
+    if (e.ctrlKey && /^[ox]$/i.test(e.key)) {
+      e.preventDefault();
+      (e.key.toLowerCase() === 'o' ? write : quit).click();
+    }
+  };
+  d.showModal();
+  area.focus();
+}
+
 U.term = {
   // o = { E, L, name, S, banner, onCommand(line, res), onActivity() }
   create(o) {
@@ -48,6 +104,28 @@ U.term = {
     const run = (l, { record = true, quiet = false } = {}) => {
       const wasSecret = secret;
       if (!quiet) { scr.scrollLeft = 0; push('cmd', wasSecret ? '' : l, promptStr()); }
+      if (quiet && l && typeof l === 'object') {
+        try { writeText(E, S, l.file, l.value, l.sudo); } catch (err) { console.warn(err); }
+        return {};
+      }
+      const nano = !quiet && !ask && !S.psql && !S.sub && S.kind !== 'ios' &&
+        (o.cid !== 'auto' || S.ctrl) && (o.cid !== 'incident' || S.home === 'adm-ql01') &&
+        (shells.has(o.cid) || E.writeText) && /[$#]\s*$/.test(promptStr()) &&
+        /^(sudo\s+)?nano(?:\s+(.*))?$/.exec(l.trim());
+      if (nano) {
+        const file = nano[2] || '', sudo = !!nano[1];
+        if (!pathOK.test(file)) return push('err', 'Usage : nano chemin/du/fichier');
+        if (sudo && !elevated.has(o.cid)) return push('err', 'sudo indisponible ici. Essaie nano ' + file);
+        const read = E.exec(S, (sudo ? 'sudo ' : '') + 'cat ' + file);
+        const out = read.out || '';
+        const missing = /^(?:cat: .*: (?:No such file or directory|Aucun fichier ou dossier de ce type)|No such file or directory: .+)$/.test(out);
+        if (!missing && (read.err || read.code || /^(cat: |bash: |sudo: |\[Simulation\])/.test(out))) return push('err', out);
+        editor(el, file, missing ? '' : out, value => {
+          writeText(E, S, file, value, sudo);
+          if (o.onCommand) o.onCommand({ file, value, sudo }, {}, { secret: true });
+        }, () => inp.focus());
+        return {};
+      }
       let res; try { res = E.exec(S, l) || {}; } catch (e) { console.error(e); res = { out: '% Erreur interne du simulateur' }; }
       ask = res.ask || null; setSecret(!!(ask && res.secret));
       if (res.clear) { buf = []; render(); } // exec peut demander d'effacer l'écran (Clear-Host, cls, clear…)

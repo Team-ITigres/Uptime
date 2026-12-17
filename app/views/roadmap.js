@@ -4,7 +4,20 @@
 (function (G) {
 'use strict';
 const U = G.Uptime, M = U.model, esc = U.esc;
-let seen = false;
+let seen = false, returnPoint = null;
+
+function nextLink(cid) {
+  const r = M.resume(), lab = r?.lab, ch = r?.ch || M.nextChapter(cid);
+  if (!lab && !ch) return '';
+  const id = r?.cid || cid;
+  const href = lab ? '#m-' + id + '-' + lab.id : '#p-' + id + '-' + ch.id;
+  const info = lab ? 'Mission · ' + lab.title : ch.name + ' · ' + ch.title + (r ? ' · Écran ' + (r.i + 1) + '/' + ch.ns : '');
+  const action = r ? 'Reprendre' : M.courseStarted(id) ? 'Continuer' : 'Commencer';
+  return `<a class="u-pl primary u-h u-road-next" style="--h:${M.hue(id)}" href="${href}">
+    <span class="u-pl-ic">${U.icon(lab ? 'terminal' : 'play')}</span>
+    <span class="u-pl-t"><b>${esc(M.course(id).title)}</b><small>${esc(info)}</small></span>
+    <span class="u-pl-cta">${action}${U.icon('arrow')}</span></a>`;
+}
 
 function stopsOf(CAT) {
   // Séquence complète des arrêts : badge de phase, cours, terminus de certification
@@ -71,7 +84,10 @@ function metroV(seq, curIdx) {
 
 U.views.roadmap = main => {
   const CAT = U.catalog, ui = U.ui;
-  let filter = U.roadmapFilter || 'all'; U.roadmapFilter = null;
+  const previous = U.roadmapFilter ? null : returnPoint;
+  returnPoint = null;
+  let filter = U.roadmapFilter || previous?.filter || 'all';
+  U.roadmapFilter = null;
   const gf = M.globalFrac(), anim = !seen && !U.reduced(); seen = true;
   const phaseF = CAT.phases.map(p => M.phaseFrac(p.id));
   const seq = stopsOf(CAT), cur = M.currentCourse(), curIdx = Math.max(0, seq.findIndex(s => s.t === 'c' && s.c.id === cur));
@@ -79,10 +95,16 @@ U.views.roadmap = main => {
 
   main.innerHTML = `<div class="u-page u-road">
     <header class="u-road-h"><div><h1 class="u-h1">Le parcours</h1><p class="u-lead">${CAT.phases.length} lignes, ${CAT.courses.length} stations, ${CAT.phases.filter(p => p.cert).length} terminus de certification : du socle réseau au rôle de responsable d'infra. L'ordre est conseillé, du plus simple au plus avancé : chaque cours peut être commencé librement.</p></div>
-      <div class="u-road-tot">${U.ring(gf, 64, 5, '', `<b class="u-num">${Math.round(gf * 100)}%</b>`)}<span>du parcours<br>parcouru</span></div></header>
+      <div class="u-road-tot">${U.ring(gf, 64, 5, '', `<b class="u-num">${Math.round(gf * 100)}%</b>`)}<span>Progression</span></div></header>
 
+    ${nextLink(cur)}
+    <div class="u-road-tools">
+      <input type="search" aria-label="Rechercher un cours" placeholder="Rechercher un cours" value="${esc(previous?.q || '')}">
+      <select aria-label="Aller à une phase"><option value="">Aller à une phase</option>${CAT.phases.map(p => `<option value="${p.id}">${p.n} · ${esc(p.name)}</option>`).join('')}</select>
+    </div>
     <div class="u-filters" role="group" aria-label="Filtrer par domaine"><button type="button" data-f="all" aria-pressed="${filter === 'all'}">Tous<span>${CAT.courses.length}</span></button>${CAT.domains.map(d => `<button type="button" data-f="${d.id}" class="u-h" style="--h:${d.hue}" aria-pressed="${filter === d.id}"><i class="u-dot"></i>${esc(d.short)}<span>${CAT.courses.filter(c => c.dom === d.id).length}</span></button>`).join('')}</div>
 
+    <div class="u-road-results" hidden><span role="status"></span> <button class="lnk" type="button">Effacer les filtres</button></div>
     <nav class="u-metro" aria-label="Plan du parcours"></nav>
 
     ${CAT.phases.map((p, i) => { const cs = CAT.courses.filter(c => c.phase === p.id); return `<section class="u-phase" id="ph-${p.id}" aria-labelledby="ph-${p.id}-h">
@@ -93,25 +115,61 @@ U.views.roadmap = main => {
   </div>`;
 
   const road = U.$('.u-road', main), box = U.$('.u-metro', main);
+  const input = U.$('input[type=search]', road), phase = U.$('select', road);
+  const results = U.$('.u-road-results', road);
   let mode = '', bw = 0, first = anim;
-  const draw = () => {
-    const W = box.clientWidth; const m = W >= 800 ? 'h' : 'v';
-    if (m === mode && (m === 'v' || Math.abs(W - bw) < 16)) return;
-    mode = m; bw = W; road.classList.toggle('metro-v', m === 'v');
-    box.innerHTML = m === 'h' ? metroH(W, seq, curIdx, first) : metroV(seq, curIdx);
-    first = false; apply();
+  const draw = (force = false) => {
+    const words = U.norm(input.value).trim().split(/\s+/).filter(Boolean);
+    const filtered = filter !== 'all' || words.length > 0;
+    const W = box.clientWidth || input.parentElement.clientWidth, m = !filtered && W >= 800 ? 'h' : 'v';
+    if (!force && m === mode && (m === 'v' || Math.abs(W - bw) < 16)) return;
+    mode = m; bw = W;
+    const courses = CAT.courses.filter(c => {
+      const text = U.norm([c.title, c.id, c.sub, M.dom(c.dom).name].join(' '));
+      return (filter === 'all' || c.dom === filter) && words.every(w => text.includes(w));
+    });
+    const stops = filtered ? stopsOf({ courses, phases: CAT.phases.filter(p => courses.some(c => c.phase === p.id)) })
+      .filter(s => s.t !== 'cert') : seq;
+    road.classList.toggle('metro-v', m === 'v');
+    box.hidden = !courses.length;
+    box.innerHTML = m === 'h' ? metroH(W, seq, curIdx, first) : metroV(stops, stops.findIndex(s => s.c?.id === cur));
+    first = false;
+    results.hidden = !filtered;
+    U.$('span', results).textContent = courses.length ? courses.length + ' cours' : 'Aucun cours trouvé.';
+    U.$$('.u-filters button', road).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filter)));
   };
-  const apply = () => {
-    U.$$('.u-filters button', main).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filter)));
-    U.$$('.u-cc', main).forEach(c => { c.hidden = filter !== 'all' && c.dataset.dom !== filter; });
-    U.$$('.u-metro [data-dom]', main).forEach(c => c.classList.toggle('off', filter !== 'all' && c.dataset.dom !== filter));
-    U.$$('.u-phase', main).forEach(s => { const any = U.$$('.u-cc', s).some(c => !c.hidden); U.$('.u-ph-none', s).hidden = any; });
-  };
+  const reset = () => { input.value = ''; filter = 'all'; draw(true); };
+  function jump(id) {
+    const target = U.$((mode === 'h' ? '#ph-' : '#mv-') + id, road);
+    if (!target) return;
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ behavior: U.reduced() ? 'auto' : 'smooth', block: 'start' });
+  }
+  U.listen(input, 'input', () => draw(true));
+  U.listen(phase, 'change', () => { if (phase.value) { reset(); jump(phase.value); phase.value = ''; } });
+  U.listen(U.$('button', results), 'click', () => { reset(); input.focus(); });
   U.listen(main, 'click', e => {
-    const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; U.sfx.tap(); apply(); return; }
-    const a = e.target.closest('[data-ph]'); if (a) { e.preventDefault(); const s = U.$('#ph-' + a.dataset.ph); if (s) s.scrollIntoView({ behavior: U.reduced() ? 'auto' : 'smooth', block: 'start' }); }
+    const b = e.target.closest('[data-f]');
+    if (b) { filter = b.dataset.f; U.sfx.tap(); draw(true); return; }
+    const a = e.target.closest('[data-ph]');
+    if (a) { e.preventDefault(); jump(a.dataset.ph); return; }
+    const link = e.target.closest('.u-road a[href]');
+    if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      returnPoint = { filter, q: input.value, href: link.hash, y: G.scrollY, card: link.classList.contains('u-cc') };
+    }
   });
   draw();
-  U.listen(G, 'resize', draw);
+  if (previous) requestAnimationFrame(() => {
+    if (!road.isConnected) return;
+    const links = U.$$('a[href]', road).filter(a => a.hash === previous.href && a.offsetWidth && a.tabIndex >= 0);
+    const link = links.find(a => a.classList.contains('u-cc') === previous.card) || links[0];
+    G.scrollTo(0, previous.y);
+    if (link) {
+      link.focus({ preventScroll: true });
+      link.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  U.listen(G, 'resize', () => draw());
 };
 })(window);

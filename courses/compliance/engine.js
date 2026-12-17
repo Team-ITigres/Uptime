@@ -280,7 +280,7 @@ BASH.help = () => ok(`GNU bash, version 5.2.15(1)-release (x86_64-pc-linux-gnu) 
   sécurité    sshd -t | -T · oscap info | xccdf eval · lynis audit system · auditctl · augenrules · ausearch · aureport
   temps       chronyc sources | tracking | reload sources
   réseau      curl (API de la GRC : https://${GRC}/api/v1/evidences)
-Tab complète commandes et chemins. Les éditeurs plein écran (vim, nano) ne sont pas disponibles : utilise tee, sed -i ou un heredoc.`);
+Tab complète commandes et chemins. Utilise nano fichier, tee, sed -i ou un heredoc.`);
 BASH.clear = () => ({ out: '', err: '', code: 0, clear: true });
 BASH.pwd = S => ok(S.cwd);
 BASH.whoami = (S, a, i, root) => ok(root ? 'root' : S.user);

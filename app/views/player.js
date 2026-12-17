@@ -117,11 +117,11 @@ function play(main, cid, reg, ch) {
     },
     game(s) {
       const was = !!st.done[i]; let got = false;
-      scene.innerHTML = `${chip('game', 'Mini-jeu')}<h2>${s.t}</h2>${s.b ? `<p class="u-intro">${s.b}</p>` : ''}<div class="gbox"></div>`;
+      scene.innerHTML = `<h2>${s.t}</h2>${s.b ? `<p class="u-intro">${s.b}</p>` : ''}<div class="gbox"></div>`;
       const box = U.$('.gbox', scene), fn = reg.games && reg.games[s.g];
       if (typeof fn !== 'function') { box.innerHTML = `<div class="u-empty"><p>Le jeu « ${esc(s.g)} » est introuvable.</p></div>`; setSolved(); return; }
       try {
-        fn(box, s.opts || {}, () => { if (got || !box.isConnected) return; got = true; U.sfx.win(); feedback(true, '<b>Objectif atteint.</b> Continue quand tu veux, ou joue encore un peu.'); if (!was) { gain(XP.game, box); st.done[i] = 1; S.save(); } setSolved(); });
+        fn(box, s.opts || {}, () => { if (got || !box.isConnected) return; got = true; U.sfx.win(); feedback(true, '<b>Objectif atteint.</b>'); if (!was) { gain(XP.game, box); st.done[i] = 1; S.save(); } setSolved(); });
       } catch (e) { console.error(e); box.innerHTML = '<div class="u-empty"><p>Ce jeu n\'a pas pu se charger.</p></div>'; setSolved(); }
       if (was) setSolved();
     },

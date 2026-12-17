@@ -54,8 +54,6 @@
 .u-pfb>div{max-height:30vh;overflow:auto}
 .u-pact{display:flex;align-items:center;gap:8px;margin-left:auto}
 .u-cont kbd{background:transparent;border-color:currentColor;color:inherit;opacity:.55;margin-left:4px}
-.u-cont.ready{animation:ready 2.4s var(--ease) infinite}
-@keyframes ready{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--signal) 0%,transparent)}50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--signal) 18%,transparent)}}
 .u-toc{position:fixed;z-index:60;top:0;left:0;bottom:0;width:min(380px,92vw);display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line2);box-shadow:var(--shadow-lg);transform:translateX(-102%);transition:transform .22s var(--ease)}
 .u-toc.open{transform:none}
 .u-toc-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 14px 14px 20px;border-bottom:1px solid var(--line)}
@@ -564,3 +562,39 @@ ol.rule{counter-reset:r;list-style:none;padding:0!important;margin:18px 0}
 .u-exwrap.max .u-goal-x{display:inline-flex}
 .u-exwrap.max .u-exmount{flex:1;min-height:0;display:flex;flex-direction:column}
 .u-exwrap.max .u-exmount>.u-bf{flex:1;min-height:0;height:auto;max-height:none}
+
+.u-nano{width:min(920px,96vw);height:min(740px,94dvh);max-width:100%;max-height:100%;padding:0;background:var(--term);color:var(--term-ink);border:1px solid var(--line2);border-radius:12px}
+.u-nano[open]{display:flex;flex-direction:column}
+.u-nano::backdrop{background:#0009}
+.u-nano header,.u-nano footer{display:flex;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap;background:var(--card);color:var(--ink)}
+.u-nano span,.u-nano output{overflow-wrap:anywhere}
+.u-nano textarea{flex:1;min-height:0;width:100%;padding:16px;border:0;background:transparent;color:inherit;font:16px/1.5 var(--mono);tab-size:4;resize:none}
+.u-nano output{padding:4px 14px;max-height:20%;overflow:auto}
+@media(max-width:550px){.u-nano kbd{display:none}.u-nano footer{gap:6px;padding:8px}}
+
+/* Lecteur et terminaux : conserver la place utile sur les écrans étroits ou bas. */
+.u-player{min-height:100dvh;grid-template-columns:minmax(0,1fr)}
+.u-phd-t,.u-segs,.u-stage,.u-scene,.u-term,.u-tline{min-width:0}
+.u-segs button{height:10px;min-width:0}
+.u-segs button::after{inset:-16px 0}
+.u-stage.k-game,.u-stage.k-explore{padding-block:clamp(16px,3vh,32px)}
+.u-scene{overflow-wrap:anywhere}
+.u-scene :is(pre,table){max-width:100%;overflow-x:auto;overflow-wrap:normal}
+@media(max-width:760px){.u-scene table{display:block}}
+.u-scene img{max-width:100%;height:auto}
+.u-tline{flex-wrap:wrap}
+.u-tprompt{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.u-tin{flex:1 1 12ch}
+@media(max-width:640px){
+  .u-phd{gap:6px}
+  .u-tocb{display:grid}
+  .u-segs{gap:3px}
+  .u-combo,.u-runxp{display:none}
+  .u-pfb.show{max-height:24dvh;overflow:auto}
+}
+@media(max-height:700px){
+  .u-phd,.u-pfoot{min-height:0;padding-block:5px}
+  .u-scene>h2{font-size:clamp(23px,3.2vw,32px);margin-bottom:12px}
+  .u-kind,.u-intro{margin-bottom:10px}
+}
+@media(max-height:480px){.u-phd,.u-pfoot{position:static}}

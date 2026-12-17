@@ -643,6 +643,10 @@ X.shell = shell; X.run = run;
 
 // ===================================================================== adaptateur ENGINE
 G.ENGINE = {
+  writeText(S, file, value) {
+    const key = file.replace(/^(\.\/|~\/)/, '');
+    S.L.shell.files[key] = { text: value, size: value.length, user: true };
+  },
   createLab: (spec) => X.createLab(spec),
   api: X.api,
   session: (L, name) => shell.session(L, name),

@@ -1748,6 +1748,7 @@ const nativeHelp = S => windowsHosts.has(S.home)
 G.ENGINE={createLab,api:IR,session,prompt:S=>windowsHosts.has(S.home) ? 'PS C:\\IR> ' :
  S.home === 'adm-ql01' ? prompt(S) : 'root@'+S.home+':/ir# ',exec(S,line){
  try{
+  if (S.more) return exec(S, String(line));
   line = String(line).trim();
   if (S.nativeSecret) {
    S.nativeSecret = false;

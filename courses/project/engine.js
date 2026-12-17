@@ -821,6 +821,9 @@ function createLab(spec) {
 }
 const ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h12M3 18h7"/><circle cx="18" cy="16" r="3"/></svg>';
 G.ENGINE = {
+  writeText(S, file, value) {
+    writeFile({ L: S.L, ...S.stack.at(-1) }, file, value, false);
+  },
   createLab, api: PJ.api, session, prompt, exec, complete, noHelpKey: true,
   help: () => 'Tape help pour la liste des commandes, man COMMANDE pour la syntaxe.',
   classify: line => /^(\S+: )?(error|ERROR|FATAL|failed|Failed)|Permission denied|command not found|No such file|could not|Could not|cannot |refused|REFUSED|NXDOMAIN|NOTZONE|NOTAUTH|update failed|curl: \(\d+\)|Unit .* (could not be found|not loaded)|psp_rejected|source_ip_not_allowed|read-only transaction|"status":"degraded"/.test(line) ? 'err'

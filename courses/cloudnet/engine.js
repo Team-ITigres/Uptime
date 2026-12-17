@@ -1329,6 +1329,9 @@ function exec(S, line) {
   return { out: r.out || '', clear: r.clear || undefined, err: r.err ? true : undefined };
 }
 G.ENGINE = {
+  writeText(S, file, value) {
+    S.L.shell.files[file.replace(/^\.\//, '')] = value;
+  },
   createLab, api,
   session: (L, name) => name === 'rt-siege' ? CN.ios.session(L, name) : shSession(L, name),
   prompt: S => S.kind === 'ios' ? CN.ios.prompt(S) : `${USER}@${HOST}:~$ `,
