@@ -9,7 +9,11 @@
 'use strict';
 const U = G.Uptime, S = U.store, esc = U.esc;
 const GKEY = 'uptime-guest';                // progression de la visite d'un invité (sessionStorage)
-const A = { mode: S.local ? 'local' : 'guest', api: 'ok', pseudo: '', expired: '' };
+const A = { mode: S.local ? 'local' : 'guest', api: 'ok', pseudo: '', expired: '', admin: false };
+// Compte administrateur (décidé par le serveur) : tous les chapitres et toutes les missions sont ouverts, sans prérequis.
+// Il n'a aucun autre droit : il ne voit ni ne modifie les autres comptes.
+const DEV0 = U.dev;
+const setAdmin = v => { A.admin = !!v; U.dev = DEV0 || A.admin; };
 let rev = 0, sentStr = null, timer = 0, retryT = 0, inflight = null, again = false, fails = 0, unsaved = false, booted = false;
 
 // ------------------------------------------------------------ appels à l'API (URL relatives : même origine que la page)
@@ -83,7 +87,7 @@ function conflict(j) {
 
 // 401 : session expirée ; la progression reste en mémoire, on propose de se reconnecter.
 function expire() {
-  A.expired = A.pseudo; A.expRev = rev; A.mode = 'guest'; A.pseudo = ''; fails = 0;
+  A.expired = A.pseudo; A.expRev = rev; A.mode = 'guest'; A.pseudo = ''; fails = 0; setAdmin(false);
   guestSave(); mark(false); paint(); U.emit('account', A);
   U.toast(`<span class="u-toast-ic gold">${U.icon('lock')}</span><span><b>Session expirée</b><em>Ta progression est gardée sur cette page. Reconnecte-toi pour l'enregistrer.</em><button type="button" class="btn sm soft u-toast-btn" data-acct="login">Se reconnecter</button></span>`, '', 10000);
 }
@@ -112,7 +116,7 @@ A.init = () => {
   return api('GET', 'me', null, { timeout: 4000 }).then(r => {
     if (r.status === 200 && r.j.pseudo) {
       return api('GET', 'progress', null, { timeout: 4000 }).then(p => {
-        if (p.status === 200) { A.mode = 'account'; A.pseudo = r.j.pseudo; useServer(p.j, false); return; }
+        if (p.status === 200) { A.mode = 'account'; A.pseudo = r.j.pseudo; setAdmin(r.j.admin); useServer(p.j, false); return; }
         guest(p.status === 401 ? 'ok' : 'down');
       });
     }
@@ -136,7 +140,7 @@ function useServer(j, keepOnboarded) {
 async function register(pseudo, password) {
   const r = await api('POST', 'register', { pseudo, password });
   if (r.status !== 201) return errMsg(r);
-  A.mode = 'account'; A.api = 'ok'; A.pseudo = r.j.pseudo || pseudo; A.expired = '';
+  A.mode = 'account'; A.api = 'ok'; A.pseudo = r.j.pseudo || pseudo; A.expired = ''; setAdmin(r.j.admin);
   // la progression de la visite est gardée et part dans le nouveau compte
   if (!S.P.name) S.P.name = A.pseudo;
   rev = 0; sentStr = null; guestClear(); push();
@@ -149,7 +153,7 @@ async function login(pseudo, password) {
   const who = r.j.pseudo || pseudo, p = await api('GET', 'progress');
   if (p.status !== 200) { api('POST', 'logout', {}); return errMsg(p); }
   const back = A.expired && A.expired.toLowerCase() === who.toLowerCase();
-  A.mode = 'account'; A.api = 'ok'; A.pseudo = who;
+  A.mode = 'account'; A.api = 'ok'; A.pseudo = who; setAdmin(r.j.admin);
   if (back) { rev = A.expRev || 0; sentStr = null; push(); }        // reconnexion : la visite repart sur le serveur (409 si l'autre version est plus récente)
   else useServer(p.j, true);                                          // compte existant : sa progression remplace celle de l'invité
   A.expired = ''; guestClear();
@@ -174,7 +178,7 @@ async function remove(password) {
 }
 function toGuest() {
   clearTimeout(timer); clearTimeout(retryT);
-  A.mode = 'guest'; A.pseudo = ''; A.expired = ''; rev = 0; sentStr = null; fails = 0; unsaved = false;
+  A.mode = 'guest'; A.pseudo = ''; A.expired = ''; rev = 0; sentStr = null; fails = 0; unsaved = false; setAdmin(false);
   S.adopt(null); S.P.onboarded = true; guestClear();
   mark(false); U.emit('account', A);
   if (booted) { if (location.hash.slice(1) === 'home' || !location.hash) U.route(); else location.hash = 'home'; }

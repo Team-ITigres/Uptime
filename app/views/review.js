@@ -90,7 +90,7 @@ function session(main, queue, free) {
   U.listen(document, 'keydown', e => {
     if (tok !== sessTok || !main.querySelector('.u-sess') || e.target.closest('input,textarea') || document.querySelector('.u-modal')) return;
     if ((e.key === ' ' || e.key === 'Enter') && !flipped) { e.preventDefault(); doFlip(); }
-    else if (/^[1-4]$/.test(e.key) && flipped) { e.preventDefault(); grade(+e.key - 1); }
+    else if (U.digit(e) >= 1 && U.digit(e) <= 4 && flipped) { e.preventDefault(); grade(U.digit(e) - 1); }
     else if (e.key === 'Escape') { active = false; res.n ? dash(main, res) : dash(main); }
   });
   render();

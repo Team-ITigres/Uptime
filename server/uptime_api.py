@@ -16,6 +16,7 @@ Réglages par variables d'environnement (voir /etc/uptime-api.env) :
   UPTIME_PROXY_HOPS   nombre de proxys devant      (défaut 1 : nginx seul ; 2 : Nginx Proxy Manager puis nginx)
   UPTIME_SECURE       1 = cookie réservé à HTTPS   (défaut 1)
   UPTIME_ORIGIN       origine exacte acceptée, ex. https://uptime.exemple.fr (défaut : même hôte que la requête)
+  UPTIME_ADMINS       pseudos administrateurs, séparés par des virgules (défaut : uptime)
 """
 import hashlib
 import hmac
@@ -36,6 +37,13 @@ PORT = int(os.environ.get('UPTIME_PORT', '8787'))
 HOPS = int(os.environ.get('UPTIME_PROXY_HOPS', '1'))
 SECURE = os.environ.get('UPTIME_SECURE', '1') != '0'
 ORIGIN = os.environ.get('UPTIME_ORIGIN', '').rstrip('/')
+# Comptes administrateurs (pseudos séparés par des virgules). Seul effet : le site leur ouvre tous les chapitres et
+# toutes les missions sans prérequis. Aucun accès aux autres comptes.
+ADMINS = {x.strip().casefold() for x in os.environ.get('UPTIME_ADMINS', 'uptime').split(',') if x.strip()}
+
+
+def is_admin(pseudo):
+    return unicodedata.normalize('NFKC', pseudo).casefold() in ADMINS
 
 COOKIE = 'uptime_sid'
 SESSION_TTL = 30 * 86400          # une session dure 30 jours, prolongée à l'usage
@@ -315,7 +323,7 @@ class Handler(BaseHTTPRequestHandler):
         except sqlite3.IntegrityError:
             raise Refuse(409, 'taken', 'Ce pseudo est déjà pris.')
         tok = new_session(c, cur.lastrowid)
-        self.send_json(201, {'pseudo': p[0]}, self.cookie_for(tok))
+        self.send_json(201, {'pseudo': p[0], 'admin': is_admin(p[0])}, self.cookie_for(tok))
 
     def r_post_login(self, c, ip):
         o = self.read_json()
@@ -335,7 +343,7 @@ class Handler(BaseHTTPRequestHandler):
             raise Refuse(401, 'bad_login', 'Pseudo ou mot de passe incorrect.')
         c.execute('UPDATE users SET last_seen = ? WHERE id = ?', (now(), row[0]))
         tok = new_session(c, row[0])
-        self.send_json(200, {'pseudo': row[1]}, self.cookie_for(tok))
+        self.send_json(200, {'pseudo': row[1], 'admin': is_admin(row[1])}, self.cookie_for(tok))
 
     def r_post_logout(self, c, ip):
         s = self.session(c)
@@ -345,7 +353,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def r_get_me(self, c, ip):
         s = self.need_session(c)
-        self.send_json(200, {'pseudo': s[1]})
+        self.send_json(200, {'pseudo': s[1], 'admin': is_admin(s[1])})
 
     def r_get_progress(self, c, ip):
         s = self.need_session(c)

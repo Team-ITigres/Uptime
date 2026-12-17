@@ -112,7 +112,7 @@ function play(main, cid, reg, ch) {
       // serait aussi corrigé par celui-ci, avec la mauvaise réponse et la mauvaise explication)
       const oc = e => { const b = e.target.closest('.u-opt'); if (b && !b.disabled) pick(+b.dataset.k); };
       scene.addEventListener('click', oc); sceneClean.push(() => scene.removeEventListener('click', oc));
-      const kh = e => { if (/^[1-9]$/.test(e.key) && +e.key <= s.o.length && !typing(e)) { e.preventDefault(); pick(ord[+e.key - 1]); } };
+      const kh = e => { const n = U.digit(e); if (n && n <= s.o.length && !typing(e)) { e.preventDefault(); pick(ord[n - 1]); } };
       document.addEventListener('keydown', kh); sceneClean.push(() => document.removeEventListener('keydown', kh));
     },
     game(s) {

@@ -54,9 +54,9 @@ class Api(unittest.TestCase):
 
     def test_01_register_login_cycle(self):
         st, o, ck, full = self.reg('Alice', 'x', ip='198.51.100.1')
-        self.assertEqual(st, 201); self.assertEqual(o['pseudo'], 'Alice')
+        self.assertEqual(st, 201); self.assertEqual(o, {'pseudo': 'Alice', 'admin': False})
         self.assertIn('HttpOnly', full); self.assertIn('Secure', full); self.assertIn('SameSite=Lax', full)
-        self.assertEqual(call('GET', '/api/me', cookie=ck)[1], {'pseudo': 'Alice'})
+        self.assertEqual(call('GET', '/api/me', cookie=ck)[1], {'pseudo': 'Alice', 'admin': False})
         self.assertEqual(call('GET', '/api/me')[0], 401)
         self.assertEqual(call('GET', '/api/me', cookie='uptime_sid=faux')[0], 401)
         # mot de passe d'un seul caractère accepté (aucune règle de complexité), pseudo insensible à la casse
@@ -141,6 +141,18 @@ class Api(unittest.TestCase):
         self.assertEqual(codes, [201] * 5 + [429] * 2)
         # X-Forwarded-For forgé par le client : seul le dernier maillon (posé par nginx) compte
         self.assertEqual(self.reg('Spam9', 'x', ip='1.2.3.4, 192.0.2.90')[0], 429)
+
+    def test_075_admin(self):
+        # le pseudo « uptime » (liste UPTIME_ADMINS, insensible à la casse) est administrateur, les autres non
+        st, o, ck, _ = self.reg('Uptime', 'x', ip='192.0.2.120')
+        self.assertEqual((st, o), (201, {'pseudo': 'Uptime', 'admin': True}))
+        self.assertEqual(call('GET', '/api/me', cookie=ck)[1], {'pseudo': 'Uptime', 'admin': True})
+        self.assertTrue(call('POST', '/api/login', {'pseudo': 'uptime', 'password': 'x'}, headers={'X-Forwarded-For': '192.0.2.121'})[1]['admin'])
+        _, _, other, _ = self.reg('uptime2', 'x', ip='192.0.2.122')
+        self.assertFalse(call('GET', '/api/me', cookie=other)[1]['admin'])
+        # l'administrateur n'a aucun accès aux données des autres comptes
+        call('PUT', '/api/progress', {'rev': 0, 'data': {'xp': 7}}, cookie=other)
+        self.assertEqual(call('GET', '/api/progress', cookie=ck)[1], {'rev': 0, 'data': None})
 
     def test_08_cli(self):
         run = lambda *a: subprocess.run([sys.executable, os.path.join(HERE, 'uptime_api.py'), *a], env=self.env, capture_output=True, text=True)
