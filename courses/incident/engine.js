@@ -1193,8 +1193,8 @@ function usage(L){
  ...commands.map(([k,v])=>'ir '+pad(k,26)+IR.rules[v].title),
  'Arbitrage : ir decide ID "mesure" "périmètre" "contrôle" ["motif"]',
  'Identifiants du mandat : '+IR.scenarios[L.n-1].steps.join(', '),
- 'Décisions et notifications également dans la console Cellule.',
- 'Outils locaux : '+CMDLIST().join(', ')].join('\n')+'\n'
+ 'Décisions et notifications également dans la console Cellule de crise (IRIS).',
+ 'Outils locaux :', ...CMDLIST().reduce((rows, c) => { const last = rows.at(-1); if (last && (last + ', ' + c).length <= 72) rows[rows.length - 1] = last + ', ' + c; else rows.push(c); return rows; }, []).map(r => '  ' + r)].join('\n')+'\n'
 }
 B.help=c=>{c.out(usage(c.L));return 0};
 C.man=(c,a)=>{if(!a.length||a[0]==='ir')return B.help(c);c.err('No manual entry for '+a[0]+'\n');return 1};
@@ -1288,36 +1288,92 @@ const commandError = message => { throw Error(message); };
 const ensure = (condition, message) => { if (!condition) commandError(message); };
 const words = line => (line.match(/"[^"]*"|'[^']*'|[^\s"']+/g) || []).map(w => w.replace(/^(['"])(.*)\1$/, '$2'));
 const winPath = path => path?.replace(/\\/g, '/').replace(/^C:\/IR\//i, '/ir/').replace(/^E:\\?\/Evidence\//i, '/evidence/').toLowerCase();
-const stamp = t => new Date(Date.UTC(2026, 11, 8, 8, t)).toISOString();
-const table = (header, rows) => [header, ...rows.map(row => row.join('  '))].join('\n');
+const at = t => new Date(Date.UTC(2026, 11, 8, 8, t));
+const stamp = t => at(t).toISOString();
+const two = n => String(n).padStart(2, '0');
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const clock = d => two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + ':' + two(d.getUTCSeconds());
+// date -u, last -F : « Tue Dec  8 08:10:00 UTC 2026 »
+const unixDate = (t, zone = ' UTC') => { const d = at(t); return DAYS[d.getUTCDay()] + ' ' + MONTHS[d.getUTCMonth()] + ' ' + String(d.getUTCDate()).padStart(2) + ' ' + clock(d) + zone + ' ' + d.getUTCFullYear(); };
+// journalctl --utc (format short) : « Dec 08 08:07:00 »
+const journalTime = t => { const d = at(t); return MONTHS[d.getUTCMonth()] + ' ' + two(d.getUTCDate()) + ' ' + clock(d); };
+// curl : en-tête HTTP date au format IMF-fixdate
+const httpDate = t => { const d = at(t); return DAYS[d.getUTCDay()] + ', ' + two(d.getUTCDate()) + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' ' + clock(d) + ' GMT'; };
+// PowerShell en-US sur un poste réglé sur Europe/Paris (UTC+1 en décembre) : heure locale, pas UTC
+const winTime = t => { const d = new Date(at(t).getTime() + 3600000); const h = d.getUTCHours(); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '/' + d.getUTCFullYear() + ' ' + ((h + 11) % 12 + 1) + ':' + two(d.getUTCMinutes()) + ':' + two(d.getUTCSeconds()) + ' ' + (h < 12 ? 'AM' : 'PM'); };
+// Format-Table : colonnes séparées d'une espace, nombres alignés à droite, ligne vide avant et après.
+function psTable(cols, rows) {
+ const width = cols.map((c, i) => c.w || Math.max(c.h.length, ...rows.map(r => String(r[i]).length)));
+ const cell = (v, i) => { const s = String(v); if (cols[i].r) return s.padStart(width[i]); return i === cols.length - 1 ? s : s.padEnd(width[i]); };
+ const line = r => r.map(cell).join(' ').trimEnd();
+ return '\n' + [line(cols.map(c => c.h)), line(cols.map(c => c.h.replace(/\S/g, '-'))), ...rows.map(line)].join('\n') + '\n';
+}
+// Tabulations des messages d'événements : arrêts toutes les 8 colonnes, comme dans la console.
+const expandTabs = (text, offset = 0) => { let out = ''; for (const ch of text) out += ch === '\t' ? ' '.repeat(8 - (offset + out.length) % 8) : ch; return out; };
+// Format-List : noms alignés, valeurs multilignes indentées sous la première.
+function psList(objects) {
+ return '\n' + objects.map(o => {
+  const w = Math.max(...Object.keys(o).map(k => k.length));
+  return Object.entries(o).map(([k, v]) => k.padEnd(w) + ' : ' + String(v ?? '').split('\n').join('\n' + ' '.repeat(w + 3))).join('\n');
+ }).join('\n\n') + '\n';
+}
+const security = 'Microsoft-Windows-Security-Auditing';
 const winEvents = [
- [4, 'Security', 4625, 'An account failed to log on. Account Name: svc-export'],
- [6, 'Security', 4624, 'An account was successfully logged on. Account Name: thomas'],
- [7, 'Security', 4688, 'A new process has been created. New Process ID: 0x3ac. New Process Name: C:\\Aurora\\vente.exe'],
- [7, 'System', 7045, 'A service was installed in the system. Service Name: PassAgent'],
+ {t: 4, log: 'Security', id: 4625, provider: security, msg: 'An account failed to log on.\n\nSubject:\n\tSecurity ID:\t\tS-1-0-0\n\tAccount Name:\t\t-\n\tAccount Domain:\t\t-\n\tLogon ID:\t\t0x0\n\nLogon Type:\t\t\t3\n\nAccount For Which Logon Failed:\n\tSecurity ID:\t\tS-1-0-0\n\tAccount Name:\t\tsvc-export\n\tAccount Domain:\t\tAURORA\n\nFailure Information:\n\tFailure Reason:\t\tUnknown user name or bad password.\n\tStatus:\t\t\t0xC000006D\n\tSub Status:\t\t0xC000006A\n\nNetwork Information:\n\tWorkstation Name:\tPOSTE01\n\tSource Network Address:\t-\n\tSource Port:\t\t-'},
+ {t: 6, log: 'Security', id: 4624, provider: security, msg: 'An account was successfully logged on.\n\nSubject:\n\tSecurity ID:\t\tS-1-5-18\n\tAccount Name:\t\tPOSTE01$\n\tAccount Domain:\t\tAURORA\n\nLogon Information:\n\tLogon Type:\t\t2\n\tElevated Token:\t\tNo\n\nNew Logon:\n\tSecurity ID:\t\tS-1-5-21-3623811015-3361044348-30300820-1123\n\tAccount Name:\t\tthomas\n\tAccount Domain:\t\tAURORA\n\tLogon ID:\t\t0x4A1F2C\n\nNetwork Information:\n\tWorkstation Name:\tPOSTE01\n\tSource Network Address:\t127.0.0.1'},
+ {t: 7, log: 'Security', id: 4688, provider: security, msg: 'A new process has been created.\n\nCreator Subject:\n\tSecurity ID:\t\tS-1-5-21-3623811015-3361044348-30300820-1123\n\tAccount Name:\t\tthomas\n\tAccount Domain:\t\tAURORA\n\tLogon ID:\t\t0x4A1F2C\n\nProcess Information:\n\tNew Process ID:\t\t0x3ac\n\tNew Process Name:\tC:\\Aurora\\vente.exe\n\tToken Elevation Type:\t%%1938\n\tCreator Process ID:\t0x1a2c\n\tCreator Process Name:\tC:\\Windows\\explorer.exe\n\tProcess Command Line:\t"C:\\Aurora\\vente.exe" /lot T42'},
+ {t: 7, log: 'System', id: 7045, provider: 'Service Control Manager', msg: 'A service was installed in the system.\n\nService Name:  PassAgent\nService File Name:  "C:\\Program Files\\PassAgent\\passagent.exe"\nService Type:  user mode service\nService Start Type:  auto start\nService Account:  LocalSystem'},
 ];
+// Noms réels côté système : le capteur de la simulation (agent-ir) est le capteur Defender for Endpoint.
+const winProcs = [[0, 'System Idle Process', 0, 8192, 8192], [4, 'System', 2841, 151552, 3956736], [404, 'smss.exe', 53, 1286144, 2203318206464],
+ [620, 'csrss.exe', 612, 5918720, 2203401252864], [712, 'wininit.exe', 158, 7368704, 2203365515264], [784, 'services.exe', 643, 11223040, 2203363397632],
+ [812, 'lsass.exe', 1574, 24051712, 2203401424896], [940, 'vente.exe', 391, 64385024, 2204016795648], [3284, 'MsSense.exe', 1183, 88539136, 2204193222656],
+ [6700, 'explorer.exe', 2380, 142114816, 2204618260480]];
+const winPid = {940: 940, 217: 3284};
+const linuxCmd = {
+ 1: ['root', '0.0', '0.3', 24520, 13860, '?', 'Ss', 'Dec07', '0:04', '/sbin/init'],
+ 32: ['root', '0.0', '0.4', 50232, 17004, '?', 'Ss', 'Dec07', '0:01', '/usr/lib/systemd/systemd-journald'],
+ 217: ['root', '0.4', '2.1', 1934556, 86412, '?', 'Ssl', 'Dec07', '3:12', '/opt/microsoft/mdatp/sbin/wdavdaemon'],
+ 401: ['root', '0.0', '0.1', 11204, 4120, '?', 'Ss', 'Dec07', '0:00', 'nginx: master process /usr/sbin/nginx -g daemon on; master_process on;'],
+ 414: ['www-data', '0.1', '0.2', 12620, 8740, '?', 'S', 'Dec07', '0:21', ' \\_ nginx: worker process'],
+ 512: ['svc-exp+', '1.2', '1.4', 712340, 58200, '?', 'Ssl', '08:07', '0:02', '/opt/billetterie/bin/billet-export --queue T42'],
+ 310: ['centreon', '0.3', '0.9', 482116, 36120, '?', 'Ssl', 'Dec07', '1:47', '/usr/sbin/centengine /etc/centreon-engine/centengine.cfg'],
+};
+const sockOwner = {'agent-ir': ['wdavdaemon', 217, 31], export: ['billet-export', 512, 11], frontal: ['nginx', 401, 6]};
+const unitIdent = {recette: 'billetterie[2214]', application: 'billetterie[1302]', audit: 'billetterie[1302]', proxy: 'nginx[401]', ordonnanceur: 'systemd[1]', centreon: 'centengine[310]'};
+const IRIS = 'https://iris.aurora.local';
 function nativeTerminal(S, line) {
  const L = S.L, host = S.home, windows = windowsHosts.has(host);
  const state = (L.terminal ||= {});
  const files = ((state.files ||= {})[host] ||= {});
  const hashes = ((state.hashes ||= {})[host] ||= {});
  const rules = ((state.rules ||= {})[host] ||= {});
- const args = words(line), cmd = args.shift()?.toLowerCase();
+ const pipe = line.split('|').map(s => s.trim());
+ const args = words(pipe[0]), raw = args.shift() || '', cmd = raw.toLowerCase();
+ const after = pipe.slice(1).map(p => words(p));
  const telemetry = () => IR.telemetry(L, host);
+ const cmdlet = {
+  'get-process': 'Get-Process', 'get-ciminstance': 'Get-CimInstance', 'get-nettcpconnection': 'Get-NetTCPConnection', 'get-winevent': 'Get-WinEvent',
+  'get-scheduledtask': 'Get-ScheduledTask', 'get-localuser': 'Get-LocalUser', 'get-filehash': 'Get-FileHash', 'copy-item': 'Copy-Item',
+  'new-netfirewallrule': 'New-NetFirewallRule', 'get-netfirewallrule': 'Get-NetFirewallRule', 'get-aduser': 'Get-ADUser', 'disable-adaccount': 'Disable-ADAccount',
+  'set-adaccountpassword': 'Set-ADAccountPassword', 'revoke-mgusersigninsession': 'Revoke-MgUserSignInSession', 'connect-mggraph': 'Connect-MgGraph',
+ }[cmd] || raw;
  const collectAllowed = () => ensure(
   (L.n === 4 && host === 'web01' && L.records.warrant) ||
-  (L.n === 8 && host === 'poste01' && L.records.barrier), 'Collecte hors mandat.');
- const requireHost = expected => ensure(host === expected, 'Access is denied.');
+  (L.n === 8 && host === 'poste01' && L.records.barrier),
+  windows ? cmdlet + ': Access to the path is denied. (Collecte hors mandat : le mandat de collecte n’est pas encore enregistré.)' : cmd + ': Permission denied (collecte hors mandat : le mandat n’est pas encore enregistré)');
+ const requireHost = expected => ensure(host === expected, windows ? cmdlet + ': Access is denied.' : 'bash: ' + cmd + ': command not found');
  const path = name => windows ? winPath(name) : name;
  const read = name => {
   const key = path(name);
-  ensure(Object.hasOwn(files, key), (windows ? 'Cannot find path ' : 'No such file or directory: ') + name);
+  ensure(Object.hasOwn(files, key), windows ? cmdlet + ": Cannot find path '" + name + "' because it does not exist." : cmd + ': ' + name + ': No such file or directory');
   return files[key];
  };
  const write = (name, raw, kinds = []) => {
   const key = path(name);
-  ensure(/^\/(?:ir|evidence)\/[\w.-]+$/.test(key), 'No such file or directory: ' + name);
-  ensure(!L.pieces.some(piece => piece.host === host && piece.artifact === key && piece.locked), 'Access is denied.');
+  ensure(/^\/(?:ir|evidence)\/[\w.-]+$/.test(key), windows ? "Could not find a part of the path '" + name + "'." : 'bash: ' + name + ': No such file or directory');
+  ensure(!L.pieces.some(piece => piece.host === host && piece.artifact === key && piece.locked), windows ? "Access to the path '" + name + "' is denied." : 'bash: ' + name + ': Permission denied');
   state.sequence = (state.sequence || 0) + 1;
   files[key] = {raw, kinds, first: state.sequence, last: state.sequence};
   delete hashes[key];
@@ -1330,250 +1386,372 @@ function nativeTerminal(S, line) {
  const copy = (src, dest) => {
   const file = read(src);
   write(dest, file.raw, file.kinds);
-  files[path(dest)].source = path(src);
-  files[path(dest)].before = hashes[path(src)];
-  files[path(dest)].first = file.first;
-  files[path(dest)].last = file.last;
+  Object.assign(files[path(dest)], {source: path(src), before: hashes[path(src)], first: file.first, last: file.last});
   return '';
  };
+ // Pièce prête à verser : présente sur le support, complète, empreinte identique avant et après copie.
+ const proof = kind => {
+  const filePath = '/evidence/' + kind + '.tar';
+  const file = files[filePath];
+  const required = kind === 'volatile' ? ['processes', 'sockets'] : windows ? ['Security', 'System'] : ['journal'];
+  ensure(file?.source && required.every(k => file.kinds.includes(k)), 'Pièce incomplète sur le support de preuve : ' + kind);
+  const hash = IR.sha256(file.raw);
+  ensure(file.before === hash && hashes[filePath] === hash, 'Empreintes avant/après copie requises : ' + kind);
+  return { raw: file.raw, source: file.source, path: filePath, first: file.first, last: file.last };
+ };
  const proofs = () => {
-  const artifacts = Object.fromEntries(['volatile', 'logs'].map(kind => {
-   const filePath = '/evidence/' + kind + '.tar';
-   const file = files[filePath];
-   const required = kind === 'volatile' ? ['processes', 'sockets'] : windows ? ['Security', 'System'] : ['journal'];
-   ensure(file?.source && required.every(k => file.kinds.includes(k)), 'Pièce incomplète sur le support de preuve : ' + kind);
-   const hash = IR.sha256(file.raw);
-   ensure(file.before === hash && hashes[filePath] === hash, 'Empreintes avant/après copie requises : ' + kind);
-   return [kind, { raw: file.raw, source: file.source, path: filePath, first: file.first, last: file.last }];
-  }));
+  const artifacts = { volatile: proof('volatile'), logs: proof('logs') };
   ensure(artifacts.volatile.last < artifacts.logs.first, 'Le relevé volatil doit précéder l’export des journaux.');
   return artifacts;
+ };
+ // Versement des deux pièces dans le dossier : acquisition, scellé, garde et copie de travail.
+ const ingest = () => {
+  const artifacts = proofs();
+  if (L.n === 8) IR.execute(L, 'archive', '', artifacts);
+  else {
+   for (const kind of ['volatile', 'logs'])
+    if (!L.records[kind]) IR.execute(L, kind, '', artifacts);
+   for (const id of ['seal', 'handoff', 'workcopy']) if (!L.records[id]) IR.execute(L, id);
+  }
  };
  const decide = id => { IR.execute(L, id); return ''; };
  const parameter = flag => {
   const i = args.findIndex(a => a.toLowerCase() === flag.toLowerCase());
   return i < 0 ? undefined : args[i + 1];
  };
- const syntax = condition => ensure(condition, windows ? 'ParameterBindingException: Invalid argument.' : cmd + ': invalid argument');
+ const syntax = (condition, detail) => ensure(condition, windows
+  ? cmdlet + ': ' + (detail || 'Cannot process argument because the value of an argument is not valid. Change the value and run the operation again.')
+  : cmd + ': ' + (detail || 'invalid argument') + "\nTry '" + cmd + " --help' for more information.");
  const archive = () => {
   const [flags, target, ...members] = args;
-  if (flags === '-tf') return JSON.parse(read(target).raw).map(member => member.name).join('\n');
-  syntax(flags === '-cf' && members.length > 0);
+  if (flags === '-tf') return JSON.parse(read(target).raw).map(member => member.name.replace(/^[A-Z]:[\\/]/i, '').replace(/^\//, '').replace(/\\/g, '/')).join('\n');
+  syntax(flags === '-cf' && members.length > 0, 'You must specify one of the following options: -c, -t, -x');
   const entries = members.map(name => ({ name, ...read(name) }));
   // Archive virtuelle : conserve les octets simulés de chaque membre et leur ordre d’acquisition.
   write(target, JSON.stringify(entries.map(({name, raw}) => ({name, raw}))), entries.flatMap(member => member.kinds));
   files[path(target)].first = Math.min(...entries.map(member => member.first));
   files[path(target)].last = Math.max(...entries.map(member => member.last));
-  return '';
+  return windows ? 'tar.exe: Removing leading drive letter from member names' : "tar: Removing leading `/' from member names";
+ };
+ // Plateforme DFIR-IRIS : versement d'une pièce dans le datastore du dossier 17, marquée comme élément de preuve.
+ const irisUpload = () => {
+  const forms = Object.fromEntries(args.map((a, i) => args[i - 1] === '-F' ? a.split(/=(.*)/s) : null).filter(Boolean));
+  const url = args.find(a => a.startsWith('https://'));
+  const header = args[args.indexOf('-H') + 1];
+  syntax(url && /^https:\/\/iris\.aurora\.local\/datastore\/file\/add\/\d+\?cid=17$/.test(url), 'curl: (22) The requested URL returned error: 404');
+  ensure(args.includes('-H') && /^@/.test(header), '{"status": "error", "message": "Authentication required", "data": null}');
+  ensure(forms.file_content?.startsWith('@'), '{"status": "error", "message": "Data error", "data": {"file_content": ["Missing data for required field."]}}');
+  ensure(forms.file_is_evidence === 'y', '{"status": "error", "message": "Le fichier serait versé au datastore sans être déclaré comme élément de preuve : ajoute -F file_is_evidence=y", "data": null}');
+  collectAllowed();
+  const src = forms.file_content.slice(1);
+  const kind = (/(volatile|logs)\.tar$/i.exec(src) || [])[1]?.toLowerCase();
+  ensure(kind && path(src) === '/evidence/' + kind + '.tar', '{"status": "error", "message": "Seules les pièces du support de preuve (volatile.tar, logs.tar) sont versées au dossier", "data": null}');
+  const piece = proof(kind);
+  const uploads = (state.iris ||= {})[host] ||= {};
+  uploads[kind] = IR.sha256(piece.raw);
+  if (uploads.volatile && uploads.logs && !(L.n === 8 ? L.records.archive : L.records.workcopy)) ingest();
+  const id = 30 + Object.keys(uploads).length;
+  return '{"status": "success", "message": "File saved in datastore", "data": {"file_id": ' + id + ', "file_original_name": "' + kind + '.tar", "file_size": ' + piece.raw.length + ', "file_sha256": "' + uploads[kind] + '", "file_is_evidence": true, "file_case_id": 17}}';
  };
  if (cmd === 'ir' && args[0] === 'ingest') {
   syntax(args.length === 1);
   collectAllowed();
-  const artifacts = proofs();
-  if (L.n === 8) IR.execute(L, 'archive', '', artifacts);
-  else {
-   for (const kind of ['volatile', 'logs'])
-    if (!L.records[kind]) IR.execute(L, kind, '', artifacts);
-   if (!L.records.seal) IR.execute(L, 'seal');
-   if (!L.records.handoff) IR.execute(L, 'handoff');
-   if (!L.records.workcopy) IR.execute(L, 'workcopy');
-  }
+  ingest();
   return 'OK · Contrôles avant et après copie consignés. Reçu du coffre RSSI inscrit.';
  }
+ if ((cmd === 'curl' || cmd === 'curl.exe') && args.some(a => a.startsWith(IRIS + '/'))) return irisUpload();
  if (cmd === 'tar' || cmd === 'tar.exe') return archive();
  if (windows) {
-  const observe = (header, rows, kind) => {
-   const pipe = args.indexOf('|');
-   if (pipe === -1) return table(header.replaceAll(',', '  '), rows);
-   const [exporter, target, flag] = args.slice(pipe + 1);
-   syntax(args.length === pipe + 4 && exporter.toLowerCase() === 'export-csv' && flag?.toLowerCase() === '-notypeinformation');
+  const name = parameter('-Name');
+  // Redirections de Format-* et Export-Csv dans le pipeline.
+  const tail = after[0] || [];
+  const verb = tail[0]?.toLowerCase();
+  const observe = (cols, rows, kind, list) => {
+   if (!verb) return list ? psList(list) : psTable(cols, rows);
+   if (verb === 'format-list' || verb === 'fl') return psList(list || rows.map(r => Object.fromEntries(cols.map((c, i) => [c.h, r[i]]))));
+   if (verb === 'format-table' || verb === 'ft') return psTable(cols, rows);
+   syntax(verb === 'export-csv' && tail.length === 3 && tail[2].toLowerCase() === '-notypeinformation', null);
    collectAllowed();
    const csv = row => row.map(value => '"' + String(value).replaceAll('"', '""') + '"').join(',');
-   write(target, [csv(header.split(',')), ...rows.map(csv)].join('\r\n') + '\r\n', [kind]);
+   write(tail[1], [csv(cols.map(c => c.h)), ...rows.map(csv)].join('\r\n') + '\r\n', [kind]);
    return '';
   };
-  const names = {217:'agent-ir', 940:'vente'};
-  const windowsProcesses = () => telemetry().processes.filter(([pid]) => pid in names);
+  const live = () => {
+   const pids = new Set(telemetry().processes.map(([pid]) => winPid[pid]).filter(Boolean));
+   return winProcs.filter(([pid]) => pid < 900 || pid === 6700 || pids.has(pid));
+  };
   switch (cmd) {
-  case 'get-process':
-   syntax(!args.length || (parameter('-Name') && args.length === 2));
-   return table('Id   ProcessName', windowsProcesses().filter(([pid]) => !args.length || names[pid] === parameter('-Name')).map(([pid]) => [pid, names[pid]]));
+  case 'get-process': {
+   syntax(!args.length || (name && args.length === 2), "A parameter cannot be found that matches parameter name '" + (args[0] || '') + "'.");
+   const rows = live().filter(([pid, image]) => pid > 0 && (!name || image.replace(/\.exe$/, '').toLowerCase() === name.toLowerCase()));
+   ensure(rows.length, 'Get-Process: Cannot find a process with the name "' + name + '". Verify the process name and call the cmdlet again.');
+   const w = [7, 9, 11, 11, 8, 4];
+   return '\n NPM(K)    PM(M)      WS(M)     CPU(s)      Id  SI ProcessName\n ------    -----      -----     ------      --  -- -----------\n' +
+    rows.map(([pid, image, handles, ws]) => [Math.round(handles / 20), (ws / 1572864).toFixed(2), (ws / 1048576).toFixed(2), (pid % 97 / 10).toFixed(2), pid, ['vente.exe', 'explorer.exe'].includes(image) ? 1 : 0]
+     .map((v, i) => String(v).padStart(w[i])).join('') + ' ' + image.replace(/\.exe$/, '')).join('\n') + '\n';
+  }
   case 'get-ciminstance':
-   syntax(args[0]?.toLowerCase() === 'win32_process');
-   return observe('ProcessId,Name,CommandLine', windowsProcesses().map(([pid]) => [pid, names[pid]+'.exe', 'C:\\Aurora\\'+names[pid]+'.exe']), 'processes');
+   syntax(/^(-classname\s+)?win32_process$/i.test(args.join(' ')), "Cannot find class 'Win32_Process'. Use -ClassName Win32_Process.");
+   return observe([{h: 'ProcessId', r: true}, {h: 'Name'}, {h: 'HandleCount', r: true}, {h: 'WorkingSetSize', r: true}, {h: 'VirtualSize', r: true}], live(), 'processes');
   case 'get-nettcpconnection': {
-   const rows = telemetry().sockets.map(([, endpoint, status, process]) => [...endpoint.split(':'), status === 'ESTAB' ? 'Established' : 'Listen', process === 'vente' ? 940 : 217]);
-   const selected = rows.filter(row => (!parameter('-State') || row[2].toLowerCase() === parameter('-State').toLowerCase()) &&
-    (!parameter('-RemoteAddress') || row[0] === parameter('-RemoteAddress')));
-   return observe('RemoteAddress,RemotePort,State,OwningProcess', selected, 'sockets');
+   const rows = telemetry().sockets.map(([, endpoint, status, process], i) => ['10.20.4.17', 50312 + i * 435, ...endpoint.split(':'), status === 'ESTAB' ? 'Established' : 'Listen', 'Internet', process === 'vente' ? 940 : 3284]);
+   const selected = rows.filter(row => (!parameter('-State') || row[4].toLowerCase() === parameter('-State').toLowerCase()) &&
+    (!parameter('-RemoteAddress') || row[2] === parameter('-RemoteAddress')));
+   ensure(selected.length, "Get-NetTCPConnection: No MSFT_NetTCPConnection objects found with property 'State' equal to '" + parameter('-State') + "'. Verify the value of the property and retry.");
+   return observe([{h: 'LocalAddress', w: 35}, {h: 'LocalPort', w: 9, r: true}, {h: 'RemoteAddress', w: 35}, {h: 'RemotePort', w: 10, r: true}, {h: 'State', w: 11}, {h: 'AppliedSetting', w: 14}, {h: 'OwningProcess', r: true}], selected, 'sockets');
   }
   case 'get-winevent': {
-   const filter = /^Get-WinEvent\s+-FilterHashtable\s+@\{\s*LogName\s*=\s*['"]?(Security|System)['"]?\s*;\s*Id\s*=\s*(\d+(?:\s*,\s*\d+)*)\s*\}$/i.exec(line);
-   syntax(filter);
+   const filter = /^Get-WinEvent\s+-FilterHashtable\s+@\{\s*LogName\s*=\s*['"]?(Security|System)['"]?\s*;\s*Id\s*=\s*(\d+(?:\s*,\s*\d+)*)\s*\}$/i.exec(pipe[0]);
+   syntax(filter, "Cannot bind parameter 'FilterHashtable'. Use @{LogName='Security'; Id=4624}.");
    const ids = filter[2].split(',').map(Number);
-   const events = winEvents.filter(([, log, id]) => log.toLowerCase() === filter[1].toLowerCase() && ids.includes(id));
-   ensure(events.length, 'No events were found that match the specified selection criteria.');
+   const events = winEvents.filter(e => e.log.toLowerCase() === filter[1].toLowerCase() && ids.includes(e.id)).sort((a, b) => b.t - a.t);
+   ensure(events.length, 'Get-WinEvent: No events were found that match the specified selection criteria.');
    IR.inspect(L, host, 'events');
-   return table('TimeCreated  Id  Message', events.map(([t,, id,msg]) => [stamp(t),id,msg]));
+   if (verb === 'format-list' || verb === 'fl')
+    return psList(events.map(e => ({TimeCreated: winTime(e.t), ProviderName: e.provider, Id: e.id, Message: e.msg.split('\n').map(l => expandTabs(l, 15)).join('\n')})));
+   return '\n   ProviderName: ' + events[0].provider + '\n' + psTable([{h: 'TimeCreated', w: 26}, {h: 'Id', w: 6, r: true}, {h: 'LevelDisplayName', w: 16}, {h: 'Message'}],
+    events.map(e => [winTime(e.t), e.id, 'Information', e.msg.split('\n')[0]]));
   }
   case 'wevtutil': {
    const [op, log, dest] = args;
-   syntax(op === 'epl' && ['Security', 'System'].includes(log) && dest && args.length === 3);
+   ensure(op === 'epl', 'The parameter is incorrect.');
+   ensure(['Security', 'System'].includes(log) && dest && args.length === 3, 'Failed to read configuration for log ' + (log || '') + '. The specified channel could not be found.');
    collectAllowed();
-   ensure(!files[path(dest)], 'Failed to export log. Cannot create a file when that file already exists.');
-   write(dest, JSON.stringify({format:'EVTX (simulation)', channel:log, events:winEvents.filter(row => row[1] === log)}), [log]);
+   ensure(!files[path(dest)], 'Failed to export log ' + log + '. The file exists.');
+   write(dest, JSON.stringify({format: 'EVTX (simulation)', channel: log, events: winEvents.filter(e => e.log === log).map(e => [e.t, e.id, e.msg])}), [log]);
    return '';
   }
   case 'get-scheduledtask':
-   return table('TaskPath  TaskName       State', [['\\Aurora\\', 'VenteSync', 'Ready']]);
+   return psTable([{h: 'TaskPath', w: 46}, {h: 'TaskName', w: 33}, {h: 'State'}],
+    [['\\Aurora\\', 'VenteSync', 'Ready'], ['\\Microsoft\\Windows\\Defrag\\', 'ScheduledDefrag', 'Ready'], ['\\Microsoft\\Windows\\Windows Defender\\', 'Windows Defender Scheduled Scan', 'Ready'], ['\\Microsoft\\Windows\\WindowsUpdate\\', 'Scheduled Start', 'Ready']]);
   case 'get-localuser':
-   return table('Name     Enabled  Description', [['thomas', 'True', 'Compte du guichet']]);
+   return psTable([{h: 'Name'}, {h: 'Enabled'}, {h: 'Description'}],
+    [['Administrator', 'False', 'Built-in account for administering the computer/domain'], ['DefaultAccount', 'False', 'A user account managed by the system.'], ['Guest', 'False', 'Built-in account for guest access to the computer/domain'], ['thomas', 'True', 'Compte du guichet'], ['WDAGUtilityAccount', 'False', 'A user account managed and used by the system for Windows Defender Application Guard scen…']]);
   case 'get-filehash': {
    const target = parameter('-Path') || parameter('-LiteralPath') || args[0];
-   syntax(target && (!parameter('-Algorithm') || parameter('-Algorithm').toLowerCase() === 'sha256'));
-   return table('Algorithm  Hash  Path', [['SHA256', digest(target).toUpperCase(), target]]);
+   syntax(target && (!parameter('-Algorithm') || parameter('-Algorithm').toLowerCase() === 'sha256'), "Cannot validate argument on parameter 'Algorithm'. Use SHA256.");
+   return psTable([{h: 'Algorithm', w: 15}, {h: 'Hash', w: 70}, {h: 'Path'}], [['SHA256', digest(target).toUpperCase(), target]]);
   }
   case 'copy-item':
    return copy(parameter('-Path') || args[0], parameter('-Destination') || args[1]);
-  case 'new-netfirewallrule': {
-   requireHost('poste01');
-   const direction = parameter('-Direction')?.toLowerCase();
-   const name = parameter('-DisplayName');
-   syntax(name && ['inbound','outbound'].includes(direction) && parameter('-Action')?.toLowerCase() === 'block' &&
-    parameter('-RemoteAddress') === '10.20.30.0/24');
-   if (Object.entries(rules).some(([key, rule]) => key !== name && rule.direction !== direction)) {
-    const id = L.n === 8 ? 'barrier' : 'isolate';
-    if (!L.records[id]) decide(id);
-   }
-   rules[name] = {direction};
-   return table('DisplayName  Enabled  Direction  Action', [[name, 'True', direction, 'Block']]);
-  }
+  case 'netsh':
+  case 'new-netfirewallrule':
   case 'get-netfirewallrule': {
+   requireHost('poste01');
+   const listRule = (name, rule) => ({Name: '{' + rule.guid + '}', DisplayName: name, Description: '', DisplayGroup: '', Group: '', Enabled: 'True', Profile: 'Any', Platform: '{}', Direction: rule.direction === 'inbound' ? 'Inbound' : 'Outbound', Action: 'Block', EdgeTraversalPolicy: 'Block', LooseSourceMapping: 'False', LocalOnlyMapping: 'False', Owner: '', PrimaryStatus: 'OK', Status: 'The rule was parsed successfully from the store. (65536)', EnforcementStatus: 'NotApplicable', PolicyStoreSource: 'PersistentStore', PolicyStoreSourceType: 'Local', RemoteDynamicKeywordAddresses: '{}', PolicyAppId: ''});
+   const add = (name, direction, remote) => {
+    syntax(name && ['inbound', 'outbound'].includes(direction), "Cannot validate argument on parameter 'Direction'. The argument does not belong to the set \"Inbound,Outbound\".");
+    ensure(remote === '10.20.30.0/24', windows && cmd === 'netsh' ? 'Une règle sur ' + remote + ' ne couvre pas le sous-réseau applicatif 10.20.30.0/24.' : cmdlet + ': La règle doit viser le sous-réseau applicatif 10.20.30.0/24 (RemoteAddress).');
+    if (Object.entries(rules).some(([key, rule]) => key !== name && rule.direction !== direction)) {
+     const id = L.n === 8 ? 'barrier' : 'isolate';
+     if (!L.records[id]) decide(id);
+    }
+    rules[name] = {direction, guid: IR.sha256(name + direction).slice(0, 8) + '-' + IR.sha256(name).slice(0, 4) + '-4' + IR.sha256(direction).slice(0, 3) + '-a' + IR.sha256(name).slice(4, 7) + '-' + IR.sha256(direction + name).slice(0, 12)};
+    return rules[name];
+   };
+   if (cmd === 'netsh') {
+    // netsh advfirewall firewall add rule name=… dir=out action=block remoteip=…
+    const kv = Object.fromEntries(args.slice(3).map(a => a.split(/=(.*)/s)).filter(x => x.length > 1).map(([k, v]) => [k.toLowerCase(), v]));
+    ensure(args[0]?.toLowerCase() === 'advfirewall' && args[1]?.toLowerCase() === 'firewall', 'The following command was not found: ' + args.join(' ') + '.');
+    const verbN = args[2]?.toLowerCase();
+    if (verbN === 'show') {
+     const shown = Object.entries(rules).filter(([n]) => !kv.name || kv.name === 'all' || n === kv.name);
+     ensure(shown.length, 'No rules match the specified criteria.');
+     return '\n' + shown.map(([n, r]) => 'Rule Name:                            ' + n + '\n' + '-'.repeat(70) + '\nEnabled:                              Yes\nDirection:                            ' + (r.direction === 'inbound' ? 'In' : 'Out') + '\nProfiles:                             Domain,Private,Public\nGrouping:                             \nLocalIP:                              Any\nRemoteIP:                             10.20.30.0/24\nProtocol:                             Any\nEdge traversal:                       No\nAction:                               Block\n').join('\n') + 'Ok.\n';
+    }
+    ensure(verbN === 'add' && args[3]?.toLowerCase() === 'rule', 'The following command was not found: ' + args.join(' ') + '.');
+    ensure(kv.name && kv.dir && kv.action?.toLowerCase() === 'block', 'A specified value is not valid.\n\nUsage: add rule name=<string> dir=in|out action=allow|block|bypass [remoteip=…]');
+    add(kv.name, {in: 'inbound', out: 'outbound'}[kv.dir.toLowerCase()], kv.remoteip);
+    return 'Ok.\n';
+   }
+   if (cmd === 'new-netfirewallrule') {
+    syntax(parameter('-Action')?.toLowerCase() === 'block', "Cannot validate argument on parameter 'Action'. Use Block.");
+    const name = parameter('-DisplayName');
+    return psList([listRule(name, add(name, parameter('-Direction')?.toLowerCase(), parameter('-RemoteAddress')))]);
+   }
    const selected = parameter('-DisplayName')?.split(',') || Object.keys(rules);
-   return table('DisplayName  Enabled  Direction  Action', Object.entries(rules).filter(([name]) => selected.includes(name)).map(([name, rule]) => [name, 'True', rule.direction, 'Block']));
+   const found = Object.entries(rules).filter(([n]) => selected.includes(n));
+   ensure(found.length, "Get-NetFirewallRule: No MSFT_NetFirewallRule objects found with property 'DisplayName' equal to '" + selected.join(',') + "'. Verify the value of the property and retry.");
+   return psList(found.map(([n, r]) => listRule(n, r)));
   }
   case 'get-aduser':
   case 'disable-adaccount':
   case 'set-adaccountpassword': {
    requireHost('adm-id01');
-   ensure(parameter('-Identity') === 'svc-export', 'Cannot find an object with identity: ' + parameter('-Identity'));
+   const identity = parameter('-Identity');
+   ensure(identity === 'svc-export', cmdlet + ": Cannot find an object with identity: '" + identity + "' under: 'DC=aurora,DC=local'.");
    if (cmd === 'disable-adaccount') return decide('disable');
    if (cmd === 'set-adaccountpassword') {
     if (/-Reset\s+-NewPassword\s+\(Get-Secret\s+-Name\s+IR-SvcExportNext\)$/i.test(line))
      return decide('rotate');
-    syntax(/-Reset\s+-NewPassword\s+\(Read-Host\s+-AsSecureString\)$/i.test(line));
+    syntax(/-Reset\s+-NewPassword\s+\(Read-Host\s+-AsSecureString\)$/i.test(line), "Cannot bind parameter 'NewPassword'. Use (Get-Secret -Name IR-SvcExportNext) or (Read-Host -AsSecureString).");
     S.nativeSecret = true;
     return {ask: 'Nouveau mot de passe de recette : ', secret: true};
    }
-   return table('SamAccountName  Enabled  PasswordLastSet', [['svc-export', L.account.enabled ? 'True' : 'False', L.account.version === 2 ? stamp(L.now) : stamp(0)]]);
+   return psList([{DistinguishedName: 'CN=svc-export,OU=Comptes de service,DC=aurora,DC=local', Enabled: L.account.enabled ? 'True' : 'False', GivenName: '', Name: 'svc-export', ObjectClass: 'user', ObjectGUID: '6f0c1a52-8d3e-4b71-9a0e-2c51f7d4b913', PasswordLastSet: L.account.version === 2 ? winTime(L.now) : '3/14/2026 11:12:41 AM', SamAccountName: 'svc-export', SID: 'S-1-5-21-3623811015-3361044348-30300820-1157', Surname: '', UserPrincipalName: 'svc-export@aurora-sport.fr'}]);
   }
+  case 'connect-mggraph':
+   requireHost('adm-id01');
+   syntax(/-Scopes\s+\S+/i.test(line), "Missing an argument for parameter 'Scopes'. Specify a parameter of type 'System.String[]' and try again.");
+   state.graph = true;
+   return /-NoWelcome/i.test(line) ? '' : 'Welcome to Microsoft Graph!\n\nConnected via delegated access using 14d82eec-204b-4c2f-b7e8-296a70dab67e\nReadme: https://aka.ms/graph/sdk/powershell\nSDK Docs: https://aka.ms/graph/sdk/powershell/docs\nAPI Docs: https://aka.ms/graph/docs\n\nNOTE: You can use the -NoWelcome parameter to suppress this message.';
   case 'revoke-mgusersigninsession':
    requireHost('adm-id01');
-   syntax(parameter('-UserId') === 'svc-export@aurora-sport.fr');
+   ensure(state.graph, 'Revoke-MgUserSignInSession: Authentication needed. Please call Connect-MgGraph.');
+   syntax(parameter('-UserId') === 'svc-export@aurora-sport.fr', "Resource '" + parameter('-UserId') + "' does not exist or one of its queried reference-property objects are not present.");
    ensure(!L.account.enabled, 'Le compte doit être suspendu avant la révocation.');
    L.account.providerSessions = false;
-   IR.note(L, 'Identité', 'svc-export', 'Sessions de connexion révoquées chez le fournisseur.', 'Quentin');
+   IR.note(L, 'Fait', 'svc-export', 'Sessions de connexion révoquées chez le fournisseur (Revoke-MgUserSignInSession).', 'Quentin');
    return 'True';
   default:
-   commandError(cmd + ' : The term is not recognized as the name of a cmdlet.');
+   commandError(raw + ": The term '" + raw + "' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again.");
   }
  }
+ const redirect = args.indexOf('>');
  const record = (data, kind) => {
-  const redirect = args.indexOf('>');
   if (redirect < 0) return data;
   syntax(redirect === args.length - 2);
   collectAllowed();
   write(args[redirect + 1], data + '\n', [kind]);
   return '';
  };
+ const opts = redirect < 0 ? args : args.slice(0, redirect);
  switch (cmd) {
- case 'ps':
-  syntax(args[0] === 'auxf');
-  return record(table('USER  PID  %CPU  %MEM  COMMAND', telemetry().processes.map(([pid,user,name]) => [user,pid,'0.0','0.1',name])), 'processes');
- case 'ss':
-  syntax(['-tpn','-ltnp'].includes(args[0]));
-  return record(table('State  Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process', telemetry().sockets
-   .filter(([, , status]) => args[0] === '-ltnp' ? status === 'LISTEN' : status !== 'LISTEN')
-   .map(([,endpoint,status,name]) => [status,0,0,telemetry().ip + ':49152',endpoint,'users:(("'+name+'"))'])), 'sockets');
- case 'last':
-  return record('quentin  pts/0  10.20.10.20  Tue Dec 8 08:02  still logged in', 'sessions');
- case 'journalctl': {
-  const unit = args[args.indexOf('-u') + 1];
-  syntax(args.includes('-u') && ['billetterie.service','nginx.service','metrologie.service'].includes(unit));
-  const sources = {'billetterie.service':['application','audit'], 'nginx.service':['proxy'], 'metrologie.service':['ordonnanceur','centreon']};
-  const bound = flag => args.includes(flag) ? Date.parse(args[args.indexOf(flag) + 1]) : null;
-  const since = bound('--since'), until = bound('--until');
-  syntax(!Number.isNaN(since) && !Number.isNaN(until));
-  const recordLines = IR.inspect(L, host, 'events').filter(([t, source]) => {
-   const at = Date.parse(stamp(t));
-   return sources[unit].includes(source) && (since === null || at >= since) && (until === null || at <= until);
+ case 'ps': {
+  syntax(opts[0] === 'auxf' || opts[0] === 'aux', "error: unsupported option (BSD syntax)\n\nUsage:\n ps [options]");
+  const rows = [];
+  for (const [pid] of telemetry().processes) {
+   if (pid === 414) rows.push([401, ...linuxCmd[401]]);
+   if (linuxCmd[pid]) rows.push([pid, ...linuxCmd[pid]]);
+  }
+  rows.push([1288, 'root', '0.0', '0.1', 10884, 4400, 'pts/0', 'R+', '08:' + two(10 + L.now % 50), '0:00', 'ps ' + opts[0]]);
+  const fmt = ([pid, user, cpu, mem, vsz, rss, tty, stat, start, time, command]) => user.padEnd(8) + String(pid).padStart(8) + cpu.padStart(5) + mem.padStart(5) + String(vsz).padStart(8) + String(rss).padStart(6) + ' ' + tty.padEnd(8) + ' ' + stat.padEnd(4) + ' ' + start.padEnd(5) + String(time).padStart(7) + ' ' + (opts[0] === 'aux' ? command.replace(' \\_ ', '') : command);
+  return record(['USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND', ...rows.map(fmt)].join('\n'), 'processes');
+ }
+ case 'ss': {
+  syntax(['-tpn', '-ltnp', '-tnp', '-lntp'].includes(opts[0]), "invalid option -- '" + (opts[0] || '').replace(/^-/, '') + "'");
+  const listen = opts[0].includes('l');
+  const t = telemetry();
+  const rows = t.sockets.filter(([, , status]) => listen ? status === 'LISTEN' : status !== 'LISTEN').map(([, endpoint, status, name], i) => {
+   const [proc, pid, fd] = sockOwner[name] || [name, 0, 3];
+   const users = 'users:(("' + proc + '",pid=' + pid + ',fd=' + fd + ')' + (name === 'frontal' ? ',("nginx",pid=414,fd=6)' : '') + ')';
+   return listen ? ['LISTEN', 0, 511, '0.0.0.0:443', '0.0.0.0:*', users] : ['ESTAB', 0, 0, t.ip + ':' + (49152 + i * 2722), endpoint, users];
   });
-  const limit = args.includes('-n') ? Number(args[args.indexOf('-n') + 1]) : recordLines.length;
-  syntax(Number.isInteger(limit) && limit >= 0);
-  return record((limit ? recordLines.slice(-limit) : []).map(([t,src,msg]) => args.includes('export') ?
-   '__REALTIME_TIMESTAMP=' + Date.parse(stamp(t)) * 1000 + '\n_HOSTNAME=' + host + '\n_SYSTEMD_UNIT=' + unit + '\nMESSAGE=' + msg + '\n' :
-   stamp(t) + ' ' + host + ' ' + src + ': ' + msg).join('\n'), 'journal');
+  const w = [Math.max(5, ...rows.map(r => r[0].length)), 6, 6, Math.max(19, ...rows.map(r => r[3].length)), Math.max(17, ...rows.map(r => r[4].length))];
+  const fmt = r => r[0].padEnd(w[0]) + ' ' + String(r[1]).padEnd(w[1]) + ' ' + String(r[2]).padEnd(w[2]) + ' ' + String(r[3]).padStart(w[3]) + ' ' + String(r[4]).padEnd(w[4]) + ' ' + r[5];
+  return record([fmt(['State', 'Recv-Q', 'Send-Q', 'Local Address:Port', 'Peer Address:Port', 'Process']).trimEnd(), ...rows.map(fmt)].join('\n'), 'sockets');
+ }
+ case 'last':
+  return record('quentin  pts/0        10.20.10.20      Tue Dec  8 08:02:11 2026   still logged in\nreboot   system boot  6.12.57+deb13-am Mon Dec  7 03:14:52 2026   still running\n\nwtmpdb begins Mon Dec  7 03:14:52 2026', 'sessions');
+ case 'journalctl': {
+  const unit = opts[opts.indexOf('-u') + 1];
+  syntax(opts.includes('-u'), 'option requires an argument');
+  ensure(['billetterie.service', 'nginx.service', 'metrologie.service'].includes(unit) && (unit !== 'metrologie.service') === (host === 'web01'), '-- No entries --');
+  const sources = {'billetterie.service': ['application', 'audit', 'recette'], 'nginx.service': ['proxy'], 'metrologie.service': ['ordonnanceur', 'centreon']};
+  const bound = flag => opts.includes(flag) ? Date.parse(opts[opts.indexOf(flag) + 1]) : null;
+  const since = bound('--since'), until = bound('--until');
+  syntax(!Number.isNaN(since) && !Number.isNaN(until), "Failed to parse timestamp: use 'YYYY-MM-DD HH:MM:SS UTC'");
+  const recordLines = IR.inspect(L, host, 'events').filter(([t, source]) => {
+   const when = Date.parse(stamp(t));
+   return sources[unit].includes(source) && (since === null || when >= since) && (until === null || when <= until);
+  }).sort((a, b) => a[0] - b[0]);
+  const limit = opts.includes('-n') ? Number(opts[opts.indexOf('-n') + 1]) : recordLines.length;
+  syntax(Number.isInteger(limit) && limit >= 0, "Failed to parse lines '" + opts[opts.indexOf('-n') + 1] + "'.");
+  const shown = limit ? recordLines.slice(-limit) : [];
+  if (!shown.length) return record('-- No entries --', 'journal');
+  const exportFmt = opts.includes('export');
+  return record(shown.map(([t, src, msg], i) => {
+   const ident = unitIdent[src] || src;
+   return exportFmt
+    ? '__CURSOR=s=6c1e2a;i=' + (40211 + i).toString(16) + '\n__REALTIME_TIMESTAMP=' + Date.parse(stamp(t)) * 1000 + '\n_HOSTNAME=' + host + '\nSYSLOG_IDENTIFIER=' + ident.replace(/\[.*/, '') + '\n_PID=' + (ident.match(/\[(\d+)\]/) || [, ''])[1] + '\n_SYSTEMD_UNIT=' + unit + '\nMESSAGE=' + msg + '\n'
+    : journalTime(t) + ' ' + host + ' ' + ident + ': ' + msg;
+  }).join('\n'), 'journal');
  }
  case 'sha256sum':
+  syntax(args.length > 0);
   return args.map(name => digest(name) + '  ' + name).join('\n');
  case 'cp':
-  syntax(args.length === 2);
+  syntax(args.length === 2, 'missing destination file operand after \'' + (args[0] || '') + "'");
   return copy(...args);
  case 'cat':
   syntax(args.length > 0);
   return args.map(name => read(name).raw).join('\n');
  case 'date':
-  syntax(args.join(' ') === '-u');
-  return stamp(L.now);
+  syntax(args.join(' ') === '-u', "invalid date '" + args.join(' ') + "'");
+  return unixDate(L.now);
  case 'iptables':
   requireHost('web01');
   if (args.join(' ') === '-S OUTPUT') return ['-P OUTPUT ACCEPT', ...Object.keys(rules)].join('\n');
-  syntax(args.join(' ') === '-I OUTPUT -d 192.0.2.44/32 -p tcp --dport 443 -j DROP');
+  if (args.join(' ') === '-L OUTPUT -n') return 'Chain OUTPUT (policy ACCEPT)\ntarget     prot opt source               destination         ' + (Object.keys(rules).length ? '\nDROP       tcp  --  0.0.0.0/0            192.0.2.44           tcp dpt:443' : '');
+  syntax(args.join(' ') === '-I OUTPUT -d 192.0.2.44/32 -p tcp --dport 443 -j DROP', "Bad argument `" + (args.at(-1) || '') + "'\nTry `iptables -h' or 'iptables --help' for more information.");
   decide('segment');
   rules['-A OUTPUT -d 192.0.2.44/32 -p tcp -m tcp --dport 443 -j DROP'] = true;
   return '';
  case 'usermod':
   requireHost('web01');
-  syntax(args.join(' ') === '-L svc-export');
+  syntax(args.join(' ') === '-L svc-export', "user '" + (args.at(-1) || '') + "' does not exist");
   L.account.localLocked = true;
   return '';
  case 'passwd':
   requireHost('web01');
-  syntax(args.join(' ') === '-S svc-export');
-  return 'svc-export ' + (L.account.localLocked ? 'L' : 'P') + ' 12/08/2026 0 99999 7 -1';
+  syntax(args.join(' ') === '-S svc-export', "user '" + (args.at(-1) || '') + "' does not exist");
+  return 'svc-export ' + (L.account.localLocked ? 'L' : 'P') + ' 2026-03-14 0 99999 7 -1';
  case 'curl': {
   requireHost('web01');
   const target = args.at(-1);
+  const http = (code, body) => 'HTTP/2 ' + code + ' \ndate: ' + httpDate(L.now) + '\n' + (body ? 'content-type: application/json\n' : '') + 'server: nginx\n' + (body ? '\n' + body : '');
   if (args.join(' ') === '-i -X DELETE https://billetterie.test/admin/sessions/svc-export') {
-   ensure(L.account.providerSessions === false, 'HTTP/2 409\n\nRévocation fournisseur en attente');
+   ensure(L.account.providerSessions === false, http(409, '{"error":"provider_sessions_active","detail":"Révocation fournisseur en attente"}'));
    decide('revoke');
-   return 'HTTP/2 204';
+   return http(204);
+  }
+  ensure(/^https:\/\/billetterie\.test\//.test(target || ''), 'curl: (6) Could not resolve host: ' + (target || '').replace(/^https?:\/\//, '').split('/')[0]);
+  if (L.n === 7 && args.join(' ') === '-i -X POST https://billetterie.test/recette/billets/B17-TEST') {
+   // Recette de reprise : premier passage accepté, second refusé, trace reçue au collecteur central.
+   ensure(L.records.restore, http(503, '{"status":"maintenance","detail":"Restauration non rapprochée"}'));
+   state.passes = (state.passes || 0) + 1;
+   if (state.passes === 1) return http(200, '{"validation":"accepted","ticket":"B17-TEST","audit":"forwarded"}');
+   if (!L.records.test) decide('test');
+   return http(409, '{"validation":"refused","reason":"already_validated","ticket":"B17-TEST","audit":"forwarded"}');
   }
   const probe = {
-   'https://billetterie.test/recette/exports/T42-TEST': ['observe','HTTP/2 403\n\n{"export":"denied"}'],
-   'https://billetterie.test/recette/billets/B17-TEST': ['positive','HTTP/2 200\n\n{"validation":"accepted","audit":"B17-TEST"}'],
+   'https://billetterie.test/recette/exports/T42-TEST': ['observe', 403, '{"export":"denied"}'],
+   'https://billetterie.test/recette/billets/B17-TEST': ['positive', 200, '{"validation":"accepted","audit":"B17-TEST"}'],
   }[target];
-  syntax(probe && args.join(' ') === '-i -X POST ' + target);
+  ensure(probe && args.join(' ') === '-i -X POST ' + target, http(404, '{"error":"not_found"}'));
   decide(probe[0]);
-  return probe[1];
+  return http(probe[1], probe[2]);
  }
  default:
-  commandError('bash: ' + cmd + ': command not found');
+  commandError('bash: ' + raw + ': command not found');
  }
 }
 const banner='Bastion adm-ql01 · simulation locale · help pour le module ir · Tab pour compléter';
 const nativeCommands = {
- windows: 'Get-Process Get-CimInstance Get-NetTCPConnection Get-WinEvent Get-ScheduledTask Get-LocalUser Get-ADUser Disable-ADAccount Set-ADAccountPassword Revoke-MgUserSignInSession Get-FileHash New-NetFirewallRule Get-NetFirewallRule wevtutil Copy-Item tar.exe',
+ windows: 'Get-Process Get-CimInstance Get-NetTCPConnection Get-WinEvent Get-ScheduledTask Get-LocalUser Get-FileHash Copy-Item Export-Csv Format-List New-NetFirewallRule Get-NetFirewallRule netsh wevtutil tar.exe curl.exe Get-ADUser Disable-ADAccount Set-ADAccountPassword Connect-MgGraph Revoke-MgUserSignInSession',
  linux: 'ps ss last journalctl sha256sum cp tar cat date iptables usermod passwd curl',
 };
+const nativeParams = {
+ 'get-process': ['-Name'], 'get-ciminstance': ['Win32_Process', '-ClassName'], 'get-nettcpconnection': ['-State', '-RemoteAddress', 'Established'],
+ 'get-winevent': ['-FilterHashtable'], 'get-filehash': ['-Path', '-Algorithm', 'SHA256'], 'copy-item': ['-Path', '-Destination'],
+ 'new-netfirewallrule': ['-DisplayName', '-Direction', '-Action', '-RemoteAddress', 'Inbound', 'Outbound', 'Block'], 'get-netfirewallrule': ['-DisplayName'],
+ 'get-aduser': ['-Identity', '-Properties', 'PasswordLastSet', 'svc-export'], 'disable-adaccount': ['-Identity', 'svc-export'],
+ 'set-adaccountpassword': ['-Identity', '-Reset', '-NewPassword', 'svc-export'], 'connect-mggraph': ['-Scopes', '-NoWelcome', 'User.RevokeSessions.All'],
+ 'revoke-mgusersigninsession': ['-UserId', 'svc-export@aurora-sport.fr'], netsh: ['advfirewall', 'firewall', 'add', 'show', 'rule'],
+ journalctl: ['-u', '--utc', '--no-pager', '--since', '--until', '-o', 'export', 'billetterie.service', 'nginx.service', 'metrologie.service'],
+ ss: ['-tpn', '-ltnp'], ps: ['auxf'], iptables: ['-S', '-I', 'OUTPUT'], 'curl.exe': ['-sS', '-H', '-F'], curl: ['-i', '-X', '-sS', '-H', '-F'],
+};
 const nativeList = S => nativeCommands[windowsHosts.has(S.home) ? 'windows' : 'linux'];
+const nativeHelp = S => windowsHosts.has(S.home)
+ ? 'PowerShell 7.4 · ' + S.home + ' · commandes disponibles dans la simulation :\n' + nativeList(S).split(' ').join('  ') + '\nPipeline : … | Format-List · … | Export-Csv C:\\IR\\fichier.csv -NoTypeInformation\nDossier : ir log | ir pieces | ir chain P1 (relayées vers le bastion)'
+ : 'Debian 13 · ' + S.home + ' · commandes disponibles dans la simulation :\n' + nativeList(S).split(' ').join('  ') + '\nRedirection : commande > /ir/fichier\nDossier : ir log | ir pieces | ir chain P1 (relayées vers le bastion)';
 G.ENGINE={createLab,api:IR,session,prompt:S=>windowsHosts.has(S.home) ? 'PS C:\\IR> ' :
  S.home === 'adm-ql01' ? prompt(S) : 'root@'+S.home+':/ir# ',exec(S,line){
  try{
   line = String(line).trim();
   if (S.nativeSecret) {
    S.nativeSecret = false;
-   ensure(line.length >= 12, 'The password does not meet the password policy requirements.');
+   ensure(line.length >= 12, 'Set-ADAccountPassword: The password does not meet the length, complexity, or history requirement of the domain.');
    IR.execute(S.L, 'rotate');
    return {out:''};
   }
@@ -1581,21 +1759,27 @@ G.ENGINE={createLab,api:IR,session,prompt:S=>windowsHosts.has(S.home) ? 'PS C:\\
   if (S.home === 'adm-ql01' || /^(?:ir(?! ingest\b)|help)(?:\s|$)/.test(line)) {
    sync(S.L);
    if (S.home !== 'adm-ql01') {
-    if (line === 'help') return {out:nativeList(S) + '\nir ingest | ir log | ir pieces | ir chain P1\n' + usage(S.L)};
+    if (line === 'help') return {out:nativeHelp(S)};
     const bastion = session(S.L, 'adm-ql01');
     return exec(bastion, line);
    }
    return exec(S,line);
   }
   const result = nativeTerminal(S,line);
-  return typeof result === 'string' ? {out:result} : result;
+  return typeof result === 'string' ? {out:result.replace(/\n+$/, '')} : result;
  }catch(e){S.last=2;return {out:e.message}}
 },complete(S,line){
  if (S.home === 'adm-ql01' || line.startsWith('ir ')) return suggest(S,line);
- const matches = (nativeList(S) + ' help ir').split(' ').filter(cmd => cmd.toLowerCase().startsWith(line.toLowerCase()));
- return matches.length === 1 ? matches[0]+' ' : null;
-},help:S=>S.home === 'adm-ql01' ? usage(S.L) : nativeList(S),noHelpKey:true,termBanner:banner,
-classify:line=>/^(ir:|bash:)|Permission denied|No such file/.test(line)?'err':/^OK/.test(line)?'okk':/^J\d+/.test(line)?'sys':null,
+ const parts = line.split(' '), last = parts.pop().toLowerCase();
+ const pool = parts.length ? nativeParams[parts[0].toLowerCase()] || [] : (nativeList(S) + ' help ir').split(' ');
+ const matches = pool.filter(w => w.toLowerCase().startsWith(last));
+ if (!last && parts.length) return null;
+ if (matches.length === 1) return [...parts, matches[0]].join(' ') + ' ';
+ if (!matches.length) return null;
+ let common = matches[0]; for (const m of matches) while (!m.toLowerCase().startsWith(common.toLowerCase())) common = common.slice(0, -1);
+ return common.length > last.length ? [...parts, common].join(' ') : null;
+},help:S=>S.home === 'adm-ql01' ? usage(S.L) : nativeHelp(S),noHelpKey:true,termBanner:banner,
+classify:line=>/^(ir:|bash:|curl: \(|tar(\.exe)?: |ps: |ss: |cp: |sha256sum: |iptables: |usermod: |passwd: |journalctl: )|^[A-Z][a-z]+-[A-Za-z]+: |not recognized as a name|Permission denied|No such file|Access is denied|^HTTP\/2 [45]|^Failed to|"status": "error"|^-- No entries --/.test(line)?'err':/^(OK|Ok\.)|^HTTP\/2 2|"status": "success"|^True$/.test(line)?'okk':/^J\d+|^ +ProviderName:|^-{3,}( -{2,})*$/.test(line)?'sys':null,
 tabInfo:(L, host)=>({ok:true,label:host === 'adm-ql01' ? 'Bastion · '+L.pieces.length+' pièce(s)' : windowsHosts.has(host) ? 'PowerShell' : 'Linux'}),
 snapshot:L=>JSON.stringify(L),restore(spec,snap){const L=typeof snap==='string'?JSON.parse(snap):clone(snap);if(L.n!==spec.n)throw Error('Dossier incompatible');addTerminalHosts(L,spec);sync(L);return L},
 consoles:L=>[{id:'cell',label:'Cellule de crise',icon:'shield',url:IR.url+(L.ui.route||'accueil'),mount:IR.mount}]};

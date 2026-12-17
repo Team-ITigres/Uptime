@@ -1,6 +1,6 @@
 (function(G){'use strict';
 const IR=G.IRX;
-IR.url='cellule.aurora.local/dossier/';
+IR.url='iris.aurora.local/case/17/';
 const forms={
     "roster": {
         "question": "Qui décroche si le titulaire est déjà en intervention ?",
@@ -1563,7 +1563,7 @@ function mount(el,ctx){
  function nowPanel(){
   const outstanding=L.tasks.filter(t=>t.closed==null),pending=IR.deadlines(L).filter(x=>x.at==null&&x.due!=null).sort((a,b)=>a.due-b.due);
   const next=steps.find(ready);
-  return '<div class="ic-hero"><div><small>Dossier IR-1208 / '+L.n+'</small><h2>'+esc(scenario.name)+'</h2><p>'+esc(scenario.brief)+'</p>'+actions(next?btn('Examiner · '+rule(next).title,'go','decisions/'+next,'primary'):btn('Préparer la relève','go','releve','primary'),btn('Ajouter une note','go','journal'))+'</div><div class="ic-count"><strong>'+accepted().length+' / '+steps.length+'</strong>'+bar(accepted().length,steps.length,'Décisions validées')+'<span>Décisions validées</span></div></div>'+
+  return '<div class="ic-hero"><div><small>Dossier #17 · IR-1208/'+L.n+' · '+esc(scenario.phase)+'</small><h2>'+esc(scenario.name)+'</h2><p>'+esc(scenario.brief)+'</p>'+actions(next?btn('Examiner · '+rule(next).title,'go','decisions/'+next,'primary'):btn('Préparer la relève','go','releve','primary'),btn('Ajouter une note','go','journal'))+'</div><div class="ic-count"><strong>'+accepted().length+' / '+steps.length+'</strong>'+bar(accepted().length,steps.length,'Décisions validées')+'<span>Décisions validées</span></div></div>'+
   '<div class="ic-metrics">'+metric('Main courante',L.ev.length,'journal','Écritures horodatées')+metric('Actions',outstanding.length,'actions','À solder',outstanding.some(t=>t.due<L.now)?'warn':'')+metric('Preuves',L.pieces.length,'coffre',IR.status(L).preserved?'Garde transférée':'Objets collectés')+metric('Prochain délai',pending.length?duration(pending[0].remaining):'—','avis',pending[0]?.label||'Aucune limite active',pending[0]?.remaining<180?'warn':'')+'</div>'+
   group(panel('Plan de conduite',roadmap()),panel('Dernières écritures',stream([...L.ev].reverse().slice(0,4)),link('Tout voir','journal')))+
   panel('Périmètre technique',systems(),link('Ouvrir les capteurs','actifs'))
@@ -1905,28 +1905,41 @@ function mount(el,ctx){
   releve: handover,
   guide
  };
+ // Cadre inspiré de DFIR-IRIS : barre haute du dossier, navigation latérale groupée, fil d'Ariane.
+ const caseNav = ['accueil', 'journal', 'actifs', 'indices', 'temps', 'actions', 'coffre'];
+ const cellNav = ['decisions', 'avis', 'service', 'releve', 'guide'];
+ const caseRef = '#17 · IR-1208/' + L.n;
+ function counter(id) {
+  const n = id === 'decisions' ? steps.filter(ready).length : id === 'actions' ? L.tasks.filter(t => t.closed == null).length :
+   id === 'coffre' ? L.pieces.length : 0;
+  return n ? '<span class="ic-count-badge" aria-label="' + n + ' en cours">' + n + '</span>' : '';
+ }
  function navHTML() {
-  return '<nav class="ic-nav" aria-label="Cellule de crise">' + Object.entries(pages).map(([id, page]) =>
-   '<button type="button" class="ic-navitem" data-do="go" data-value="' + id + '"' +
-    (section === id ? ' aria-current="page"' : '') + '>' + icon(id) +
-    '<span>' + esc(page[0]) + '</span></button>').join('') + '</nav>';
+  const item = id => '<button type="button" class="ic-navitem" data-do="go" data-value="' + id + '"' +
+   (section === id ? ' aria-current="page"' : '') + '>' + icon(id) +
+   '<span>' + esc(pages[id][0]) + '</span>' + counter(id) + '</button>';
+  return '<nav class="ic-nav" aria-label="Navigation du dossier">' +
+   '<p class="ic-navgroup">Dossier ' + esc(caseRef) + '</p>' + caseNav.map(item).join('') +
+   '<p class="ic-navgroup">Cellule de crise</p>' + cellNav.map(item).join('') + '</nav>';
  }
  function shell() {
   const next = IR.deadlines(L).filter(d => d.at == null && d.due != null).sort((a, b) => a.due - b.due)[0];
   const urgency = next?.remaining < 0 ? tag('Délai dépassé', 'bad') : next?.remaining < 180 ?
    tag('Dépôt urgent', 'warn') : '';
-  return '<div class="ic-command">' +
-   '<div class="ic-identity">' + icon('accueil') + '<div><strong>Cellule Aurora</strong>' +
-    '<span>' + esc(scenario.phase) + '</span></div></div>' +
+  const crumb = '<ol class="ic-crumbs" aria-label="Fil d’Ariane"><li>Dossiers</li><li>' + esc(caseRef) + '</li><li>' +
+   (key ? link(pages[section][0], section) + '</li><li aria-current="page">' + esc(key) : '<span aria-current="page">' + esc(pages[section][0]) + '</span>') + '</li></ol>';
+  return '<header class="ic-command">' +
+   '<div class="ic-identity"><span class="ic-brand">IRIS</span><span class="ic-brandsub">Gestion des incidents</span></div>' +
+   '<div class="ic-casepick"><small>Dossier ' + esc(caseRef) + '</small><strong>' + esc(scenario.name) + '</strong></div>' +
    '<div class="ic-commandmeta">' + urgency +
-    '<time>' + esc(date(L.now)) + '</time>' +
+    '<time title="Heure du dossier (UTC)">' + esc(date(L.now)) + '</time>' +
     btn('Avancer l’horloge', 'go', 'avis', 'quiet') +
-   '</div></div>' + navHTML() +
+   '</div></header><div class="ic-body">' + navHTML() +
    '<main class="ic-main" aria-label="' + esc(pages[section][1]) + '">' +
-    '<div class="ic-pagehead"><h2 tabindex="-1" class="ic-pagetitle">' + esc(pages[section][1]) +
-    '</h2>' + (key ? link(pages[section][0], section) : '') + '</div>' +
+    '<div class="ic-pagehead">' + crumb + '<div class="ic-titlerow"><h2 tabindex="-1" class="ic-pagetitle">' + esc(pages[section][1]) +
+    '</h2><div class="ic-casetags">' + tag('Ouvert', 'info') + tag('Client : Aurora') + tag(scenario.phase) + '</div></div></div>' +
     '<div class="ic-result" role="status" aria-live="polite"></div>' +
-    views[section]() + '</main>';
+    views[section]() + '</main></div>';
  }
  const root = document.createElement('div');
  root.className = 'ic-root';

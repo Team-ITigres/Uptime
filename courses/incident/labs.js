@@ -23,7 +23,7 @@ const windowsReview = [
  'Get-Process -Name vente',
  'Get-CimInstance Win32_Process',
  'Get-NetTCPConnection -State Established',
- "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625}",
+ "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625} | Format-List",
  "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4688}",
  "Get-WinEvent -FilterHashtable @{LogName='System'; Id=7045}",
  'Get-ScheduledTask',
@@ -55,7 +55,8 @@ const linuxCollection = [
  'cp /ir/volatile.tar /evidence/volatile.tar',
  'cp /ir/logs.tar /evidence/logs.tar',
  'sha256sum /evidence/volatile.tar /evidence/logs.tar',
- 'ir ingest',
+ "curl -sS -H @/root/.iris.hdr -F file_content=@/evidence/volatile.tar -F file_is_evidence=y 'https://iris.aurora.local/datastore/file/add/1?cid=17'",
+ "curl -sS -H @/root/.iris.hdr -F file_content=@/evidence/logs.tar -F file_is_evidence=y 'https://iris.aurora.local/datastore/file/add/1?cid=17'",
 ];
 const windowsCollection = String.raw`Get-CimInstance Win32_Process | Export-Csv C:\IR\processes.csv -NoTypeInformation
 Get-NetTCPConnection | Export-Csv C:\IR\sockets.csv -NoTypeInformation
@@ -71,7 +72,8 @@ Copy-Item -Path C:\IR\volatile.tar -Destination E:\Evidence\volatile.tar
 Copy-Item -Path C:\IR\logs.tar -Destination E:\Evidence\logs.tar
 Get-FileHash -Path E:\Evidence\volatile.tar -Algorithm SHA256
 Get-FileHash -Path E:\Evidence\logs.tar -Algorithm SHA256
-ir ingest`.split('\n');
+curl.exe -sS -H @C:\ProgramData\IR\iris.hdr -F file_content=@E:\Evidence\volatile.tar -F file_is_evidence=y "https://iris.aurora.local/datastore/file/add/1?cid=17"
+curl.exe -sS -H @C:\ProgramData\IR\iris.hdr -F file_content=@E:\Evidence\logs.tar -F file_is_evidence=y "https://iris.aurora.local/datastore/file/add/1?cid=17"`.split('\n');
 const terminal = {
  2: {
   poste01: windowsReview,
@@ -89,6 +91,7 @@ const terminal = {
    'Get-ADUser -Identity svc-export -Properties PasswordLastSet',
    'Disable-ADAccount -Identity svc-export',
    'Get-ADUser -Identity svc-export -Properties PasswordLastSet',
+   'Connect-MgGraph -Scopes User.RevokeSessions.All -NoWelcome',
    'Revoke-MgUserSignInSession -UserId svc-export@aurora-sport.fr',
   ],
   web01: [
@@ -109,8 +112,14 @@ const terminal = {
    'Get-ADUser -Identity svc-export -Properties PasswordLastSet',
    'Set-ADAccountPassword -Identity svc-export -Reset -NewPassword (Get-Secret -Name IR-SvcExportNext)',
    'Get-ADUser -Identity svc-export -Properties PasswordLastSet',
-   ...['image', 'restore', 'test', 'release'].map(decision),
+   ...['image', 'restore'].map(decision),
   ],
+  web01: [
+   'curl -i -X POST https://billetterie.test/recette/billets/B17-TEST',
+   'curl -i -X POST https://billetterie.test/recette/billets/B17-TEST',
+   'journalctl -u billetterie.service --utc --no-pager -n 3',
+  ],
+  'adm-ql01': [decision('release')],
  },
  8: {
   poste01: [
@@ -141,6 +150,7 @@ function lab(n, level, mins, route, brief, objectives, hints, rationale) {
   consoles: ['cell'], firstWindow: 'c:cell',
   start: {cell: route}, objectives, hints, solutionSteps,
   ...(terminal[n] ? {
+   solOrder: Object.keys(terminal[n]),
    solution: Object.fromEntries(Object.entries(terminal[n]).map(([host, commands]) => [host, commands.join('\n')])),
   } : {}),
   solve(L, api) {
@@ -183,7 +193,7 @@ G.LABS = [
  lab(2, 'Fondation', 20, 'temps',
   `<p><b>Question de Léa.</b> « Est-ce un échec d’export ou une extraction terminée ? » Ouvre les capteurs de <code>poste01</code>, <code>web01</code> et <code>mon01</code>. Le portail affiche l’heure de Paris tandis que le collecteur conserve l’UTC. Annote la conversion et garde la valeur d’origine pour qu’un collègue puisse vérifier ton rapprochement.</p>
   <p>Le même identifiant fonctionnel apparaît des deux côtés du service. Le proxy attribue un point de terminaison et l’application indique le statut métier. Compare ces observations avec la demande d’exploitation et le ticket de métrologie. L’adresse de documentation du scénario sert de pivot contextuel, avec une source et un actif associés. Le périmètre établi reste révisable.</p>
-  <p><b>Passage au terminal.</b> <code>ir events web01</code> puis <code>grep -n T42 /capteurs/web01.log</code> donnent deux lectures de la même source avec un contexte différent. Utilise <code>ir events poste01</code> en parallèle pour corroborer le passage. Sur <code>poste01</code>, rapproche les événements Windows 4624, 4625 et 4688 et les connexions actives. Sur <code>web01</code> et <code>mon01</code>, lis les unités concernées avec <code>journalctl --utc</code>. Consigne les arbitrages sur le bastion.</p>`,
+  <p><b>Passage au terminal.</b> Sur <code>poste01</code>, rapproche les événements Windows 4624, 4625 et 4688 (<code>Get-WinEvent -FilterHashtable</code>, puis <code>| Format-List</code> pour lire le compte et le processus) et les connexions actives (<code>Get-NetTCPConnection</code>). Attention : PowerShell affiche <code>TimeCreated</code> à l’heure locale de Paris, une heure de plus que l’UTC en décembre. Sur <code>web01</code> et <code>mon01</code>, lis les unités concernées avec <code>journalctl --utc</code>. Consigne les arbitrages sur le bastion.</p>`,
   [
    objective('La référence UTC est choisie et la valeur d’origine est conservée.', L => L.assessment?.clock?.reference === 'UTC' && L.assessment.clock.keepOriginal),
    objective('Le journal applicatif et le proxy sont corroborés.', L => L.assessment?.sources?.includes('Journal applicatif') && L.assessment.sources.includes('Proxy')),
@@ -234,7 +244,7 @@ G.LABS = [
  lab(4, 'Intermédiaire', 25, 'coffre',
   `<p><b>Périmètre autorisé.</b> Le mandat signé porte sur web01 et la fenêtre T42. L’export est suspendu en amont et le canal de gestion reste disponible. Décide du premier relevé en fonction de la durée de vie de l’information. L’acquisition volatile du simulateur consigne l’état des processus et des connexions ; elle représente une collecte ciblée, sans image mémoire complète réelle.</p>
   <p>Exporte ensuite le journal brut avec sa période. Le simulateur produit deux objets horodatés. Recalcule les empreintes, examine le transfert au coffre RSSI et produis une copie de travail avec référence au manifeste. Une concordance témoigne de l’intégrité du flux collecté à partir du point de contrôle. L’origine et les conditions de collecte reposent aussi sur la provenance et le mandat.</p>
-  <p><b>Terminal web01.</b> Après le mandat, capture <code>ps auxf</code>, <code>ss -tpn</code> et <code>last -F</code> dans <code>/ir</code>. Regroupe ces relevés dans <code>volatile.tar</code> et les exports <code>journalctl -o export</code> dans <code>logs.tar</code>. Calcule les SHA-256 avant la copie, puis recalcule-les sur le support <code>/evidence</code>. <code>ir ingest</code> vérifie ces contrôles, dépose les originaux et crée les copies de travail.</p>`,
+  <p><b>Terminal web01.</b> Après le mandat, capture <code>ps auxf</code>, <code>ss -tpn</code> et <code>last -F</code> dans <code>/ir</code>. Regroupe ces relevés dans <code>volatile.tar</code> et les exports <code>journalctl -o export</code> dans <code>logs.tar</code>. Calcule les SHA-256 avant la copie, puis recalcule-les sur le support <code>/evidence</code>. Verse enfin chaque archive dans le dossier 17 de DFIR-IRIS avec l’API du datastore : <code>curl -sS -H @/root/.iris.hdr -F file_content=@/evidence/volatile.tar -F file_is_evidence=y 'https://iris.aurora.local/datastore/file/add/1?cid=17'</code>, puis la même chose pour <code>logs.tar</code>. IRIS recalcule le SHA-256, crée l’entrée dans Evidences et la garde passe au coffre.</p>`,
   [
    objective('Le mandat désigne web01 et la fenêtre T42.', L => L.assessment?.warrant?.host === 'web01' && L.assessment.warrant.window === 'Fenêtre T42'),
    objective('Le manifeste de web01 contient le volatil avant les journaux bruts.', L => L.pieces.filter(p => p.host === 'web01').map(p => p.kind).join(',') === 'volatile,logs'),
@@ -338,7 +348,7 @@ G.LABS = [
   `<p><b>Situation de relève.</b> La première cellule a documenté ses dépôts. Tu retrouves un premier rapport détaillé au CSIRT daté du 8 décembre à 09 h 30 UTC. Le 10 décembre, un terminal de guichet contient une seconde file qui échappe à l’inventaire initial. Le téléphone de Karim est joignable et Sofiane confirme l’existence d’un terminal de prêt.</p>
   <p><b>Conduite.</b> Réouvre le pilotage avant d’isoler le poste. Protège le canal de gestion et la collecte autorisée. Transfère les deux pièces au coffre, puis neutralise la file en gardant la voie de prêt. Le billet de recette doit laisser un seul passage. Compare la situation de service, les scellés et les écritures avant d’établir le rapport final.</p>
   <p><b>Clôture.</b> Le CSIRT attend une description de la gravité, de l’impact, de la cause probable, des mesures appliquées et des effets transfrontières connus. Le rapport final dépend de l’horloge ouverte par le dépôt détaillé. Les tâches du retour d’expérience doivent avoir des titulaires, des dates et des essais vérifiables. Dans Relève, relis les références qui permettent à la prochaine garde de poursuivre le suivi.</p>
-  <p>Dans PowerShell sur <code>poste01</code>, conserve d’abord les processus et les connexions avec <code>Export-Csv</code>, puis exporte les canaux Security et System avec <code>wevtutil epl</code>. Calcule les empreintes des deux archives avant et après copie sur <code>E:\\Evidence</code>, puis remets-les avec <code>ir ingest</code>. Le bastion permet de relire les échéances avec <code>ir deadlines</code>. Le rapport final s’articule avec les transmissions précédentes, chacune conservée avec son propre reçu.</p>`,
+  <p>Dans PowerShell sur <code>poste01</code>, conserve d’abord les processus et les connexions avec <code>Export-Csv</code>, puis exporte les canaux Security et System avec <code>wevtutil epl</code>. Calcule les empreintes des deux archives avant et après copie sur <code>E:\\Evidence</code>, puis verse-les dans DFIR-IRIS avec <code>curl.exe</code> (API du datastore, <code>-F file_is_evidence=y</code>), une archive après l’autre. Le bastion permet de relire les échéances avec <code>ir deadlines</code>. Le rapport final s’articule avec les transmissions précédentes, chacune conservée avec son propre reçu.</p>`,
   [
    objective('La file secondaire déclenche la réouverture P1 avec le pilote informé.', L => L.priority === 'P1' && L.records.reopen?.target === 'Nouvelle file' && L.records.reopen.control === 'Pilote informé'),
    objective('poste01 est isolé avec gestion et alimentation préservées.', L => IR.status(L).quarantine && IR.status(L).management && L.assets.poste01.power),
