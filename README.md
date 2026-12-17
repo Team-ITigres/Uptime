@@ -1,7 +1,7 @@
 Ceci est la liste de tous les points à améliorer pour toi, continue dans ta méthode de travail actuelle. Une fois que tu as finis une tache tu écris "FINI", nous on te remet des commentaires, et une fois que ce sera vraiment fini, on supprimera la ligne. 
 
 
-- Met un system de compte avec chacun sa progression, avec BDD et tout ca, on ne veut plus que ce soit stocké dans le navigateur. On veut un system de compte simple, juste Pseudo et mdp, pas de sécurité mdp minimale. EN ATTENTE
+- Met un system de compte avec chacun sa progression, avec BDD et tout ca, on ne veut plus que ce soit stocké dans le navigateur. On veut un system de compte simple, juste Pseudo et mdp, pas de sécurité mdp minimale. FINI
 
 - Concernant le parcours, on veut tout changer, on veut un parcours par domaine, à savoir Réseau, Cloud, Système et Management. Donc regroupe tout comme il faut. Surtout met les plus simple au début, par exemple DNS NTP tout ca devraient etre au début du parcours réseeaux. Et on devrait pouvoir commencer n'importe quel parcours et un avancement par un par un. FINI -> NON : il reste la barre verte à travailler, on veut que la barre passe d'un cours à l'autre uniquement quand le cours est fini à 100%, le reste reste inchangé
 
