@@ -173,11 +173,12 @@
 };
 
 const nav={
- 'Pilotage':{home:'Vue d’ensemble',sessions:'Sessions',inventory:'Inventaire',audit:'Conformité',matrix:'Droits effectifs'},
- 'Serveur de stratégie':{server:'Service RADIUS',clients:'Clients RADIUS',policies:'Stratégies',coverage:'Couverture',filters:'Segmentation'},
- 'Accès':{switch:'Commutateur',ports:'Interfaces',wifi:'Contrôleur Wi-Fi',devices:'Terminaux',exceptions:'Dérogations MAB',network:'Dépendances'},
- 'Investigation':{logs:'Journaux',account:'Comptabilité',counters:'Compteurs',trace:'Décision',packets:'Messages',flow:'Test de flux',history:'Historique'},
- 'Changements':{rollout:'Déploiement',outage:'Perte du serveur',dependencies:'Sensibilité',forecast:'Projection',calendar:'Échéances',backup:'Sauvegardes',notes:'Main courante'},
+ 'Tableau de bord':{home:'Vue d’ensemble',matrix:'Droits effectifs'},
+ 'Visibilité contextuelle':{sessions:'Sessions',inventory:'Inventaire',devices:'Terminaux',audit:'Conformité'},
+ 'Opérations':{logs:'Journaux',account:'Comptabilité',counters:'Compteurs',trace:'Décision',packets:'Messages',flow:'Test de flux',history:'Historique'},
+ 'Stratégie':{policies:'Stratégies',coverage:'Couverture',filters:'Segmentation',exceptions:'Dérogations MAB'},
+ 'Administration':{server:'Service RADIUS',clients:'Clients RADIUS',switch:'Commutateur',ports:'Interfaces',wifi:'Contrôleur Wi-Fi',network:'Dépendances',backup:'Sauvegardes'},
+ 'Centres de travail':{rollout:'Déploiement',outage:'Perte du serveur',dependencies:'Sensibilité',forecast:'Projection',calendar:'Échéances',notes:'Main courante'},
  'Atelier':{faults:'Incidents',commands:'Guide CLI',guide:'Procédures',dictionary:'Paramètres'}
 }
 const titles=Object.assign({},...Object.values(nav),{device:'Dossier du terminal',event:'Détail de l’événement',policy:'Stratégie réseau',port:'Interface',client:'Client RADIUS',fault:'Fiche de panne',compare:'Comparaison',resource:'Profil de trafic',case:'Procédure',activity:'Chronologie',tests:'Recette',settings:'Configuration active'})
@@ -206,7 +207,7 @@ function table(headers,rows,options={}){
  const cols=headers.split('|')
  if(!rows.length)return '<p class="nc-empty">'+esc(options.empty||'Aucune entrée pour ce périmètre.')+'</p>'
  const filter=options.search??rows.length>4
- return '<div class="nc-dataset">'+(filter?'<div class="nc-search"><label>Filtrer <input type="search" placeholder="Nom, adresse, état…" autocomplete="off"></label><output aria-live="polite">'+rows.length+' lignes</output></div>':'')+'<div class="nc-scroll" tabindex="0" role="region" aria-label="'+esc(options.caption||cols.join(', '))+'"><table><thead><tr>'+cols.map((name,i)=>'<th scope="col" aria-sort="none">'+button(name,'sort',i,'sort')+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(value=>'<td>'+(typeof value==='string'&&/^<(?:button|span|div|strong|code|small)/.test(value)?value:esc(value))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>'
+ return '<div class="nc-dataset">'+(filter?'<div class="nc-search"><label><span>Filtrer</span><input type="search" placeholder="Nom, adresse, état…" autocomplete="off"></label><output aria-live="polite">'+rows.length+' lignes</output></div>':'')+'<div class="nc-scroll" tabindex="0" role="region" aria-label="'+esc(options.caption||cols.join(', '))+'"><table><thead><tr>'+cols.map((name,i)=>'<th scope="col" aria-sort="none">'+button(name,'sort',i,'sort')+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(value=>'<td>'+(typeof value==='string'&&/^<(?:button|span|div|strong|code|small)/.test(value)?value:esc(value))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>'
 }
 function options(values,value){
  return values.map(item=>{const [key,label]=Array.isArray(item)?item:[item,item];return '<option value="'+esc(key)+'" '+(String(key)===String(value)?'selected':'')+'>'+esc(label)+'</option>'}).join('')
@@ -293,8 +294,7 @@ function overview(L){
  const all=N.inventory(L),authorized=all.filter(x=>x.session?.authorized),excess=all.filter(x=>x.excess.length),missing=all.filter(x=>x.missing.length)
  const changed=all.filter(x=>x.change.length)
  const priority=all.filter(x=>!x.compliant)
- return '<div class="nc-hero"><div><small>AURORA · SIÈGE ET BILLETTERIE</small><h2>Admission réseau</h2><p>Du premier échange à l’application métier</p></div>'+verdict(L.server.up,'Service actif','Service arrêté')+'</div>'+
- cards([['Autorisés',authorized.length+' / '+all.length,'Sessions installées','sessions'],['Accès manquants',missing.length,'Services attendus injoignables','matrix'],['Droits excessifs',excess.length,'Terminaux à restreindre','audit'],['Dérive',changed.length,'Sessions à rapprocher','inventory']])+
+ return cards([['Autorisés',authorized.length+' / '+all.length,'Sessions installées','sessions'],['Accès manquants',missing.length,'Services attendus injoignables','matrix'],['Droits excessifs',excess.length,'Terminaux à restreindre','audit'],['Dérive',changed.length,'Sessions à rapprocher','inventory']])+
  panel('Prises du pilote','<div class="nc-rack">'+Object.values(L.ports).map(p=>{
  const group=all.filter(x=>x.port===p.name)
  return '<button type="button" class="nc-jack nc-'+(group.every(x=>x.compliant)?'healthy':'attention')+'" data-command="go" data-value="'+(p.number?'port/'+p.number:'wifi')+'"><strong>'+esc(p.number||'Wi-Fi')+'</strong><span>'+esc(p.mode)+'</span><small>'+group.length+' identité'+(group.length>1?'s':'')+'</small></button>'
@@ -429,13 +429,14 @@ function networkPage(L){
  toolbar(link('Sensibilité aux pannes','dependencies'),link('Tester un flux','flow'))
 }
 const dateLabel=e=>e.date+' UTC'
+const replyBadge=v=>/^(Access-Accept|CoA-ACK|Disconnect-ACK)$/.test(v)?badge(v,true):/^(Access-Reject|Timeout|CoA-NAK|Disconnect-NAK)$/.test(v)?badge(v,false):v
 const eventLink=e=>link('#'+e.id,'event/'+e.id)
 const logTypes=['Admission','Accounting','CoA','Sonde','Fin','CLI','Configuration','Sauvegarde','Restauration','Note','Horloge']
 function logsPage(L,kind){
  const events=L.ev.slice().reverse().filter(e=>!kind||e.type===kind)
  return toolbar(link('Tous','logs'),...logTypes.map(type=>link(type,'logs/'+type)))+
  panel('Journal du pilote',table('N°|Date|Type|Terminal|Réponse|Motif|Session',events.map(e=>[
- eventLink(e),dateLabel(e),e.type,e.device?deviceLink(L.devices[e.device]):'—',e.reply||e.code||e.status,
+ eventLink(e),dateLabel(e),e.type,e.device?deviceLink(L.devices[e.device]):'—',replyBadge(e.reply||e.code||e.status),
  e.reason||e.blocker||e.cause||e.name||'—',e.sid||e.session
  ])), 'Les événements sont en UTC. Les codes du simulateur figurent dans Motif et les correspondances NPS dans la fiche d’admission.')
 }
@@ -681,8 +682,12 @@ function sortDataset(buttonEl,column){
 }
 function markup(L){
  const route=L.ui.route,key=route.split('/')[0]
- return '<header class="nc-appbar"><a class="nc-skip" href="#nc-view">Aller au contenu</a><div class="nc-brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M6 7.5h2m2 0h2m-6 9h2m2 0h2m4-9h2m-2 9h2"/></svg><div><strong>Accès réseau</strong><small>SRV-NPS01 · Aurora</small></div></div>'+
- '<div class="nc-appstatus">'+badge(L.server.platform)+badge(L.server.up?'En service':'Arrêté',L.server.up)+'<time>'+esc(N.clock(L))+' UTC</time></div></header>'+
+ const active=family[key]||key,group=Object.keys(nav).find(g=>active in nav[g])||'Tableau de bord'
+ const glyph=(d,label)=>'<span class="nc-tool" title="'+label+'" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5">'+d+'</svg></span>'
+ return '<header class="nc-appbar"><a class="nc-skip" href="#nc-view">Aller au contenu</a><div class="nc-brand"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg><strong>Contrôle d’accès réseau</strong><span class="nc-crumb">'+esc(group)+' · '+esc(titles[key]||'Vue d’ensemble')+'</span></div>'+
+ '<div class="nc-appstatus">'+badge(L.server.platform)+badge(L.server.up?'En service':'Arrêté',L.server.up)+'<time>'+esc(N.clock(L))+' UTC</time>'+
+ glyph('<circle cx="8.5" cy="8.5" r="5"/><path d="M12.3 12.3l4.4 4.4"/>','Rechercher')+glyph('<circle cx="10" cy="10" r="7.3"/><path d="M7.8 7.8a2.3 2.3 0 0 1 4.4.8c0 1.6-2.2 1.9-2.2 3.4M10 14.4v.2"/>','Aide')+glyph('<path d="M5.2 13.8V9a4.8 4.8 0 0 1 9.6 0v4.8l1.4 1.6H3.8z"/><path d="M8.2 16.8a1.9 1.9 0 0 0 3.6 0"/>','Notifications')+
+ '<span class="nc-user" aria-label="Connecté : admin sur SRV-NPS01"><span aria-hidden="true">AD</span>admin · SRV-NPS01</span></div></header>'+
  '<div class="nc-shell"><nav class="nc-nav" aria-label="Vues de l’atelier">'+navMarkup(route)+'</nav>'+
  '<main class="nc-view" id="nc-view" tabindex="-1"><div class="nc-pagehead"><h2 tabindex="-1">'+esc(titles[key]||'Vue d’ensemble')+'</h2>'+button('Actualiser','refresh','','subtle')+'</div>'+
  routeContents(L,route)+'</main></div><output class="nc-status" role="status" aria-live="polite"></output><div class="nc-dialog-slot"></div>'

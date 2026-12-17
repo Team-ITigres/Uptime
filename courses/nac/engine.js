@@ -788,6 +788,21 @@
       .join("\n");
   }
   const headings = (cols, rows) => display([cols.split("|"), ...rows]);
+  // Affichage IOS : adresse MAC pointée, méthode en minuscules, champ aligné à droite avant « : »
+  const dotted = (mac) => {
+    const h = String(mac).replace(/[.:-]/g, "").toLowerCase();
+    return h.slice(0, 4) + "." + h.slice(4, 8) + "." + h.slice(8, 12);
+  };
+  const methodName = (m) => (m === "MAB" ? "mab" : m === "Aucun" || !m ? "none" : "dot1x");
+  const longName = (port) => String(port).replace(/^Gi(?=\d)/, "GigabitEthernet");
+  const fieldsRight = (obj, width = 22) =>
+    Object.entries(obj)
+      .map(([k, v]) => k.padStart(width) + ":  " + (v ?? "—"))
+      .join("\n");
+  const column = (rows, widths) =>
+    rows
+      .map((row) => row.map((v, i) => String(v ?? "").padEnd(widths[i] || 0)).join("").trimEnd())
+      .join("\n");
   const fail = (message) => {
     throw new Error("% " + message);
   };
@@ -856,7 +871,7 @@
       acl: Object.keys(L.acls),
       device: N.list(L).flatMap((d) => [d.name, String(d.id)]),
       service: Object.keys(N.services),
-      mac: N.list(L).map((d) => d.mac),
+      mac: N.list(L).map((d) => dotted(d.mac)),
       fault: Object.keys(N.faults),
       file: Object.keys(L.files),
     };
@@ -1052,9 +1067,11 @@
       return e.message;
     }
   }
+  const building = (text) =>
+    "Building configuration...\n\nCurrent configuration : " + (text.length + 1) + " bytes\n!\n" + text;
   function interfaceConfig(p) {
     return [
-      "interface " + p.name,
+      "interface " + longName(p.name),
       " description " + p.description,
       " switchport mode access",
       " switchport access vlan " + p.vlan,
@@ -1110,25 +1127,42 @@
       .join("\n");
   }
   function detail(r) {
-    return records({
-      Interface: r.port,
-      "MAC Address": r.mac,
-      "User-Name": r.identity,
-      Status: r.authorized ? "Authorized" : "Unauthorized",
-      Domain: r.domain,
-      "Oper control": r.mode,
-      "Common Session ID": r.sid,
-      Method: r.method,
-      "RADIUS response": r.reply,
-      "Local result": r.reason,
-      Policy: r.rule,
-      "Requested VLAN": r.assigned?.vlan,
-      "Operational VLAN": r.vlan || "Blocked",
-      Filter: r.acl,
-      "Security Group": r.tag,
-      "Session timeout": r.timeout,
-      "Accounting at start": r.account ? "Yes" : "No",
-    });
+    const dot = methodName(r.method) === "dot1x",
+      ok = r.reply === "Access-Accept";
+    return [
+      fieldsRight({
+        Interface: longName(r.port),
+        "MAC Address": dotted(r.mac),
+        "User-Name": r.identity,
+        Status: r.authorized ? "Authorized" : "Unauthorized",
+        Domain: r.domain,
+        "Oper control dir": "both",
+        "Session timeout": r.timeout ? r.timeout + "s (server)" : "N/A",
+        "Common Session ID": r.sid,
+      }),
+      "",
+      "Server Policies:",
+      fieldsRight({
+        "Vlan Group": r.assigned?.vlan ? "Vlan: " + r.assigned.vlan : "—",
+        "ACS ACL": r.acl,
+        SGT: r.tag != null ? String(r.tag).padStart(4, "0") + "-00" : "—",
+      }),
+      "",
+      "Method status list:",
+      "       Method           State",
+      "        " + (dot ? "dot1x" : "mab").padEnd(16) + (ok ? "Authc Success" : "Authc Failed"),
+      "",
+      "Lab diagnostics (simulateur Aurora):",
+      fieldsRight({
+        "Oper control": r.mode,
+        "RADIUS response": r.reply,
+        "Local result": r.reason,
+        Policy: r.rule,
+        "Requested VLAN": r.assigned?.vlan,
+        "Operational VLAN": r.vlan || "Blocked",
+        "Accounting at start": r.account ? "Yes" : "No",
+      }),
+    ].join("\n");
   }
   function executeCommand(S, parsed) {
     const { entry, values: v, no, mode } = parsed,
@@ -1182,106 +1216,205 @@
       case "portSessions":
         return view(
           "sessions",
-          headings(
-            "Interface|MAC Address|Method|Domain|Status|Session ID",
-            sessions.map((r) => [
-              r.port,
-              r.mac,
-              r.method,
-              r.domain,
-              r.authorized ? "Auth" : "Unauth",
-              r.sid,
-            ])
-          )
+          sessions.length
+            ? column(
+                [
+                  ["Interface", "MAC Address", "Method", "Domain", "Status", "Fg", "Session ID"],
+                ],
+                [25, 15, 8, 8, 7, 4]
+              ) +
+              "\n" + "-".repeat(76) + "\n" +
+              column(
+                sessions.map((r) => [
+                  r.port,
+                  dotted(r.mac),
+                  methodName(r.method),
+                  r.domain,
+                  r.authorized ? "Auth" : "Unauth",
+                  "",
+                  r.sid,
+                ]),
+                [25, 15, 8, 8, 7, 4]
+              ) +
+              "\n\nKey to Session Events Blocked Status Flags:\n\n  A - Applying Policy (multi-line status for details)\n  D - Awaiting Deletion\n  F - Final Removal in progress\n  I - Awaiting IIF ID allocation\n  P - Pushed Session\n  R - Removing User Profile (multi-line status for details)\n  U - Applying User Profile (multi-line status for details)\n  X - Unknown Blocker\n\nRunnable methods list:\n   Handle  Priority  Name\n     13       5      dot1x\n     14      20      mab"
+            : "No sessions match supplied criteria."
         );
       case "details":
       case "macDetails":
       case "portDetails":
         sessions.forEach((r) => (L.seen["detail" + r.device] = r.sid));
-        return sessions.map(detail).join("\n\n") || "% No sessions found";
+        return sessions.map(detail).join("\n\n") || "No sessions match supplied criteria.";
       case "dot":
       case "dotPort":
-        return headings(
-          "Interface|PAE|Control|MAB|Order|Tx|Retries|Supplicants",
+        return (
+          (p ? "" : "Sysauthcontrol              " + (w.system ? "Enabled" : "Disabled") + "\nDot1x Protocol Version            3\n\n") +
           ports
             .filter((x) => !p || x === p)
-            .map((x) => [
-              x.name,
-              x.pae ? "AUTHENTICATOR" : "DISABLED",
-              x.auto ? "AUTO" : "FORCE-AUTH",
-              x.mab ? "on" : "off",
-              x.order,
-              x.tx,
-              x.retries,
-              group.filter((d) => d.port === x.number && d.supplicant && d.online).length,
-            ])
+            .map((x) => {
+              const title = "Dot1x Info for " + longName(x.name);
+              const clients = group.filter((d) => d.port === x.number && d.supplicant && d.online);
+              return (
+                title + "\n" + "-".repeat(title.length) + "\n" +
+                [
+                  ["PAE", x.pae ? "AUTHENTICATOR" : "NONE"],
+                  ["PortControl", x.auto ? "AUTO" : "FORCE_AUTHORIZED"],
+                  ["ControlDirection", "Both"],
+                  ["HostMode", x.domain.toUpperCase().replace("-", "_")],
+                  ["QuietPeriod", 60],
+                  ["ServerTimeout", 0],
+                  ["SuppTimeout", 30],
+                  ["ReAuthMax", 2],
+                  ["MaxReq", x.retries],
+                  ["TxPeriod", x.tx],
+                ]
+                  .map(([k, v]) => k.padEnd(26) + "= " + v)
+                  .join("\n") +
+                (action === "dotPort"
+                  ? "\n\nDot1x Authenticator Client List\n-------------------------------\n" +
+                    (clients
+                      .map((d) => {
+                        const r = L.sessions[d.id];
+                        return [
+                          ["EAP Method", r?.method === "PEAP" ? "PEAP" : r?.method === "TEAP" ? "TEAP" : "TLS"],
+                          ["Supplicant", dotted(d.mac)],
+                          ["Session ID", r?.sid || "—"],
+                          ["Auth SM State", r?.authorized ? "AUTHENTICATED" : "HELD"],
+                          ["Auth BEND SM State", "IDLE"],
+                        ]
+                          .map(([k, v]) => "    " + k.padEnd(22) + "= " + v)
+                          .join("\n");
+                      })
+                      .join("\n\n") || "    No supplicant on this port")
+                  : "")
+              );
+            })
+            .join("\n\n")
         );
       case "dotStats":
-        return headings(
-          "Interface|EAP attempts|Authorized|Silent",
-          ports.map((x) => {
+        return ports
+          .map((x) => {
             const logs = L.ev.filter(
               (e) => e.type === "Admission" && e.port === x.name && e.method !== "MAB"
             );
-            return [
-              x.name,
-              logs.filter((e) => e.request).length,
-              logs.filter((e) => e.authorized).length,
-              logs.filter((e) => e.reason === "SILENT").length,
-            ];
+            const answered = logs.filter((e) => e.request).length,
+              silent = logs.filter((e) => e.reason === "SILENT").length,
+              last = N.list(L).find((d) => d.port === x.number && d.supplicant);
+            const title = "Dot1x Authenticator Port Statistics for " + longName(x.name);
+            return (
+              title + "\n" + "-".repeat(title.length) + "\n" +
+              "RxStart = 0     RxLogoff = 0    RxResp = " + answered + "      RxRespID = " + answered + "\n" +
+              "RxInvalid = 0   RxLenErr = 0    RxTotal = " + 2 * answered + "\n" +
+              "TxReq = " + answered + "       TxReqID = " + (answered + silent * (x.retries + 1)) + "     TxTotal = " + (2 * answered + silent * (x.retries + 1)) + "\n" +
+              "RxVersion = 3   LastRxSrcMAC = " + (answered && last ? dotted(last.mac) : "0000.0000.0000")
+            );
           })
+          .join("\n\n");
+      case "radiusStats": {
+        const c = N.radiusCounters(L, N.host);
+        const row = (label, auth, acct) =>
+          label.padStart(30) + ": " + String(auth).padStart(9) + String(acct).padStart(11) + String(typeof auth === "number" && typeof acct === "number" ? auth + acct : "NA").padStart(11);
+        return view(
+          "stats",
+          [
+            " ".repeat(34) + "Auth.      Acct.       Both",
+            row("Total responses seen", c.accept + c.reject, c.accounting),
+            row("Packets with responses", c.accept + c.reject, c.accounting),
+            row("Packets without responses", c.timeout, 0),
+            "Access Rejects".padStart(30) + ": " + String(c.reject).padStart(9),
+            "Access Accepts".padStart(30) + ": " + String(c.accept).padStart(9),
+            row("Number of Radius timeouts", c.timeout * (w.retransmit + 1), 0),
+            row("Duplicate ID detects", 0, 0),
+            row("Buffer Allocation Failures", 0, 0),
+            "",
+            "Source port range: [1645 - 1646] / RADIUS packets sent locally: " + c.requests,
+            "Lab counters: local decisions " + c.local + ", TLS abandoned " + c.abandon + ", sessions installed " + c.installed,
+            "Accounting records: Start " + c.starts + ", Interim " + c.updates + ", Stop " + c.stops,
+          ].join("\n")
         );
-      case "radiusStats":
-        return view("stats", records(N.radiusCounters(L, N.host)));
-      case "servers":
-        return records({
-          Server: w.radius,
-          "Authentication port": w.auth,
-          "Accounting port": w.acct,
-          "Source interface": w.source,
-          Timeout: w.timeout,
-          Retransmit: w.retransmit,
-          "Last reply": L.ev
-            .filter((e) => e.type === "Admission" && e.nas === N.host && e.request)
-            .at(-1)?.reply,
-        });
-      case "methods":
-        return records({
-          AAA: w.aaa,
-          "dot1x default": w.login ? "group radius" : "unset",
-          "network default": w.authorize ? "group radius" : "unset",
-          "accounting dot1x": w.account ? "start-stop group radius" : "unset",
-        });
+      }
+      case "servers": {
+        const last = L.ev
+          .filter((e) => e.type === "Admission" && e.nas === N.host && e.request)
+          .at(-1);
+        const c = N.radiusCounters(L, N.host);
+        const up = !last || last.reply !== "Timeout";
+        return [
+          "RADIUS: id 1, priority 1, host " + w.radius + ", auth-port " + w.auth + ", acct-port " + w.acct + ", hostname NPS01",
+          "     State: current " + (up ? "UP" : "DEAD") + ", duration " + (up ? 3600 : 0) + "s, previous duration 0s",
+          "     Dead: total time " + (up ? 0 : 30) + "s, count " + (up ? 0 : 1),
+          "     Quarantined: No",
+          "     Authen: request " + c.requests + ", timeouts " + c.timeout + ", failover 0, retransmission " + c.timeout * w.retransmit,
+          "             Response: accept " + c.accept + ", reject " + c.reject + ", challenge 0",
+          "             Response: unexpected 0, server error 0, incorrect 0, time 0ms",
+          "             Transaction: success " + (c.accept + c.reject) + ", failure " + c.timeout,
+          "             Throttled: transaction 0, timeout 0, failure 0",
+          "     Author: request 0, timeouts 0, failover 0, retransmission 0",
+          "     Account: request " + c.accounting + ", timeouts 0, failover 0, retransmission 0",
+          "             Request: start " + c.starts + ", interim " + c.updates + ", stop " + c.stops,
+          "     Elapsed time since counters last cleared: 0m",
+          "     Estimated Outstanding Access Transactions: 0",
+          "     Requests per minute past hour:",
+          "             high - 0 hours, 0 minutes ago: " + c.requests,
+          "     Last reply: " + (last?.reply || "none") + " (timeout " + w.timeout + "s, retransmit " + w.retransmit + ")",
+        ].join("\n");
+      }
+      case "methods": {
+        const ml = (queue, set, kind) =>
+          queue + "\n  name=default valid=" + (set && w.aaa ? "TRUE" : "FALSE") + " id=0 :state=ALIVE : " + (set ? kind : "(not configured)");
+        if (!w.aaa) return "% AAA is not enabled (no aaa new-model)";
+        return [
+          ml("authen queue=AAA_ML_AUTHEN_DOT1X", w.login, "SERVER_GROUP radius"),
+          ml("author queue=AAA_ML_AUTHOR_NET", w.authorize, "SERVER_GROUP radius"),
+          ml("acct queue=AAA_ML_ACCT_DOT1X", w.account, "[START-STOP] SERVER_GROUP radius"),
+          "",
+          "permanent lists",
+          "  name=Permanent Enable None valid=TRUE id=0 :state=ALIVE : ENABLE  NONE",
+        ].join("\n");
+      }
       case "running":
-        return view("running", config(L));
+        return view("running", building(config(L)));
       case "runningPort":
-        return interfaceConfig(p);
+        return building(interfaceConfig(p));
       case "startup":
         return L.startup
           ? config(L.startup)
           : "% Non-volatile configuration memory is not present";
       case "status":
-        return headings(
-          "Port|Name|Status|VLAN|Voice",
-          ports.map((x) => [
-            x.name,
-            x.description,
-            !x.up
-              ? "disabled"
-              : wired.some((d) => d.online && d.port === x.number)
-              ? "connected"
-              : "notconnect",
-            x.vlan,
-            x.voice || "-",
-          ])
+        return column(
+          [
+            ["Port", "Name", "Status", "Vlan", "Duplex", "Speed", "Type"],
+            ...ports.map((x) => {
+              const st = !x.up
+                ? "disabled"
+                : wired.some((d) => d.online && d.port === x.number)
+                ? "connected"
+                : "notconnect";
+              return [
+                x.name,
+                x.description.slice(0, 18),
+                st,
+                x.vlan,
+                st === "connected" ? "a-full" : "auto",
+                st === "connected" ? "a-1000" : "auto",
+                "10/100/1000BaseTX",
+              ];
+            }),
+          ],
+          [10, 19, 13, 11, 7, 7]
         );
-      case "trunk":
-        return (
-          "Port      Mode     Status\nGi1/0/24  on       trunking\nVlans allowed on trunk\n" +
-          w.trunk.join(",") +
-          "\nVlans allowed and active\n" +
-          w.trunk.filter((i) => w.vlans.includes(i)).join(",")
-        );
+      case "trunk": {
+        const pr = (h, v) => "Port        " + h + "\nGi1/0/24    " + v;
+        return [
+          "Port        Mode             Encapsulation  Status        Native vlan",
+          "Gi1/0/24    on               802.1q         trunking      1",
+          "",
+          pr("Vlans allowed on trunk", w.trunk.join(",")),
+          "",
+          pr("Vlans allowed and active in management domain", w.trunk.filter((i) => w.vlans.includes(i)).join(",") || "none"),
+          "",
+          pr("Vlans in spanning tree forwarding state and not pruned", w.trunk.filter((i) => w.vlans.includes(i)).join(",") || "none"),
+        ].join("\n");
+      }
       case "switchport":
         return records({
           Name: p.name,
@@ -1292,43 +1425,63 @@
           "Host Mode": p.domain,
         });
       case "vlans":
-      case "vlan":
-        return headings(
-          "VLAN|Name|Status|Local ports",
-          w.vlans
-            .filter((n) => !v.vlan || n === v.vlan)
-            .map((n) => [
-              n,
-              "VLAN" + String(n).padStart(4, "0"),
-              "active",
-              ports
-                .filter((x) => x.vlan === n || x.voice === n)
-                .map((x) => x.name)
-                .join(","),
-            ])
+      case "vlan": {
+        const shown = w.vlans.filter((n) => !v.vlan || n === v.vlan);
+        if (v.vlan && !shown.length) return "VLAN id " + v.vlan + " not found in current VLAN database";
+        return column(
+          [
+            ["VLAN", "Name", "Status", "Ports"],
+            ["----", "--------------------------------", "---------", "-------------------------------"],
+            ...shown.flatMap((n) => {
+              const names = ports.filter((x) => x.vlan === n || x.voice === n).map((x) => x.name);
+              const chunks = [];
+              for (let i = 0; i < names.length; i += 4) chunks.push(names.slice(i, i + 4).join(", ") + (i + 4 < names.length ? "," : ""));
+              return [[n, "VLAN" + String(n).padStart(4, "0"), "active", chunks[0] || ""], ...chunks.slice(1).map((c) => ["", "", "", c])];
+            }),
+          ],
+          [5, 33, 10]
         );
+      }
       case "macs":
-      case "macPort":
-        return headings(
-          "Vlan|Mac Address|Type|Ports",
-          group
-            .filter((d) => d.online && N.port(L, d).up && L.sessions[d.id]?.vlan)
-            .map((d) => [L.sessions[d.id].vlan, d.mac, "DYNAMIC", N.port(L, d).name])
+      case "macPort": {
+        const rows = group
+          .filter((d) => d.online && N.port(L, d).up && L.sessions[d.id]?.vlan)
+          .map((d) => [String(L.sessions[d.id].vlan).padStart(4), dotted(d.mac), "STATIC", N.port(L, d).name]);
+        return (
+          "          Mac Address Table\n-------------------------------------------\n\n" +
+          column([["Vlan", "Mac Address", "Type", "Ports"], ["----", "-----------", "--------", "-----"], ...rows], [8, 18, 12]) +
+          "\nTotal Mac Addresses for this criterion: " + rows.length
         );
-      case "lldp":
-        return group
-          .filter((d) => d.online && N.port(L, d).up)
-          .map((d) =>
-            records({
-              "Local Intf": N.port(L, d).name,
-              "Chassis id": d.mac,
-              "System Name": d.name,
-              Capability: d.lldp,
-            })
-          )
-          .join("\n\n");
+      }
+      case "lldp": {
+        const rows = group.filter((d) => d.online && N.port(L, d).up);
+        return (
+          rows
+            .map((d) =>
+              "------------------------------------------------\n" +
+              [
+                "Local Intf: " + N.port(L, d).name,
+                "Chassis id: " + dotted(d.mac),
+                "Port id: " + dotted(d.mac),
+                "Port Description: " + (d.lldp === "Telephone" ? "SW PORT" : "LAN"),
+                "System Name: " + d.name,
+                "",
+                "System Capabilities: " + (d.lldp === "Telephone" ? "B,T" : "W"),
+                "Enabled Capabilities: " + (d.lldp === "Telephone" ? "T" : "W"),
+              ].join("\n")
+            )
+            .join("\n\n") + "\n\nTotal entries displayed: " + rows.length
+        );
+      }
       case "acl":
-      case "acls":
+      case "acls": {
+        const ace = (svc) =>
+          svc === "*" ? "permit ip any any"
+          : svc === "DHCP" ? "permit udp any eq bootpc any eq bootps"
+          : svc === "DNS" ? "permit udp any any eq domain"
+          : svc === "Temps" ? "permit udp any any eq ntp"
+          : svc === "PKI" ? "permit tcp any any eq www"
+          : "permit ip any object-group SVC-" + svc.toUpperCase().normalize("NFD").replace(/[^A-Z0-9]/g, "");
         return lines(
           Object.entries(L.acls)
             .filter(([name]) =>
@@ -1339,39 +1492,42 @@
             )
             .map(
               ([name, items]) =>
-                "Service ACL " +
-                name +
-                "\n" +
-                lines(items.map((s, i) => " " + 10 * (i + 1) + " permit " + s)) +
-                "\n implicit deny"
+                "Extended IP access list " + name + "\n" +
+                lines([...items.map((x) => ace(x)), "deny ip any any"].map((t, i) => "    " + 10 * (i + 1) + " " + t))
             )
         );
-      case "tags":
-        return headings(
-          "MAC|SGT|Interface|Source",
-          sessions
-            .filter((r) => r.authorized)
-            .map((r) => [r.mac, r.tag, r.port, "RADIUS"])
+      }
+      case "tags": {
+        const rows = sessions.filter((r) => r.authorized);
+        return (
+          "Active IPv4-SGT Bindings Information\n\n" +
+          column([["IP Address / MAC", "SGT", "Source"], ["================", "===", "======"], ...rows.map((r) => [dotted(r.mac) + " (" + r.port + ")", r.tag, "LOCAL"])], [36, 8]) +
+          "\n\nIP-SGT Active Bindings Summary\n============================================\nTotal number of LOCAL  bindings = " + rows.length + "\nTotal number of active bindings = " + rows.length
         );
-      case "log":
-        return lines(
-          L.ev
-            .filter((e) => e.nas === N.host || e.type === "CLI")
-            .map((e) =>
-              [
-                e.date,
-                e.type,
-                e.port,
-                e.sid || e.session,
-                e.reply,
-                e.reason,
-                e.status,
-                e.command,
-              ]
-                .filter(Boolean)
-                .join(" ")
-            )
+      }
+      case "log": {
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const stamp = (e) => {
+          const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2}:\d{2})/.exec(e.date || "");
+          return m ? "*" + months[+m[2] - 1] + " " + +m[3] + " " + m[4] + ".000: " : "*";
+        };
+        const msg = (e) => {
+          const d = L.devices[e.device], who = d ? "(" + dotted(d.mac) + ")" : "";
+          const tail = " on Interface " + (e.port || "?") + " AuditSessionID " + (e.sid || e.session || "-");
+          if (e.type === "CLI") return "%SYS-5-CONFIG_I: Configured from console by admin on vty0 (" + (e.command || "") + ")";
+          if (e.type === "Admission") {
+            if (e.reply === "Timeout") return "%RADIUS-4-RADIUS_DEAD: RADIUS server " + w.radius + ":" + w.auth + "," + w.acct + " is not responding. [lab " + e.reason + "]";
+            if (e.authorized) return "%SESSION_MGR-5-SUCCESS: Authorization succeeded for client " + who + tail;
+            return "%" + (e.method === "MAB" ? "MAB" : "DOT1X") + "-5-FAIL: Authentication failed for client " + who + tail + " [lab " + (e.reason || e.reply) + "]";
+          }
+          if (e.type === "Accounting") return "%AAA-6-ACCT: " + e.status + " record for client " + who + tail;
+          return "%AURORA-6-" + String(e.type).toUpperCase().normalize("NFD").replace(/[^A-Z]/g, "") + ": " + [e.port, e.sid || e.session, e.reply, e.reason, e.status].filter(Boolean).join(" ");
+        };
+        return (
+          "Syslog logging: enabled (0 messages dropped, 0 flushes, 0 overruns)\n    Buffer logging:  level debugging\n\nLog Buffer (8192 bytes):\n" +
+          lines(L.ev.filter((e) => e.nas === N.host || e.type === "CLI").map((e) => stamp(e) + msg(e)))
         );
+      }
       case "debugging":
         return w.debug.join(", ") || "All debugging is off";
       case "clock":
@@ -1379,24 +1535,35 @@
       case "history":
         return lines(S.history);
       case "version":
-        return "Aurora • sw-acces • laboratoire IOS classique IBNS 1.0\nSous-ensemble pédagogique. lab et les opérateurs de capture sont des extensions locales.\nLes changements de profil prennent effet à la prochaine admission.";
+        return "IOS simulé Aurora, commutateur d’accès 48 ports, mode IBNS 1.0 (commandes authentication classiques)\n\nsw-acces uptime is 3 weeks, 2 days, 4 hours, 12 minutes\nSystem returned to ROM by Reload Command\nSystem image file is \"flash:packages.conf\"\n\nSous-ensemble pédagogique : les commandes lab sont des extensions locales de l’atelier.\nLes changements de profil prennent effet à la prochaine admission.";
       case "ip":
-        return "Vlan20 " + w.address + " up up\nVlan10 10.10.0.11 up up";
+        return column(
+          [
+            ["Interface", "IP-Address", "OK?", "Method", "Status", "Protocol"],
+            ["Vlan10", "10.10.0.11", "YES", "NVRAM", "up", "up"],
+            ["Vlan20", w.address, "YES", "NVRAM", "up", "up"],
+            ...ports.map((x) => [longName(x.name), "unassigned", "YES", "unset", x.up ? "up" : "administratively down", x.up ? "up" : "down"]),
+            ["GigabitEthernet1/0/24", "unassigned", "YES", "unset", "up", "up"],
+          ],
+          [23, 16, 4, 7, 22]
+        );
       case "route":
         return L.network.route && v.ip === L.server.ip
           ? "Routing entry for " + v.ip + "/32 via Vlan20"
           : "% Network not in table";
-      case "ping":
-        return (
-          "Sending 5 ICMP Echos to " +
-          v.ip +
-          " from " +
-          (v.source || w.source) +
-          "\n" +
-          (L.network.route && [L.server.ip, L.wifi.address, w.address].includes(v.ip)
-            ? "!!!!!\nSuccess rate is 100 percent"
-            : ".....\nSuccess rate is 0 percent")
-        );
+      case "ping": {
+        const ok = L.network.route && [L.server.ip, L.wifi.address, w.address].includes(v.ip);
+        const src = v.source ? (v.source === "Vlan20" ? w.address : "10.10.0.11") : "";
+        return [
+          "Type escape sequence to abort.",
+          "Sending 5, 100-byte ICMP Echos to " + v.ip + ", timeout is 2 seconds:",
+          src && "Packet sent with a source address of " + src,
+          ok ? "!!!!!" : ".....",
+          ok ? "Success rate is 100 percent (5/5), round-trip min/avg/max = 1/1/2 ms" : "Success rate is 0 percent (0/5)",
+        ]
+          .filter(Boolean)
+          .join("\n");
+      }
       case "configure":
         S.mode = "config";
         return "Enter configuration commands, one per line. End with CNTL/Z.";
