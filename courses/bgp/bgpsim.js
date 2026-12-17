@@ -60,15 +60,15 @@ function sessCheck(L, A, ipX) {
   if (ebgp && rt.code !== 'C' && !n.mh) return { st: 'Idle', why: `${ipX} n'est pas directement connecté et ebgp-multihop n'est pas configuré`, log: `BGP: ${ipX} active Interface not directly connected and ebgp-multihop not configured` };
   const b = owner(L, X); if (!b || !b.bgp) return { st: 'Active', why: `le pair ${ipX} ne répond pas sur TCP 179` };
   const nb = b.bgp.nb[n2ip(src)];
-  if (!nb) return { st: 'Active', why: `${b.name} n'a pas de « neighbor ${n2ip(src)} » (connexion TCP refusée)`, plog: { r: b.name, m: `%BGP-3-NOTIFICATION: connexion TCP de ${n2ip(src)} refusée — aucun neighbor configuré pour cette adresse` } };
+  if (!nb) return { st: 'Active', why: `${b.name} n'a pas de « neighbor ${n2ip(src)} » (connexion TCP refusée)` };
   const rtB = lpm(baseRib(b), src); if (!rtB || rtB.null0) return { st: 'Active', why: `${b.name} n'a pas de route retour vers ${n2ip(src)}` };
   if (ebgp && rtB.code !== 'C' && !nb.mh) return { st: 'Active', why: `côté ${b.name} : session eBGP non directement connectée sans ebgp-multihop` };
   if (nb.shut) return { st: 'Active', why: `${b.name} a ce voisin en shutdown` };
   { const srcB = nb.us ? (ifUp(b.ifs[nb.us]) ? b.ifs[nb.us].ip : null) : b.ifs[rtB.ifn].ip; if (srcB !== X) return { st: 'Active', why: `${b.name} contacte ${n2ip(src)} depuis ${srcB != null ? n2ip(srcB) : '?'} au lieu de ${ipX} : les adresses ne correspondent pas (update-source ?)` }; }
-  if ((n.pwd || '') !== (nb.pwd || '')) return { st: 'Active', why: 'mot de passe MD5 différent', log: `%TCP-6-BADAUTH: ${n.pwd && nb.pwd ? 'Invalid' : 'No'} MD5 digest from ${ipX}(179) to ${n2ip(src)}` };
+  if ((n.pwd || '') !== (nb.pwd || '')) return { st: 'Active', why: 'mot de passe MD5 différent', log: `%TCP-6-BADAUTH: ${n.pwd && nb.pwd ? 'Invalid' : 'No'} MD5 digest from ${ipX}(179) to ${n2ip(src)}(${11000 + (src & 0x3FFF)}) tableid - 0` };
   if (n.ras !== b.bgp.asn) return { st: 'Idle', why: `le pair est en AS ${b.bgp.asn}, pas ${n.ras}`, log: `%BGP-3-NOTIFICATION: sent to neighbor ${ipX} passive 2/2 (peer in wrong AS) 2 bytes ${(b.bgp.asn & 0xFFFF).toString(16).toUpperCase().padStart(4, '0')}` };
   if (nb.ras !== a.bgp.asn) return { st: 'Idle', why: `${b.name} attend l'AS ${nb.ras}`, log: `%BGP-3-NOTIFICATION: received from neighbor ${ipX} active 2/2 (peer in wrong AS) 2 bytes ${(a.bgp.asn & 0xFFFF).toString(16).toUpperCase().padStart(4, '0')}` };
-  if (rid(a) === rid(b)) return { st: 'Idle', why: 'router-id identiques', log: `%BGP-3-NOTIFICATION: sent to neighbor ${ipX} active 2/3 (BGP identifier wrong)` };
+  if (rid(a) === rid(b)) return { st: 'Idle', why: 'router-id identiques', log: `%BGP-3-NOTIFICATION: sent to neighbor ${ipX} active 2/3 (BGP identifier wrong) 4 bytes ${(rid(b) >>> 0).toString(16).toUpperCase().padStart(8, '0')}` };
   return { st: 'Established', B: b.name, src, ebgp, srcB: X };
 }
 
@@ -89,7 +89,7 @@ function applyRM(ap, name, path, ownAs) {
     if (!ok) continue;
     if (e.act === 'deny') return null;
     const q = { ...path, as: path.as.slice() };
-    if (e.set.lp != null) q.lp = e.set.lp; if (e.set.med != null) q.med = e.set.med; if (e.set.weight != null) q.w = e.set.weight;
+    if (e.set.lp != null) { q.lp = e.set.lp; q.lpSet = true; } if (e.set.med != null) q.med = e.set.med; if (e.set.weight != null) q.w = e.set.weight;
     if (e.set.prep) q.prep = (q.prep || []).concat(e.set.prep);
     return q;
   }
@@ -106,7 +106,7 @@ function better(a, b) { // a meilleur que b ?
   if (!!a.local !== !!b.local) return [!!a.local, 'origine locale'];
   if (a.as.length !== b.as.length) return [a.as.length < b.as.length, 'longueur d\'AS_PATH'];
   if (ORI[a.o] !== ORI[b.o]) return [ORI[a.o] < ORI[b.o], 'origin'];
-  if ((a.as[0] || 0) === (b.as[0] || 0) && a.med !== b.med) return [a.med < b.med, 'MED'];
+  if ((a.as[0] || 0) === (b.as[0] || 0) && (a.med || 0) !== (b.med || 0)) return [(a.med || 0) < (b.med || 0), 'MED'];
   if (!!a.ebgp !== !!b.ebgp) return [!!a.ebgp, 'eBGP préféré à iBGP'];
   if (a.prid !== b.prid) return [a.prid < b.prid, 'plus petit router-id'];
   return [a.pip < b.pip, 'plus petite adresse de voisin'];
@@ -147,8 +147,8 @@ function compute(L) {
         let q = polOut(a, ipX, { ...path }); if (!q) return;
         const asOut = s.ebgp ? [a.bgp.asn, ...(q.prep || []), ...q.as] : [...(q.prep || []), ...q.as];
         const nh = s.ebgp || path.local || nA.nhs ? s.src : path.nh;
-        const rx = { p: q.p, m: q.m, nh, as: asOut, o: q.o, lp: s.ebgp ? b.bgp.deflp : q.lp, med: s.ebgp ? (q.med !== path.med || path.local ? q.med : 0) : q.med, w: 0, ebgp: s.ebgp, from: n2ip(s.src), prid: rid(a), pip: s.src };
-        advList.push(rx);
+        const rx = { p: q.p, m: q.m, nh, as: asOut, o: q.o, lp: s.ebgp ? b.bgp.deflp : q.lp, lpSet: !s.ebgp && q.lpSet, med: s.ebgp ? (q.med !== path.med || path.local ? q.med : null) : q.med, w: 0, ebgp: s.ebgp, from: n2ip(s.src), prid: rid(a), pip: s.src };
+        advList.push({ ...path, valid: true });
         if (s.ebgp && rx.as.includes(b.bgp.asn)) return;
         const r2 = polIn(b, n2ip(s.src), rx); if (!r2) return;
         add(b.name, r2);
@@ -226,7 +226,7 @@ const MODES = { exec: '>', priv: '#', conf: '(config)#', if: '(config-if)#', rtr
 const isCfg = m => !['exec', 'priv'].includes(m);
 const R_ = S => S.L.R[S.rn];
 const INV = '__INV__';
-const C_ = (w, f, o = {}) => ({ w: w.split(' '), f, rest: !!o.rest, sub: o.sub || null, ph: o.ph || null });
+const C_ = (w, f, o = {}) => ({ w: w.split(' '), f, rest: !!o.rest, sub: o.sub || null, ph: o.ph || null, cr: !!o.cr });
 const pIf = a => { if (!a.length) return null; let n = normIf(a[0]); if (n) return { ifn: n, used: 1 }; if (a.length > 1) { n = normIf(a[0] + a[1]); if (n) return { ifn: n, used: 2 }; } return null; };
 const bgp = S => R_(S).bgp;
 function nbCmd(S, a, n) {
@@ -257,8 +257,8 @@ const CMD = {};
 const SHOW = [
   C_('show running-config', S => showRun(S), { rest: 1 }),
   C_('show ip interface brief', S => ['Interface              IP-Address      OK? Method Status                Protocol', ...Object.values(R_(S).ifs).map(i => pad(longIf(i.name), 23) + pad(i.ip != null ? n2ip(i.ip) : 'unassigned', 16) + 'YES manual ' + pad(i.shut ? 'administratively down' : 'up', 22) + (i.shut ? 'down' : 'up'))].join('\n')),
-  C_('show ip route', (S, a) => showRoute(S, a), { rest: 1, sub: [['bgp', 'Border Gateway Protocol (BGP)']] }),
-  C_('show ip bgp', (S, a) => showBgp(S, a), { rest: 1, ph: '[A.B.C.D]' }),
+  C_('show ip route', (S, a) => showRoute(S, a), { rest: 1, cr: 1, ph: 'A.B.C.D', sub: [['bgp', 'Border Gateway Protocol (BGP)'], ['connected', 'Connected'], ['static', 'Static routes']] }),
+  C_('show ip bgp', (S, a) => showBgp(S, a), { rest: 1, ph: 'A.B.C.D', cr: 1 }),
   C_('show ip bgp summary', S => showSum(S)),
   C_('show ip bgp neighbors', (S, a) => showNbr(S, a), { rest: 1, ph: 'A.B.C.D [advertised-routes|routes]' }),
   C_('show ip prefix-list', S => Object.entries(R_(S).pl).map(([n, l]) => `ip prefix-list ${n}: ${l.length} entries\n` + l.slice().sort((a, b) => a.seq - b.seq).map(e => `   seq ${e.seq} ${e.act} ${n2ip(e.p)}/${e.len}${e.ge != null ? ' ge ' + e.ge : ''}${e.le != null ? ' le ' + e.le : ''}`).join('\n')).join('\n')),
@@ -269,7 +269,7 @@ const SHOW = [
 const EXECC = [...SHOW, C_('ping', (S, a) => doPing(S, a), { rest: 1, ph: 'A.B.C.D [source <interface>]' }), C_('traceroute', (S, a) => doTrace(S, a), { rest: 1, ph: 'A.B.C.D' }), C_('terminal length', () => '', { rest: 1 }), C_('exit', S => { S.mode = 'exec'; return ''; })];
 CMD.exec = [...EXECC, C_('enable', S => { S.mode = 'priv'; return ''; })];
 CMD.priv = [...EXECC, C_('enable', () => ''), C_('disable', S => { S.mode = 'exec'; return ''; }), C_('configure terminal', S => { S.mode = 'conf'; return 'Enter configuration commands, one per line.  End with CNTL/Z.'; }),
-  C_('clear ip bgp', (S, a) => { const r = R_(S); if (!r.bgp) return '% BGP not active'; r.applied = snap(r); const soft = a.some(x => /^soft/i.test(x)); if (!soft) { for (const ip of Object.keys(r.bgp.nb)) delete S.L.st.up[S.rn + '|' + ip]; for (const o of Object.values(S.L.R)) if (o.bgp) for (const k of Object.keys(S.L.st.up)) if (k.startsWith(o.name + '|') && owner(S.L, ip2n(k.split('|')[1])) === r) { delete S.L.st.up[k]; o.applied = snap(o); } } compute(S.L); return ''; }, { rest: 1, ph: '* [soft [in|out]]' }),
+  C_('clear ip bgp', (S, a) => { const r = R_(S); if (!r.bgp) return '% BGP not active'; r.applied = snap(r); const soft = a.some(x => /^soft/i.test(x)); if (!soft) { for (const ip of Object.keys(r.bgp.nb)) { const k = S.rn + '|' + ip; if (S.L.st.up[k]) emit(S.L, S.rn, `%BGP-5-ADJCHANGE: neighbor ${ip} Down User reset`); delete S.L.st.up[k]; } for (const o of Object.values(S.L.R)) if (o.bgp) for (const k of Object.keys(S.L.st.up)) if (k.startsWith(o.name + '|') && owner(S.L, ip2n(k.split('|')[1])) === r) { emit(S.L, o.name, `%BGP-5-ADJCHANGE: neighbor ${k.split('|')[1]} Down Peer closed the session`); delete S.L.st.up[k]; o.applied = snap(o); } } compute(S.L); return ''; }, { rest: 1, ph: '* [soft [in|out]]' }),
   C_('write memory', () => 'Building configuration...\n[OK]')];
 const ENDC = [C_('end', S => { S.mode = 'priv'; return ''; })];
 const toConf = S => { S.mode = 'conf'; return ''; };
@@ -320,7 +320,10 @@ CMD.rm = [
   C_('set weight', (S, a, n) => { rmE(S).set.weight = n ? null : +a[0]; return ''; }, { rest: 1, ph: '<0-65535>' }),
   C_('set as-path prepend', (S, a, n) => { if (n) { delete rmE(S).set.prep; return ''; } const v = a.map(Number); if (!v.length || v.some(x => !(x >= 1))) return INV; rmE(S).set.prep = v; return ''; }, { rest: 1, ph: '<ASN> [<ASN>…]' }),
   C_('exit', toConf), ...ENDC];
-const HELP = { show: 'Show running system information', configure: 'Enter configuration mode', enable: 'Turn on privileged commands', ping: 'Send echo messages', traceroute: 'Trace route to destination', clear: 'Reset functions', router: 'Enable a routing process', bgp: 'Border Gateway Protocol (BGP)', neighbor: 'Specify a neighbor router', network: 'Specify a network to announce via BGP', 'route-map': 'Route map tag', 'prefix-list': 'Build a prefix list', 'as-path': 'BGP autonomous system path filter', 'aggregate-address': 'Configure BGP aggregate entries', match: 'Match values from routing table', set: 'Set values in destination routing protocol', summary: 'Summary of BGP neighbor status', neighbors: 'Detailed information on TCP and BGP neighbor connections', 'local-preference': 'BGP local preference path attribute', metric: 'Metric value for destination routing protocol', weight: 'BGP weight for routing table', prepend: 'Prepend to the as-path', route: 'IP routing table', redistribute: 'Redistribute information from another routing protocol', interface: 'Select an interface to configure' };
+const HELP = { show: 'Show running system information', configure: 'Enter configuration mode', enable: 'Turn on privileged commands', ping: 'Send echo messages', traceroute: 'Trace route to destination', clear: 'Reset functions', router: 'Enable a routing process', bgp: 'Border Gateway Protocol (BGP)', neighbor: 'Specify a neighbor router', network: 'Specify a network to announce via BGP', 'route-map': 'Route map tag', 'prefix-list': 'Build a prefix list', 'as-path': 'BGP autonomous system path filter', 'aggregate-address': 'Configure BGP aggregate entries', match: 'Match values from routing table', set: 'Set values in destination routing protocol', summary: 'Summary of BGP neighbor status', neighbors: 'Detailed information on TCP and BGP neighbor connections', 'local-preference': 'BGP local preference path attribute', metric: 'Metric value for destination routing protocol', weight: 'BGP weight for routing table', prepend: 'Prepend to the as-path', route: 'IP routing table', redistribute: 'Redistribute information from another routing protocol', interface: 'Select an interface to configure',
+  ip: 'Global IP configuration subcommands', end: 'Exit from configure mode', exit: 'Exit from the EXEC', hostname: 'Set system\'s network name', 'address-family': 'Enter Address Family command mode', no: 'Negate a command or set its defaults', disable: 'Turn off privileged commands', terminal: 'Set terminal line parameters', write: 'Write running configuration to memory, network, or terminal', logging: 'Show the contents of logging buffers', 'running-config': 'Current operating configuration', 'router-id': 'Override configured router identifier (peers will reset)', 'log-neighbor-changes': 'Log neighbor up/down and reset reason', default: 'Configure BGP defaults', shutdown: 'Shutdown the selected interface', description: 'Interface specific description', 'exit-address-family': 'Exit from Address Family configuration mode',
+  'show ip': 'IP information', 'show ip interface': 'IP interface status and configuration', 'show ip prefix-list': 'List IP prefix lists', 'show ip as-path-access-list': 'List AS path access lists', 'show route-map': 'route-map information', 'conf ip': 'Global IP configuration subcommands', 'conf route-map': 'Create route-map or enter route-map command mode', 'rtr exit': 'Exit from routing protocol configuration mode', 'if exit': 'Exit from interface configuration mode', 'rm exit': 'Exit from route-map configuration mode', 'rm match': 'Match values from routing table', 'if ip': 'Interface Internet Protocol config commands', 'clear ip': 'IP', 'match ip': 'IP specific information', 'match as-path': 'Match BGP AS path list', 'as-path': 'BGP autonomous system path filter', 'set as-path': 'Prepend string for a BGP AS-path attribute', 'set metric': 'Metric value for destination routing protocol', 'match ip address': 'Match address of route or match packet', 'ip address': 'Set the IP address of an interface', 'ip route': 'Establish static routes', 'show ip bgp': 'BGP information', 'clear ip bgp': 'Clear BGP connections' };
+const NBH = { 'remote-as': 'Specify a BGP neighbor', 'update-source': 'Source of routing updates', 'next-hop-self': 'Disable the next hop calculation for this neighbor', 'route-map': 'Apply route map to neighbor', 'prefix-list': 'Filter updates to/from this neighbor', 'filter-list': 'Establish BGP filters', password: 'Set a password', 'ebgp-multihop': 'Allow EBGP neighbors not on directly connected networks', 'route-reflector-client': 'Configure a neighbor as Route Reflector client', 'default-originate': 'Originate default route to this neighbor', shutdown: 'Administratively shut down this neighbor', description: 'Neighbor specific description' };
 function prompt(S) { return R_(S).host + MODES[S.mode]; }
 const tok = s => s.trim().split(/\s+/).filter(Boolean);
 function resolveCmd(list, toks) {
@@ -359,13 +362,13 @@ function words(S, line) {
   if (isCfg(S.mode) && t[0] && t[0].toLowerCase() === 'do' && (t.length > 1 || ends)) { t = t.slice(1); list = CMD.priv; }
   if (isCfg(S.mode) && t[0] && t[0].toLowerCase() === 'no' && (t.length > 1 || ends)) t = t.slice(1);
   const prev = ends ? t : t.slice(0, -1), part = ends ? '' : (t[t.length - 1] || '').toLowerCase(); const o = new Map();
-  for (const c of list) { const n = Math.min(prev.length, c.w.length); let ok = true; for (let i = 0; i < n; i++) if (!c.w[i].startsWith(prev[i].toLowerCase())) { ok = false; break; } if (!ok) continue; if (prev.length < c.w.length) { if (c.w[prev.length].startsWith(part)) o.set(c.w[prev.length], HELP[c.w[prev.length]] || ''); } else if (c.rest && prev.length === c.w.length) { (c.sub || []).forEach(([s, d]) => { if (s.startsWith(part)) o.set(s, d); }); if (c.ph && !part) o.set(c.ph, ''); } if (prev.length === c.w.length && !part && !c.ph) o.set('<cr>', ''); }
-  if (c_nbHelp(S, prev, part, o)) return o;
+  for (const c of list) { const n = Math.min(prev.length, c.w.length); let ok = true; for (let i = 0; i < n; i++) if (!c.w[i].startsWith(prev[i].toLowerCase())) { ok = false; break; } if (!ok) continue; if (prev.length < c.w.length) { if (c.w[prev.length].startsWith(part)) { const w = c.w[prev.length], ctx = c.w.slice(0, prev.length + 1).join(' '); o.set(w, HELP[S.mode + ' ' + ctx] || HELP[ctx] || HELP[w] || ''); } } else if (c.rest && prev.length === c.w.length) { (c.sub || []).forEach(([s, d]) => { if (s.startsWith(part)) o.set(s, d); }); if (c.ph && !part) o.set(c.ph, ''); } if (prev.length === c.w.length && !part && (!c.ph || c.cr)) o.set('<cr>', ''); }
+  c_nbHelp(S, prev, part, o);
   return o;
 }
 function c_nbHelp(S, prev, part, o) { // aide contextuelle pour « neighbor X ? »
   if (!['rtr', 'af'].includes(S.mode) || prev.length !== 2 || !'neighbor'.startsWith((prev[0] || '').toLowerCase()) || ip2n(prev[1]) == null) return false;
-  o.clear(); ['remote-as', 'update-source', 'next-hop-self', 'route-map', 'prefix-list', 'filter-list', 'password', 'ebgp-multihop', 'route-reflector-client', 'default-originate', 'shutdown', 'description'].filter(w => w.startsWith(part)).forEach(w => o.set(w, '')); return true;
+  o.clear(); ['remote-as', 'update-source', 'next-hop-self', 'route-map', 'prefix-list', 'filter-list', 'password', 'ebgp-multihop', 'route-reflector-client', 'default-originate', 'shutdown', 'description'].filter(w => w.startsWith(part)).forEach(w => o.set(w, NBH[w])); return true;
 }
 function help(S, line) { const o = words(S, line); if (!o.size) return '% Unrecognized command'; const ks = [...o.keys()].sort((a, b) => (a === '<cr>') - (b === '<cr>') || a.localeCompare(b)); const w = Math.max(...ks.map(k => k.length)) + 2; return ks.map(k => '  ' + pad(k, w) + (o.get(k) || '')).join('\n'); }
 function complete(S, line) { if (/\s$/.test(line) || !line.trim()) return null; const o = [...words(S, line).keys()].filter(k => !/^[<A-Z[]/.test(k)); const t = tok(line), last = t[t.length - 1]; if (o.length === 1) return line.slice(0, line.length - last.length) + o[0] + ' '; return null; }
@@ -389,36 +392,92 @@ function showRun(S) {
   for (const [n, m] of Object.entries(r.rm)) for (const [s, e] of Object.entries(m)) { o.push('!', `route-map ${n} ${e.act} ${s}`); if (e.mpl) o.push(' match ip address prefix-list ' + e.mpl); if (e.mas) o.push(' match as-path ' + e.mas); if (e.set.lp != null) o.push(' set local-preference ' + e.set.lp); if (e.set.med != null) o.push(' set metric ' + e.set.med); if (e.set.weight != null) o.push(' set weight ' + e.set.weight); if (e.set.prep) o.push(' set as-path prepend ' + e.set.prep.join(' ')); }
   o.push('!', 'end'); return o.join('\n');
 }
+const CODES = `Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       + - replicated route, % - next hop override, p - overrides from PfR
+`;
+const classful = p => { const f = p >>> 24; return f < 128 ? 0xFF000000 : f < 192 ? 0xFFFF0000 : 0xFFFFFF00; };
+function routeLine(S, e, top, sub) {
+  const code = e.code + (e.p === 0 && e.m === 0 ? '*' : ''), dst = sub ? n2ip(e.p) : pk(e.p, e.m);
+  const lead = pad(code, top ? 6 : 9) + dst;
+  if (e.code === 'B') return `${lead} [${e.ad}/${e.path.med || 0}] via ${n2ip(e.nh)}, ${hms((Date.now() - (S.L.st.t[S.rn + '|' + e.path.from] || Date.now())) / 1000)}`;
+  if (e.code === 'S') return e.null0 ? `${lead} is directly connected, Null0` : `${lead} [1/0] via ${n2ip(e.nh)}`;
+  return `${lead} is directly connected, ${longIf(e.ifn)}`;
+}
+function routeEntry(S, ip) {
+  const e = lpm(S.L.c.rib[S.rn] || [], ip); if (!e) return '% Network not in table';
+  const o = [`Routing entry for ${pk(e.p, e.m)}`];
+  if (e.code === 'C' || e.code === 'L') o.push('  Known via "connected", distance 0, metric 0 (connected, via interface)', '  Routing Descriptor Blocks:', `  * directly connected, via ${longIf(e.ifn)}`, '      Route metric is 0, traffic share count is 1');
+  else if (e.code === 'S') o.push('  Known via "static", distance 1, metric 0', '  Routing Descriptor Blocks:', e.null0 ? '  * directly connected, via Null0' : `  * ${n2ip(e.nh)}`, '      Route metric is 0, traffic share count is 1');
+  else {
+    const p = e.path, age = hms((Date.now() - (S.L.st.t[S.rn + '|' + p.from] || Date.now())) / 1000);
+    o.push(`  Known via "bgp ${R_(S).bgp.asn}", distance ${e.ad}, metric ${p.med || 0}`, ...(p.as.length ? [`  Tag ${p.as[0]}, type ${p.ebgp ? 'external' : 'internal'}`] : [`  Type ${p.ebgp ? 'external' : 'internal'}`]), `  Last update from ${n2ip(e.nh)} ${age} ago`, '  Routing Descriptor Blocks:', `  * ${n2ip(e.nh)}, from ${p.from}, ${age} ago`, `      Route metric is ${p.med || 0}, traffic share count is 1`, `      AS Hops ${p.as.length}`, ...(p.as.length ? [`      Route tag ${p.as[0]}`] : []), '      MPLS label: none');
+  }
+  return o.join('\n');
+}
 function showRoute(S, a) {
-  let rb = S.L.c.rib[S.rn] || []; if ((a[0] || '').toLowerCase().startsWith('b')) rb = rb.filter(e => e.code === 'B');
-  const def = rb.find(e => e.p === 0 && e.m === 0);
-  return ['Codes: L - local, C - connected, S - static, B - BGP, * - candidate default', '', def ? `Gateway of last resort is ${def.nh != null ? n2ip(def.nh) : '0.0.0.0'} to network 0.0.0.0` : 'Gateway of last resort is not set', '', ...rb.map(e => { const age = hms((Date.now() - (S.L.st.t[S.rn + '|' + (e.path ? e.path.from : '')] || Date.now())) / 1000); return `${pad(e.code + (e.p === 0 && e.m === 0 ? '*' : ''), 6)}${pk(e.p, e.m)} ${e.code === 'B' ? `[${e.ad}/${e.path.med || 0}] via ${n2ip(e.nh)}, ${age}` : e.code === 'S' ? (e.null0 ? 'is directly connected, Null0' : `[1/0] via ${n2ip(e.nh)}`) : 'is directly connected, ' + longIf(e.ifn)}`; })].join('\n');
+  const all = S.L.c.rib[S.rn] || [], f = (a[0] || '').toLowerCase();
+  let rb = all;
+  if (f && ip2n(a[0]) != null) return routeEntry(S, ip2n(a[0]));
+  if (f) { if ('bgp'.startsWith(f)) rb = all.filter(e => e.code === 'B'); else if ('static'.startsWith(f)) rb = all.filter(e => e.code === 'S'); else if ('connected'.startsWith(f)) rb = all.filter(e => e.code === 'C' || e.code === 'L'); else return INV; }
+  const def = all.find(e => e.p === 0 && e.m === 0);
+  const o = [CODES, def ? `Gateway of last resort is ${def.nh != null ? n2ip(def.nh) : '0.0.0.0'} to network 0.0.0.0` : 'Gateway of last resort is not set', ''];
+  const groups = new Map();
+  for (const e of rb) { if (e.p === 0 && e.m === 0) { o.push(routeLine(S, e, true)); continue; } const cm = classful(e.p), cn = netOf(e.p, cm), k = cn + '|' + cm; if (!groups.has(k)) groups.set(k, { cn, cm, list: [] }); groups.get(k).list.push(e); }
+  for (const g of groups.values()) {
+    if (g.list.length === 1 && g.list[0].m === g.cm) { o.push(routeLine(S, g.list[0], true)); continue; }
+    const masks = new Set(g.list.map(e => e.m)), n = g.list.length;
+    if (masks.size === 1) { o.push(`      ${n2ip(g.cn)}/${bits([...masks][0])} is subnetted, ${n} subnets`); g.list.forEach(e => o.push(routeLine(S, e, false, true))); }
+    else { o.push(`      ${n2ip(g.cn)}/${bits(g.cm)} is variably subnetted, ${n} subnets, ${masks.size} masks`); g.list.forEach(e => o.push(routeLine(S, e, false))); }
+  }
+  return o.join('\n');
 }
 function line(p, isBest, first, r) {
   const st = (p.supp ? 's' : p.valid ? '*' : ' ') + (isBest ? '>' : ' ') + (p.ebgp || p.local ? ' ' : 'i');
-  return ` ${pad(st, 4)}${pad(first ? pk(p.p, p.m) : '', 17)}${pad(p.local ? '0.0.0.0' : n2ip(p.nh), 20)}${lpad(p.med || 0, 6)}${lpad(p.ebgp || p.local ? (p.local ? '' : '') : p.lp, 7)}${lpad(p.w, 7)} ${[...p.as].join(' ')}${p.as.length ? ' ' : ''}${p.o}`;
+  const lp = (!p.ebgp && !p.local) || p.lpSet ? p.lp : '';
+  return ` ${pad(st, 4)}${pad(first ? pk(p.p, p.m) : '', 17)}${pad(p.local ? '0.0.0.0' : n2ip(p.nh), 20)}${lpad(p.med == null ? '' : p.med, 6)}${lpad(lp, 7)}${lpad(p.w, 7)} ${[...p.as].join(' ')}${p.as.length ? ' ' : ''}${p.o}`;
 }
+const same = (x, y) => !!x && !!y && x.from === y.from && x.nh === y.nh;
+const TBLHDR = ['Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,', '              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter,', '              x best-external, a additional-path, c RIB-compressed,', '              t secondary path, L long-lived-stale,', 'Origin codes: i - IGP, e - EGP, ? - incomplete', 'RPKI validation codes: V valid, I invalid, N Not found', '', '     Network          Next Hop            Metric LocPrf Weight Path'];
+const tblHead = (S, r) => [`BGP table version is ${S.L.st.ver}, local router ID is ${n2ip(rid(r))}`, ...TBLHDR];
+const byPfx = (x, y) => ip2n(x.split('/')[0]) - ip2n(y.split('/')[0]) || +x.split('/')[1] - +y.split('/')[1];
 function showBgp(S, a) {
   const r = R_(S); if (!r.bgp) return '% BGP not active';
   const T = S.L.c.tbl[S.rn] || {};
   if (a[0] && ip2n(a[0]) != null) {
     const ip = ip2n(a[0]); const keys = Object.keys(T).filter(k => { const [n, l] = k.split('/'); return netOf(ip, len2mask(+l)) === ip2n(n); }).sort((x, y) => +y.split('/')[1] - +x.split('/')[1]);
     if (!keys.length) return '% Network not in table';
-    const k = keys[0], e = T[k]; const o = [`BGP routing table entry for ${k}, version ${S.L.st.ver}`, `Paths: (${e.list.length} available, ${e.best ? 'best #' + (e.list.indexOf(e.list.find(x => x.from === e.best.from && x.nh === e.best.nh)) + 1) : 'no best path'})`];
-    e.list.forEach(p => { o.push(`  ${p.as.length ? p.as.join(' ') : 'Local'}${p.supp ? ', (suppressed due to aggregation)' : ''}`, `    ${p.local ? '0.0.0.0 from 0.0.0.0 (' + n2ip(rid(r)) + ')' : `${n2ip(p.nh)}${p.valid ? '' : ' (inaccessible)'} from ${p.from} (${n2ip(p.prid)})`}`, `      Origin ${{ i: 'IGP', e: 'EGP', '?': 'incomplete' }[p.o]}, metric ${p.med || 0}, localpref ${p.lp}, weight ${p.w}, ${p.valid ? 'valid' : 'invalid'}, ${p.local ? 'sourced, local' : p.ebgp ? 'external' : 'internal'}${e.best && p.from === e.best.from && p.nh === e.best.nh ? ', best' : ''}`); });
+    const k = keys[0], e = T[k], bi = e.list.findIndex(x => same(x, e.best));
+    const o = [`BGP routing table entry for ${k}, version ${S.L.st.ver}`, `Paths: (${e.list.length} available, ${bi >= 0 ? 'best #' + (bi + 1) : 'no best path'}, table default)`];
+    if (bi < 0) o.push('  Not advertised to any peer');
+    e.list.forEach(p => {
+      const isB = same(p, e.best), supp = isB && S.L.c.best[S.rn][k]?.supp;
+      o.push('  Refresh Epoch 1', `  ${p.as.length ? p.as.join(' ') : 'Local'}${p.agg ? ', (aggregated by ' + r.bgp.asn + ' ' + n2ip(rid(r)) + ')' : ''}${supp ? ', (suppressed due to aggregation)' : ''}`,
+        `    ${p.local ? '0.0.0.0 from 0.0.0.0 (' + n2ip(rid(r)) + ')' : `${n2ip(p.nh)}${p.valid ? '' : ' (inaccessible)'} from ${p.from} (${n2ip(p.prid)})`}`,
+        `      Origin ${{ i: 'IGP', e: 'EGP', '?': 'incomplete' }[p.o]}${p.med == null ? '' : ', metric ' + p.med}, localpref ${p.lp}${p.w ? ', weight ' + p.w : ''}${p.valid ? ', valid' : ''}, ${p.local ? (p.agg ? 'aggregated, local, atomic-aggregate' : 'sourced, local') : p.ebgp ? 'external' : 'internal'}${isB ? ', best' : ''}`,
+        `      rx pathid: 0, tx pathid: ${isB ? '0x0' : '0'}`);
+    });
     return o.join('\n');
   }
-  const o = [`BGP table version is ${S.L.st.ver}, local router ID is ${n2ip(rid(r))}`, 'Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,', '              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter,', '              x best-external, a additional-path, c RIB-compressed,', 'Origin codes: i - IGP, e - EGP, ? - incomplete', 'RPKI validation codes: V valid, I invalid, N Not found', '', '     Network          Next Hop            Metric LocPrf Weight Path'];
-  for (const k of Object.keys(T).sort((x, y) => ip2n(x.split('/')[0]) - ip2n(y.split('/')[0]) || +x.split('/')[1] - +y.split('/')[1])) {
-    const e = T[k]; const bp = e.best; const sorted = e.list.slice().sort((x, y) => (bp && x === e.list.find(z => z.from === bp.from && z.nh === bp.nh) ? -1 : 0) - (bp && y === e.list.find(z => z.from === bp.from && z.nh === bp.nh) ? -1 : 0));
-    sorted.forEach((p, i) => { const isB = bp && p.from === bp.from && p.nh === bp.nh; const pp = { ...p, supp: isB && S.L.c.best[S.rn][k]?.supp }; o.push(line(pp, isB, i === 0, r)); });
+  const o = tblHead(S, r);
+  for (const k of Object.keys(T).sort(byPfx)) {
+    const e = T[k];
+    e.list.forEach((p, i) => { const isB = same(p, e.best); o.push(line({ ...p, supp: isB && S.L.c.best[S.rn][k]?.supp }, isB, i === 0, r)); });
   }
   return o.join('\n');
 }
 function showSum(S) {
   const r = R_(S); if (!r.bgp) return '% BGP not active';
-  const T = S.L.c.tbl[S.rn] || {}; const o = [`BGP router identifier ${n2ip(rid(r))}, local AS number ${r.bgp.asn}`, `BGP table version is ${S.L.st.ver}, main routing table version ${S.L.st.ver}`, `${Object.keys(T).length} network entries using ${Object.keys(T).length * 248} bytes of memory`, '', 'Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd'];
-  for (const [ip, n] of Object.entries(r.bgp.nb)) {
+  const T = S.L.c.tbl[S.rn] || {}, nN = Object.keys(T).length, nP = Object.values(T).reduce((x, e) => x + e.list.length, 0);
+  const o = [`BGP router identifier ${n2ip(rid(r))}, local AS number ${r.bgp.asn}`, `BGP table version is ${S.L.st.ver}, main routing table version ${S.L.st.ver}`];
+  if (nN) o.push(`${nN} network entries using ${nN * 248} bytes of memory`, `${nP} path entries using ${nP * 136} bytes of memory`, `BGP using ${nN * 248 + nP * 136} total bytes of memory`, `BGP activity ${nN}/0 prefixes, ${nP}/0 paths, scan interval 60 secs`);
+  o.push('', 'Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd');
+  for (const [ip, n] of Object.entries(r.bgp.nb).sort((x, y) => ip2n(x[0]) - ip2n(y[0]))) {
     const s = S.L.c.sess[S.rn][ip]; const up = s.st === 'Established';
     const rcv = up ? Object.values(T).reduce((a, e) => a + e.list.filter(p => p.from === ip).length, 0) : 0;
     o.push(pad(ip, 16) + '4' + lpad(n.ras ?? '?', 13) + lpad(up ? 20 + rcv * 3 : 0, 8) + lpad(up ? 18 : 0, 8) + lpad(up ? S.L.st.ver : 1, 9) + lpad(0, 5) + lpad(0, 5) + ' ' + pad(up ? hms((Date.now() - (S.L.st.t[S.rn + '|' + ip] || Date.now())) / 1000) : 'never', 9) + (up ? rcv : s.st));
@@ -428,9 +487,32 @@ function showSum(S) {
 function showNbr(S, a) {
   const r = R_(S); if (!r.bgp) return '% BGP not active';
   const ip = a[0]; const k = (a[1] || '').toLowerCase();
-  if (ip && k.startsWith('adv')) { const list = S.L.c.adv[S.rn + '|' + ip] || []; return ['     Network          Next Hop            Metric LocPrf Weight Path', ...list.map(p => line({ ...p, valid: true, as: p.as }, true, true, r)), '', `Total number of prefixes ${list.length} `].join('\n'); }
-  if (ip && k.startsWith('r')) { const T = S.L.c.tbl[S.rn] || {}; const list = Object.values(T).flatMap(e => e.list.filter(p => p.from === ip)); return ['     Network          Next Hop            Metric LocPrf Weight Path', ...list.map(p => line(p, false, true, r)), '', `Total number of prefixes ${list.length} `].join('\n'); }
-  return Object.entries(r.bgp.nb).filter(([x]) => !ip || x === ip).map(([x, n]) => { const s = S.L.c.sess[S.rn][x]; return `BGP neighbor is ${x},  remote AS ${n.ras}, ${n.ras === r.bgp.asn ? 'internal' : 'external'} link\n  BGP version 4, remote router ID ${s.st === 'Established' ? n2ip(rid(S.L.R[s.B])) : '0.0.0.0'}\n  BGP state = ${s.st}${s.st === 'Established' ? ', up for ' + hms((Date.now() - (S.L.st.t[S.rn + '|' + x] || Date.now())) / 1000) : ''}${s.st !== 'Established' && s.why ? '\n  (simulateur) raison : ' + s.why : ''}\n  Last read 00:00:12, last write 00:00:17, hold time is 180, keepalive interval is 60 seconds${n.us ? '\n  Update source: ' + longIf(n.us) : ''}${n.nhs ? '\n  NEXT_HOP is always this router for eBGP paths' : ''}${n.rmIn || n.rmOut ? `\n  Route map for incoming advertisements is ${n.rmIn || '(none)'}\n  Route map for outgoing advertisements is ${n.rmOut || '(none)'}` : ''}\n  ${n.ras === r.bgp.asn ? '' : 'External BGP neighbor ' + (n.mh ? 'may be up to ' + n.mh + ' hops away.' : 'configured for connected checks (single-hop no-disable-connected-check)')}`; }).join('\n\n') || '';
+  if (ip && !r.bgp.nb[ip]) return `% No such neighbor or address family`;
+  if (ip && k && (k.startsWith('adv') || k.startsWith('r'))) {
+    const list = k.startsWith('adv') ? (S.L.c.adv[S.rn + '|' + ip] || []) : Object.values(S.L.c.tbl[S.rn] || {}).flatMap(e => e.list.filter(p => p.from === ip).map(p => ({ ...p, isB: same(p, e.best) })));
+    const sorted = list.slice().sort((x, y) => x.p - y.p || x.m - y.m);
+    return [...tblHead(S, r), ...sorted.map(p => line(p, k.startsWith('adv') || p.isB, true, r)), '', `Total number of prefixes ${list.length} `].join('\n');
+  }
+  return Object.entries(r.bgp.nb).filter(([x]) => !ip || x === ip).sort((x, y) => ip2n(x[0]) - ip2n(y[0])).map(([x, n]) => {
+    const s = S.L.c.sess[S.rn][x], up = s.st === 'Established', ibgp = n.ras === r.bgp.asn;
+    const o = [`BGP neighbor is ${x},  remote AS ${n.ras}, ${ibgp ? 'internal' : 'external'} link`];
+    if (n.desc) o.push(` Description: ${n.desc}`);
+    o.push(`  BGP version 4, remote router ID ${up ? n2ip(rid(S.L.R[s.B])) : '0.0.0.0'}`, `  BGP state = ${s.st}${up ? ', up for ' + hms((Date.now() - (S.L.st.t[S.rn + '|' + x] || Date.now())) / 1000) : ''}`);
+    if (!up && s.why) o.push(`  (simulateur) raison : ${s.why}`);
+    o.push(`  Last read ${up ? '00:00:12' : 'never'}, last write ${up ? '00:00:17' : 'never'}, hold time is 180, keepalive interval is 60 seconds`);
+    o.push('', ' For address family: IPv4 Unicast');
+    if (up) o.push('  Session: ' + x);
+    if (n.rrc) o.push('  Route-Reflector Client');
+    if (n.nhs) o.push('  NEXT_HOP is always this router for eBGP paths');
+    for (const [f, t] of [['plIn', 'Incoming update prefix filter list is '], ['plOut', 'Outgoing update prefix filter list is '], ['flIn', 'Incoming update AS path filter list is '], ['flOut', 'Outgoing update AS path filter list is '], ['rmIn', 'Route map for incoming advertisements is '], ['rmOut', 'Route map for outgoing advertisements is ']]) if (n[f]) o.push('  ' + t + n[f]);
+    if (n.defOrig) o.push('  Default information originate, default sent');
+    o.push('');
+    if (n.us) o.push(`  Update source: ${longIf(n.us)}`);
+    if (!ibgp) o.push('  ' + (n.mh ? 'External BGP neighbor may be up to ' + n.mh + ' hops away.' : 'External BGP neighbor configured for connected checks (single-hop no-disable-connected-check)'));
+    if (up) o.push(`Local host: ${n2ip(s.src)}, Local port: 179`, `Foreign host: ${x}, Foreign port: ${11000 + (ip2n(x) & 0x3FFF)}`);
+    else o.push('  No active TCP connection');
+    return o.join('\n');
+  }).join('\n\n');
 }
 function doPing(S, a) {
   const dst = ip2n(a[0] || ''); if (dst == null) return '% Unrecognized host or address.';
@@ -451,9 +533,16 @@ const api = {
 };
 function tabInfo(L, rn) { const r = L.R[rn]; if (!r.bgp) return { ok: false, label: 'BGP inactif' }; const n = Object.values(L.c.sess[rn]).filter(s => s.st === 'Established').length, t = Object.keys(r.bgp.nb).length; return { ok: n > 0, label: `AS ${r.bgp.asn} · ${n}/${t}` }; }
 const legend = '<span class="full">session Established</span><span class="stuck">session configurée, pas Established</span><span class="idle">lien sans session</span>';
+// étiquettes d'un routeur : dessous par défaut, ou à gauche / à droite (lab.side) quand un lien vertical passerait dessus
+function lblNode(lab, rn, x, y, esc) {
+  const side = (lab.side || {})[rn], tag = esc((lab.tag || {})[rn] || '');
+  if (!side) return `<text x="${x}" y="${y + 42}" class="tnm">${rn}</text><text x="${x}" y="${y + 57}" class="trid">${tag}</text>`;
+  const tx = side === 'l' ? x - 38 : x + 38, an = `style="text-anchor:${side === 'l' ? 'end' : 'start'}"`;
+  return `<text x="${tx}" y="${y + 6}" class="tnm" ${an}>${rn}</text><text x="${tx}" y="${y + 21}" class="trid" ${an}>${tag}</text>`;
+}
 function drawTopo(svg, lab, L, sel, RT, esc) {
   const P = lab.pos; let s = '';
-  for (const a of lab.ases || []) s += `<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" rx="26" class="tar ${a.cls || 'a1'}"/><text x="${a.x + 16}" y="${a.y + 22}" class="tarl">${esc(a.label)}</text>`;
+  for (const a of lab.ases || []) s += `<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" rx="26" class="tar ${a.cls || 'a1'}"/><text x="${a.mid ? a.x + a.w / 2 : a.x + 16}" y="${a.y + 22}" class="tarl"${a.mid ? ' style="text-anchor:middle"' : ''}>${esc(a.label)}</text>`;
   for (const [x, y] of lab.links) {
     const [ra] = x.split(':'), [rb] = y.split(':'); const [x1, y1] = P[ra], [x2, y2] = P[rb];
     const A = L.R[ra], B = L.R[rb];
@@ -462,7 +551,7 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
     s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="lk ${up ? 'full' : conf ? 'stuck' : 'idle'}"/>`;
     const ifa = A.ifs[x.split(':')[1]]; if (ifa && ifa.ip != null) s += Math.abs(x1 - x2) < 20 ? `<text x="${x1 + 10}" y="${(y1 + y2) / 2 + 22}" class="tsn" style="text-anchor:start">${n2ip(netOf(ifa.ip, ifa.mask))}/${bits(ifa.mask)}</text>` : `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 10}" class="tsn">${n2ip(netOf(ifa.ip, ifa.mask))}/${bits(ifa.mask)}</text>`;
   }
-  for (const [rn, [x, y]] of Object.entries(P)) { const r = L.R[rn]; if (!r) continue; s += `<g class="tnode ${sel === rn ? 'sel' : ''}" data-r="${rn}" tabindex="0" role="button" aria-label="Terminal de ${rn}"><circle cx="${x}" cy="${y + 10}" r="42" fill="transparent"/>${RT(x, y, 24, r.bgp && Object.values(L.c.sess[rn] || {}).some(z => z.st === 'Established') ? 'asbr' : '')}<text x="${x}" y="${y + 42}" class="tnm">${rn}</text><text x="${x}" y="${y + 57}" class="trid">${esc((lab.tag || {})[rn] || '')}</text></g>`; }
+  for (const [rn, [x, y]] of Object.entries(P)) { const r = L.R[rn]; if (!r) continue; s += `<g class="tnode ${sel === rn ? 'sel' : ''}" data-r="${rn}" tabindex="0" role="button" aria-label="Terminal de ${rn}"><circle cx="${x}" cy="${y + 10}" r="42" fill="transparent"/>${RT(x, y, 24, r.bgp && Object.values(L.c.sess[rn] || {}).some(z => z.st === 'Established') ? 'asbr' : '')}${lblNode(lab, rn, x, y, esc)}</g>`; }
   svg.innerHTML = s;
 }
 G.ENGINE = { createLab, session, exec, help, complete, prompt, api, tabInfo, legend, drawTopo, n2ip, ip2n };

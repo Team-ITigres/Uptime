@@ -15,7 +15,9 @@ W.islands = (el, o = {}, solve = () => {}) => {
   const nb = a => E.filter(e => e.includes(+a)).map(e => e[0] === +a ? e[1] : e[0]);
   const draw = () => {
     let s = '';
-    for (const [a, b] of E) { const [x1, y1] = N[a], [x2, y2] = N[b]; s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="e ${got[a] && got[b] ? 'used' : ''}"/>`; }
+    // les liens s'arrêtent au bord des îles : le remplissage des ellipses est translucide
+    const edge = (x, y, dx, dy) => { const k = 1 / Math.hypot(dx / 62, dy / 38); return [x + dx * k, y + dy * k]; };
+    for (const [a, b] of E) { const [x1, y1] = N[a], [x2, y2] = N[b]; const [ax, ay] = edge(x1, y1, x2 - x1, y2 - y1), [bx, by] = edge(x2, y2, x1 - x2, y1 - y2); s += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" class="e ${got[a] && got[b] ? 'used' : ''}"/>`; }
     for (const [a, [x, y, nm]] of Object.entries(N)) {
       const k = got[a], can = sel != null && nb(sel).includes(+a);
       s += `<g class="isle ${k ? 'on' : ''} ${+a === +sel ? 'cur' : ''} ${can ? 'can' : ''}" data-a="${a}" tabindex="0" role="button"><ellipse cx="${x}" cy="${y}" rx="62" ry="38"/><text x="${x}" y="${y - 6}" class="asn">AS ${a}</text><text x="${x}" y="${y + 10}" class="nm">${nm}</text>${k ? `<text x="${x}" y="${y + 56}" class="ap">${k.length ? k.join(' ') : '(origine)'}</text>` : ''}</g>`;
@@ -60,7 +62,7 @@ W.prepend = (el, o = {}, solve = () => {}) => {
     const p1 = [64500, 65001], p2 = [64510, 65001, ...Array(n).fill(65001)];
     const win = p1.length < p2.length ? 1 : p1.length > p2.length ? 2 : 2; // égalité : départage par router-id → Opérateur 2
     const pth = (d, on) => `<path d="${d}" class="route ${on ? 'on' : ''}"/>`;
-    svg.innerHTML = `${pth('M340,52 C220,60 150,110 130,200', win === 1)}${pth('M340,52 C460,60 530,110 550,200', win === 2)}
+    svg.innerHTML = `${pth('M311,52 C220,60 150,110 132,184', win === 1)}${pth('M369,52 C460,60 530,110 548,184', win === 2)}
       <g class="node"><circle cx="340" cy="44" r="30"/><text x="340" y="49">Internet</text></g>
       <g class="node"><circle cx="130" cy="214" r="30"/><text x="130" y="219">Op. 1</text></g><g class="node"><circle cx="550" cy="214" r="30"/><text x="550" y="219">Op. 2</text></g>
       <text x="24" y="122" class="ap ${win === 1 ? 'win' : ''}">${p1.join(' ')}</text><text x="656" y="122" class="ap ${win === 2 ? 'win' : ''}" text-anchor="end">${p2.join(' ')}</text>

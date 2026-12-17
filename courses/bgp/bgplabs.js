@@ -17,8 +17,9 @@ const multi = (o = {}) => ({
   ISP2: { ifs: { 'Gi0/0': { ip: '198.51.100.1/30' }, 'Gi0/1': { ip: '172.31.2.1/30' }, Lo1: { ip: '100.66.0.1/24' } }, cfg: lines('router bgp 64510', ' bgp router-id 9.9.9.0', ' neighbor 198.51.100.2 remote-as 65001', ' neighbor 172.31.2.2 remote-as 64999', ' network 100.66.0.0 mask 255.255.255.0') },
 });
 const mLinks = [['R1:Gi0/0', 'ISP1:Gi0/0'], ['ISP1:Gi0/1', 'INET:Gi0/0'], ['INET:Gi0/1', 'ISP2:Gi0/1'], ['ISP2:Gi0/0', 'R2:Gi0/0'], ['R1:Gi0/1', 'R2:Gi0/1']];
-const mPos = { R1: [170, 232], R2: [590, 232], ISP1: [170, 62], ISP2: [590, 62], INET: [380, 56] };
-const mAses = [{ label: 'AS 65001 · Aurora', x: 70, y: 176, w: 620, h: 120, cls: 'a0' }, { label: 'AS 64500 · Opérateur 1', x: 70, y: 6, w: 200, h: 124, cls: 'a1' }, { label: 'AS 64510 · Opérateur 2', x: 490, y: 6, w: 200, h: 124, cls: 'a1' }, { label: 'AS 64999 · Internet', x: 290, y: 2, w: 180, h: 128, cls: 'a2' }];
+const mPos = { R1: [210, 240], R2: [550, 240], ISP1: [210, 78], ISP2: [550, 78], INET: [380, 70] };
+const mSide = { R1: 'l', ISP1: 'l', R2: 'r', ISP2: 'r' };
+const mAses = [{ label: 'AS 65001 · Aurora', x: 40, y: 180, w: 680, h: 112, cls: 'a0', mid: true }, { label: 'AS 64500 · Opérateur 1', x: 40, y: 8, w: 222, h: 124, cls: 'a1' }, { label: 'AS 64510 · Opérateur 2', x: 498, y: 8, w: 222, h: 124, cls: 'a1' }, { label: 'AS 64999 · Internet', x: 284, y: 8, w: 192, h: 124, cls: 'a2', mid: true }];
 const mTag = { R1: '203.0.113.0/24', R2: '203.0.113.0/24', ISP1: '100.65.0.0/24', ISP2: '100.66.0.0/24', INET: '198.18.0.0/24' };
 const LP200 = 'route-map FROM-ISP1 permit 10\n set local-preference 200\nrouter bgp 65001\n neighbor 192.0.2.1 route-map FROM-ISP1 in';
 const sPos = { R1: [220, 160], ISP1: [560, 160] };
@@ -67,7 +68,7 @@ const LABS = [
 },
 { id: 'bgp-4', n: 4, title: 'Choisir sa sortie', level: 'Intermédiaire', mins: 15,
   brief: '<p>Aurora est maintenant raccordée à <b>deux opérateurs</b> : R1 à l\'Opérateur 1 (lien 10 Gb/s), R2 à l\'Opérateur 2 (lien 1 Gb/s de secours). Aujourd\'hui, R2 sort par l\'Opérateur 2.</p><p>La direction veut que <b>tout le trafic sortant</b> passe par l\'Opérateur 1, tant qu\'il est disponible. Utilise la <b>LOCAL_PREF</b>.</p>',
-  routers: multi(), links: mLinks, pos: mPos, ases: mAses, tag: mTag,
+  routers: multi(), links: mLinks, pos: mPos, side: mSide, ases: mAses, tag: mTag,
   objectives: [
     { t: 'R1 reçoit les routes de l\'Opérateur 1 avec une LOCAL_PREF de 200', c: (L, A) => A.best(L, 'R1', '198.18.0.0/24')?.lp === 200 },
     { t: 'R2 choisit le chemin via R1 pour 198.18.0.0/24', c: (L, A) => A.best(L, 'R2', '198.18.0.0/24')?.from === '10.0.12.1' },
@@ -78,7 +79,7 @@ const LABS = [
 },
 { id: 'bgp-5', n: 5, title: 'Choisir son entrée', level: 'Intermédiaire', mins: 15,
   brief: '<p>La sortie passe désormais par l\'Opérateur 1. Mais <b>le trafic entrant</b> arrive encore par l\'Opérateur 2 : « Internet » (AS 64999) le préfère.</p><p>Tu ne contrôles pas les routeurs des autres AS. Rends le chemin via l\'Opérateur 2 <b>moins attractif</b> : <b>AS-path prepending</b> sur R2.</p>',
-  routers: multi({ r1pre: LP200.split('\nrouter bgp')[0], r1bgp: ' neighbor 192.0.2.1 route-map FROM-ISP1 in' }), links: mLinks, pos: mPos, ases: mAses, tag: mTag,
+  routers: multi({ r1pre: LP200.split('\nrouter bgp')[0], r1bgp: ' neighbor 192.0.2.1 route-map FROM-ISP1 in' }), links: mLinks, pos: mPos, side: mSide, ases: mAses, tag: mTag,
   objectives: [
     { t: 'Internet (AS 64999) choisit le chemin via l\'Opérateur 1 pour 203.0.113.0/24', c: (L, A) => A.best(L, 'INET', '203.0.113.0/24')?.as[0] === 64500 },
     { t: 'L\'Opérateur 2 reçoit toujours la route d\'Aurora (secours), avec un AS_PATH allongé', c: (L, A) => A.paths(L, 'ISP2', '203.0.113.0/24').some(p => p.as[0] === 65001 && p.as.length >= 3) },
@@ -89,7 +90,7 @@ const LABS = [
 },
 { id: 'bgp-6', n: 6, title: 'Ne deviens pas un transit', level: 'Avancé', mins: 18,
   brief: '<p>Alerte de l\'Opérateur 1 : il voit <b>100.66.0.0/24</b> (un client de l\'Opérateur 2)… via Aurora. Tes routeurs réannoncent aux opérateurs ce qu\'ils ont appris de l\'autre : Aurora est en train de devenir un <b>AS de transit</b> gratuit.</p><p>Fais en sorte qu\'Aurora n\'annonce <b>que ses propres préfixes</b>, sur ses deux sorties.</p>',
-  routers: multi(), links: mLinks, pos: mPos, ases: mAses, tag: mTag,
+  routers: multi(), links: mLinks, pos: mPos, side: mSide, ases: mAses, tag: mTag,
   objectives: [
     { t: 'L\'Opérateur 1 ne reçoit plus aucune route d\'un autre AS via Aurora', c: (L, A) => !A.paths(L, 'ISP1', '100.66.0.0/24').some(p => p.as.includes(65001)) && !A.paths(L, 'ISP1', '198.18.0.0/24').some(p => p.as.includes(65001)) },
     { t: 'L\'Opérateur 2 non plus', c: (L, A) => !A.paths(L, 'ISP2', '100.65.0.0/24').some(p => p.as.includes(65001)) && !A.paths(L, 'ISP2', '198.18.0.0/24').some(p => p.as.includes(65001)) },
@@ -101,7 +102,7 @@ const LABS = [
 { id: 'bgp-7', n: 7, title: 'La nuit BGP', level: 'Avancé', mins: 25,
   brief: '<p>04 h 10. Après la maintenance de la nuit (changement de mot de passe BGP avec l\'Opérateur 1, nouveau filtre de sortie vers l\'Opérateur 2), plus rien ne va.</p><p><b>Trois erreurs</b> chez Aurora (R1 et R2). Objectif : retrouver le comportement prévu — sortie par l\'Opérateur 1 (LOCAL_PREF 200), annonce de 203.0.113.0/24 aux deux opérateurs. Le mot de passe convenu avec l\'Opérateur 1 est <b>Aur0ra-BGP</b>.</p>',
   routers: multi({ r1pre: LP200.split('\nrouter bgp')[0], r1bgp: ' neighbor 192.0.2.1 route-map FROM-ISP1 in', r1pwd: 'Aurora-BGP', isp1pwd: 'Aur0ra-BGP', r1nhs: false, r2pre: 'ip prefix-list OUT-ISP2 seq 5 permit 203.0.113.0/25', r2bgp: ' neighbor 198.51.100.1 prefix-list OUT-ISP2 out' }),
-  links: mLinks, pos: mPos, ases: mAses, tag: mTag,
+  links: mLinks, pos: mPos, side: mSide, ases: mAses, tag: mTag,
   objectives: [
     { t: 'Session R1 ↔ Opérateur 1 Established', c: (L, A) => A.est(L, 'R1', 'ISP1') },
     { t: 'R2 sort par R1 (LOCAL_PREF 200 valide chez R2)', c: (L, A) => A.best(L, 'R2', '198.18.0.0/24')?.lp === 200 },
