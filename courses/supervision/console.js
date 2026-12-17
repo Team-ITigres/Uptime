@@ -15,7 +15,6 @@ const percent = v => v == null || !Number.isFinite(v) ? '—' : P.format(v)+' %'
 const when = t => t==null ? '—' : D.format(t*1000);
 const duration = s => s==null ? '—' : s>=86400 ? n(s/86400)+' j' : s>=3600 ? n(s/3600)+' h' : s>=60 ? n(s/60)+' min' : n(s)+' s';
 const size = a => a>=1e12 ? n(a/1e12)+' To' : a>=1e9 ? n(a/1e9)+' Go' : a>=1e6 ? n(a/1e6)+' Mo' : a>=1e3 ? n(a/1e3)+' ko' : n(a)+' o';
-const url = 'https://mon01.aurora.local/';
 const slug = v => encodeURIComponent(v);
 const icons = {
   dashboard:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -43,32 +42,74 @@ const icons = {
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9v1"/>',
   search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
-  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  home:'<path d="m3 11 9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/>',
+  monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4M6 11h3l2-3 2 5 2-2h3"/>',
+  report:'<path d="M6 3h9l4 4v14H6zM9 17v-3m3 3v-6m3 6v-4"/>',
+  config:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9 7 7m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  admin:'<path d="M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  explore:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M8 11h6m-3-3v6"/>',
+  bell:'<path d="M6 10a6 6 0 0 1 12 0v5l2 3H4l2-3zm4 11h4"/>',
+  irm:'<path d="M12 3a7 7 0 0 0-7 7v4l-2 3h18l-2-3v-4a7 7 0 0 0-7-7zM9 20h6"/><path d="M12 8v4"/>',
+  apps:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M17 14v6m-3-3h6"/>',
+  plug:'<path d="M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-10 0zm5 8v5"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  share:'<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4m-7.6 6.8 7.6 4.4"/>',
+  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  poller:'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>',
+  ack:'<path d="M7 11v9H4v-9zm0 0 4-7a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/>',
+  downtime:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M5 5l14 14"/>',
+  folder:'<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>',
+  chevron:'<path d="m9 6 6 6-6 6"/>'
 };
 const ico = name => '<svg class="sup-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[name] || icons.info)+'</svg>';
-const menu = [
-  ['Exploitation',[['dashboard','Tableaux de bord'],['hosts','Hôtes'],['services','Services'],['topology','Dépendances']]],
-  ['Collecte',[['metrics','Métriques'],['targets','Exportateurs'],['snmp','SNMP'],['traps','Traps'],['coverage','Couverture'],['flows','Flux réseau'],['journals','Journaux']]],
-  ['Pilotage',[['rules','Règles d’alerte'],['incidents','Incidents'],['rotations','Astreinte'],['windows','Maintenances'],['periods','Périodes'],['slo','Objectifs de service'],['capacity','Capacité'],['notes','Carnet de suivi']]]
+// Deux applications réelles, chacune avec son menu : Centreon (supervision, configuration du poller) et Grafana (métriques, tableaux de bord, IRM).
+const centreonMenu = [
+  ['home','Accueil','home',[['home','Vue d’ensemble']]],
+  ['monitoring','Supervision','monitor',[['services','Statut des ressources'],['topology','Dépendances'],['windows','Plages de maintenance'],['journals','Journal d’évènements']]],
+  ['reporting','Rapports','report',[['availability','Disponibilité'],['capacity','Capacité'],['coverage','Couverture de collecte']]],
+  ['configuration','Configuration','config',[['hosts','Hôtes'],['svccfg','Services'],['rules','Notifications'],['periods','Périodes temporelles'],['snmp','Équipements SNMP'],['traps','Traps SNMP'],['pollers','Collecteurs']]],
+  ['administration','Administration','admin',[['audit','Journal des modifications']]]
 ];
-const labels = Object.fromEntries(menu.flatMap(([,items])=>items));
+const grafanaMenu = [
+  ['boards','Tableaux de bord','dashboard',[['dashboard','Parcourir'],['flows','Flux réseau'],['traffic','Volumes réseau']]],
+  ['explore','Explorer','explore',[['metrics','Métriques']]],
+  ['alerts','Alertes','bell',[['alerting','Règles d’alerte'],['contacts','Points de contact']]],
+  ['irm','IRM','irm',[['rotations','Astreinte'],['incidents','Incidents'],['notes','Carnet de suivi']]],
+  ['apps','Applications','apps',[['slo','SLO']]],
+  ['connections','Connexions','plug',[['targets','Cibles Prometheus']]]
+];
+const parentPage = { hosts:'services', counters:'snmp', planning:'capacity', burn:'slo' };
+let APP = 'mon';
+const appOf = route => X.grafRoutes.includes(String(route).split('/')[0]) ? 'graf' : 'mon';
+const appName = { mon:'Centreon', graf:'Grafana' };
+function trail(app, page, key) {
+  const menu = app === 'graf' ? grafanaMenu : centreonMenu;
+  const id = key && own(parentPage,page) ? parentPage[page] : page;
+  for (const [, section,, items] of menu) for (const [item, label] of items) if (item === id) return [section, label];
+  return [appName[app]];
+}
 const choices = values => values.map(v=>Array.isArray(v)?v:[v,v]);
 const custom = (value, label) => [value,label];
 const pairs = (map, label) => rows(map).map(item=>[item.id,label(item)]);
 const stateLabel = {
-  OK:'OK', WARNING:'WARNING', CRITICAL:'CRITICAL', UNKNOWN:'UNKNOWN', PENDING:'En attente', UP:'Joignable',DOWN:'Hors ligne',
+  OK:'OK', WARNING:'Avertissement', CRITICAL:'Critique', UNKNOWN:'Inconnu', PENDING:'En attente', UP:'Disponible',DOWN:'Indisponible',
   UNREACHABLE:'Injoignable', DISABLED:'Désactivé', alerting:'Envoi effectué', pending:'En temporisation', muted:'Inhibée',
   idle:'Inactive', disabled:'Désactivée', info:'Info', warning:'Avertissement',error:'Erreur'
 };
 const stateClass = {
   OK:'good',UP:'good',WARNING:'warn',warning:'warn',pending:'warn',CRITICAL:'bad',DOWN:'bad',error:'bad',alerting:'bad',
-  UNKNOWN:'neutral',PENDING:'neutral',UNREACHABLE:'warn',DISABLED:'neutral',muted:'neutral',idle:'neutral',disabled:'neutral',info:'info'
+  UNKNOWN:'unknown',PENDING:'pending',UNREACHABLE:'unknown',DISABLED:'neutral',muted:'neutral',idle:'neutral',disabled:'neutral',info:'info'
 };
 const badge = (state, label = stateLabel[state] || state) => '<span class="sup-badge sup-tone-'+(stateClass[state] || 'neutral')+'"><i aria-hidden="true"></i>'+H(label)+'</span>';
 const code = v => '<code class="sup-code">'+H(v)+'</code>';
 const btn = (label, action, key = '', style = '', icon = '') =>
   '<button type="button" class="sup-btn '+(style?'sup-btn-'+style:'')+'" data-sup-action="'+action+'" data-sup-key="'+H(key)+'">'+(icon?ico(icon):'')+H(label)+'</button>';
-const link = (label, route, icon = '') =>
+// Un lien vers l'autre application reste visible mais renvoie vers son onglet.
+const link = (label, route, icon = '') => appOf(route) !== APP ?
+  '<button type="button" class="sup-link sup-xref" data-sup-xref="'+appOf(route)+'" title="Vue disponible dans '+appName[appOf(route)]+'">'+(icon?ico(icon):'')+H(label)+'<small>'+appName[appOf(route)]+'</small></button>' :
   '<button type="button" class="sup-link" data-sup-route="'+H(route)+'">'+(icon?ico(icon):'')+H(label)+'</button>';
 const nav = (label, route, icon = '') =>
   '<button type="button" class="sup-btn" data-sup-route="'+H(route)+'">'+(icon?ico(icon):'')+H(label)+'</button>';
@@ -143,7 +184,7 @@ function table(V, id, fields, data, opts = {}) {
     return '<th scope="col"'+sortState+'>'+(f.noSort?H(f.label):'<button type="button" class="sup-sort" data-sup-action="sort" data-sup-key="'+id+'|'+f.key+'">'+H(f.label)+'<span aria-hidden="true">'+(col.key===f.key?(sort.descending?'↓':'↑'):'↕')+'</span></button>')+'</th>';
   }).join('');
   return '<div class="sup-tablewrap" tabindex="0" role="region" aria-label="'+H(opts.caption || 'Tableau de résultats')+'"><table class="sup-table"><caption class="sup-sr">'+
-    H(opts.caption || 'Tableau de résultats')+'</caption><thead><tr>'+header+'</tr></thead><tbody>'+visible.map(row=>'<tr>'+fields.map((f,i)=>{
+    H(opts.caption || 'Tableau de résultats')+'</caption><thead><tr>'+header+'</tr></thead><tbody>'+visible.map(row=>'<tr'+(opts.rowClass?' class="'+opts.rowClass(row)+'"':'')+'>'+fields.map((f,i)=>{
       const tag=i===0?'th':'td';
       return '<'+tag+(i===0?' scope="row"':'')+(f.numeric?' class="sup-num"':'')+'>'+(f.cell?f.cell(row):H(row[f.key] ?? '—'))+'</'+tag+'>';
     }).join('')+'</tr>').join('')+'</tbody></table></div><footer class="sup-tablefoot"><span>'+n(page*pageSize+1)+'–'+n(Math.min(array.length,(page+1)*pageSize))+' sur '+n(array.length)+'</span>'+
@@ -212,98 +253,182 @@ function timeBand(start,end,events,labeler) {
   }).join('')+'</ol>';
 }
 
+const age = s => {
+  if (s == null || !Number.isFinite(s)) return '—';
+  const d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60), sec=Math.floor(s%60);
+  return d ? d+'j '+h+'h' : h ? h+'h '+m+'m' : m ? m+'m '+sec+'s' : sec+'s';
+};
+const checkCommand = { ping:'check_centreon_ping', http:'check_centreon_http', cpu:'check_centreon_snmp_cpu', disk:'check_centreon_snmp_storage',
+  link:'check_centreon_snmp_traffic', loss:'check_centreon_packet_loss', queue:'check_centreon_queue_depth', auth:'check_centreon_auth_failures', agent:'check_centreon_dummy' };
+const serviceTemplate = { ping:'Ping-LAN-custom', http:'App-Web-HTTPS-custom', cpu:'OS-Linux-Cpu-SNMP-custom', disk:'OS-Linux-Disk-Generic-Name-SNMP-custom',
+  link:'Net-PaloAlto-Traffic-Generic-Name-SNMP-custom', loss:'Ping-Loss-custom', queue:'App-Payment-Queue-custom', auth:'OS-Windows-Auth-Failures-custom', agent:'Passive-Freshness-custom' };
+const hostTemplate = (L,h) => L.snmp[h.id] ? (h.id==='fw01'?'Net-PaloAlto-SNMP-custom':'Net-Cisco-Standard-SNMP-custom') : h.site==='Paris' ? 'Cloud-AWS-EC2-custom' : 'OS-Linux-SNMP-custom';
+const commandArgs = s => s.mode==='passive' ? '!0!Passive check' : '!'+(s.profile==='http'?s.warning/1000:s.warning)+'!'+(s.profile==='http'?s.critical/1000:s.critical);
+function resourceRows(L) {
+  const hosts=rows(L.hosts).map(h=>({type:'host',id:h.id,route:'hosts/'+slug(h.id),name:h.id,parent:'',status:A.hostState(L,h),
+    duration:L.now-(L.outages[h.id] ?? X.T0-86400),tries:'1/1 (H)',checked:L.now-((h.ip.length*7)%55),info:A.hostState(L,h)==='UP'?'OK - '+h.ip+' rta '+n(A.signal(L,L.services[h.id+'/ping']||{id:h.id+'/ping',host:h.id,profile:'ping'},L.now))+'ms, lost 0%':'CRITICAL - '+h.ip+': Host unreachable',
+    ack:false,downtime:!!rows(L.windows).find(w=>w.target===h.id&&w.start<=L.now&&L.now<w.end),flap:false,passive:false,team:h.team}));
+  const services=rows(L.services).map(s=>{
+    const status=s.enabled?s.hard:'DISABLED';
+    return {type:'service',id:s.id,route:'services/'+slug(s.id),name:s.name,parent:s.host,status,soft:s.soft,
+      duration:L.now-(s.transitioned ?? X.T0-86400),tries:s.count+'/'+s.attempts+' ('+(s.soft===s.hard?'H':'S')+')',checked:s.checked,
+      info:s.output,ack:A.ackActive(s.ack,L.now),downtime:!!A.maintenance(L,s),flap:s.flap,passive:s.mode==='passive',team:L.hosts[s.host].team};
+  });
+  return hosts.concat(services);
+}
+const severity = { DOWN:0, CRITICAL:0, UNREACHABLE:1, WARNING:1, UNKNOWN:2, PENDING:3, UP:4, OK:4, DISABLED:5 };
+const problem = r => !['OK','UP','PENDING','DISABLED'].includes(r.status);
+const presets = [['unhandled','Ressources non traitées'],['problems','Problèmes des ressources'],['all','Toutes les ressources']];
+function resourceStatus(V, selected = '') {
+  const L=V.L, f=getFilter(V,'resources',{preset:'all'});
+  const all=resourceRows(L);
+  const shown=all.filter(r=>(f.preset!=='unhandled'||problem(r)&&!r.ack&&!r.downtime)&&(f.preset!=='problems'||problem(r))&&
+    contains(f.search,r.name,r.parent,r.info,r.parent+'/'+r.name)&&(!f.type||f.type===r.type)&&
+    (!f.state||(f.state==='ack'?r.ack:f.state==='downtime'?r.downtime:problem(r)&&!r.ack&&!r.downtime))&&
+    (!f.status||r.status===f.status||(f.status==='CRITICAL'&&r.status==='DOWN')||(f.status==='OK'&&r.status==='UP')));
+  const picked=[...V.selected].filter(id=>all.some(r=>r.id===id&&r.type==='service'));
+  const filters=toolbar('resources',label('Filtre',select('preset',presets,f.preset))+
+    label('Rechercher',browse('search',f.search,'Nom, parent ou sortie : web01, http…'))+
+    dropdown('Type de ressource','type','Tous',[['host','Hôte'],['service','Service']],f.type)+
+    dropdown('État','state','Tous',[['unhandled','Non traité'],['ack','Acquitté'],['downtime','En maintenance']],f.state)+
+    dropdown('Statut','status','Tous',[['OK','OK / Disponible'],['WARNING','Avertissement'],['CRITICAL','Critique / Indisponible'],['UNKNOWN','Inconnu'],['PENDING','En attente']],f.status),'Rechercher');
+  const many=picked.length;
+  const bar='<div class="sup-actionbar" role="toolbar" aria-label="Actions sur la sélection">'+
+    btn('Acquitter','edit-ack',picked.join('|'),'',many?'ack':'ack').replace('<button','<button'+(many?'':' disabled'))+
+    btn('Planifier une plage de maintenance','edit-window',picked.join('|'),'','downtime').replace('<button','<button'+(many?'':' disabled'))+
+    btn('Contrôler','check-many',picked.join('|'),'','refresh').replace('<button','<button'+(many?'':' disabled'))+
+    '<span class="sup-actioncount">'+(many?many+' sélectionnée'+(many>1?'s':''):'Aucune ressource sélectionnée')+'</span></div>';
+  const statusCell=r=>badge(r.status);
+  const nameCell=r=>'<span class="sup-resname">'+(r.type==='host'?ico('hosts'):ico('services'))+
+    '<button type="button" class="sup-link" data-sup-route="'+H(r.route)+'"'+(selected===r.id?' aria-current="true"':'')+'>'+H(r.name)+'</button>'+
+    (r.ack?'<span class="sup-flag sup-flag-ack" title="Acquitté">'+ico('ack')+'</span>':'')+(r.downtime?'<span class="sup-flag sup-flag-dt" title="En plage de maintenance">'+ico('downtime')+'</span>':'')+
+    (r.flap?'<span class="sup-flag sup-flag-flap" title="Bagotement détecté">⇅</span>':'')+(r.passive?'<span class="sup-flag" title="Contrôle passif">P</span>':'')+'</span>';
+  const pick=r=>r.type==='service'?'<input type="checkbox" data-sup-select="'+H(r.id)+'" aria-label="Sélectionner '+H(r.id)+'"'+(V.selected.has(r.id)?' checked':'')+'>':'';
+  const tableHtml=table(V,'resources',[
+    {key:'pick',label:'',cell:pick,noSort:true},
+    column('status','Statut',statusCell,r=>severity[r.status] ?? 9),
+    column('name','Ressource',nameCell),
+    column('parent','Parent',r=>r.parent?'<button type="button" class="sup-link" data-sup-route="hosts/'+slug(r.parent)+'">'+H(r.parent)+'</button>':''),
+    numeric('duration','Durée',r=>H(age(r.duration))),
+    column('tries','Tentatives',r=>H(r.tries)),
+    column('checked','Dernier contrôle',r=>H(age(L.now-r.checked)),r=>r.checked==null?null:-r.checked),
+    column('info','Information',r=>'<span class="sup-output">'+H(r.info)+'</span>')
+  ],shown,{caption:'Statut des ressources',pageSize:15,sort:'status',rowClass:r=>(r.ack?'sup-row-ack':r.downtime?'sup-row-dt':'')+(selected===r.id?' sup-row-on':''),
+    empty:'Aucune ressource',emptyHint:f.preset==='all'?'Aucune ressource ne correspond à la recherche.':'Rien à traiter dans ce filtre. Choisis « Toutes les ressources » pour tout afficher.'});
+  return '<div class="sup-rs">'+filters+bar+tableHtml+'</div>';
+}
+function chronology(V, ids) {
+  const L=V.L;
+  const events=L.ev.filter(e=>ids.includes(e.fields?.service)||ids.includes(e.fields?.target)||ids.includes(e.source)&&e.kind!=='observation'||
+    e.kind==='audit'&&ids.includes(e.fields?.target)).slice(-60).reverse();
+  if (!events.length) return empty('Aucun évènement','La chronologie se remplit avec les changements d’état, les notifications et les commandes.');
+  const kindLabel={check:'Évènement',notification:'Notification',command:'Commande',audit:'Configuration',trap:'Trap SNMP',network:'Réseau',system:'Système',engine:'Moteur'};
+  return '<ol class="sup-timeline">'+events.map(e=>{
+    const tone=e.kind==='check'?(e.fields.state||'OK'):e.kind==='notification'?'WARNING':e.kind==='command'?'PENDING':'DISABLED';
+    const text=e.kind==='check'?(stateLabel[e.fields.previous]||e.fields.previous)+' → '+(stateLabel[e.fields.state]||e.fields.state)+(e.fields.output?' · '+e.fields.output:''):
+      e.kind==='command'?e.message.split(';')[0]+(e.message.includes('ACKNOWLEDGE')?' · '+e.message.split(';').at(-1):''):e.message;
+    return '<li><span class="sup-tl-dot sup-tone-'+(stateClass[tone]||'neutral')+'" aria-hidden="true"></span><div><strong>'+H(kindLabel[e.kind]||e.kind)+'</strong>'+
+      '<time>'+H(when(e.time))+'</time><p>'+H(text)+'</p></div></li>';
+  }).join('')+'</ol>';
+}
+const tabs = (V, id, list) => {
+  const current=list.some(([k])=>k===V.tab)?V.tab:list[0][0];
+  return ['<div class="sup-tabs" role="tablist">'+list.map(([k,label])=>'<button type="button" role="tab" class="sup-tab" data-sup-action="tab" data-sup-key="'+k+'" aria-selected="'+(k===current)+'">'+H(label)+'</button>').join('')+'</div>',current];
+};
+const tile = (title, value, wide = false) => '<div class="sup-tile'+(wide?' sup-tile-wide':'')+'"><span>'+H(title)+'</span><div>'+value+'</div></div>';
+function servicePanel(V,key) {
+  const L=V.L,s=A.get(L.services,key,'Service'),p=X.profiles[s.profile],detail=statusOf(L,s),dt=A.maintenance(L,s);
+  const [tabBar,tab]=tabs(V,key,[['details','Détails'],['timeline','Chronologie'],['graph','Graphique']]);
+  const ackOn=A.ackActive(s.ack,L.now);
+  const problemNow=X.states.slice(1).includes(s.hard);
+  const actionsHtml='<div class="sup-panelactions">'+
+    (problemNow?(ackOn?btn('Retirer l’acquittement','unack',key,'','ack'):btn('Acquitter','edit-ack',key,'primary','ack')):'')+
+    btn('Plage de maintenance','edit-window',key,'','downtime')+
+    (s.enabled?(s.mode==='active'?btn('Contrôler','check',key,'','refresh'):btn('Soumettre un statut','edit-passive',key,'','run')):'')+
+    btn('Modifier la configuration','edit-service',key,'','edit')+'</div>';
+  let body='';
+  if (tab==='details') {
+    const perf=s.value==null?'—':code(p.metric+'='+n(s.value)+(p.unit==='%'?'%':p.unit==='ms'?'ms':'')+';'+s.warning+';'+s.critical);
+    body=(ackOn?note('Acquitté par '+(s.ack.author||'admin'),H(s.ack.text)+' · '+H(when(s.ack.time))+(s.ack.sticky?' · Sticky':'')+(s.ack.persistent?' · Persistant':'')+(s.ack.until?' · échéance '+H(when(s.ack.until)):''),'warn'):'')+
+      (dt?note('En plage de maintenance',H(dt.reason)+' · '+H(when(dt.start))+' → '+H(when(dt.end)),'info'):'')+
+      '<div class="sup-outputbox"><span>Sortie</span>'+code(s.output)+'</div>'+
+      '<div class="sup-tiles">'+tile('Durée de l’état',H(age(L.now-(s.transitioned ?? X.T0-86400))))+tile('Tentative',H(s.count+'/'+s.attempts+' ('+(s.soft===s.hard?'Hard':'Soft')+')'))+
+      tile('Dernier contrôle',H(when(s.checked)))+tile('Prochain contrôle',H(s.mode==='active'?when(s.next):'Passif · fraîcheur '+duration(s.freshness)))+
+      tile('Dernier changement d’état',H(when(s.transitioned)))+tile('Type de contrôle',s.mode==='active'?'Actif':'Passif')+
+      tile('Notification',H(detail.suppressed || 'Activée'))+tile('Bagotement',s.flap?badge('WARNING','Détecté · '+detail.flapChanges+' changements'):'Non')+
+      tile('Période de contrôle',H(L.periods[s.period].label))+tile('Dépendance',s.dependency?'<button type="button" class="sup-link" data-sup-route="services/'+slug(s.dependency)+'">'+H(s.dependency)+'</button>':'Aucune')+
+      tile('Données de performance',perf,true)+tile('Commande',code(checkCommand[s.profile]+commandArgs(s)),true)+'</div>';
+  } else if (tab==='timeline') body=chronology(V,[s.id]);
+  else {
+    const f=getFilter(V,'service-graph',{range:'60'});
+    const series=A.serviceSeries(L,s,{minutes:+f.range,count:90});
+    body=s.mode==='active'?toolbar('service-graph',label('Période',select('range',[['15','Dernières 15 minutes'],['60','Dernière heure'],['360','6 dernières heures'],['1440','Dernier jour']],f.range)),'Afficher')+
+      graph(s.id,[{name:p.metric+' ('+p.unit+')',points:series}],{formatY:v=>n(v)+' '+p.unit,lines:[{name:'Warning',value:s.warning},{name:'Critical',value:s.critical}]})+
+      '<p class="sup-muted">'+link('Étudier la tendance dans Rapports › Capacité','capacity/'+slug(s.id))+' · '+link('Disponibilité','availability/'+slug(s.id))+'</p>':
+      empty('Pas de graphique pour un contrôle passif','Les résultats passifs n’ont pas de données de performance dans cet atelier.');
+  }
+  return '<aside class="sup-detail" aria-label="Détails de '+H(s.id)+'"><header class="sup-detailhead">'+badge(s.enabled?s.hard:'DISABLED')+
+    '<div><h2>'+H(s.name)+'</h2><p>'+ico('hosts')+'<button type="button" class="sup-link" data-sup-route="hosts/'+slug(s.host)+'">'+H(s.host)+'</button> · '+H(p.label)+'</p></div>'+
+    '<button type="button" class="sup-iconbtn" data-sup-route="services" aria-label="Fermer le volet">'+ico('close')+'</button></header>'+actionsHtml+tabBar+'<div class="sup-detailbody" role="tabpanel">'+body+'</div></aside>';
+}
+function hostPanel(V,id) {
+  const L=V.L,h=A.get(L.hosts,id,'Hôte');
+  const services=rows(L.services).filter(s=>s.host===id);
+  const children=rows(L.hosts).filter(o=>o.parent===id);
+  const endpointList=Object.entries(L.endpoints[id] || {});
+  const [tabBar,tab]=tabs(V,id,[['details','Détails'],['services','Services'],['timeline','Chronologie']]);
+  let body='';
+  if (tab==='details') body='<div class="sup-tiles">'+tile('Adresse',code(h.ip))+tile('Alias',H(h.label))+tile('Site',H(h.site))+tile('Équipe',H(h.team))+
+    tile('Parent',h.parent?'<button type="button" class="sup-link" data-sup-route="hosts/'+slug(h.parent)+'">'+H(h.parent)+'</button>':'Aucun')+tile('Enfants',H(children.length?children.map(c=>c.id).join(', '):'Aucun'))+
+    tile('Collecteur','Central')+tile('Modèle',code(hostTemplate(L,h)))+
+    tile('Agent SNMP',L.snmp[id]?link('Interroger '+id,'snmp/'+slug(id)):'Absent')+tile('Export de flux',L.collectors[id]?link(L.collectors[id].protocol+' · 1/'+L.collectors[id].sampling,'flows/'+slug(id)):'Absent')+
+    tile('Exportateurs Prometheus',endpointList.length?endpointList.map(([port,kind])=>code(id+':'+port)+' '+H(kind)).join('<br>'):'Aucun',true)+'</div>';
+  else if (tab==='services') body='<ul class="sup-svclist">'+services.map(s=>'<li>'+badge(s.enabled?s.hard:'DISABLED')+
+    '<button type="button" class="sup-link" data-sup-route="services/'+slug(s.id)+'">'+H(s.name)+'</button><span class="sup-output">'+H(s.output)+'</span></li>').join('')+'</ul>';
+  else body=chronology(V,[id,...services.map(s=>s.id)]);
+  return '<aside class="sup-detail" aria-label="Détails de '+H(id)+'"><header class="sup-detailhead">'+badge(A.hostState(L,h))+
+    '<div><h2>'+H(h.id)+'</h2><p>'+H(h.label)+' · '+H(h.ip)+'</p></div><button type="button" class="sup-iconbtn" data-sup-route="services" aria-label="Fermer le volet">'+ico('close')+'</button></header>'+
+    '<div class="sup-panelactions">'+btn('Plage de maintenance','edit-window',id,'','downtime')+btn('Ajouter un service','edit-service-new',id,'','add')+btn('Modifier l’hôte','edit-host',id,'','edit')+'</div>'+
+    tabBar+'<div class="sup-detailbody" role="tabpanel">'+body+'</div></aside>';
+}
+function servicesIndex(V,key) {
+  const panelHtml=key?servicePanel(V,key):'';
+  return pageHead('Statut des ressources','Hôtes et services supervisés par le collecteur Central.')+
+    '<div class="sup-rslayout'+(key?' sup-rslayout-open':'')+'">'+resourceStatus(V,key)+panelHtml+'</div>';
+}
+function hostDetail(V,id) {
+  return pageHead('Statut des ressources','Hôtes et services supervisés par le collecteur Central.')+
+    '<div class="sup-rslayout sup-rslayout-open">'+resourceStatus(V,id)+hostPanel(V,id)+'</div>';
+}
 function hostTable(V,data,name='hosts') {
   return table(V,name,[
-    column('id','Hôte',h=>link(h.id,'hosts/'+slug(h.id),'hosts')),
-    column('ip','Adresse',h=>code(h.ip)),column('site','Site'),column('team','Équipe'),
-    column('state','État',h=>badge(A.hostState(V.L,h)),h=>A.hostState(V.L,h)),
-    column('parent','Parent',h=>h.parent?link(h.parent,'hosts/'+slug(h.parent)):'—'),
-    numeric('checks','Contrôles',h=>n(h.checks.length))
-  ], data,{caption:'Inventaire des hôtes'});
-}
-function svcTable(V,data,name='services',opts={}) {
-  const L=V.L;
-  return table(V,name,[
-    column('id','Service',s=>link(s.id,'services/'+slug(s.id),'services')),
-    column('hard','État confirmé',s=>badge(s.enabled?s.hard:'DISABLED')),
-    column('mode','Mode',s=>s.mode==='active'?'Actif':'Passif'),
-    numeric('value','Mesure',s=>s.value==null?'—':H(n(s.value)+' '+X.profiles[s.profile].unit)),
-    column('checked','Dernier passage',s=>H(when(s.checked))),
-    column('suppressed','Notification',s=>H(A.suppression(L,s) || 'Autorisée'),s=>A.suppression(L,s)),
-    ...(opts.actions ? [cellAction(s=>s.hard!=='OK' && s.hard!=='PENDING'?btn(s.ack?'Lever l’acquittement':'Acquitter',s.ack?'unack':'edit-ack',s.id):'—')] : [])
-  ],data,{caption:'Liste des contrôles',...opts});
+    column('id','Nom',h=>'<button type="button" class="sup-link" data-sup-route="hosts/'+slug(h.id)+'">'+H(h.id)+'</button>'),
+    column('label','Alias',h=>H(h.label)),column('ip','Adresse IP / DNS',h=>code(h.ip)),
+    column('poller','Collecteur',()=>'Central',()=>'Central'),column('template','Modèles',h=>code(hostTemplate(V.L,h)),h=>hostTemplate(V.L,h)),
+    column('parent','Parent',h=>h.parent?H(h.parent):'—'),column('site','Site'),
+    column('enabled','Statut',h=>h.enabled!==false?badge('UP','Activé'):badge('DISABLED','Désactivé'),h=>h.enabled!==false),
+    cellAction(h=>btn('Modifier','edit-host',h.id,'','edit'))
+  ], data,{caption:'Hôtes configurés'});
 }
 function hostIndex(V) {
   const L=V.L,f=getFilter(V,'hosts');
   const available=rows(L.hosts);
-  const found=available.filter(h=>contains(f.search,h.label,h.id,h.ip) && (!f.site || h.site===f.site) && (!f.team || h.team===f.team) &&
-    (!f.state || A.hostState(L,h)===f.state));
-  const controls=toolbar('hosts',label('Hôte ou IP',browse('search',f.search,'Nom, adresse, fonction'))+
-    dropdown('Site','site','Tous les sites',X.sites,f.site)+dropdown('Équipe','team','Toutes les équipes',X.teams,f.team)+
-    dropdown('État réseau','state','Tous les états',[['UP','Joignable'],['DOWN','Hors ligne'],['UNREACHABLE','Injoignable'],['DISABLED','Désactivé']],f.state));
-  return pageHead('Hôtes','Inventaire des équipements et de leur joignabilité depuis mon01.',btn('Ajouter un hôte','edit-host','','primary','add'))+
-    stats(stat('Inventaire',available.length),stat('Joignables',available.filter(h=>A.hostState(L,h)==='UP').length,'Chemin réseau joignable','good'),
-      stat('Injoignables',available.filter(h=>['DOWN','UNREACHABLE'].includes(A.hostState(L,h))).length,'Panne locale ou dépendance','warn'))+
-    panel('Inventaire','Sélectionne un hôte pour voir son parent et ses services.',controls+hostTable(V,found));
+  const found=available.filter(h=>contains(f.search,h.label,h.id,h.ip) && (!f.site || h.site===f.site) && (!f.team || h.team===f.team));
+  const controls=toolbar('hosts',label('Hôte',browse('search',f.search,'Nom, alias ou adresse'))+
+    dropdown('Site','site','Tous les sites',X.sites,f.site)+dropdown('Équipe','team','Toutes les équipes',X.teams,f.team),'Rechercher');
+  return pageHead('Hôtes','Objets hôtes du collecteur Central. Une modification est exportée au poller à l’enregistrement.',btn('Ajouter','edit-host','','primary','add'))+
+    panel('Liste des hôtes',available.length+' hôtes configurés',controls+hostTable(V,found));
 }
-function hostDetail(V,id) {
-  const L=V.L;
-  const h=A.get(L.hosts,id,'Hôte');
-  const services=rows(L.services).filter(s=>s.host===id);
-  const children=rows(L.hosts).filter(o=>o.parent===id);
-  const endpointList=Object.entries(L.endpoints[id] || {});
-  return pageHead(h.id,h.label,actions(btn('Modifier','edit-host',id,'','edit'),btn('Ajouter un service','edit-service-new',id,'primary','add')),link('Hôtes','hosts','back'))+
-    '<div class="sup-detailgrid">'+overview('Identité',facts([['Adresse',code(h.ip)],['Site',H(h.site)],['Équipe',H(h.team)],
-      ['État réseau',badge(A.hostState(L,h))],['Parent',h.parent?link(h.parent,'hosts/'+slug(h.parent)):'Aucun'],
-      ['Enfants',H(children.length)]]))+
-    overview('Collecte',facts([['Agent SNMP',L.snmp[id]?link('Interroger '+id,'snmp/'+slug(id)):'Absent'],
-      ['Exportateurs',endpointList.length?itemList(endpointList.map(([port,kind])=>code(id+':'+port+'/metrics')+' · '+H(kind))):'Aucun'],
-      ['Export de flux',L.collectors[id]?link('Ouvrir les flux','flows/'+slug(id)):'Absent']]))+'</div>'+
-    panel('Contrôles associés','Les états sont calculés indépendamment de la joignabilité brute.',svcTable(V,services,'host-services',{pageSize:8,actions:true}))+
-    (children.length?panel('Hôtes dépendants','Un parent injoignable peut masquer la cause locale.',hostTable(V,children,'host-children')):'');
-}
-function servicesIndex(V) {
-  const L=V.L,f=getFilter(V,'services');
-  const list=rows(L.services);
-  const shown=list.filter(s=>contains(f.search,s.id,X.profiles[s.profile].label,s.output) && (!f.host || s.host===f.host) &&
-    (!f.state || (s.enabled?s.hard:'DISABLED')===f.state) && (!f.mode || s.mode===f.mode) &&
-    (!f.suppression || (f.suppression==='muted'?!!A.suppression(L,s):!A.suppression(L,s))));
-  const toolbarHtml=toolbar('services',label('Recherche',browse('search',f.search,'Nom, profil ou dernière sortie'))+
-    dropdown('Hôte','host','Tous les hôtes',hostOptions(L),f.host)+dropdown('État','state','Tous les états',X.states.concat('PENDING','DISABLED').map(s=>[s,stateLabel[s]]),f.state)+
-    dropdown('Mode','mode','Actif et passif',[['active','Actif'],['passive','Passif']],f.mode)+
-    dropdown('Notification','suppression','Toutes',[['muted','Inhibée'],['ready','Autorisée']],f.suppression));
-  return pageHead('Services','Contrôles planifiés et résultats reçus sur les équipements d’Aurora.',btn('Ajouter un service','edit-service-new','','primary','add'))+
-    stats(stat('Confirmés en défaut',list.filter(s=>s.enabled && ['CRITICAL','WARNING'].includes(s.hard)).length,'WARNING ou CRITICAL','bad'),
-      stat('Résultats absents',list.filter(s=>s.enabled && ['PENDING','UNKNOWN'].includes(s.hard)).length,'UNKNOWN ou en attente','warn'),
-      stat('Acquittements actifs',list.filter(s=>s.ack && s.ack.until>L.now).length,'Incident pris en charge'))+
-    panel('Contrôles','Clique sur un service pour inspecter les tentatives et ajuster son comportement.',toolbarHtml+svcTable(V,shown,'services',{actions:true}));
-}
-function serviceDetail(V,key) {
-  const L=V.L,s=A.get(L.services,key,'Service'),p=X.profiles[s.profile],detail=statusOf(L,s);
-  const f=getFilter(V,'service-graph',{range:'60'});
-  const series=A.serviceSeries(L,s,{minutes:+f.range,count:90});
-  const details=facts([['État confirmé',badge(s.hard)],['Dernier résultat',badge(s.soft)],['Tentative',H(s.count+' / '+s.attempts)],
-    ['Dernier contrôle',H(when(s.checked))],['Prochain contrôle',H(when(s.next))],['Sortie du contrôle',code(s.output)],
-    ['Notification',H(detail.suppressed || 'Autorisée')],['Flapping',s.flap?badge('WARNING','Instable'):badge('OK','Stable')]]);
-  const schedule=facts([['Mode',s.mode==='active'?'Actif':'Passif'],['Profil',H(p.label)],['Warning',H(n(s.warning)+' '+p.unit)],['Critical',H(n(s.critical)+' '+p.unit)],
-    ['Période',H(L.periods[s.period].label)],['Dépendance',s.dependency?link(s.dependency,'services/'+slug(s.dependency)):'Aucune'],
-    ['Intervalle',H(duration(s.interval))],['Nouvelle tentative',H(duration(s.retry))],['Fraîcheur passive',H(duration(s.freshness))]]);
-  const opts=toolbar('service-graph',label('Historique',select('range',[['15','15 minutes'],['60','1 heure'],['360','6 heures'],['1440','24 heures']],f.range)),'Afficher');
-  const active=s.enabled?(s.mode==='active'?btn('Lancer un contrôle','check',key,'','run'):btn('Recevoir un résultat','edit-passive',key,'','run')):'';
-  const acknowledgements=s.ack?note('Incident acquitté',H(s.ack.text)+' · expiration '+H(when(s.ack.until))+' '+btn('Lever','unack',s.id),'warn'):
-    X.states.slice(1).includes(s.hard)?note('Incident confirmé','Un acquittement suspend les notifications jusqu’au rétablissement ou à l’expiration. '+btn('Acquitter','edit-ack',key),'warn'):'';
-  return pageHead(s.id,p.label+' · '+L.hosts[s.host].site,actions(active,link('Disponibilité','availability/'+slug(s.id)),btn('Configurer','edit-service',key,'primary','edit')),link('Services','services','back'))+
-    acknowledgements+'<div class="sup-detailgrid">'+overview('État du contrôle',details)+overview('Configuration appliquée',schedule)+'</div>'+
-    panel('Courbe du signal',s.mode==='active'?'Mesures déterministes du monde simulé. Les seuils courants sont superposés.':'Les résultats passifs sont visibles dans l’historique des contrôles.',
-      s.mode==='active'?opts+graph(s.id,[{name:p.label,points:series}],{formatY:v=>n(v)+' '+p.unit,lines:[{name:'Warning',value:s.warning},{name:'Critical',value:s.critical}]}):'',
-      s.mode==='active'?link('Étudier la tendance','capacity/'+slug(s.id)):'')+
-    panel('Tentatives récentes','Le journal des contrôles distingue les observations intermédiaires des incidents confirmés.',
-      svcHistory(V,s));
-}
-function svcHistory(V,s) {
-  return table(V,'attempts',[column('time','Heure',r=>H(when(r.time))),column('state','Résultat',r=>badge(r.state)),
-    numeric('value','Valeur',r=>H(n(r.value)))],s.history.map((r,i)=>({...r,index:i})),
-    {sort:'time',descending:true,pageSize:8,caption:'Tentatives récentes'});
+function svcConfigIndex(V) {
+  const L=V.L,f=getFilter(V,'svccfg');
+  const data=rows(L.services).filter(s=>contains(f.search,s.id,serviceTemplate[s.profile])&&(!f.host||f.host===s.host));
+  return pageHead('Services par hôte','Planification, seuils et commande de chaque service. Unité d’intervalle du poller Central : 30 secondes.',btn('Ajouter','edit-service-new','','primary','add'))+
+    panel('Liste des services',data.length+' services',toolbar('svccfg',label('Service',browse('search',f.search,'Hôte, service ou modèle'))+dropdown('Hôte','host','Tous les hôtes',hostOptions(L),f.host),'Rechercher')+
+      table(V,'svccfg',[column('host','Hôte',s=>H(s.host)),column('name','Service',s=>'<button type="button" class="sup-link" data-sup-action="edit-service" data-sup-key="'+H(s.id)+'">'+H(s.name)+'</button>'),
+        column('interval','Planification',s=>H(duration(s.interval)+' / '+duration(s.retry)),s=>s.interval),numeric('attempts','Tentatives',s=>H(s.attempts)),
+        column('template','Modèle parent',s=>code(serviceTemplate[s.profile])),column('command','Commande',s=>code(checkCommand[s.profile]+commandArgs(s))),
+        column('mode','Type',s=>s.mode==='active'?'Actif':'Passif'),column('enabled','Statut',s=>s.enabled?badge('UP','Activé'):badge('DISABLED','Désactivé'),s=>s.enabled),
+        cellAction(s=>btn('Modifier','edit-service',s.id,'','edit'))],data,{caption:'Services configurés',pageSize:15}));
 }
 function topology(V) {
   const L=V.L, f=getFilter(V,'topology',{focus:''}), all=rows(L.hosts);
@@ -340,24 +465,51 @@ const daysText = p => [0,1,2,3,4,5,6].filter(i=>p.days.includes(i)).map(i=>['dim
 const hm = minute => String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
 const serviceForm = (L,key,host) => {
   const s=L.services[key] || {host,profile:'http',mode:'active',warning:350,critical:750,period:'24x7',attempts:3,interval:60,retry:30,freshness:180};
-  return form(key?'Configurer '+key:'Ajouter un service','service',key,
-    block('Identité du contrôle',(key?locked('host',s.host,'Hôte')+locked('name',s.name,'Nom'):choice('host','Hôte',hostOptions(L),s.host)+textField('name','Nom du service','',48,'Lettres, chiffres, tirets et points.'))+
-      choice('profile','Profil',profileOptions,s.profile,'Les unités dépendent du profil choisi.')+choice('mode','Mode',[['active','Actif'],['passive','Passif']],s.mode)+toggle('enabled','Contrôle activé',s.enabled))+
-    block('Seuils et confirmation',numberField('warning','Warning',s.warning,0,10000000,'any')+numberField('critical','Critical',s.critical,0,10000000,'any')+
-      numberField('attempts','Tentatives avant confirmation',s.attempts,1,10)+numberField('retry','Nouvelle tentative (s)',s.retry,15,3600)+numberField('interval','Intervalle normal (s)',s.interval,15,3600)+numberField('freshness','Fraîcheur maximale (s)',s.freshness,30,86400))+
-    block('Ordonnancement',choice('period','Période de contrôle',periodOptions(L),s.period)+dropdown('Dépendance de notification','dependency','Aucune',serviceOptions(L).filter(([id])=>id!==key),s.dependency)));
+  const unit=X.profiles[s.profile]?.unit || '';
+  return form(key?'Modifier le service '+key:'Ajouter un service','service',key,
+    block('Configuration du service',(key?locked('host',s.host,'Hôtes')+locked('name',s.name,'Description'):choice('host','Hôtes',hostOptions(L),s.host)+textField('name','Description','',48,'Lettres, chiffres, tirets et points.'))+
+      choice('profile','Modèle de service',profileOptions.map(([id,label])=>[id,serviceTemplate[id]+' ('+label+')']),s.profile,'Le modèle fixe la commande de contrôle et l’unité des seuils.')+
+      choice('mode','Type de contrôle',[['active','Contrôles actifs'],['passive','Contrôles passifs uniquement']],s.mode)+toggle('enabled','Service activé',s.enabled))+
+    block('Macros personnalisées',numberField('warning','WARNING ('+unit+')',s.warning,0,10000000,'any','Seuil transmis en $ARG1$.')+numberField('critical','CRITICAL ('+unit+')',s.critical,0,10000000,'any','Seuil transmis en $ARG2$.'))+
+    block('Ordonnancement',choice('period','Période de contrôle',periodOptions(L),s.period)+
+      numberField('attempts','Nombre de contrôles avant validation de l’état',s.attempts,1,10)+numberField('interval','Intervalle normal de contrôle (s)',s.interval,15,3600)+
+      numberField('retry','Intervalle non régulier de contrôle (s)',s.retry,15,3600,1,'Utilisé tant que l’état est Soft.'))+
+    block('Traitement des données',numberField('freshness','Seuil de fraîcheur (s)',s.freshness,30,86400,1,'Au-delà, un résultat passif périmé passe en Inconnu.'))+
+    block('Relations',dropdown('Service parent (dépendance de notification)','dependency','Aucun',serviceOptions(L).filter(([id])=>id!==key),s.dependency)),'Enregistrer');
 };
+// Heure de Paris (CET) pour les champs date-heure du formulaire de plage de maintenance.
+const localInput = t => new Date((t+3600)*1000).toISOString().slice(0,16);
+const fromLocalInput = v => {
+  const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(v || '');
+  if (!m) throw Error('Date attendue au format JJ/MM/AAAA HH:MM.');
+  return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])/1000-3600;
+};
+const keysOf = key => String(key || '').split('|').filter(Boolean);
 const editors = {
   'edit-host': (L,key) => {
     const h=L.hosts[key] || {site:'Stade',team:'Réseau'};
-    return form(key?'Modifier '+key:'Ajouter un hôte','host',key,block('Inventaire',
-      (key?locked('id',key,'Identifiant'):textField('id','Identifiant','',48))+textField('ip','Adresse IPv4',h.ip,15)+textField('label','Description',h.label)+
-      choice('site','Site',X.sites,h.site)+choice('team','Équipe',X.teams,h.team)+dropdown('Parent réseau','parent','Aucun',hostOptions(L).filter(([id])=>id!==key),h.parent)+toggle('enabled','Hôte supervisé',h.enabled)));
+    return form(key?'Modifier l’hôte '+key:'Ajouter un hôte','host',key,block('Informations générales',
+      (key?locked('id',key,'Nom'):textField('id','Nom','',48))+textField('label','Alias',h.label)+textField('ip','Adresse IP / DNS',h.ip,15)+
+      locked('poller','Central','Collecteur')+choice('site','Catégorie d’hôte (site)',X.sites,h.site)+choice('team','Groupe de contacts',X.teams,h.team))+
+      block('Relations',dropdown('Hôte parent','parent','Aucun',hostOptions(L).filter(([id])=>id!==key),h.parent)+toggle('enabled','Hôte activé',h.enabled)));
   },
   'edit-service': (L,key) => serviceForm(L,key),
   'edit-service-new': (L,host) => serviceForm(L,'',host),
-  'edit-ack': (L,key) => form('Acquitter '+key,'ack',key,block('Prise en charge',label('Commentaire',textarea('text','',180),'Indique le ticket ou l’intervention en cours.')+
-    numberField('duration','Durée (s)',900,60,86400)),'Acquitter'),
+  'edit-ack': (L,key) => {
+    const ids=keysOf(key);
+    if (!ids.length) throw Error('Sélectionne au moins un service.');
+    return form(ids.length>1?'Acquitter '+ids.length+' ressources':'Acquitter '+ids[0],'ack',key,block('Acquittement',
+      label('Commentaire',textarea('text','',180),'Le commentaire est visible par toute l’équipe dans le volet de la ressource.')+
+      check('sticky','Sticky (maintenu jusqu’au retour à OK)',true)+check('notify','Notifier les contacts',false)+check('persistent','Persistant (conservé au redémarrage du moteur)',true)),'Acquitter');
+  },
+  'edit-window': (L,key) => {
+    const ids=keysOf(key), start=Math.floor(L.now/60)*60;
+    const target=ids.length?locked('targets',ids.join(', '),ids.length>1?'Ressources':'Ressource'):choice('target','Ressource',hostOptions(L).concat(serviceOptions(L)),'');
+    return form('Planifier une plage de maintenance','window',key,block('Plage de maintenance',target+
+      label('Du',input('from',localInput(start),{type:'datetime-local',required:true}))+label('Au',input('to',localInput(start+3600),{type:'datetime-local',required:true}))+
+      check('fixed','Fixe',true)+numberField('length','Durée si flexible (s)',3600,60,86400,1,'Ignorée pour une plage fixe.')+
+      label('Commentaire',textarea('reason','',180))),'Planifier');
+  },
   'edit-passive': (L,key) => form('Soumettre un résultat pour '+key,'passive',key,block('Résultat du producteur',
     choice('code','Code',X.states.map((s,i)=>[i,i+' · '+s]),0)+label('Sortie du contrôle',textarea('output','',400))),'Recevoir le résultat'),
   'edit-target': (L,key) => {
@@ -381,9 +533,6 @@ const editors = {
       dropdown('Escalade','escalate','Aucune',choices(X.teams),r.escalate)+numberField('escalateAfter','Délai après envoi initial (s)',r.escalateAfter,0,86400)+
       label('Action immédiate ou lien du runbook',textarea('runbook',r.runbook,360))));
   },
-  'edit-window': (L,key) => form('Planifier une maintenance','window',key,block('Impact et durée',
-    choice('target','Hôte ou service',hostOptions(L).concat(serviceOptions(L)),key)+numberField('delay','Démarrage dans (s)',0,0,86400)+
-    numberField('duration','Durée (s)',1800,60,86400)+textField('reason','Motif','',180)),'Planifier'),
   'edit-period': (L,key) => {
     const p=L.periods[key] || {days:[6],start:1020,end:1380};
     return form(key?'Modifier '+key:'Ajouter une période','period',key,block('Horaire de Paris',
@@ -416,26 +565,11 @@ const editors = {
       note('Planification','Les contrôles planifiés, la fraîcheur, les maintenances et les délais de notification évoluent pendant cet intervalle.')),'Avancer')
 };
 
-function journals(V) {
-  const f=getFilter(V,'journals',{hours:'24'}), L=V.L;
-  const kinds=[...new Set(L.ev.map(e=>e.kind))].sort();
-  const sources=[...new Set(L.ev.map(e=>e.source))].sort();
-  const entries=A.logSearch(L,{...f,start:L.now-f.hours*3600});
-  return pageHead('Journaux','Corrèle contrôles, décisions, collecte et notifications avec la même horloge.')+
-    panel('Chronologie',entries.length+' événements dans le filtre courant.',
-      toolbar('journals',label('Recherche',browse('search',f.search,'Message, équipe, champ structuré'))+
-        dropdown('Catégorie','kind','Toutes',choices(kinds),f.kind)+dropdown('Source','source','Toutes',choices(sources),f.source)+
-        dropdown('Niveau','level','Tous',choices(['info','warning','error']),f.level)+numberField('hours','Horizon (h)',f.hours,1,720))+
-      table(V,'journal',[column('time','Heure',r=>H(when(r.time))),column('kind','Catégorie',r=>code(r.kind)),
-        column('source','Source',r=>H(r.source)),column('level','Niveau',r=>badge(r.level==='error'?'CRITICAL':r.level==='warning'?'WARNING':'OK',r.level)),
-        column('message','Événement',r=>'<details class="sup-logdetails"><summary>'+highlight(r.message,f.search)+'</summary>'+mono(JSON.stringify(r.fields,null,2))+'</details>')],
-      entries,{sort:'time',descending:true,pageSize:16,caption:'Événements du collecteur'}));
-}
 function targets(V) {
   const L=V.L, f=getFilter(V,'targets');
   const data=rows(L.targets).filter(t=>contains(f.search,t.id,t.job,t.path)&&(!f.job||f.job===t.job));
   const options=[...new Set(rows(L.targets).map(t=>t.job))].sort();
-  return pageHead('Exportateurs','Compare la cible déclarée et le point de terminaison HTTP réellement disponible.',btn('Ajouter une cible','edit-target','','primary','add'))+
+  return pageHead('Cibles Prometheus','Source de données Prometheus (http://prom:9090) : cibles déclarées et points de terminaison réellement disponibles.',btn('Ajouter une cible','edit-target','','primary','add'))+
     stats(stat('Cibles déclarées',rows(L.targets).length),stat('Collectes accessibles',rows(L.targets).filter(t=>targetState(L,t)===200).length),
       stat('Échecs de collecte',rows(L.targets).filter(t=>t.enabled && targetState(L,t)!==200).length,'Cibles activées','warn'))+
     panel('Cibles de collecte','Une réponse HTTP 200 mesure la capacité de collecte.',toolbar('targets',
@@ -445,7 +579,7 @@ function targets(V) {
         column('state','Collecte',t=>{const c=targetState(L,t);return c==null?badge('DISABLED'):badge(c===200?'UP':'DOWN','HTTP '+c);},t=>targetState(L,t)),
         cellAction(t=>btn('Configurer','edit-target',t.id))],data,{caption:'Cibles Prometheus',empty:'Aucune cible dans le filtre'}))+
     panel('Points de terminaison recensés','Un exportateur peut répondre avant d’être enregistré comme cible.',
-      table(V,'endpoints',[column('host','Hôte',r=>link(r.host,'hosts/'+slug(r.host))),numeric('port','Port',r=>H(r.port)),column('kind','Famille',r=>H(r.kind)),
+      table(V,'endpoints',[column('host','Hôte',r=>code(r.host)),numeric('port','Port',r=>H(r.port)),column('kind','Famille',r=>H(r.kind)),
         column('id','Cible enregistrée',r=>L.targets[r.id]?link(r.id,'targets/'+slug(r.id)):'—')],Object.entries(L.endpoints).flatMap(([host,ports])=>
         Object.entries(ports).map(([port,kind])=>({host,port:+port,kind,id:host+':'+port}))),{pageSize:8}));
 }
@@ -472,9 +606,9 @@ function metrics(V) {
   const q=V.results.metrics;
   const presets=promExamples.map(([p,e])=>btn(p,'prom-example',e)).join('');
   const formHtml=toolbar('metrics',
-    label('Expression PromQL',textarea('query',f.query,2000),'Garde les guillemets autour des valeurs d’étiquette.')+
-    choice('mode','Évaluation',[['instant','Instantanée'],['range','Sur une plage']],f.mode)+numberField('minutes','Horizon (min)',f.minutes,1,360)+
-    numberField('step','Pas du graphe (s)',f.step,15,3600),'Exécuter');
+    label('Requête (PromQL, mode Code)',textarea('query',f.query,2000),'Garde les guillemets autour des valeurs d’étiquette.')+
+    choice('mode','Type',[['instant','Instantané'],['range','Plage']],f.mode)+numberField('minutes','Plage de temps (min)',f.minutes,1,360)+
+    numberField('step','Pas min. (s)',f.step,15,3600),'Exécuter la requête');
   let result=empty('Aucune requête exécutée','Évalue une expression pour afficher ses séries.');
   if(q?.error) result=note('Requête refusée',H(q.error),'bad');
   else if(q) {
@@ -484,17 +618,17 @@ function metrics(V) {
       numeric('points','Échantillons',r=>H(r.points))],series.map(r=>({series:metricName(r),value:r.value ?? r.points?.at(-1)?.[1],points:r.points?.length ?? 1})),
       {caption:'Séries retournées',empty:'Vecteur vide',emptyHint:'Vérifie les noms, les étiquettes et la fraîcheur des cibles.'});
     result=(q.result.kind==='matrix' && q.range && series.length?graph('Séries PromQL',series.slice(0,12).map(r=>({name:metricName(r),points:r.points}))) :'')+resultTable+
-      '<details class="sup-disclosure"><summary>Réponse au format API</summary>'+mono(JSON.stringify(A.promJSON(q.result,q.end),null,2))+'</details>';
+      '<details class="sup-disclosure"><summary>Inspecteur de requête · réponse de l’API</summary>'+mono(JSON.stringify(A.promJSON(q.result,q.end),null,2))+'</details>';
   }
-  return pageHead('Métriques','Interroge les mêmes cibles que le terminal. Compare série brute, agrégat et fenêtre.')+
-    panel('Explorateur PromQL','Bibliothèque d’expressions', '<div class="sup-presets">'+presets+'</div>'+formHtml)+
-    panel('Résultat',q?.query || '',result)+panel('Catalogue', 'Familles de métriques exposées par les exportateurs simulés.',
+  return pageHead('Explorer','Source de données : Prometheus (http://prom:9090). Mêmes séries que promtool et l’API depuis mon01.')+
+    panel('A · Prometheus','Modèles de requête', '<div class="sup-presets">'+presets+'</div>'+formHtml)+
+    panel('Résultat',q?.query || '',result)+panel('Navigateur de métriques', 'Familles de métriques exposées par les exportateurs.',
       table(V,'metric-dict',[column('name','Métrique',r=>code(r.name)),column('type','Type',r=>H(r.type)),column('help','Description',r=>H(r.help))],
         Object.entries(X.definitions).map(([name,[type,help]])=>({name,type,help})),{pageSize:8}));
 }
 function snmp(V,key) {
   const L=V.L;
-  if (!key) return pageHead('SNMP','Inventaire des agents et profils de collecte sur le réseau de gestion.')+
+  if (!key) return pageHead('Équipements SNMP','Agents SNMP et profil de collecte du poller (macros SNMPVERSION et identifiants v3).')+
     panel('Équipements','Interroge un objet scalaire ou parcours les instances d’une branche.',
       table(V,'snmp-agents',[column('id','Équipement',r=>link(r.id,'snmp/'+slug(r.id))),column('version','Profil du poller',r=>code(r.version)),
         column('v2','Agent v2c',r=>r.v2?'Disponible':'Désactivé'),column('state','Hôte',r=>badge(r.state)),
@@ -556,7 +690,7 @@ function rules(V) {
     return {...r,reason,a};
   });
   const emitted=A.logSearch(L,{kind:'notification',start:L.now-86400});
-  return pageHead('Règles d’alerte','Contrôle la condition, le délai de persistance et la chaîne d’astreinte.',btn('Ajouter une règle','edit-rule','','primary','add'))+
+  return pageHead('Règles de notification','Condition sur l’état confirmé, temporisation, période de notification et escalade.',btn('Ajouter','edit-rule','','primary','add'))+
     stats(stat('Règles actives',rows(L.rules).filter(r=>r.enabled).length),stat('Conditions présentes',rows(L.alerts).length),stat('Notifications sur 24 h',emitted.length))+
     panel('Décisions de routage','Le contrôle et la notification ont des périodes et des états distincts.',toolbar('rules',
       label('Recherche',browse('search',f.search,'Règle, cible ou action'))+dropdown('Équipe','team','Toutes',choices(X.teams),f.team))+
@@ -579,21 +713,9 @@ function ruleDetail(V,key) {
       table(V,'rule-history',[column('time','Heure',r=>H(when(r.time))),column('source','Équipe',r=>H(r.source)),column('message','Message',r=>H(r.message))],
         events,{sort:'time',descending:true,empty:'Aucun envoi pour cette règle'}));
 }
-function windows(V) {
-  const L=V.L,f=getFilter(V,'windows');
-  const data=rows(L.windows).map(w=>({...w,state:L.now>=w.end?'DONE':L.now<w.start?'PENDING':'ACTIVE'}));
-  const shown=data.filter(w=>(!f.state||w.state===f.state)&&contains(f.search,w.reason,w.target));
-  return pageHead('Maintenances','Planifie une inhibition bornée aux équipements et services concernés.',btn('Planifier','edit-window','','primary','add'))+
-    panel('Fenêtres planifiées','Les contrôles continuent pendant la maintenance.',toolbar('windows',label('Périmètre',browse('search',f.search,'Cible ou motif'))+
-      dropdown('État','state','Tous',[['ACTIVE','En cours'],['PENDING','À venir'],['DONE','Terminée']],f.state))+
-      table(V,'windows',[column('target','Cible',w=>link(w.target,(L.services[w.target]?'services/':'hosts/')+slug(w.target))),
-        column('state','État',w=>badge(w.state==='ACTIVE'?'WARNING':w.state==='DONE'?'OK':'PENDING',w.state==='ACTIVE'?'En cours':w.state==='DONE'?'Terminée':'À venir')),
-        column('start','Début',w=>H(when(w.start))),column('end','Fin',w=>H(when(w.end))),column('reason','Motif',w=>H(w.reason)),
-        cellAction(w=>w.end>L.now?btn('Annuler','confirm-window',w.id):'—')],shown,{sort:'start',empty:'Aucune maintenance'}));
-}
 function periodsIndex(V) {
   const L=V.L;
-  return pageHead('Périodes','Définis le calendrier des contrôles et les horaires de notification.',btn('Ajouter une période','edit-period','','primary','add'))+
+  return pageHead('Périodes temporelles','Calendrier des contrôles et des notifications (timeperiods).',btn('Ajouter','edit-period','','primary','add'))+
     panel('Calendrier de mon01','Heure locale du scénario. Une fin à 24:00 inclut la dernière minute du jour.',
       table(V,'periods',[column('id','Identifiant',r=>code(r.id)),column('label','Libellé',r=>H(r.label)),column('days','Jours',r=>H(daysText(r))),
         numeric('start','Début',r=>H(hm(r.start))),numeric('end','Fin',r=>H(hm(r.end))),
@@ -613,7 +735,7 @@ function sloIndex(V) {
   const L=V.L;
   const f=getFilter(V,'slo');
   const data=rows(L.slos).filter(s=>!f.owner||f.owner===s.owner).map(s=>({...s,report:A.sloReport(L,s)}));
-  return pageHead('Objectifs de service','Mesure l’expérience du service avec un périmètre et une fenêtre explicites.',btn('Ajouter un objectif','edit-slo','','primary','add'))+
+  return pageHead('SLO','Objectifs de niveau de service : indicateur, cible et fenêtre glissante.',btn('Créer un SLO','edit-slo','','primary','add'))+
     panel('Catalogue d’objectifs','Le budget d’erreur s’exprime ici en requêtes admissibles sur la fenêtre.',
       toolbar('slo',dropdown('Équipe','owner','Toutes les équipes',choices(X.teams),f.owner))+sloTable(V,data));
 }
@@ -671,13 +793,14 @@ const widgets = {
   health(V) {
     const L=V.L, services=rows(L.services);
     const counts=X.states.concat('PENDING').map(state=>({state,count:services.filter(s=>s.enabled&&s.hard===state).length}));
-    return panel('Santé des contrôles','Répartition des derniers états confirmés.',volumeBars(counts,r=>stateLabel[r.state],r=>r.count),link('Services','services'));
+    return panel('Santé des contrôles','Source Centreon · derniers états confirmés.',volumeBars(counts,r=>stateLabel[r.state],r=>r.count));
   },
   incidents(V,board) {
     const data=A.logSearch(V.L,{kind:'check',start:V.L.now-board.horizon*3600}).filter(e=>['CRITICAL','UNKNOWN'].includes(e.fields.state)).slice(0,20);
     return panel('Incidents confirmés','Transitions récentes vers un état critique ou inconnu.',
-      table(V,'board-incidents',[column('time','Heure',r=>H(when(r.time))),column('message','Transition',r=>link(r.message,'services/'+slug(r.fields.service)))],
-        data,{sort:'time',descending:true,pageSize:4,empty:'Aucune transition dans cette fenêtre'}),link('Journaux','journals'));
+      table(V,'board-incidents',[column('time','Heure',r=>H(when(r.time))),column('service','Service',r=>code(r.fields.service)),
+        column('state','Transition',r=>H((stateLabel[r.fields.previous]||r.fields.previous)+' → ')+badge(r.fields.state),r=>r.fields.state)],
+        data,{sort:'time',descending:true,pageSize:4,empty:'Aucune transition dans cette fenêtre'}));
   },
   flows(V,board) {
     const rec=A.flowRecords(V.L,{exporter:'fw01',start:V.L.now-Math.min(board.horizon,24)*3600});
@@ -693,8 +816,8 @@ const widgets = {
     const L=V.L;
     const series=rows(L.services).filter(s=>s.profile==='disk').map(s=>({...s,projection:A.capacity(L,s,30,85)}));
     return panel('Tendances de capacité','Stockage · garde-fou commun de 85 % · historique 30 jours.',
-      table(V,'board-capacity',[column('id','Stockage',r=>link(r.id,'capacity/'+slug(r.id))),column('last','Dernière mesure',r=>H(percent(r.projection.last)),r=>r.projection.last),
-        column('horizon','Délai estimé',r=>r.projection.daysUntil==null?'—':H(n(r.projection.daysUntil)+' j'),r=>r.projection.daysUntil)],series),link('Capacité','capacity'));
+      table(V,'board-capacity',[column('id','Stockage',r=>code(r.id)),column('last','Dernière mesure',r=>H(percent(r.projection.last)),r=>r.projection.last),
+        column('horizon','Délai estimé',r=>r.projection.daysUntil==null?'—':H(n(r.projection.daysUntil)+' j'),r=>r.projection.daysUntil)],series),'');
   },
   work(V) {
     const data=rows(V.L.notes).sort((a,b)=>b.updated-a.updated).slice(0,4);
@@ -711,13 +834,6 @@ const widgets = {
         ['Équipements avec agent SNMP',H(rows(L.snmp).length)],['Exportateurs de flux actifs',H(rows(L.collectors).filter(c=>c.enabled).length)]]),link('Exportateurs','targets'));
   }
 };
-function dashboard(V,key) {
-  const L=V.L,d=L.boards[key || 'exploitation'] || L.boards.exploitation;
-  return pageHead(d.title,(d.audience==='direction'?'Vue direction':'Vue exploitation')+' · fenêtre '+d.horizon+' h',
-    actions(btn('Configurer','edit-dashboard',d.id,'','edit'),btn('Créer un tableau','edit-dashboard','','primary','add')))+
-    '<div class="sup-boardnav" aria-label="Tableaux disponibles">'+rows(L.boards).map(b=>nav(b.title,'dashboard/'+slug(b.id),'dashboard')).join('')+'</div>'+
-    '<div class="sup-widgetgrid">'+d.panels.map(id=>widgets[id](V,d)).join('')+'</div>';
-}
 
 const trapStates = [['queued','En attente'],['delivered','Remis au service'],['unmapped','Sans règle applicable'],['rejected','Rejeté par la politique']];
 const incidentStates=[['investigating','Investigation'],['mitigating','Atténuation'],['watching','Surveillance'],['closed','Clôturé']];
@@ -784,7 +900,7 @@ function traps(V,key) {
     column('event','Type',r=>H(r.event)),numeric('index','ifIndex',r=>H(r.index??'—')),column('target','Récepteur',r=>link(r.target,'services/'+slug(r.target))),
     column('enabled','État',r=>badge(r.enabled?'UP':'DISABLED')),cellAction(r=>btn('Modifier','edit-trap-route',r.id))],routes,
     {empty:'Aucune règle de remise',emptyHint:'Ajoute un contrôle passif sur l’hôte avant de configurer son acheminement.'});
-  return pageHead('Notifications SNMP','Observe la réception et l’acheminement vers les contrôles passifs.',actions(
+  return pageHead('Traps SNMP','Réception par snmptrapd (UDP/162) et acheminement vers les services passifs.',actions(
     btn('Rejouer un trap','edit-trap-receive',f.host,'','run'),btn('Ajouter une règle','edit-trap-route','','primary','add')))+
     stats(stat('Reçus et remis',L.traps.filter(t=>t.status==='delivered').length),stat('À associer',L.traps.filter(t=>t.status==='unmapped').length),
       stat('Rejetés',L.traps.filter(t=>t.status==='rejected').length,'Version ou source non autorisée','warn'))+
@@ -967,9 +1083,133 @@ function planningView(V,key) {
         column('decision','Décision',r=>H(decisions[r.decision]))],data.scenarios,{caption:'Scénarios de capacité'}));
 }
 
+function homeView(V) {
+  const L=V.L, res=resourceRows(L);
+  const count=(type,state)=>res.filter(r=>r.type===type&&r.status===state).length;
+  const counter=(type,state,label)=>'<button type="button" class="sup-count sup-tone-'+stateClass[state]+'" data-sup-action="status-filter" data-sup-key="'+type+'|'+state+'"><strong>'+count(type,state)+'</strong><span>'+H(label)+'</span></button>';
+  const unhandled=res.filter(r=>problem(r)&&!r.ack&&!r.downtime).sort((a,b)=>(severity[a.status]-severity[b.status])||b.duration-a.duration).slice(0,8);
+  const recent=A.logSearch(L,{}).filter(e=>['check','notification','command'].includes(e.kind)&&e.fields?.previous!=='PENDING').slice(0,6);
+  return pageHead('Vue d’ensemble','Synthèse du collecteur Central à '+when(L.now)+'.')+
+    '<div class="sup-widgetgrid sup-home">'+
+    panel('Statut des hôtes',res.filter(r=>r.type==='host').length+' hôtes','<div class="sup-counts">'+counter('host','DOWN','Indisponible')+counter('host','UNREACHABLE','Injoignable')+counter('host','UP','Disponible')+'</div>')+
+    panel('Statut des services',res.filter(r=>r.type==='service').length+' services','<div class="sup-counts">'+counter('service','CRITICAL','Critique')+counter('service','WARNING','Avertissement')+
+      counter('service','UNKNOWN','Inconnu')+counter('service','OK','OK')+counter('service','PENDING','En attente')+'</div>')+
+    panel('Ressources non traitées','Problèmes sans acquittement ni plage de maintenance.',unhandled.length?'<ul class="sup-svclist">'+unhandled.map(r=>'<li>'+badge(r.status)+
+      '<button type="button" class="sup-link" data-sup-route="'+H(r.route)+'">'+H(r.parent?r.parent+' / '+r.name:r.name)+'</button><span class="sup-output">'+H(age(r.duration))+' · '+H(r.info)+'</span></li>').join('')+'</ul>':
+      empty('Aucune ressource non traitée','Tous les problèmes sont pris en charge ou aucun n’est confirmé.'),link('Statut des ressources','services'))+
+    panel('Statut des collecteurs','',facts([['Central',badge('UP','En fonctionnement')],['Moteur','Centreon Engine 24.10.4'],['Latence des contrôles','0,21 s'],
+      ['Dernière mise à jour',H(when(L.now))]]),link('Collecteurs','pollers'))+
+    panel('Derniers évènements','',recent.length?'<ol class="sup-timeline sup-timeline-compact">'+recent.map(e=>'<li><span class="sup-tl-dot sup-tone-'+(stateClass[e.fields.state||'PENDING']||'neutral')+'" aria-hidden="true"></span><div><time>'+H(when(e.time))+'</time><p>'+H(e.kind==='command'?e.message.split(';').slice(0,3).join(';'):e.message)+'</p></div></li>').join('')+'</ol>':empty('Aucun évènement récent'),link('Journal d’évènements','journals'))+
+    '</div>';
+}
+function pollersView(V) {
+  const L=V.L;
+  const changes=A.logSearch(L,{kind:'audit'}).filter(e=>!['time','check','passive','ack','unack','note','dashboard','slo','incidentOpen','incidentUpdate','incidentClose','counterCapture','counterReset','trapReceive'].includes(e.fields.op)).slice(0,12);
+  return pageHead('Collecteurs','Collecteurs de supervision rattachés au serveur central.',btn('Exporter la configuration','edit-export','Central','primary','run'))+
+    panel('Liste des collecteurs','',table(V,'pollers',[column('name','Nom',r=>H(r.name)),column('ip','Adresse IP',r=>code(r.ip)),column('central','Serveur central',r=>H(r.central)),
+      column('engine','Moteur',r=>H(r.engine)),column('running','En fonctionnement',r=>badge('UP','Oui')),column('changed','Configuration modifiée',r=>H(r.changed)),
+      column('updated','Dernière mise à jour',r=>H(when(r.updated))),column('pid','PID',r=>H(r.pid))],
+      [{name:'Central',ip:'127.0.0.1',central:'Oui',engine:'Centreon Engine 24.10.4',changed:(L.centreonPending||[]).length?'Oui ('+L.centreonPending.length+' en attente CLAPI)':'Non',updated:L.now,pid:1123}],{caption:'Collecteurs'}))+
+    panel('Modifications récentes','Les enregistrements faits dans l’interface sont exportés au collecteur Central (rechargement du moteur).',
+      table(V,'poller-changes',[column('time','Date',e=>H(when(e.time))),column('op','Objet',e=>H(auditType[e.fields.op]||e.fields.op)),column('target','Nom',e=>code(e.fields.target)),
+        column('source','Origine',e=>H(e.source==='terminal'?'CLAPI':e.source==='solution'?'Solution':'Interface'))],changes,{sort:'time',descending:true,pageSize:8,empty:'Aucune modification'}));
+}
+const auditType = { service:'Service', host:'Hôte', rule:'Notification', window:'Plage de maintenance', cancelWindow:'Plage de maintenance', ack:'Acquittement', unack:'Acquittement',
+  snmp:'Équipement SNMP', target:'Cible Prometheus', dashboard:'Tableau de bord', slo:'SLO', note:'Carnet', period:'Période temporelle', collector:'Export de flux',
+  trapRoute:'Trap SNMP', trapReceive:'Trap SNMP (rejeu)', check:'Contrôle immédiat', passive:'Statut soumis', time:'Horloge de l’atelier', incidentOpen:'Incident',
+  incidentUpdate:'Incident', incidentClose:'Incident', rotationConfig:'Astreinte', counterCapture:'Relevé IF-MIB', counterReset:'Relevé IF-MIB' };
+function auditView(V) {
+  const L=V.L,f=getFilter(V,'audit');
+  const data=A.logSearch(L,{kind:'audit'}).filter(e=>(!f.op||auditType[e.fields.op]===f.op)&&contains(f.search,e.fields.target));
+  return pageHead('Journal des modifications','Traçabilité des actions effectuées par les utilisateurs et par CLAPI.')+
+    panel('Modifications','',toolbar('audit',label('Objet',browse('search',f.search,'Nom de l’objet'))+dropdown('Type','op','Tous',choices([...new Set(Object.values(auditType))].sort()),f.op),'Rechercher')+
+      table(V,'audit',[column('time','Date',e=>H(when(e.time))),column('type','Type',e=>H(auditType[e.fields.op]||e.fields.op),e=>auditType[e.fields.op]),
+        column('target','Objet',e=>code(e.fields.target)),column('action','Action',e=>['ack','check','passive','time','trapReceive'].includes(e.fields.op)?'Exécuté':'Modifié'),
+        column('author','Auteur',e=>H(e.source==='terminal'?'admin (CLAPI)':e.source==='solution'?'admin (solution)':'admin'))],data,{sort:'time',descending:true,pageSize:15,empty:'Aucune modification'}));
+}
+function windows(V) {
+  const L=V.L,f=getFilter(V,'windows');
+  const data=rows(L.windows).map(w=>({...w,type:w.target.includes('/')?'Service':'Hôte',host:w.target.split('/')[0],service:w.target.split('/')[1]||'',
+    state:L.now>=w.end?'DONE':L.now<w.start?'PENDING':'ACTIVE'}));
+  const shown=data.filter(w=>(!f.state||w.state===f.state)&&contains(f.search,w.reason,w.target));
+  return pageHead('Plages de maintenance','Les contrôles continuent pendant la plage : seules les notifications sont suspendues.',btn('Ajouter une plage de maintenance','edit-window','','primary','add'))+
+    panel('Plages de maintenance',shown.length+' plage'+(shown.length>1?'s':''),toolbar('windows',label('Rechercher',browse('search',f.search,'Ressource ou commentaire'))+
+      dropdown('État','state','Toutes',[['ACTIVE','Démarrée'],['PENDING','Programmée'],['DONE','Terminée']],f.state),'Rechercher')+
+      table(V,'windows',[column('type','Type'),column('host','Hôte',w=>'<button type="button" class="sup-link" data-sup-route="hosts/'+slug(w.host)+'">'+H(w.host)+'</button>'),
+        column('service','Service',w=>w.service?'<button type="button" class="sup-link" data-sup-route="services/'+slug(w.target)+'">'+H(w.service)+'</button>':'—'),
+        column('start','Début',w=>H(when(w.start))),column('end','Fin',w=>H(when(w.end))),numeric('length','Durée',w=>H(duration(w.end-w.start)),w=>w.end-w.start),
+        column('author','Auteur',w=>H(w.author||'admin')),column('reason','Commentaire',w=>H(w.reason)),column('fixed','Fixe',w=>w.fixed===false?'Non':'Oui'),
+        column('state','Démarrée',w=>badge(w.state==='ACTIVE'?'PENDING':w.state==='DONE'?'DISABLED':'UNKNOWN',w.state==='ACTIVE'?'Oui':w.state==='DONE'?'Terminée':'Non')),
+        cellAction(w=>w.end>L.now?btn('Annuler','confirm-window',w.id):'—')],shown,{sort:'start',empty:'Aucune plage de maintenance'}));
+}
+function journals(V) {
+  const f=getFilter(V,'journals',{hours:'24'}), L=V.L;
+  const kinds=[['check','Évènements de supervision'],['notification','Notifications'],['command','Commandes externes'],['trap','Traps SNMP'],['network','Réseau'],['system','Système'],['engine','Moteur'],['audit','Configuration']];
+  const sources=[...new Set(L.ev.map(e=>e.source))].sort();
+  const entries=A.logSearch(L,{...f,start:L.now-f.hours*3600}).filter(e=>e.kind!=='observation');
+  const object=e=>e.fields?.service||e.fields?.target||e.source;
+  const statusOfEvent=e=>e.kind==='check'?badge(e.fields.state):e.kind==='notification'?badge(e.fields.state||'CRITICAL'):badge(e.level==='error'?'CRITICAL':e.level==='warning'?'WARNING':'OK',e.level==='error'?'Erreur':e.level==='warning'?'Avertissement':'Info');
+  return pageHead('Journal d’évènements','Changements d’état, notifications et commandes du collecteur, sur une même horloge.')+
+    panel('Évènements',entries.length+' évènements dans le filtre',
+      toolbar('journals',label('Rechercher',browse('search',f.search,'Objet, message ou champ'))+
+        dropdown('Type','kind','Tous',kinds,f.kind)+dropdown('Source','source','Toutes',choices(sources),f.source)+
+        dropdown('Niveau','level','Tous',[['info','Info'],['warning','Avertissement'],['error','Erreur']],f.level)+numberField('hours','Période (h)',f.hours,1,720),'Rechercher')+
+      table(V,'journal',[column('time','Date',r=>H(when(r.time))),column('object','Objet',r=>code(object(r)),object),column('status','Statut',statusOfEvent,r=>r.fields?.state||r.level),
+        column('kind','Type',r=>H((kinds.find(([k])=>k===r.kind)||[,r.kind])[1])),column('tries','Tentative',r=>r.kind==='check'?H((r.fields.attempt??1)+' (H)'):'—'),
+        column('message','Information',r=>'<details class="sup-logdetails"><summary>'+highlight(r.kind==='check'&&r.fields.output?r.fields.output:r.message,f.search)+'</summary>'+mono(JSON.stringify(r.fields,null,2))+'</details>')],
+      entries,{sort:'time',descending:true,pageSize:16,caption:'Journal d’évènements'}));
+}
+const builtinBoards = [['flows','Flux réseau · principaux émetteurs','Réseau',['ipfix','sflow']],['traffic','Flux réseau · évolution des volumes','Réseau',['ipfix','sflow']]];
+function dashboardBrowse(V) {
+  const L=V.L,f=getFilter(V,'boards');
+  const data=rows(L.boards).map(b=>({id:b.id,route:'dashboard/'+slug(b.id),title:b.title,folder:b.audience==='direction'?'Aurora · Direction':'Aurora · Exploitation',tags:[b.audience==='direction'?'direction':'exploitation',b.horizon+'h']}))
+    .concat(builtinBoards.map(([id,title,folder,tags])=>({id,route:id,title,folder,tags})))
+    .filter(r=>contains(f.search,r.title,r.folder,r.tags.join(' ')));
+  return pageHead('Tableaux de bord','Créer et gérer des tableaux de bord pour visualiser vos données.',btn('Nouveau tableau de bord','edit-dashboard','','primary','add'))+
+    toolbar('boards',label('Rechercher',browse('search',f.search,'Rechercher des tableaux de bord et des dossiers')),'Rechercher')+
+    table(V,'boards',[column('title','Nom',r=>'<span class="sup-resname">'+ico('dashboard')+'<button type="button" class="sup-link" data-sup-route="'+H(r.route)+'">'+H(r.title)+'</button></span>'),
+      column('folder','Emplacement',r=>'<span class="sup-resname">'+ico('folder')+H(r.folder)+'</span>'),column('tags','Étiquettes',r=>r.tags.map(t=>'<span class="sup-tag">'+H(t)+'</span>').join(''),r=>r.tags.join())],
+      data,{caption:'Tableaux de bord',empty:'Aucun tableau de bord'});
+}
+function dashboard(V,key) {
+  const L=V.L;
+  if (!key || !L.boards[key]) return dashboardBrowse(V);
+  const d=L.boards[key];
+  return '<header class="sup-gdashhead"><div><h1>'+H(d.title)+'</h1><p>'+(d.audience==='direction'?'Aurora · Direction':'Aurora · Exploitation')+'</p></div>'+
+    '<div class="sup-gdashtools">'+'<span class="sup-timepicker" title="Fenêtre du tableau de bord">'+ico('clock')+'Dernières '+d.horizon+' heures</span>'+
+    btn('Modifier','edit-dashboard',d.id,'','edit')+btn('Nouveau','edit-dashboard','','primary','add')+'</div></header>'+
+    '<div class="sup-gvars" aria-label="Variables du tableau de bord"><span><b>Public</b>'+(d.audience==='direction'?'Direction':'Exploitation')+'</span><span><b>Source</b>Prometheus · Centreon</span><span><b>Fuseau</b>Europe/Paris</span></div>'+
+    '<div class="sup-widgetgrid sup-gpanels">'+d.panels.map(id=>widgets[id](V,d)).join('')+'</div>';
+}
+function ruleState(L,rule) {
+  try { return A.promQuery(L,rule.expr,{end:L.now}).rows?.length ? 'firing' : 'normal'; } catch { return 'error'; }
+}
+function alertingView(V) {
+  const L=V.L, list=(L.prometheusRules||[]).map(r=>({...r,state:ruleState(L,r)}));
+  const chip={firing:badge('CRITICAL','Déclenchée'),normal:badge('OK','Normale'),error:badge('UNKNOWN','Erreur')};
+  return pageHead('Règles d’alerte','Règles gérées par la source de données Prometheus (fichier '+'/etc/prometheus/atelier.rules.yml'+').')+
+    note('Deux familles de règles','Grafana lit ici les règles chargées par Prometheus, en lecture seule. Les notifications de services Centreon (période, escalade, consigne) se règlent dans '+link('Centreon › Configuration › Notifications','rules')+'.','info')+
+    panel('Prometheus › atelier.rules.yml',list.length+' règle'+(list.length>1?'s':''),table(V,'prom-rules',[column('state','État',r=>chip[r.state],r=>r.state),
+      column('alert','Nom',r=>H(r.alert)),column('group','Groupe',r=>code(r.group)),column('expr','Expression',r=>code(r.expr)),numeric('hold','Attente (for)',r=>H(duration(r.hold)))],
+      list,{caption:'Règles Prometheus',empty:'Aucune règle gérée par la source de données',emptyHint:'Ajoute un groupe dans le fichier de règles, vérifie-le avec promtool puis recharge Prometheus.'}));
+}
+function contactsView(V) {
+  const L=V.L;
+  const data=X.teams.map(team=>{
+    const id=team.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,'-');
+    return {id:'astreinte-'+id,team,integrations:team==='DSI'?'Appel vocal, E-mail':'Webhook astreinte, E-mail',holder:A.onCall(L,team)?.contact,
+      used:rows(L.rules).filter(r=>r.team===team||r.escalate===team).length};
+  });
+  return pageHead('Points de contact','Destinations des notifications et titulaire de garde au moment du routage.')+
+    panel('Points de contact','',table(V,'contacts',[column('id','Nom',r=>code(r.id)),column('team','Équipe'),column('integrations','Intégrations'),
+      column('holder','Titulaire actuel',r=>r.holder?H(r.holder):badge('WARNING','Non couvert'),r=>r.holder),numeric('used','Règles Centreon',r=>H(r.used))],data,{caption:'Points de contact'}),
+      link('Planning d’astreinte','rotations'));
+}
+
 const routes = {
+  home:homeView, pollers:pollersView, audit:auditView, svccfg:svcConfigIndex, alerting:alertingView, contacts:contactsView,
   counters:counterView, planning:planningView, traps, coverage:coverageView, incidents:incidentConsole, rotations:rotationView, traffic:trafficView, availability:availabilityView, burn:burnView,
-  dashboard, hosts:(V,key)=>key?hostDetail(V,key):hostIndex(V), services:(V,key)=>key?serviceDetail(V,key):servicesIndex(V),
+  dashboard, hosts:(V,key)=>key?hostDetail(V,key):hostIndex(V), services:(V,key)=>servicesIndex(V,key),
   topology, targets:(V,key)=>key?targetDetail(V,key):targets(V), metrics, snmp, flows, journals,
   rules:(V,key)=>key?ruleDetail(V,key):rules(V), windows, periods:periodsIndex, slo:(V,key)=>key?sloDetail(V,key):sloIndex(V),
   capacity:capacityView, notes
@@ -988,10 +1228,11 @@ function formValues(node) {
   }
   return fields;
 }
-function routeParts(route) {
-  const [segment,key]=String(route || 'dashboard').split('/');
-  if (!own(routes,segment)) return ['dashboard',''];
-  try {return [segment,key?decodeURIComponent(key):''];} catch {return ['dashboard',''];}
+const homeRoute = { mon:'home', graf:'dashboard' };
+function routeParts(route, app = 'mon') {
+  const [segment,key]=String(route || homeRoute[app]).split('/');
+  if (!own(routes,segment)) return [homeRoute[app],''];
+  try {return [segment,key?decodeURIComponent(key):''];} catch {return [homeRoute[app],''];}
 }
 function doFilter(V,key,fields) {
   const L=V.L;
@@ -1031,47 +1272,102 @@ function doFilter(V,key,fields) {
     V.ctx.changed();
   }
 }
-
-function mount(el,ctx) {
-  const V={L:ctx.L,ctx,filters:Object.create(null),sort:Object.create(null),pages:Object.create(null),results:{},ver:ctx.L.ver};
+const baseUrl = { mon:'https://mon01.aurora.local/centreon/', graf:'https://grafana.aurora.local/' };
+const realPath = {
+  mon:{ home:'home/dashboards', services:'monitoring/resources', hosts:'main.php?p=60101', svccfg:'main.php?p=60201', rules:'main.php?p=604', periods:'main.php?p=60304',
+    windows:'main.php?p=21003', journals:'main.php?p=20301', topology:'main.php?p=60407', pollers:'main.php?p=60901', audit:'main.php?p=50801', snmp:'main.php?p=617', traps:'main.php?p=61701',
+    availability:'main.php?p=307', capacity:'main.php?p=30701', coverage:'main.php?p=30702' },
+  graf:{ dashboard:'dashboards', metrics:'explore', alerting:'alerting/list', contacts:'alerting/notifications', rotations:'a/grafana-irm-app/schedules',
+    incidents:'a/grafana-irm-app/incidents', notes:'a/grafana-irm-app/notes', slo:'a/grafana-slo-app/manage-slos', burn:'a/grafana-slo-app/slo', targets:'connections/datasources/prometheus/targets', flows:'d/flux-reseau', traffic:'d/volumes-reseau' }
+};
+function urlFor(app, route) {
+  const [page,key]=String(route).split('/');
+  if (app==='graf' && page==='dashboard' && key) return baseUrl.graf+'d/'+key;
+  if (app==='mon' && (page==='services' || page==='hosts') && key) return baseUrl.mon+'monitoring/resources?details='+(page==='hosts'?'h':'s')+'-'+key;
+  return baseUrl[app]+(realPath[app][page] || page)+(key && !(realPath[app][page]||'').includes('?') ? '/'+key : key ? '&o='+key : '');
+}
+function mount(el,ctx,app) {
+  const slot=app==='graf'?'graf':'route';
+  const V={L:ctx.L,ctx,app,slot,filters:Object.create(null),sort:Object.create(null),pages:Object.create(null),results:{},ver:ctx.L.ver,selected:new Set(),tab:''};
+  V.L.ui ||= {};
+  if (app==='graf' && !V.L.ui.graf) V.L.ui.graf=appOf(V.L.ui.route)==='graf'?V.L.ui.route:'dashboard';
   const document=el.ownerDocument;
   const root=document.createElement('div');
   root.className='sup-root';
-  root.innerHTML='<a class="sup-skip" href="#sup-main">Aller au contenu</a><header class="sup-top"></header><div class="sup-frame"><nav class="sup-nav" aria-label="Navigation mon01"></nav><main class="sup-main" tabindex="-1"></main></div><div class="sup-status sup-sr" role="status" aria-live="polite"></div><dialog class="sup-dialog" aria-label="Configuration"></dialog>';
+  root.dataset.app=app==='graf'?'grafana':'centreon';
+  root.innerHTML='<a class="sup-skip" href="#sup-main">Aller au contenu</a><header class="sup-top"></header><div class="sup-frame"><nav class="sup-nav" aria-label="Navigation '+appName[app]+'"></nav><main class="sup-main" tabindex="-1"></main></div><div class="sup-status sup-sr" role="status" aria-live="polite"></div><dialog class="sup-dialog" aria-label="Configuration"></dialog>';
   el.replaceChildren(root);
   const top=root.querySelector('.sup-top'), sidebar=root.querySelector('.sup-nav'), main=root.querySelector('.sup-main');
   const status=root.querySelector('.sup-status'), dialog=root.querySelector('.sup-dialog');
   let editor=null, trigger=null;
   const notify=(message,tone='')=>{
-    status.className='sup-status'+(tone==='bad'?' sup-status-bad':'');
+    status.className='sup-status'+(tone==='bad'?' sup-status-bad':'')+(tone==='info'?' sup-status-info':'');
     status.textContent=message;
   };
+  // Le cadre du navigateur mémorise L.ui.route : Grafana y substitue sa propre route le temps de l'appel.
+  function remember(url) {
+    if (app!=='graf') { ctx.setUrl(url); return; }
+    const keep=V.L.ui.route;
+    V.L.ui.route=V.L.ui.graf;
+    try { ctx.setUrl(url); } finally { V.L.ui.route=keep; }
+  }
+  const changed=()=>{ ctx.changed(); if (app==='graf') remember(urlFor(app,V.L.ui.graf)); };
+  V.ctx={...ctx,changed};
+  function topbar(page,key) {
+    const L=V.L, res=resourceRows(L);
+    const count=(type,state)=>res.filter(r=>r.type===type&&r.status===state).length;
+    const chip=(type,state,label)=>'<button type="button" class="sup-topcount sup-tone-'+stateClass[state]+'" data-sup-action="status-filter" data-sup-key="'+type+'|'+state+'" title="'+H(label)+'">'+count(type,state)+'</button>';
+    const clock='<span class="sup-clock">'+H(new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',weekday:'short',day:'numeric',month:'short'}).format(L.now*1000))+' · <b>'+H(shortTime.format(L.now*1000))+'</b></span>';
+    if (app==='graf') {
+      const crumbs=['Accueil',...trail(app,page,key),...(key&&page==='dashboard'&&L.boards[key]?[L.boards[key].title]:key&&page!=='dashboard'?[key]:[])];
+      return '<div class="sup-gtopleft"><span class="sup-gmark" aria-hidden="true">'+ico('dashboard')+'</span><ol class="sup-crumbs">'+crumbs.map(c=>'<li>'+H(c)+'</li>').join('')+'</ol></div>'+
+        '<div class="sup-topactions">'+clock+btn('Avancer l’horloge','edit-time','','','clock')+'<span class="sup-avatar" title="Connecté : quentin">'+ico('user')+'</span></div>';
+    }
+    return '<div class="sup-brand"><span class="sup-brandmark" aria-hidden="true">'+ico('monitor')+'</span><strong>Centreon</strong><small>mon01</small></div>'+
+      '<div class="sup-topstatus"><span class="sup-topgroup" title="Collecteurs : 1 en fonctionnement">'+ico('poller')+'<i class="sup-dot-ok"></i></span>'+
+      '<span class="sup-topgroup">'+ico('hosts')+chip('host','DOWN','Hôtes indisponibles')+chip('host','UNREACHABLE','Hôtes injoignables')+chip('host','UP','Hôtes disponibles')+'</span>'+
+      '<span class="sup-topgroup">'+ico('services')+chip('service','CRITICAL','Services critiques')+chip('service','WARNING','Services en avertissement')+chip('service','UNKNOWN','Services inconnus')+chip('service','OK','Services OK')+'</span></div>'+
+      '<div class="sup-topactions">'+clock+btn('Avancer l’horloge','edit-time','','','clock')+'<span class="sup-avatar" title="Connecté : admin">'+ico('user')+'</span></div>';
+  }
+  function sidebarHtml(page,key) {
+    const menu=app==='graf'?grafanaMenu:centreonMenu;
+    const active=key && own(parentPage,page) ? parentPage[page] : page;
+    return menu.map(([id,title,icon,items])=>'<section class="sup-navset'+(items.some(([k])=>k===active)?' sup-navset-on':'')+'"><h2>'+ico(icon)+'<span>'+H(title)+'</span></h2>'+
+      items.map(([item,label])=>'<button type="button" class="sup-navitem" data-sup-route="'+item+'" '+(item===active?'aria-current="page"':'')+'>'+H(label)+'</button>').join('')+'</section>').join('');
+  }
   function render() {
+    APP=app;
     V.ver=V.L.ver;
-    const [page,key]=routeParts(V.L.ui.route);
-    const critical=rows(V.L.services).filter(s=>s.enabled&&s.hard==='CRITICAL').length;
-    top.innerHTML='<div class="sup-brand">'+ico('dashboard')+'<div><strong>Supervision Aurora</strong><small>mon01 · Centreon</small></div></div><div class="sup-topactions">'+
-      badge(critical?'CRITICAL':'OK',critical+' critique'+(critical===1?'':'s'))+'<span class="sup-clock">'+H(when(V.L.now))+'</span>'+
-      btn('Avancer l’horloge','edit-time','','','clock')+'</div>';
-    sidebar.innerHTML=menu.map(([title,items])=>'<section class="sup-navset"><h2>'+H(title)+'</h2>'+items.map(([id,label])=>
-      '<button type="button" class="sup-navitem" data-sup-route="'+id+'" '+(id===page?'aria-current="page"':'')+'>'+ico(id)+H(label)+'</button>').join('')+'</section>').join('');
-    try {main.innerHTML=routes[page](V,key);}
-    catch (e) {main.innerHTML=pageHead('Vue indisponible',e.message,link('Tableaux de bord','dashboard'));}
+    const [page,key]=routeParts(V.L.ui[slot],app);
+    top.innerHTML=topbar(page,key);
+    sidebar.innerHTML=sidebarHtml(page,key);
+    const crumbs=app==='mon'?'<p class="sup-pagecrumb">'+trail(app,page,key).map(H).join(' <span aria-hidden="true">›</span> ')+'</p>':'';
+    try {main.innerHTML=crumbs+routes[page](V,key);}
+    catch (e) {main.innerHTML=pageHead('Vue indisponible',e.message,link(app==='graf'?'Tableaux de bord':'Vue d’ensemble',homeRoute[app]));}
   }
   function go(route,focus=false, publish=false) {
-    const [page,key]=routeParts(route);
-    const previous=V.L.ui.route;
-    V.L.ui.route=page+(key?'/'+slug(key):'');
-    if (previous!==V.L.ui.route && page==='flows' && key) V.filters.flows={...V.filters.flows,exporter:key};
-    if (previous!==V.L.ui.route && page==='traffic') delete V.filters.traffic;
-    if (previous!==V.L.ui.route && page==='traps') delete V.filters.traps;
-    if (previous!==V.L.ui.route && page==='availability') delete V.filters.availability;
-    if (previous!==V.L.ui.route && page==='planning') delete V.filters.planning;
-    if (previous!==V.L.ui.route && page==='capacity' && key) V.filters.capacity={...V.filters.capacity,service:key};
-    ctx.setUrl(url+V.L.ui.route);
+    if (appOf(route)!==app && route!==homeRoute[app] && own(routes,String(route).split('/')[0]) && V.L.ui[slot]) {
+      // Une route de l'autre application (rechargement du cadre) : on garde la vue courante.
+      if (app==='graf') route=V.L.ui.graf;
+    }
+    const [page,key]=routeParts(route,app);
+    const previous=V.L.ui[slot];
+    V.L.ui[slot]=page+(key?'/'+slug(key):'');
+    if (previous!==V.L.ui[slot]) V.tab='';
+    if (previous!==V.L.ui[slot] && page==='flows' && key) V.filters.flows={...V.filters.flows,exporter:key};
+    if (previous!==V.L.ui[slot] && page==='traffic') delete V.filters.traffic;
+    if (previous!==V.L.ui[slot] && page==='traps') delete V.filters.traps;
+    if (previous!==V.L.ui[slot] && page==='availability') delete V.filters.availability;
+    if (previous!==V.L.ui[slot] && page==='planning') delete V.filters.planning;
+    if (previous!==V.L.ui[slot] && page==='capacity' && key) V.filters.capacity={...V.filters.capacity,service:key};
+    remember(urlFor(app,V.L.ui[slot]));
     render();
-    if (focus) {main.scrollTop=0;main.focus();}
-    if (publish) ctx.changed();
+    if (focus) {
+      // La console défile dans la fenêtre de l’atelier : remonte le premier conteneur défilant.
+      for (let n=root.parentElement;n;n=n.parentElement) if (/auto|scroll/.test(G.getComputedStyle(n).overflowY) && n.scrollHeight>n.clientHeight) {n.scrollTop=0;break;}
+      main.focus({preventScroll:true});
+    }
+    if (publish) changed();
   }
   function open(spec,source) {
     editor=spec;
@@ -1082,19 +1378,44 @@ function mount(el,ctx) {
       '<footer class="sup-modalfoot">'+btn('Annuler','close-editor')+submit(spec.save)+'</footer></form>';
     if (!dialog.open) dialog.showModal();
   }
-  function mutate(op,data) {
-    const result=A.act(V.L,op,data,'console');
+  function mutate(op,data,many) {
+    let result;
+    for (const item of many || [data]) result=A.act(V.L,op,item,'console');
     if (dialog.open) dialog.close();
-    if (own(destination,op)) go(destination[op](result),true);
+    if (own(destination,op) && !(op==='service' && appOf(V.L.ui[slot])==='mon' && String(V.L.ui[slot]).startsWith('svccfg'))) go(destination[op](result),true);
     else render();
-    notify(op==='time'?'Horloge avancée à '+when(V.L.now)+'.':'Modification enregistrée.');
-    ctx.changed();
+    notify(op==='time'?'Horloge avancée à '+when(V.L.now)+'.':['host','service','rule','period','snmp','trapRoute'].includes(op)?'Configuration enregistrée et exportée vers Central.':'Modification enregistrée.');
+    changed();
+  }
+  function exportConfig(fields) {
+    const L=V.L;
+    const lines=['Préparation de l’environnement... OK'];
+    if (fields.generate) lines.push('Génération des fichiers de configuration... OK');
+    if (fields.debug) lines.push('Vérification de la configuration du moteur (centengine -v)...','  Checked '+Object.keys(L.services).length+' services.','  Checked '+Object.keys(L.hosts).length+' hosts.','  Total Warnings: 0','  Total Errors:   0','OK');
+    if (fields.move) lines.push('Déplacement des fichiers... OK');
+    lines.push((fields.method==='restart'?'Redémarrage':'Rechargement')+' du moteur sur Central... OK');
+    X.log(L,'engine','mon01','info',fields.method==='restart'?'Caught SIGTERM, shutting down...':'Caught SIGHUP, reloading configuration');
+    L.ver++;
+    dialog.querySelector('.sup-modalbody').innerHTML='<pre class="sup-pre sup-exportlog">'+H(lines.join('\n'))+'</pre>';
+    dialog.querySelector('.sup-modalfoot').innerHTML=btn('Fermer','close-editor','','primary');
+    editor=null;
+    changed();
   }
   const controller=new AbortController();
   const options={signal:controller.signal};
   root.addEventListener('click', event=>{
     const skip=event.target.closest('.sup-skip');
     if (skip) {event.preventDefault();main.focus();return;}
+    const pick=event.target.closest('[data-sup-select]');
+    if (pick) {
+      const id=pick.dataset.supSelect;
+      if (pick.checked) V.selected.add(id); else V.selected.delete(id);
+      render();
+      main.querySelector('[data-sup-select="'+CSS.escape(id)+'"]')?.focus();
+      return;
+    }
+    const xref=event.target.closest('[data-sup-xref]');
+    if (xref) {notify('Cette vue est dans '+appName[xref.dataset.supXref]+' : ouvre son onglet à côté de celui-ci.','info');return;}
     const route=event.target.closest('[data-sup-route]');
     if (route) {go(route.dataset.supRoute,true,true);return;}
     const node=event.target.closest('[data-sup-action]');
@@ -1104,14 +1425,30 @@ function mount(el,ctx) {
     try {
       if (own(operationsEditors,action)) open(operationsEditors[action](L,key),node);
       else if (own(editors,action)) open(editors[action](L,key),node);
+      else if (action==='edit-export') open(form('Exporter la configuration','export',key,block('Collecteurs',locked('poller','Central','Collecteur'))+
+        block('Actions',check('generate','Générer les fichiers de configuration',true)+check('debug','Lancer le débogage du moteur de supervision (-v)',true)+
+          check('move','Déplacer les fichiers générés',true)+choice('method','Redémarrer le moteur de supervision',[['reload','Recharger'],['restart','Redémarrer']],'reload')),'Exporter'),node);
       else if (action==='close-editor') dialog.close();
+      else if (action==='tab') {V.tab=key;render();main.querySelector('.sup-tab[aria-selected="true"]')?.focus();}
+      else if (action==='status-filter') {
+        const [type,state]=key.split('|');
+        V.filters.resources={preset:'all',type,status:state==='DOWN'?'CRITICAL':state==='UP'?'OK':state==='UNREACHABLE'?'UNKNOWN':state};
+        V.pages=Object.create(null);
+        if (app==='graf') {notify('Le statut des ressources est dans Centreon : ouvre son onglet.','info');return;}
+        go('services',true,true);
+      }
+      else if (action==='check-many') {
+        const ids=keysOf(key).filter(id=>L.services[id]?.enabled&&L.services[id].mode==='active');
+        if (!ids.length) throw Error('Aucun contrôle actif dans la sélection.');
+        mutate('check',null,ids.map(id=>({id})));
+      }
       else if (action==='counter-capture') {
         const [host,index]=key.split('/');
         mutate('counterCapture',{host,index});
       }
       else if (action==='check' || action==='unack') mutate(action,{id:key});
       else if (action==='confirm-window') {
-        open(form('Annuler la maintenance','cancelWindow',key,note('Conséquence','Les notifications pourront reprendre pour cette cible.'),'Confirmer'),node);
+        open(form('Annuler la plage de maintenance','cancelWindow',key,note('Conséquence','Les notifications pourront reprendre pour cette ressource.'),'Confirmer'),node);
       } else if (action==='sort') {
         const [id,field]=key.split('|'),prev=V.sort[id];
         V.sort[id]={key:field,descending:prev?.key===field?!prev.descending:node.closest('th')?.getAttribute('aria-sort')==='ascending'};
@@ -1139,7 +1476,7 @@ function mount(el,ctx) {
         V.results.exposition={key,text:exposed.status===200?exposed.body:'HTTP '+exposed.status};
         if (exposed.status===200) A.observe(L,'exporter',key,{path:t.path,status:200});
         render();
-        ctx.changed();
+        changed();
       }
     } catch(e) {notify(e.message,'bad');}
   },options);
@@ -1154,11 +1491,28 @@ function mount(el,ctx) {
     }
     if (!node.hasAttribute('data-sup-editor') || !editor) return;
     const {op,key}=editor;
-    if (['ack','passive','cancelWindow','incidentUpdate','incidentClose'].includes(op)) fields.id=key;
-    if (['snmp','collector'].includes(op)) fields.host=key;
-    if (formBooleans.has(op)) fields.enabled=!!fields.enabled;
-    if (op==='dashboard') fields.panels=boardPanels.filter(([p])=>fields['panel-'+p]).map(([p])=>p);
-    try {mutate(op,fields);}
+    try {
+      if (op==='export') {exportConfig(fields);return;}
+      if (op==='ack') {
+        const ids=keysOf(key).filter(id=>X.states.slice(1).includes(V.L.services[id]?.hard));
+        if (!ids.length) throw Error('Seul un incident confirmé (Avertissement, Critique ou Inconnu) peut être acquitté.');
+        mutate('ack',null,ids.map(id=>({id,text:fields.text,sticky:fields.sticky,notify:fields.notify,persistent:fields.persistent,author:'admin'})));
+        return;
+      }
+      if (op==='window') {
+        const targetsList=keysOf(key).length?keysOf(key):[fields.target];
+        const from=fromLocalInput(fields.from), to=fromLocalInput(fields.to);
+        if (to<=from) throw Error('La fin doit suivre le début.');
+        const length=fields.fixed?to-from:Number(fields.length);
+        mutate('window',null,targetsList.map(target=>({target,delay:Math.max(0,from-V.L.now),duration:length,reason:fields.reason,fixed:fields.fixed,author:'admin'})));
+        return;
+      }
+      if (['passive','cancelWindow','incidentUpdate','incidentClose'].includes(op)) fields.id=key;
+      if (['snmp','collector'].includes(op)) fields.host=key;
+      if (formBooleans.has(op)) fields.enabled=!!fields.enabled;
+      if (op==='dashboard') fields.panels=boardPanels.filter(([p])=>fields['panel-'+p]).map(([p])=>p);
+      mutate(op,fields);
+    }
     catch(e) {dialog.querySelector('.sup-formerror').textContent=e.message;}
   },options);
   dialog.addEventListener('close',()=>{
@@ -1171,12 +1525,18 @@ function mount(el,ctx) {
     if (V.ver===V.L.ver || dialog.open || root.contains(focused)) return;
     render();
   },400);
-  const [page,key]=routeParts(V.L.ui.route);
-  V.L.ui.route=page+(key?'/'+slug(key):'');
-  ctx.setUrl(url+V.L.ui.route);
+  const [page,key]=routeParts(V.L.ui[slot],app);
+  V.L.ui[slot]=page+(key?'/'+slug(key):'');
+  remember(urlFor(app,V.L.ui[slot]));
   render();
+  if (app==='graf') G.setTimeout(()=>remember(urlFor(app,V.L.ui.graf)),0);
   return {go:route=>go(route),destroy(){G.clearInterval(refresh);controller.abort();if(dialog.open)dialog.close();root.remove();}};
 }
 
-X.consoles = L => [{id:'mon',label:'Supervision mon01',url:url+(L.ui.route || 'dashboard'),icon:'monitor',mount}];
+// Pictogrammes neutres pour les onglets (aucun logo de marque).
+const tabIcon = path => '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+X.consoles = L => [
+  {id:'mon',label:'Centreon · mon01',url:urlFor('mon',L.ui.route || 'home'),icon:tabIcon(icons.monitor),mount:(el,ctx)=>mount(el,ctx,'mon')},
+  {id:'graf',label:'Grafana',url:urlFor('graf',L.ui.graf || (appOf(L.ui.route)==='graf'?L.ui.route:'dashboard')),icon:tabIcon(icons.dashboard),mount:(el,ctx)=>mount(el,ctx,'graf')}
+];
 })(typeof window !== 'undefined' ? window : globalThis);

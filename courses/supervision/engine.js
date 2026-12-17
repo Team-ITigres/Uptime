@@ -84,15 +84,17 @@ function shellPlan(tokens) {
 }
 const fileTree = {
   '/etc/hostname': 'mon01\n',
-  '/etc/hosts': '127.0.0.1 localhost\n10.20.0.45 mon01\n10.99.0.2 fw01\n172.16.10.10 web01\n',
+  '/etc/hosts': '127.0.0.1\tlocalhost\n10.20.0.45\tmon01.aurora.local mon01\n10.99.0.2\tfw01.aurora.local fw01\n172.16.10.10\tweb01.aurora.local web01\n',
   '/etc/prometheus/prometheus.yml': 'global:\n  scrape_interval: 30s\nscrape_configs:\n  - job_name: node\n    static_configs:\n      - targets: ["mon01:9100", "srv-fichiers01:9100"]\n  - job_name: billetterie\n    static_configs:\n      - targets: ["web01:9187"]\n',
-  '/home/quentin/README': 'Mon01 · compte atelier. Commandes disponibles : help\n',
-  '/etc/centreon/poller.conf': 'address=10.20.0.45\nname=central\ntimezone=Europe/Paris\n',
-  '/etc/snmp/snmp.conf': 'defVersion 3\n'
+  '/home/quentin/README': 'mon01 · compte d’exploitation de l’atelier.\nCentreon CLAPI : centreon -u admin -p atelier …\nPlugins : /usr/lib/nagios/plugins/check_*\nAide : help, help COMMANDE\n',
+  '/etc/centreon-engine/centengine.cfg': 'log_file=/var/log/centreon-engine/centengine.log\ncfg_dir=/etc/centreon-engine/conf.d\ncommand_file=/var/lib/centreon-engine/rw/centengine.cmd\ninterval_length=30\nuse_syslog=1\nlog_passive_checks=1\nenable_flap_detection=1\nlow_service_flap_threshold=20.0\nhigh_service_flap_threshold=35.0\n',
+  '/etc/snmp/snmp.conf': 'defVersion 3\ndefSecurityLevel authPriv\nmibs +IF-MIB\n'
 };
 const promConfig = '/etc/prometheus/prometheus.yml';
 const ruleFile = '/etc/prometheus/atelier.rules.yml';
-const directories = ['/var/cache','/var/cache/nfdump','/var/cache/nfdump/fw01','/var/cache/nfdump/sw-stade01','/', '/tmp', '/var', '/var/log', '/home', '/home/quentin', '/etc', '/etc/prometheus', '/etc/centreon', '/etc/snmp'];
+const engineLogFile = '/var/log/centreon-engine/centengine.log';
+const directories = ['/var/cache','/var/cache/nfdump','/var/cache/nfdump/fw01','/var/cache/nfdump/sw-stade01','/', '/tmp', '/var', '/var/log', '/var/log/centreon-engine', '/home', '/home/quentin', '/etc', '/etc/prometheus', '/etc/centreon-engine', '/etc/snmp', '/usr', '/usr/lib', '/usr/lib/nagios', '/usr/lib/nagios/plugins'];
+const pluginNames = ['check_http','check_load','check_ping','check_snmp','check_tcp'];
 function session(L, name) {
   const fs = L.workspace || (L.workspace = {});
   const router = String(name || 'mon01');
@@ -114,6 +116,8 @@ function read(S, name) {
   const p = path(S,name);
   if (own(S.fs,p)) return S.fs[p];
   if (p === '/var/log/messages') return S.L.ev.map(r => lineLog(r)).join('\n') + '\n';
+  if (p === engineLogFile) return engineLog(S.L);
+  if (p.startsWith('/usr/lib/nagios/plugins/') && pluginNames.includes(p.split('/').pop())) throw Error(name + ': binary file (ELF 64-bit)');
   if (p === '/etc/prometheus/prometheus.yml') {
     const jobs=new Map();
     for (const t of Object.values(S.L.targets).filter(t=>t.enabled)) {
@@ -183,6 +187,54 @@ function targetHost(S, name) {
   return h;
 }
 function timestamp(t) { return new Date(t * 1000).toISOString().replace('.000Z','Z'); }
+// Heure locale du scénario (Europe/Paris, CET en décembre).
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const two = v => String(v).padStart(2,'0');
+const localDate = t => new Date((t + 3600) * 1000);
+const syslogTime = t => { const d=localDate(t); return MONTHS[d.getUTCMonth()]+' '+two(d.getUTCDate())+' '+two(d.getUTCHours())+':'+two(d.getUTCMinutes())+':'+two(d.getUTCSeconds()); };
+const localStamp = t => { const d=localDate(t); return d.getUTCFullYear()+'-'+two(d.getUTCMonth()+1)+'-'+two(d.getUTCDate())+' '+two(d.getUTCHours())+':'+two(d.getUTCMinutes())+':'+two(d.getUTCSeconds()); };
+const contactName = team => String(team).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,'-');
+// Sorties au format des plugins (monitoring-plugins et centreon-plugins) pour les profils du modèle.
+const pluginText = {
+  ping:(st,v)=>'PING '+st+' - Packet loss = 0%, RTA = '+v.toFixed(2)+' ms',
+  http:(st,v)=>'HTTP '+st+': HTTP/1.1 200 OK - 14572 bytes in '+(v/1000).toFixed(3)+' second response time',
+  cpu:(st,v)=>st+': CPU(s) average usage is '+v.toFixed(2)+' %',
+  disk:(st,v)=>st+": Storage '/' Usage Used: "+v.toFixed(2)+' %',
+  link:(st,v)=>st+": Interface 'Uplink' Traffic In : "+v.toFixed(2)+' %',
+  loss:(st,v)=>'PING '+st+' - Packet loss = '+v.toFixed(1)+'%',
+  queue:(st,v)=>st+': queue payment depth is '+Math.round(v)+' messages',
+  auth:(st,v)=>st+': '+Math.round(v)+' authentication failures in the last minute'
+};
+function serviceOutput(L, id, state, value, output) {
+  const s=L.services[id];
+  if (!s || s.mode==='passive') return output || '';
+  if (value==null) return 'CRITICAL - Socket timeout after 10 seconds';
+  return (pluginText[s.profile] || ((st,v)=>st+': '+v))(state, Number(value));
+}
+function engineMessage(L, r) {
+  const f=r.fields || {};
+  if (r.kind==='check' && f.service) {
+    const [host,svc]=f.service.split('/');
+    return (f.previous==='PENDING'?'INITIAL SERVICE STATE: ':'SERVICE ALERT: ')+host+';'+svc+';'+f.state+';HARD;'+(f.attempt ?? 1)+';'+serviceOutput(L,f.service,f.state,f.value,f.output);
+  }
+  if (r.kind==='notification' && f.target) {
+    const [host,svc]=f.target.split('/');
+    const s=L.services[f.target];
+    return 'SERVICE NOTIFICATION: '+contactName(r.source)+';'+host+';'+svc+';'+(f.state || 'CRITICAL')+';notify-by-astreinte;'+
+      serviceOutput(L,f.target,f.state || 'CRITICAL',s?.value,s?.output);
+  }
+  if (r.kind==='command') return 'EXTERNAL COMMAND: '+r.message;
+  return null;
+}
+function engineLog(L) {
+  const lines=['['+(X.T0-1100)+'] Centreon Engine 24.10.4 starting ... (PID=1123)','['+(X.T0-1100)+'] Local time is '+WEEKDAYS[localDate(X.T0-1100).getUTCDay()]+' Dec 12 '+localStamp(X.T0-1100).slice(11)+' CET 2026','['+(X.T0-1100)+'] LOG VERSION: 2.0'];
+  for (const r of L.ev.slice().sort((a,b)=>a.time-b.time||a.id-b.id)) {
+    const message=engineMessage(L,r);
+    if (message) lines.push('['+r.time+'] '+message);
+  }
+  return lines.join('\n')+'\n';
+}
 function lineLog(record, json) {
   return json ? JSON.stringify(record) : [timestamp(record.time), record.source, record.level.toUpperCase(), record.message].join(' ');
 }
@@ -302,7 +354,7 @@ function monitoring(S, args) {
     'trap-replay': () => ['trapReceive',{host:rest[0],event:rest[1],index:rest[2] || 1,version:rest[3] || '3',delay:rest[4] || 0}],
     check: () => ['check',{ id:rest[0] }],
     passive: () => ['passive',{ id:rest[0],code:rest[1],output:join(rest.slice(2)) }],
-    ack: () => ['ack',{ id:rest[0],duration:rest[1],text:join(rest.slice(2)) }],
+    ack: () => /^\d+$/.test(rest[1] || '') ? ['ack',{ id:rest[0],duration:rest[1],text:join(rest.slice(2)) }] : ['ack',{ id:rest[0],text:join(rest.slice(1)) }],
     unack: () => ['unack',{ id:rest[0] }],
     wait: () => ['time',{ seconds:rest[0] }],
     snmp: () => ['snmp',{ host:rest[0],version:rest[1] }],
@@ -325,120 +377,199 @@ const monitorHelp = {
   rule:'RULE [--target ID --state STATE --hold SECONDS --team TEAM --period PERIOD --escalate TEAM --after SECONDS --runbook TEXT]',
   target:'HOST:PORT [--job NAME --path PATH --interval SECONDS --enable|--disable]',
   collector:'HOST [--protocol NAME --sample N --enable|--disable]', snmp:'HOST 2c|3',
-  check:'HOST/SERVICE', passive:'HOST/SERVICE CODE OUTPUT', ack:'HOST/SERVICE SECONDS COMMENT', unack:'HOST/SERVICE',
+  check:'HOST/SERVICE', passive:'HOST/SERVICE CODE OUTPUT', ack:'HOST/SERVICE COMMENT', unack:'HOST/SERVICE',
   wait:'SECONDS', window:'HOST[/SERVICE] DELAY DURATION REASON', cancel:'MAINTENANCE-ID', note:'ID investigation|capacity|handoff TITLE BODY'
 };
 
-function snmp(S, args, walk) {
-  if (args.includes('-h') || args.includes('--help') || args.length === 0) return status(snmpHelp);
-  const { flags, pos } = options(args, ['-v','-c','-l','-u','-a','-A','-x','-X','-t','-r'],['-On','-Oq','-Oqv','-Ov']);
+function uptimeText(ticks) {
+  const total=Math.floor(ticks/100), cs=two(ticks%100), d=Math.floor(total/86400), h=Math.floor(total%86400/3600);
+  return (d?d+' day'+(d>1?'s':'')+', ':'')+h+':'+two(Math.floor(total%3600/60))+':'+two(total%60)+'.'+cs;
+}
+function snmpBare(row) {
+  if (row.type==='Timeticks') {
+    const ticks=Number(String(row.value).replace(/[()]/g,''));
+    return Math.floor(ticks/8640000)+':'+uptimeText(ticks%8640000);
+  }
+  if (row.type==='OID') return 'SNMPv2-SMI::enterprises'+String(row.value).replace('.1.3.6.1.4.1','');
+  return String(row.value);
+}
+function snmpTyped(row) {
+  if (row.type==='Timeticks') {
+    const ticks=Number(String(row.value).replace(/[()]/g,''));
+    return 'Timeticks: ('+ticks+') '+uptimeText(ticks);
+  }
+  return row.type+': '+snmpBare(row);
+}
+function snmp(S, args, walk, label) {
+  if (args.includes('-h') || args.includes('--help') || args.length === 0) return status(snmpHelp.replace('CMD',label));
+  const { flags, pos } = options(args, ['-v','-c','-l','-u','-a','-A','-x','-X','-t','-r','-Cr'],['-On','-Oq','-Oqv','-Ov','-Of','-Cc']);
   const host = pos.shift();
-  if (!host) throw Error('No hostname specified.');
+  if (!host) throw Error(label+': No hostname specified.');
   const version = flags['-v'] || '3';
-  if (!['2c','3'].includes(version)) throw Error('Invalid version specified after -v flag: ' + version);
-  if (version === '2c' && !flags['-c']) throw Error('No community name specified.');
-  if (version === '3' && !flags['-u']) throw Error('No securityName specified.');
+  if (!['1','2c','3'].includes(version)) throw Error('Invalid version specified after -v flag: ' + version);
+  if (version === '1') throw Error(label+': SNMPv1 is disabled on this collector (defVersion 3).');
+  if (version === '2c' && !flags['-c']) throw Error(label+': No community name specified.');
+  if (version === '3' && !flags['-u']) throw Error(label+': No securityName specified.');
   if (!pos.length && walk) pos.push('1.3.6.1.2.1');
-  if (!pos.length || (walk && pos.length !== 1)) throw Error('Missing or invalid object identifier.');
+  if (!pos.length) throw Error(label+': Missing object name');
+  if (walk && pos.length !== 1) throw Error(label+': Too many object identifiers specified. Only take one root oid at a time.');
   const out = [];
   for (const oid of pos) {
-    const rows = A.snmpQuery(S.L,host,{ walk,oid,version,community:flags['-c'],user:flags['-u'],level:flags['-l'],
-      auth:flags['-a'],priv:flags['-x'],authKey:flags['-A'],privKey:flags['-X'] });
+    let rows;
+    try {
+      rows = A.snmpQuery(S.L,host,{ walk,oid,version,community:flags['-c'],user:flags['-u'],level:flags['-l'],
+        auth:flags['-a'],priv:flags['-x'],authKey:flags['-A'],privKey:flags['-X'] });
+    } catch (error) {
+      throw Error(/^Timeout|Unknown Object/.test(error.message) ? error.message : label+': '+error.message);
+    }
     if (!rows.length) {
-      out.push((flags['-On'] ? '.' + A.resolveOid(oid) : oid) + ' = ' + (walk ? 'No more variables left in this MIB View' : 'No Such Instance currently exists at this OID'));
+      out.push((flags['-On'] ? '.' + A.resolveOid(oid) : oid) + ' = ' + (walk ? 'No Such Object available on this agent at this OID' : 'No Such Instance currently exists at this OID'));
     }
     for (const row of rows) {
-      const key = flags['-On'] ? '.' + row.oid : row.name;
-      if (flags['-Oqv'] || flags['-Ov']) out.push(String(row.value));
-      else if (flags['-Oq']) out.push(key + ' ' + row.value);
-      else out.push(key + ' = ' + row.type + ': ' + (row.type === 'STRING' ? JSON.stringify(row.value) : row.value));
+      const key = flags['-On'] ? '.' + row.oid : flags['-Of'] ? '.iso.org.dod.internet.mgmt.mib-2.'+row.oid.split('.').slice(6).join('.') : row.name;
+      if (flags['-Oqv']) out.push(snmpBare(row));
+      else if (flags['-Ov']) out.push(snmpTyped(row));
+      else if (flags['-Oq']) out.push(key + ' ' + snmpBare(row));
+      else out.push(key + ' = ' + snmpTyped(row));
     }
   }
   return status(out.join('\n'));
 }
-const snmpHelp = 'Usage: snmpget|snmpwalk [OPTIONS] AGENT OID\n  -v 2c -c COMMUNITY\n  -v 3 -l authPriv -u USER -a SHA-256 -A AUTH -x AES -X PRIV\n  -On numeric OIDs · -Oqv values only · -t timeout · -r retries';
+const snmpHelp = 'USAGE: CMD [OPTIONS] AGENT OID [OID]...\n\n  Version 2c :  -v 2c -c COMMUNITY\n  Version 3  :  -v 3 -l noAuthNoPriv|authNoPriv|authPriv -u USER\n                -a MD5|SHA|SHA-224|SHA-256|SHA-384|SHA-512 -A PASSPHRASE\n                -x DES|AES -X PASSPHRASE\n  Sortie     :  -On OID numériques · -Oq sans type · -Oqv valeur seule\n  Transport  :  -t TIMEOUT · -r RETRIES';
+const perf6 = v => v == null || v === '' ? '' : Number(v).toFixed(6);
 function probe(S, args, profile, label) {
-  if (!args.length || args.includes('--help') || args.includes('-h')) return status('Usage: ' + label + ' -H HOST [-w WARNING] [-c CRITICAL] [-t TIMEOUT]');
-  const { flags } = options(args,['-H','--hostname','-w','--warning','-c','--critical','-t','-I','-p','-u','-s','-C','-o','-P'],['-4','-6','-S']);
-  const h = targetHost(S,flags['-I'] || flags['-H'] || flags['--hostname']);
+  if (!args.length || args.includes('--help') || args.includes('-h')) return status(usage[label] || 'Usage: ' + label + ' -H HOST [-w WARNING] [-c CRITICAL] [-t TIMEOUT]');
+  const { flags } = options(args,['-H','--hostname','-w','--warning','-c','--critical','-t','-I','-p','-u','-s','-C','-o','-P','-L','-U','-a','-A','-x','-X','-e','--sni'],['-4','-6','-S','--ssl']);
+  const name = flags['-I'] || flags['-H'] || flags['--hostname'];
+  if (!name) throw Error('You must specify a server address or host name');
+  const h = A.hostBy(S.L,String(name).replace(/\.aurora\.local$/i,''));
+  if (!h) return fail(label==='check_ping'?'check_ping: Invalid hostname/address - '+name:'Name or service not known',3);
+  const L = S.L, up = A.hostState(L,h) === 'UP';
+  const seconds = v => v === undefined ? undefined : Number(v);
   if (label === 'check_http' && flags['-C']) {
     const limits = /^(\d+)(?:,(\d+))?$/.exec(flags['-C']);
-    if (!limits || +(limits[2] || 0) > +limits[1]) throw Error('check_http: invalid certificate expiration thresholds');
-    if (A.hostState(S.L,h) !== 'UP') return fail('CRITICAL - Socket timeout',2);
-    const expires = S.L.tlsExpiry?.[h.id];
-    if (!expires) return fail('CRITICAL - Cannot retrieve server certificate',2);
-    const remaining = Math.floor((expires-S.L.now)/86400);
+    if (!limits || +(limits[2] || 0) > +limits[1]) throw Error('Invalid certificate expiration period');
+    if (!up) return fail('CRITICAL - Socket timeout after 10 seconds',2);
+    const expires = L.tlsExpiry?.[h.id];
+    if (!expires) return fail('SSL CRITICAL - Cannot retrieve server certificate.',2);
+    const remaining = Math.floor((expires-L.now)/86400);
     const code = remaining < +(limits[2] || 0) ? 2 : remaining < +limits[1] ? 1 : 0;
-    A.observe(S.L,'certificate',h.id,{expires,remaining,code});
-    return status('SSL_CERT '+X.states[code]+' - Certificate '+h.id+' expires in '+remaining+' day(s) ('+timestamp(expires)+')',code);
+    A.observe(L,'certificate',h.id,{expires,remaining,code});
+    return status('SSL '+X.states[code]+' - Certificate \''+h.id+'.aurora.local\' '+(code?'expires':'will expire')+' in '+remaining+' days ('+timestamp(expires).replace('T',' ').replace(/:\d\dZ$/,'')+' +0000/UTC).',code);
   }
-  let selected = profile;
   if (profile === 'snmp') {
-    const version = flags['-P'] || '2c';
-    const rows = A.snmpQuery(S.L,h.id,{ version,community:flags['-C'],oid:flags['-o'] || 'sysName.0',walk:false });
-    if (!rows.length) return fail('SNMP UNKNOWN - No Such Instance',3);
-    return status('SNMP OK - ' + rows[0].value);
+    let rows;
+    try {
+      rows = A.snmpQuery(L,h.id,{ version:flags['-P'] || '2c',community:flags['-C'],oid:flags['-o'] || 'sysName.0',walk:false,
+        user:flags['-U'],level:flags['-L'],auth:flags['-a'],priv:flags['-x'],authKey:flags['-A'],privKey:flags['-X'] });
+    } catch { return fail('SNMP problem - No data received from host',3); }
+    if (!rows.length) return fail('SNMP UNKNOWN - No Such Instance currently exists at this OID',3);
+    return status('SNMP OK - '+(rows[0].type==='STRING'?JSON.stringify(rows[0].value):snmpBare(rows[0]))+' | ');
   }
+  const pingSvc = L.services[h.id+'/ping'] || { id:h.id+'/ping',host:h.id,profile:'ping' };
   if (profile === 'tcp') {
-    const port = int(flags['-p'],443,1,65535);
-    const open = [443,22,80].includes(port) || !!S.L.endpoints[h.id]?.[port];
-    if (!open || A.hostState(S.L,h) !== 'UP') return fail('TCP CRITICAL - Connection refused',2);
-    selected = 'ping';
+    if (flags['-p'] === undefined) throw Error('Port must be a positive integer');
+    const port = int(flags['-p'],undefined,1,65535);
+    const open = [443,22,80].includes(port) || !!L.endpoints[h.id]?.[port];
+    if (!up) return fail('No route to host',2);
+    if (!open) return fail('connect to address '+h.ip+' and port '+port+': Connection refused',2);
+    const t = A.signal(L,pingSvc,L.now)/1000;
+    const w = seconds(flags['-w']), c = seconds(flags['-c']);
+    const code = c !== undefined && t > c ? 2 : w !== undefined && t > w ? 1 : 0;
+    A.observe(L,'plugin',label+'/'+h.id,{ code,value:t });
+    return status('TCP '+X.states[code]+' - '+t.toFixed(3)+' second response time on '+name+' port '+port+'|time='+t.toFixed(6)+'s;'+perf6(w)+';'+perf6(c)+';0.000000;10.000000',code);
   }
-  const profileSpec = X.profiles[selected];
-  const s = S.L.services[h.id + '/' + selected] || { id:h.id+'/'+selected,host:h.id,profile:selected };
-  let warning = flags['-w'] ?? flags['--warning'], critical = flags['-c'] ?? flags['--critical'];
   if (label === 'check_ping') {
-    const parsePing = (v, latency, loss) => {
-      if (v == null) return [latency,loss];
-      const m = /^(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)%$/.exec(v);
-      if (!m || +m[2] > 100) throw Error('check_ping: threshold must be RTA,packet_loss%');
+    const parsePing = (v, what) => {
+      const m = /^(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)%$/.exec(v ?? '');
+      if (!m || +m[2] > 100) throw Error(what+' threshold must be RTA,PL% (e.g. 100,20%)');
       return [+m[1],+m[2]];
     };
-    const [w,wl] = parsePing(warning,profileSpec.warning,20), [c,cl] = parsePing(critical,profileSpec.critical,60);
-    if (w >= c || wl >= cl) throw Error('check_ping: Warning threshold must be below critical threshold');
-    const result = A.activeResult(S.L,s,S.L.now,{warning:w,critical:c});
-    const lossSvc = S.L.services[h.id+'/loss'] || { id:h.id+'/loss',host:h.id,profile:'loss' };
-    const loss = result.value === null ? 100 : A.signal(S.L,lossSvc,S.L.now);
-    const code = Math.max(X.states.indexOf(result.state),loss >= cl ? 2 : loss >= wl ? 1 : 0);
-    A.observe(S.L,'plugin',label+'/'+h.id,{ code,value:result.value,loss });
-    return status('PING '+X.states[code]+' - Packet loss = '+loss+'%, RTA = '+(result.value ?? 'U')+
-      ' ms|rta='+(result.value ?? 'U')+'ms;'+w+';'+c+';0 pl='+loss+'%;'+wl+';'+cl+';0;100',code);
+    const [w,wl] = parsePing(flags['-w'],'Warning'), [c,cl] = parsePing(flags['-c'],'Critical');
+    if (w > c || wl > cl) throw Error('Warning threshold must be less than critical threshold');
+    const lossSvc = L.services[h.id+'/loss'] || { id:h.id+'/loss',host:h.id,profile:'loss' };
+    const rta = up ? A.signal(L,pingSvc,L.now) : null;
+    const loss = up ? Math.round(A.signal(L,lossSvc,L.now)) : 100;
+    const code = !up ? 2 : Math.max(rta >= c || loss >= cl ? 2 : rta >= w || loss >= wl ? 1 : 0);
+    A.observe(L,'plugin',label+'/'+h.id,{ code,value:rta,loss });
+    if (!up) return status('PING CRITICAL - Packet loss = 100%|rta='+c.toFixed(6)+'ms;'+w.toFixed(6)+';'+c.toFixed(6)+';0.000000 pl=100%;'+wl+';'+cl+';0',2);
+    return status('PING '+X.states[code]+' - Packet loss = '+loss+'%, RTA = '+rta.toFixed(2)+' ms|rta='+rta.toFixed(6)+'ms;'+w.toFixed(6)+';'+c.toFixed(6)+';0.000000 pl='+loss+'%;'+wl+';'+cl+';0',code);
   }
-  const factor = label === 'check_http' || label === 'check_tcp' ? 1000 : 1;
-  warning = warning === undefined ? profileSpec.warning : Number(warning) * factor;
-  critical = critical === undefined ? profileSpec.critical : Number(critical) * factor;
-  if (!Number.isFinite(warning) || !Number.isFinite(critical) || warning < 0 || warning >= critical) throw Error(label + ': invalid threshold');
-  const result = A.activeResult(S.L,s,S.L.now,{ warning,critical });
-  const code = X.states.indexOf(result.state);
-  const name = label.replace('check_','').toUpperCase();
-  A.observe(S.L,'plugin',label+'/'+h.id,{ code,value:result.value });
-  return status(name+' '+result.state+' - '+result.output+'|value='+(result.value ?? 'U')+';'+warning+';'+critical,code);
+  // check_http
+  if (!up) return fail('CRITICAL - Socket timeout after 10 seconds',2);
+  const w = seconds(flags['-w'] ?? flags['--warning']), c = seconds(flags['-c'] ?? flags['--critical']);
+  if ([w,c].some(v => v !== undefined && !(v >= 0)) || (w !== undefined && c !== undefined && w > c)) throw Error('Invalid warning/critical threshold');
+  const s = L.services[h.id+'/http'] || { id:h.id+'/http',host:h.id,profile:'http' };
+  const port = flags['-p'] ? +flags['-p'] : flags['-S'] || flags['--ssl'] ? 443 : 80;
+  if (![80,443].includes(port) && !L.endpoints[h.id]?.[port]) return fail('connect to address '+h.ip+' and port '+port+': Connection refused',2);
+  const t = A.signal(L,s,L.now)/1000;
+  const code = c !== undefined && t > c ? 2 : w !== undefined && t > w ? 1 : 0;
+  A.observe(L,'plugin',label+'/'+h.id,{ code,value:Math.round(t*1000) });
+  return status(pluginText.http(X.states[code],t*1000)+' |time='+t.toFixed(6)+'s;'+perf6(w)+';'+perf6(c)+';0.000000;10.000000 size=14572B;;;0',code);
 }
 function loadCheck(S,args) {
-  if (!args.length || args.includes('-h') || args.includes('--help')) return status('Usage: check_load -w W1,W5,W15 -c C1,C5,C15 [-r]');
+  if (!args.length || args.includes('-h') || args.includes('--help')) return status(usage.check_load);
   const {flags,pos}=options(args,['-w','--warning','-c','--critical'],['-r','--percpu']);
   if (pos.length) throw Error('unexpected argument '+pos[0]);
   const warning=flags['-w']??flags['--warning'], critical=flags['-c']??flags['--critical'];
-  if (!warning||!critical) throw Error('Warning and critical ranges are required');
+  if (!warning||!critical) throw Error('Warning (-w) and critical (-c) thresholds are required');
   const result=A.pluginLoadResult(S.L,S.router,warning,critical,!!(flags['-r']||flags['--percpu']));
   A.observe(S.L,'plugin','check_load/'+S.router,{code:result.code,values:result.values,perCpu:result.normalise});
   if (!result.values) return fail('LOAD UNKNOWN - '+result.reason,3);
   const fmt=result.values.map(value=>value.toFixed(2));
-  const data=fmt.map((value,i)=>'load'+[1,5,15][i]+'='+value+';'+result.warning[i]+';'+result.critical[i]+';0;');
-  return status('LOAD '+X.states[result.code]+' - load average: '+fmt.join(', ')+'|'+data.join(' '),result.code);
+  const data=result.values.map((value,i)=>'load'+[1,5,15][i]+'='+value.toFixed(3)+';'+Number(result.warning[i]).toFixed(3)+';'+Number(result.critical[i]).toFixed(3)+';0;');
+  return status('LOAD '+X.states[result.code]+' - '+(result.normalise?'scaled':'total')+' load average: '+fmt.join(', ')+'|'+data.join(' '),result.code);
 }
 function ping(S,args) {
-  const { flags,pos } = options(args,['-c','-W','-i'],['-n','-4','-q']);
+  const { flags,pos } = options(args,['-c','-W','-i','-s'],['-n','-4','-q']);
   const count = int(flags['-c'],4,1,20);
-  const h = targetHost(S,pos[0]);
+  if (!pos[0]) return fail('ping: usage error: Destination address required',2);
+  const h = A.hostBy(S.L,String(pos[0]).replace(/\.aurora\.local$/i,''));
+  if (!h) return fail('ping: '+pos[0]+': Name or service not known',2);
   const reachable = A.hostState(S.L,h) === 'UP';
   const base = A.signal(S.L, S.L.services[h.id+'/ping'] || {id:h.id+'/ping',host:h.id,profile:'ping'}, S.L.now);
-  const out = ['PING '+h.id+' ('+h.ip+') 56(84) bytes of data.'];
-  if (reachable && !flags['-q']) for (let i=1;i<=count;i++) out.push('64 bytes from '+h.ip+': icmp_seq='+i+' ttl=63 time='+base+' ms');
-  out.push('', '--- '+h.id+' ping statistics ---', count+' packets transmitted, '+(reachable?count:0)+' received, '+(reachable?0:100)+'% packet loss');
+  const fqdn = h.id+'.aurora.local', who = flags['-n'] ? h.ip : fqdn+' ('+h.ip+')';
+  const times = Array.from({length:count},(_,i)=>Math.max(0.2,base+((i*37)%11-5)*0.04));
+  const out = ['PING '+fqdn+' ('+h.ip+') 56(84) bytes of data.'];
+  if (!flags['-q']) times.forEach((t,i)=>out.push(reachable?'64 bytes from '+who+': icmp_seq='+(i+1)+' ttl=62 time='+t.toFixed(2)+' ms':'From 10.20.0.1 icmp_seq='+(i+1)+' Destination Host Unreachable'));
+  const span = (count-1)*1000+(reachable?4:60);
+  out.push('', '--- '+fqdn+' ping statistics ---', count+' packets transmitted, '+(reachable?count:0)+' received, '+(reachable?'':'+'+count+' errors, ')+(reachable?0:100)+'% packet loss, time '+span+'ms');
+  if (reachable) {
+    const avg=times.reduce((a,b)=>a+b,0)/count, mdev=Math.sqrt(times.reduce((a,t)=>a+(t-avg)**2,0)/count);
+    out.push('rtt min/avg/max/mdev = '+Math.min(...times).toFixed(3)+'/'+avg.toFixed(3)+'/'+Math.max(...times).toFixed(3)+'/'+mdev.toFixed(3)+' ms');
+  }
   A.observe(S.L,'ping',h.id,{ reachable,count });
   return status(out.join('\n'),reachable?0:1);
+}
+function promVector(r, when) {
+  const labels=Object.entries({...(r.name?{__name__:r.name}:{}),...r.labels}).filter(([k])=>k!=='__name__');
+  return (r.name || '')+'{'+labels.map(([k,v])=>k+'='+JSON.stringify(v)).join(', ')+'}';
+}
+function promtoolQuery(S,args) {
+  const [mode,...rest]=args;
+  if (!['instant','range'].includes(mode)) return fail('promtool: error: expected command "query instant" or "query range"',1);
+  const { flags,pos } = options(rest,['--time','--start','--end','--step'],[]);
+  const [server,...expression]=pos;
+  if (!server || !expression.length) return fail('promtool: error: required arguments \'server\', \'expr\' not provided',1);
+  let u;
+  try { u=parseHttpUrl(server); } catch { return fail('error parsing the server URL: '+server,1); }
+  if (!['prom','localhost','127.0.0.1','mon01'].includes(u.hostname) || (u.port || '80')!=='9090') return fail('query error: Post "'+server+'/api/v1/query": dial tcp: connection refused',1);
+  const expr=join(expression);
+  const parseTime=(v,fallback)=>v===undefined?fallback:/^\d+$/.test(v)?Number(v):Math.floor(Date.parse(v)/1000);
+  try {
+    if (mode==='instant') {
+      const when=parseTime(flags['--time'],S.L.now);
+      const result=A.promQuery(S.L,expr,{end:when});
+      A.observe(S.L,'prom',expr,{ kind:result.kind,size:result.rows?.length ?? 1 });
+      if (result.kind==='scalar') return status('scalar: '+result.value+' @['+when+']');
+      if (result.kind==='matrix') return status(result.rows.map(r=>promVector(r)+' =>\n'+r.points.map(([t,v])=>v+' @['+t+']').join('\n')).join('\n'));
+      return status(result.rows.map(r=>promVector(r)+' => '+r.value+' @['+when+']').join('\n'));
+    }
+    const end=parseTime(flags['--end'],S.L.now), start=parseTime(flags['--start'],end-300), step=flags['--step']?Number(String(flags['--step']).replace(/s$/,'')):30;
+    const result=A.promQuery(S.L,expr,{start,end,step});
+    A.observe(S.L,'prom',expr,{ kind:result.kind,size:result.rows?.length ?? 1 });
+    return status(result.rows.map(r=>promVector(r)+' =>\n'+r.points.map(([t,v])=>v+' @['+t+']').join('\n')).join('\n'));
+  } catch (error) { return fail('query error: bad_data: '+error.message,1); }
 }
 function query(S,args) {
   const { flags,pos } = options(args,['--start','--end','--step'],['--json']);
@@ -489,6 +620,7 @@ function curl(S,args) {
         const candidate = prometheusConfig(S,promConfig);
         for (const target of candidate.targets) A.act(S.L,'target',target,'terminal');
         S.L.prometheusRules = candidate.rules;
+        X.log(S.L,'system','prometheus','info','Completed loading of configuration file',{filename:promConfig});
         S.L.ver++;
         http = 200;
       } catch (error) { http = 400; body = 'failed to reload config: '+error.message; }
@@ -527,7 +659,8 @@ function curl(S,args) {
   }
   if (!http) return fail('curl: (7) Failed to connect to '+u.hostname+' port '+port+': Connection refused',7);
   if ((flags['-f'] || flags['--fail']) && http >= 400) return fail('curl: (22) The requested URL returned error: '+http,22);
-  const header = 'HTTP/1.1 '+http+' '+({200:'OK',400:'Bad Request',404:'Not Found'}[http] || '')+'\nContent-Type: '+(body.startsWith('{')?'application/json':'text/plain')+'\n';
+  const type = body.startsWith('{') ? 'application/json' : http === 200 && u.pathname === '/metrics' ? 'text/plain; version=0.0.4; charset=utf-8' : 'text/plain; charset=utf-8';
+  const header = 'HTTP/1.1 '+http+' '+({200:'OK',400:'Bad Request',404:'Not Found'}[http] || '')+'\nContent-Type: '+type+'\nDate: '+new Date(S.L.now*1000).toUTCString()+'\nContent-Length: '+new TextEncoder().encode(body).length+'\n';
   if (flags['-I'] || flags['-X'] === 'HEAD') body = header;
   else if (flags['-i']) body = header+'\n'+body;
   const output = flags['-o'] || flags['--output'];
@@ -552,112 +685,368 @@ function commandList(S,args,stdin) {
   const { flags,pos } = options(args,['-n'],[]);
   return { text:pipelineInput(S,pos,stdin).replace(/\n$/,''), count:int(flags['-n'],10,0) };
 }
+const units = {
+  centengine:{ description:'Centreon Engine', pid:1123, exec:'/usr/sbin/centengine /etc/centreon-engine/centengine.cfg', memory:'61.4M', file:'/usr/lib/systemd/system/centengine.service' },
+  cbd:{ description:'Centreon Broker watchdog', pid:1088, exec:'/usr/sbin/cbwd /etc/centreon-broker/watchdog.json', memory:'38.2M', file:'/usr/lib/systemd/system/cbd.service' },
+  gorgoned:{ description:'Centreon Gorgone', pid:1012, exec:'/usr/bin/perl /usr/bin/gorgoned --config=/etc/centreon-gorgone/config.yaml', memory:'142.7M', file:'/usr/lib/systemd/system/gorgoned.service' },
+  prometheus:{ description:'Monitoring system and time series database', pid:944, exec:'/usr/bin/prometheus --config.file=/etc/prometheus/prometheus.yml --web.enable-lifecycle', memory:'412.9M', file:'/usr/lib/systemd/system/prometheus.service' },
+  snmpd:{ description:'Simple Network Management Protocol (SNMP) Daemon.', pid:410, exec:'/usr/sbin/snmpd -LOw -u Debian-snmp -g Debian-snmp -I -smux,mteTrigger,mteTriggerConf -f -p /run/snmpd.pid', memory:'9.8M', file:'/usr/lib/systemd/system/snmpd.service' },
+  snmptrapd:{ description:'Simple Network Management Protocol (SNMP) Trap Daemon.', pid:411, exec:'/usr/sbin/snmptrapd -LOw -f -p /run/snmptrapd.pid', memory:'6.1M', file:'/usr/lib/systemd/system/snmptrapd.service' },
+  nfdump:{ description:'netflow capture daemon', pid:412, exec:'/usr/bin/nfcapd -D -p 2055 -S 1 -w /var/cache/nfdump -I fw01 -P /run/nfcapd.pid', memory:'4.3M', file:'/usr/lib/systemd/system/nfdump.service' }
+};
+const unitAlias = { 'centreon-engine':'centengine', nfcapd:'nfdump', 'flow-collector':'nfdump' };
+const unitKey = unit => { const name=String(unit || '').replace(/\.service$/,''); return unitAlias[name] || name; };
+function sinceText(seconds) {
+  const h=Math.floor(seconds/3600), m=Math.floor(seconds%3600/60), s=seconds%60;
+  return h ? h+'h '+m+'min ago' : m ? m+'min '+s+'s ago' : s+'s ago';
+}
+function systemctl(S,args) {
+  const {flags,pos}=options(args,[],['--no-pager','-q','--quiet','-l','--full']);
+  const [action,unit]=pos;
+  if (!action) return fail('Too few arguments.',1);
+  if (action==='list-units') return status(['  UNIT                       LOAD   ACTIVE SUB     DESCRIPTION',...Object.entries(units).map(([k,u])=>'  '+(k+'.service').padEnd(27)+'loaded active running '+u.description)].join('\n'));
+  const name=unitKey(unit);
+  if (!unit) return fail('Too few arguments.',1);
+  if (!own(units,name)) return fail(action==='status'?'Unit '+unit+(unit.includes('.')?'':'.service')+' could not be found.':'Failed to '+action+' '+unit+'.service: Unit '+unit+'.service not found.',action==='status'?4:5);
+  const u=units[name], L=S.L;
+  const started=L.units?.[name] ?? (X.T0-8400+u.pid);
+  if (action==='is-active') return status('active');
+  if (action==='status') {
+    const d=localDate(started);
+    return status(['● '+name+'.service - '+u.description,
+      '     Loaded: loaded ('+u.file+'; enabled; preset: enabled)',
+      '     Active: active (running) since '+WEEKDAYS[d.getUTCDay()]+' '+localStamp(started)+' CET; '+sinceText(L.now-started),
+      '   Main PID: '+u.pid+' ('+u.exec.split(' ')[0].split('/').pop()+')',
+      '      Tasks: '+(name==='prometheus'?14:name==='gorgoned'?11:3)+' (limit: 9415)',
+      '     Memory: '+u.memory,
+      '        CPU: '+Math.floor((L.now-started)/97)+'.'+String(u.pid%1000).padStart(3,'0')+'s',
+      '     CGroup: /system.slice/'+name+'.service',
+      '             └─'+u.pid+' '+u.exec].join('\n'));
+  }
+  if (!['restart','reload','start','stop'].includes(action)) return fail('Unknown command verb \''+action+'\'.',1);
+  if (!S.sudo) return fail('Failed to '+action+' '+name+'.service: Interactive authentication required.\nSee system logs and \'systemctl status '+name+'.service\' for details.',1);
+  if (action==='stop') return fail('Failed to stop '+name+'.service: Operation refused, unit is required by the lab scenario.',1);
+  if (name==='prometheus') {
+    const config=prometheusConfig(S,promConfig);
+    for (const target of config.targets) A.act(L,'target',target,'terminal');
+    L.prometheusRules=config.rules;
+    X.log(L,'system','prometheus','info','Completed loading of configuration file',{filename:promConfig});
+  }
+  if (name==='centengine') {
+    if (action==='reload') X.log(L,'engine','mon01','info','Caught SIGHUP, reloading configuration');
+    else { X.log(L,'engine','mon01','info','Caught SIGTERM, shutting down...'); X.log(L,'engine','mon01','info','Centreon Engine 24.10.4 starting ... (PID='+u.pid+')'); }
+  }
+  if (action!=='reload') (L.units ||= {})[name]=L.now;
+  L.ver++;
+  return status();
+}
+const unitKinds = { centengine:['check','notification','command','engine'], prometheus:['system'], snmptrapd:['trap'], nfdump:['network'] };
+function journalLine(L,r,unit) {
+  const head=syslogTime(r.time)+' mon01 ';
+  if (unit==='centengine') return head+'centengine['+units.centengine.pid+']: '+(engineMessage(L,r) || r.message);
+  if (unit==='prometheus') return head+'prometheus['+units.prometheus.pid+']: time='+timestamp(r.time).replace('Z','.000Z')+' level='+(r.level==='error'?'ERROR':'INFO')+' source=main.go:1417 msg="'+r.message+'"'+(r.fields?.filename?' filename='+r.fields.filename:'');
+  if (unit==='snmptrapd') {
+    const f=r.fields||{}, h=L.hosts[f.host];
+    return head+'snmptrapd['+units.snmptrapd.pid+']: '+localStamp(r.time)+' '+(h?h.id+'.aurora.local':f.host)+' [UDP: ['+(h?.ip||'?')+']:50162->[10.20.0.45]:162]: SNMPv2-MIB::snmpTrapOID.0 = OID: '+
+      (f.event==='coldStart'?'SNMPv2-MIB::coldStart':'IF-MIB::'+f.event)+(f.index==null?'':'\tIF-MIB::ifIndex.'+f.index+' = INTEGER: '+f.index)+' (v'+f.version+', '+f.status+')';
+  }
+  if (unit==='nfdump') return head+'nfcapd['+units.nfdump.pid+']: '+r.message;
+  return head+r.source+': '+r.message;
+}
 function journal(S,args) {
-  const { flags } = options(args,['-u','--unit','-n','--lines','-p','--priority','-o','--output','--since'],['--no-pager','-r','--reverse']);
-  const map = { 'centengine':'check','centreon-engine':'check','prometheus':'system','snmptrapd':'trap','flow-collector':'network' };
-  const unit = String(flags['-u'] || flags['--unit'] || '').replace(/\.service$/,'');
+  const { flags } = options(args,['-u','--unit','-n','--lines','-p','--priority','-o','--output','--since','-g','--grep'],['--no-pager','-r','--reverse','-e','-f','--follow','-x']);
+  const unit = unitKey(flags['-u'] || flags['--unit'] || '');
   const priority = flags['-p'] || flags['--priority'];
-  const relative = /^(\d+) min ago$/.exec(flags['--since'] || '');
-  const since = relative ? S.L.now - Number(relative[1])*60 : flags['--since'] ? Date.parse(flags['--since']) / 1000 : undefined;
-  if (Number.isNaN(since)) return fail('Failed to parse timestamp: '+flags['--since']);
-  if (unit && !own(map,unit)) return status('-- No entries --');
-  const rows = A.logSearch(S.L,{ kind:map[unit],level:priority==='err'?'error':priority,start:since }).slice(0,int(flags['-n'] || flags['--lines'],30,1,500));
-  if (!(flags['-r'] || flags['--reverse'])) rows.reverse();
-  return status(rows.length ? rows.map(r => lineLog(r,(flags['-o'] || flags['--output']) === 'json')).join('\n') : '-- No entries --');
+  const raw = flags['--since'] || '';
+  const relative = /^(\d+) ?(min|minutes?|h|hours?|s|sec|seconds?) ago$/.exec(raw);
+  const factor = relative ? /^h/.test(relative[2]) ? 3600 : /^m/.test(relative[2]) ? 60 : 1 : 0;
+  const since = relative ? S.L.now - Number(relative[1])*factor : raw==='today' ? S.L.now-(S.L.now+3600)%86400 : raw ? Date.parse(raw.replace(' ','T')+'+01:00') / 1000 : undefined;
+  if (Number.isNaN(since)) return fail('Failed to parse timestamp: '+raw,1);
+  if (!unit) return fail('Lab journal: indique une unité avec -u (centengine, prometheus, snmptrapd, nfdump).',1);
+  if (!own(unitKinds,unit)) return status('-- No entries --');
+  const level = priority==='err' || priority==='3' ? 'error' : priority==='warning' || priority==='4' ? 'warning' : undefined;
+  let rows = A.logSearch(S.L,{ start:since }).filter(r=>unitKinds[unit].includes(r.kind) && (!level || r.level===level || level==='warning'&&r.level==='error'));
+  if (unit==='prometheus') rows=rows.filter(r=>r.source==='prometheus');
+  if (unit==='centengine') rows=rows.filter(r=>engineMessage(S.L,r));
+  const pattern = flags['-g'] || flags['--grep'];
+  const out = flags['-o'] || flags['--output'];
+  let lines = rows.slice(0,int(flags['-n'] || flags['--lines'],200,1,500));
+  if (!(flags['-r'] || flags['--reverse'])) lines.reverse();
+  lines = lines.map(r => out==='json' ? JSON.stringify({__REALTIME_TIMESTAMP:String(r.time*1e6),_SYSTEMD_UNIT:unit+'.service',MESSAGE:journalLine(S.L,r,unit).replace(/^.*?\]: /,'')}) :
+    out==='cat' ? journalLine(S.L,r,unit).replace(/^.*?\]: /,'') : journalLine(S.L,r,unit));
+  if (pattern) lines = lines.filter(l=>l.includes(pattern));
+  return status(lines.length ? lines.join('\n') : '-- No entries --');
+}
+// Centreon CLAPI (API v1 en ligne de commande) : objets de configuration et actions temps réel.
+const checkCommands = {
+  ping:['check_centreon_ping','$CENTREONPLUGINS$/check_ping -H $HOSTADDRESS$ -w $ARG1$ -c $ARG2$ -p 5'],
+  http:['check_centreon_http','$USER1$/check_http -H $HOSTADDRESS$ -S -w $ARG1$ -c $ARG2$'],
+  cpu:['check_centreon_snmp_cpu','$CENTREONPLUGINS$/centreon_linux_snmp.pl --plugin=os::linux::snmp::plugin --mode=cpu --hostname=$HOSTADDRESS$ --warning-average=$ARG1$ --critical-average=$ARG2$'],
+  disk:['check_centreon_snmp_storage','$CENTREONPLUGINS$/centreon_linux_snmp.pl --plugin=os::linux::snmp::plugin --mode=storage --hostname=$HOSTADDRESS$ --warning-usage=$ARG1$ --critical-usage=$ARG2$'],
+  link:['check_centreon_snmp_traffic','$CENTREONPLUGINS$/centreon_paloalto_snmp.pl --plugin=network::paloalto::snmp::plugin --mode=interfaces --hostname=$HOSTADDRESS$ --add-traffic --warning-in-traffic=$ARG1$ --critical-in-traffic=$ARG2$'],
+  loss:['check_centreon_packet_loss','$USER1$/check_ping -H $HOSTADDRESS$ -w 200,$ARG1$% -c 400,$ARG2$% -p 20'],
+  queue:['check_centreon_queue_depth','$CENTREONPLUGINS$/centreon_protocol_http.pl --plugin=apps::protocols::http::plugin --mode=json-content --hostname=$HOSTADDRESS$ --urlpath=/queue --warning-numeric=$ARG1$ --critical-numeric=$ARG2$'],
+  auth:['check_centreon_auth_failures','$CENTREONPLUGINS$/centreon_windows_wsman.pl --plugin=os::windows::wsman::plugin --mode=list-events --hostname=$HOSTADDRESS$ --warning=$ARG1$ --critical=$ARG2$'],
+  agent:['check_centreon_dummy','$USER1$/check_dummy $ARG1$ "$ARG2$"']
+};
+const templates = { ping:'Ping-LAN-custom', http:'App-Web-HTTPS-custom', cpu:'OS-Linux-Cpu-SNMP-custom', disk:'OS-Linux-Disk-Generic-Name-SNMP-custom',
+  link:'Net-PaloAlto-Traffic-Generic-Name-SNMP-custom', loss:'Ping-Loss-custom', queue:'App-Payment-Queue-custom', auth:'OS-Windows-Auth-Failures-custom', agent:'Passive-Freshness-custom' };
+function commandArgs(s) {
+  const scale = s.profile==='http' ? 1000 : 1;
+  return s.mode==='passive' ? '!0!Passive check' : '!'+(s.warning/scale)+'!'+(s.critical/scale);
+}
+function clapiDate(text,label) {
+  const m=/^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})$/.exec(text || '');
+  if (!m) throw Error('Wrong '+label+' date format, expected YYYY/MM/DD HH:mm');
+  return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])/1000-3600;
+}
+function clapiResources(value) {
+  return String(value || '').split('|').filter(Boolean).map(part=>{
+    const [host,svc]=part.split(',');
+    if (!host || !svc) throw Error('Object not found: '+part);
+    return host+'/'+svc;
+  });
 }
 function centreon(S,args) {
-  const {flags,pos}=options(args,['-u','-p','-o','-a','-v']);
+  const {flags,pos}=options(args,['-u','-p','-o','-a','-v','-i']);
   const L=S.L;
-  if (pos.length || flags['-u'] !== 'admin' || flags['-p'] !== 'atelier') return fail('Authentication failed',1);
-  const object=(flags['-o'] || '').toUpperCase(), action=(flags['-a'] || '').toUpperCase();
-  const [host,name,param,value]=(flags['-v'] || '').split(';');
+  if (pos.length) return fail('Unknown parameter: '+pos[0],1);
+  if (flags['-u'] !== 'admin' || flags['-p'] !== 'atelier') return fail('Invalid credentials.',1);
+  const object=(flags['-o'] || '').toUpperCase(), action=(flags['-a'] || '').toUpperCase(), raw=flags['-v'] || '';
+  const fields=raw.split(';');
   const pending=L.centreonPending || (L.centreonPending=[]);
-  if (!object && action==='APPLYCFG' && host==='Central') {
-    // Validate the entire candidate before deploying any of it to the active poller.
+  const hostIds=Object.keys(L.hosts), serviceIds=Object.keys(L.services);
+  const poller=['Central','1'].includes(raw);
+  if (!object && ['POLLERGENERATE','POLLERTEST','CFGMOVE','POLLERRELOAD','POLLERRESTART','APPLYCFG'].includes(action)) {
+    if (!poller) return fail('Object not found: '+raw,1);
+    const generated='Configuration files generated for poller \'Central\'';
+    // Valide l'ensemble de la configuration candidate avant de l'appliquer au moteur actif.
     const candidate=X.restore({id:L.lab},X.snapshot(L));
-    for (const [kind,fields] of pending) apply(candidate,kind,fields);
-    for (const [kind,fields] of pending) apply(L,kind,fields);
+    for (const [kind,values] of pending) apply(candidate,kind,values);
+    const test=['','['+L.now+'] [1123] [info] Centreon Engine 24.10.4','','Reading resource file \'/etc/centreon-engine/resource.cfg\'...',
+      'Checking objects...','\tChecked '+Object.keys(candidate.services).length+' services.','\tChecked '+Object.keys(candidate.hosts).length+' hosts.',
+      '\tChecked '+Object.values(candidate.services).filter(x=>x.dependency).length+' service dependencies.','\tChecked 0 host dependencies.',
+      '\tChecked '+Object.keys(candidate.periods).length+' time periods.','Checking for circular paths between hosts...','Checking for circular host and service dependencies...',
+      '','Total Warnings: 0','Total Errors:   0','','Things look okay - No serious problems were detected during the pre-flight check'].join('\n');
+    if (action==='POLLERGENERATE') return status(generated);
+    if (action==='POLLERTEST') return status(test);
+    if (action==='CFGMOVE') return status('OK: All configuration files copied with success.');
+    for (const [kind,values] of pending) apply(L,kind,values);
+    const count=pending.length;
     pending.length=0;
-    return status('Configuration files generated and deployed for Central');
+    X.log(L,'engine','mon01','info',action==='POLLERRESTART'?'Caught SIGTERM, shutting down...':'Caught SIGHUP, reloading configuration');
+    L.ver++;
+    const signal=action==='POLLERRESTART'?'OK: A restart signal has been sent to \'Central\'':'OK: A reload signal has been sent to \'Central\'';
+    if (action!=='APPLYCFG') return status(signal);
+    return status([generated,test,'OK: All configuration files copied with success.',signal,'Return code end : 0'+(count?'':' (aucune modification en attente)')].join('\n'));
   }
-  if (action==='SHOW' && object==='INSTANCE') return status('id;name;localhost;ip address;activate\n1;Central;1;127.0.0.1;1');
-  if (action==='SHOW' && object==='HOST') return status('id;name;alias;address\n'+Object.values(L.hosts).map((h,i)=>[i+1,h.id,h.label,h.ip].join(';')).join('\n'));
-  if (action==='SHOW' && object==='SERVICE') return status('host name;description;normal check interval;retry check interval;max check attempts\n'+Object.values(L.services).map(s=>[s.host,s.name,s.interval/30,s.retry/30,s.attempts].join(';')).join('\n'));
+  if (!object) return fail('Unknown action: '+(flags['-a'] || '(none)'),1);
+  if (action==='SHOW') {
+    const search=raw.toLowerCase();
+    if (object==='INSTANCE') return status('id;name;localhost;ip address;activate;status;init script;monitoring engine;bin;stats bin;ssh port\n1;Central;1;127.0.0.1;1;1;centengine;CENGINE;/usr/sbin/centengine;/usr/sbin/centenginestats;22');
+    if (object==='HOST') return status('id;name;alias;address;activate\n'+hostIds.map((id,i)=>[i+14,id,L.hosts[id].label,L.hosts[id].ip,L.hosts[id].enabled?1:0]).filter(r=>!search||r[1].includes(search)).map(r=>r.join(';')).join('\n'));
+    if (object==='SERVICE') {
+      const [h,d]=search.includes(';')?search.split(';'):[null,null];
+      const lines=serviceIds.map((id,i)=>{const s=L.services[id];return [hostIds.indexOf(s.host)+14,s.host,i+101,s.name,checkCommands[s.profile][0],commandArgs(s),s.interval/30,s.retry/30,s.attempts,s.mode==='active'?2:0,s.mode==='passive'?1:2,s.enabled?1:0];})
+        .filter(r=>h!==null?r[1]===h&&r[3]===d:!search||(r[1]+';'+r[3]).includes(search));
+      return status('host id;host name;id;description;check command;check command arg;normal check interval;retry check interval;max check attempts;active checks enabled;passive checks enabled;activate\n'+lines.map(r=>r.join(';')).join('\n'));
+    }
+    if (object==='CMD') return status('id;name;type;line\n'+Object.values(checkCommands).map(([name,line],i)=>[i+61,name,'check',line]).filter(r=>!search||r[1].includes(search)).map(r=>r.join(';')).join('\n'));
+    if (object==='STPL') return status('id;description;alias\n1;generic-service;generic-service\n'+Object.values(templates).map((t,i)=>[i+40,t,t]).filter(r=>!search||r[1].toLowerCase().includes(search)).map(r=>r.join(';')).join('\n'));
+    if (object==='HTPL') return status('id;name;alias;address;activate\n2;generic-host;generic-host;;1\n3;OS-Linux-SNMP-custom;Template to check Linux server using SNMP protocol;;1\n4;Net-PaloAlto-SNMP-custom;Palo Alto firewall;;1');
+    if (object==='RTACKNOWLEDGEMENT') {
+      const [type,target]=fields;
+      if (type && type.toUpperCase()!=='SVC') return status('id;host_name;entry_time;author;comment_data;sticky;notify_contacts;persistent_comment');
+      const wanted=target?clapiResources(target.replace(/;/g,'|')):null;
+      const rows=serviceIds.filter(id=>L.services[id].ack && A.ackActive(L.services[id].ack,L.now) && (!wanted||wanted.includes(id))).map((id,i)=>{
+        const a=L.services[id].ack,[h,d]=id.split('/');
+        return [i+1,h,d,localStamp(a.time),a.author || 'admin',a.text,a.sticky?2:0,a.notify?1:0,a.persistent?1:0].join(';');
+      });
+      return status('id;host_name;service_name;entry_time;author;comment_data;sticky;notify_contacts;persistent_comment'+(rows.length?'\n'+rows.join('\n'):''));
+    }
+    if (object==='RTDOWNTIME') {
+      const [type]=fields;
+      const svc=!type || type.toUpperCase()==='SVC';
+      const rows=Object.values(L.windows).filter(w=>w.end>L.now && (svc?w.target.includes('/'):!w.target.includes('/'))).map((w,i)=>{
+        const [h,d]=w.target.split('/'), started=w.start<=L.now;
+        return [i+1,h,...(svc?[d]:[]),w.author || 'admin',started?localStamp(w.start):'',started?'':'',localStamp(w.start),localStamp(w.end),w.reason,w.end-w.start,w.fixed===false?0:1].join(';');
+      });
+      return status((svc?'id;host_name;service_name;':'id;host_name;')+'author;actual_start_time;actual_end_time;start_time;end_time;comment_data;duration;fixed'+(rows.length?'\n'+rows.join('\n'):''));
+    }
+    return fail('Object '+object+' not available in this lab',1);
+  }
+  if (object==='RTACKNOWLEDGEMENT' && action==='ADD') {
+    const [type,target,comment,sticky,notify,persistent]=fields;
+    if ((type||'').toUpperCase()!=='SVC') return fail('Bad parameters: only SVC acknowledgements are available on this lab poller',1);
+    if (!comment) return fail('Bad parameters: comment is required',1);
+    if (![undefined,'0','2'].includes(sticky) || ![undefined,'0','1'].includes(notify) || ![undefined,'0','1'].includes(persistent)) return fail('Bad parameters',1);
+    for (const id of clapiResources(target)) {
+      if (!own(L.services,id)) return fail('Object not found: '+id.replace('/',','),1);
+      if (!X.states.slice(1).includes(L.services[id].hard)) return fail('Bad parameters: '+id.replace('/',',')+' is in OK state',1);
+      A.act(L,'ack',{id,text:comment,sticky:sticky!=='0',notify:notify==='1',persistent:persistent!=='0',author:'admin'},'terminal');
+    }
+    return status();
+  }
+  if (object==='RTDOWNTIME' && action==='ADD') {
+    const type=(fields[0]||'').toUpperCase();
+    if (!['SVC','HOST'].includes(type)) return fail('Bad parameters: resource type must be HOST or SVC',1);
+    const [, target, startText, endText, fixed, length, comment]=fields;
+    const start=clapiDate(startText,'start'), end=clapiDate(endText,'end');
+    if (end<=start) return fail('Bad parameters: end date must be after start date',1);
+    if (!['0','1'].includes(fixed) || !/^\d+$/.test(length || '')) return fail('Bad parameters',1);
+    if (!comment) return fail('Bad parameters: comment is required',1);
+    const targets=type==='SVC'?clapiResources(target):String(target).split('|');
+    for (const id of targets) {
+      if (type==='SVC' ? !own(L.services,id) : !own(L.hosts,id)) return fail('Object not found: '+id.replace('/',','),1);
+      const begin=Math.max(start,L.now);
+      const duration=fixed==='1'?end-begin:Number(length);
+      A.act(L,'window',{target:id,delay:begin-L.now,duration,reason:comment,fixed:fixed==='1',author:'admin'},'terminal');
+    }
+    return status();
+  }
   const candidate=X.restore({id:L.lab},X.snapshot(L));
-  for (const [kind,fields] of pending) apply(candidate,kind,fields);
-  const next=[object+'/'+action,[host,name,param,value,(flags['-v'] || '').split(';').slice(4)]];
-  apply(candidate,...next);
+  for (const [kind,values] of pending) apply(candidate,kind,values);
+  const next=[object+'/'+action,[fields[0],fields[1],fields[2],fields[3],fields.slice(4)]];
+  try { apply(candidate,...next); } catch (error) { return fail(error.message,1); }
   pending.push(next);
   L.ver++;
   return status();
 
   function apply(state,kind,[host,name,param,value,rest]) {
-    const put=(name,fields)=>A.act(state,name,fields,'terminal');
-    if (kind==='HOST/ADD' && value==='generic-host' && rest[0]==='Central') {
+    const put=(op,values)=>A.act(state,op,values,'terminal');
+    if (kind==='HOST/ADD') {
       if (state.hosts[host]) throw Error('Object already exists');
-      put('host',{id:host,label:name,ip:param,site:'Paris',team:'Plateforme',enabled:true});
+      if (!['generic-host','OS-Linux-SNMP-custom'].includes(value)) throw Error('Object not found: '+value);
+      if (rest[0]!=='Central') throw Error('Object not found: '+rest[0]);
+      put('host',{id:host,label:name,ip:param,site:'Siège',team:'Plateforme',enabled:true});
       return;
     }
-    if (!state.hosts[host]) throw Error('Host not found');
-    if (kind==='HOST/APPLYTPL' && !name) return; // generic-host has no linked services.
+    if (!state.hosts[host]) throw Error('Object not found: '+host);
+    if (kind==='HOST/APPLYTPL') return; // generic-host n'apporte aucun service lié.
     if (kind==='HOST/SETPARAM' && name==='snmp_version') {
       put('snmp',{host,version:param});
       return;
     }
-    if (kind==='SERVICE/ADD' && X.profiles[param]) {
+    if (kind==='SERVICE/ADD') {
       if (state.services[host+'/'+name]) throw Error('Object already exists');
+      if (!X.profiles[param]) throw Error('Object not found: '+param);
       const {warning,critical}=X.profiles[param];
       put('service',{host,name,profile:param,warning,critical,mode:'active',period:'24x7',attempts:3,interval:60,retry:30,freshness:180});
       return;
     }
     const current=state.services[host+'/'+name];
-    if (kind==='SERVICE/SETPARAM' && current) {
-      const field={max_check_attempts:'attempts',normal_check_interval:'interval',retry_check_interval:'retry'}[param];
+    if (kind==='SERVICE/SETPARAM') {
+      if (!current) throw Error('Object not found: '+host+';'+name);
+      const field={max_check_attempts:'attempts',normal_check_interval:'interval',retry_check_interval:'retry',freshness_threshold:'freshness'}[param];
       if (field && /^\d+$/.test(value)) {
-        put('service',{...current,[field]:Number(value)*(field==='attempts'?1:30)});
+        put('service',{...current,[field]:Number(value)*(field==='interval'||field==='retry'?30:1)});
         return;
       }
       const thresholds=/^!(\d+(?:\.\d+)?)!(\d+(?:\.\d+)?)$/.exec(value);
-      if (param==='check_command_arguments' && thresholds && ['http','link'].includes(current.profile)) {
+      if (param==='check_command_arguments' && thresholds && current.mode==='active') {
         const scale=current.profile==='http'?1000:1;
         put('service',{...current,warning:+thresholds[1]*scale,critical:+thresholds[2]*scale});
         return;
       }
+      if (field || param==='check_command_arguments') throw Error('Wrong value for parameter '+param);
+      throw Error('Unknown parameter: '+param);
     }
-    throw Error('Unknown action or invalid parameters: '+kind);
+    throw Error('Unknown action '+kind.split('/')[1]+' for object '+kind.split('/')[0]);
   }
 }
-function systemctl(S,[action,unit]) {
-  const name=String(unit || '').replace(/\.service$/,'');
-  if (!['centengine','prometheus','snmpd','snmptrapd','nfcapd'].includes(name)) return fail('Unit '+unit+' could not be found.',4);
-  const started=S.L.units?.[name] ?? S.L.started ?? S.L.now;
-  if (action==='status') return status('● '+name+'.service - '+name+'\n     Active: active (running) since '+timestamp(started));
-  if (action!=='restart') return fail('Unknown command verb '+action+'.');
-  if (name==='prometheus') {
-    const config=prometheusConfig(S,promConfig);
-    for (const target of config.targets) A.act(S.L,'target',target,'terminal');
-    S.L.prometheusRules=config.rules;
-  }
-  (S.L.units ||= {})[name]=S.L.now;
-  S.L.ver++;
-  return status();
+// nfdump : formats proches de nfdump 1.7 (statistiques -s et liste des flux).
+const nfScaled = v => v >= 1e9 ? (v/1e9).toFixed(1)+' G' : v >= 1e6 ? (v/1e6).toFixed(1)+' M' : String(Math.round(v));
+const nfTime = t => localStamp(t)+'.000';
+function nfFilter(text) {
+  if (!text.trim()) return () => true;
+  const tests=text.trim().toLowerCase().split(/\s+and\s+/).map(clause=>{
+    let m;
+    if ((m=/^(src|dst)? ?port (\d{1,5})$/.exec(clause))) return r=>m[1]==='src'?r.sport===+m[2]:m[1]==='dst'?r.dport===+m[2]:r.sport===+m[2]||r.dport===+m[2];
+    if ((m=/^(src|dst)? ?(?:host|ip) (\d{1,3}(?:\.\d{1,3}){3})$/.exec(clause))) return r=>m[1]==='src'?r.src===m[2]:m[1]==='dst'?r.dst===m[2]:r.src===m[2]||r.dst===m[2];
+    if ((m=/^proto (tcp|udp)$/.exec(clause))) return r=>r.proto===(m[1]==='tcp'?6:17);
+    throw Error('line 1: syntax error, unexpected STRING, expecting $end');
+  });
+  return r=>tests.every(t=>t(r));
 }
 function nfdump(S,args) {
-  const {flags,pos}=options(args,['-R','-s','-n']);
-  const match=/^\/var\/cache\/nfdump(?:\/(fw01|sw-stade01))?\/?$/.exec(flags['-R'] || '');
-  if (!match) return fail('No such file or directory: '+flags['-R']);
-  const filter=/^dst port (\d+)$/.exec(pos.join(' '));
-  if (pos.length && !filter) return fail('Filter syntax error',254);
+  const {flags,pos}=options(args,['-R','-r','-M','-s','-n','-c','-o','-O','-t'],['-a','-A','-N','-q']);
+  const dir=flags['-R'] || flags['-r'];
+  if (!dir) return fail('nfdump: Expect data file or directory: -r <file> or -R <dir>',255);
+  const match=/^\/var\/cache\/nfdump(?:\/(fw01|sw-stade01))?\/?$/.exec(dir);
+  if (!match) return fail('Error stat('+dir+'): No such file or directory',255);
+  let test;
+  try { test=nfFilter(pos.join(' ')); } catch (error) { return fail(error.message,255); }
   const exporter=match[1];
-  const rows=A.flowRecords(S.L,{exporter,port:filter?.[1]});
+  const start=S.L.now-900;
+  const all=A.flowRecords(S.L,{exporter,start});
+  const rows=all.filter(test);
+  const totalBytes=rows.reduce((n,r)=>n+r.bytes,0), totalPackets=rows.reduce((n,r)=>n+r.packets,0);
+  const summary=['','Summary: total flows: '+rows.length+', total bytes: '+nfScaled(totalBytes)+', total packets: '+nfScaled(totalPackets)+
+    ', avg bps: '+nfScaled(totalBytes*8/900)+', avg pps: '+Math.round(totalPackets/900)+', avg bpp: '+(totalPackets?Math.round(totalBytes/totalPackets):0),
+    'Time window: '+localStamp(start)+' - '+localStamp(S.L.now),
+    'Total flows processed: '+all.length+', Blocks skipped: 0, Bytes read: '+all.length*52,
+    'Sys: 0.002s flows/second: '+(all.length*500).toFixed(1)+'    Wall: 0.001s flows/second: '+(all.length*1000).toFixed(1)];
+  const quiet=flags['-q'];
+  if (!flags['-s']) {
+    const limit=flags['-c']?int(flags['-c'],undefined,1,100000):rows.length;
+    const list=rows.slice().sort((a,b)=>a.time-b.time).slice(0,limit).map(r=>nfTime(r.time-60)+'    60.000 '+(r.proto===6?'TCP  ':'UDP  ')+
+      (r.src+':'+r.sport).padStart(21)+' -> '+(r.dst+':'+r.dport).padStart(21)+String(r.packets).padStart(9)+nfScaled(r.bytes).padStart(9)+'     1');
+    return status([...(quiet?[]:['Date first seen          Duration Proto          Src IP Addr:Port          Dst IP Addr:Port   Packets    Bytes Flows']),...list,...(quiet?[]:summary)].join('\n'));
+  }
+  const stats={'ip/bytes':['IP Addr','ip'],'srcip/bytes':['Src IP Addr','src'],'dstip/bytes':['Dst IP Addr','dst'],'srcip/packets':['Src IP Addr','src'],'dstport/bytes':['Dst Port','dport']};
+  if (!own(stats,flags['-s'])) return fail('Unknown statistic: '+flags['-s'],255);
+  const [title,field]=stats[flags['-s']];
+  const order=flags['-s'].split('/')[1];
+  const source=field==='ip'?rows.concat(rows.map(r=>({...r,src:r.dst}))):rows.map(r=>field==='dport'?{...r,src:String(r.dport)}:r);
+  const data=A.topTalkers(source,field==='dst'?'dst':'src',order);
+  if (exporter && !pos.length && field==='src') A.observe(S.L,'flows',exporter,{first:data[0]?.key,count:rows.length});
   const limit=int(flags['-n'],10,1,1000);
-  if (!flags['-s']) return status(padTable([['Date first seen','Src IP Addr:Port','Dst IP Addr:Port','Packets','Bytes'],
-    ...rows.slice(0,limit).map(r=>[timestamp(r.time),r.src+':'+r.sport,r.dst+':'+r.dport,r.packets,r.bytes])]));
-  if (!['ip/bytes','srcip/bytes','dstip/bytes'].includes(flags['-s'])) return fail('Unknown statistic: '+flags['-s']);
-  const by=flags['-s']==='dstip/bytes'?'dst':'src';
-  const data=A.topTalkers(flags['-s']==='ip/bytes'?rows.concat(rows.map(r=>({...r,src:r.dst}))):rows,by);
-  if (exporter && !filter && by==='src' && flags['-s']!=='ip/bytes') A.observe(S.L,'flows',exporter,{first:data[0]?.key,count:rows.length});
-  return status(padTable([['IP Addr','Flows','Packets','Bytes'],...data.slice(0,limit).map(r=>[r.key,r.records,r.packets,r.bytes])]));
+  const pct=(v,t)=>'('+(t?(100*v/t).toFixed(1):'0.0').padStart(5)+')';
+  const totalFlows=source.length;
+  const table=data.slice(0,limit).map(r=>nfTime(start)+'   900.000 any  '+r.key.padStart(16)+String(r.records).padStart(9)+pct(r.records,totalFlows)+
+    nfScaled(r.packets).padStart(9)+pct(r.packets,totalPackets*(field==='ip'?2:1))+nfScaled(r.bytes).padStart(9)+pct(r.bytes,totalBytes*(field==='ip'?2:1))+
+    String(Math.round(r.packets/900)).padStart(9)+nfScaled(r.bytes*8/900).padStart(9)+String(r.packets?Math.round(r.bytes/r.packets):0).padStart(6));
+  return status(['Top '+limit+' '+title+' ordered by '+order+':','Date first seen          Duration Proto     '+title.padStart(11)+'    Flows(%)     Packets(%)       Bytes(%)         pps      bps   bpp',
+    ...table,...(quiet?[]:summary)].join('\n'));
+}
+function sfcapd(S,args) {
+  if (args.includes('-h')) return status('usage sfcapd [options]\n-h\t\tthis text you see right here\n-p portnum\tlisten on port portnum (default 6343)\n-b host\t\tbind socket to host/IP addr\n-w flowdir\tset the flow output directory\n-I Ident\tset the ident string for stat file\n-S subdir\tsub directory format\n-t interval\tset the interval to rotate nfcapd files\n-P pidfile\tset the PID file\n-D\t\tfork to background\n-z=lz4\t\tLZ4 compress flows in output file');
+  const {flags}=options(args,['-p','-w','-I','-S','-P','-b','-t','-B','-e','-z'],['-D','-E','-j','-y']);
+  const dir=flags['-w'];
+  if (!dir) return fail('ERR Missing -w option for flow directory',255);
+  const match=/^\/var\/cache\/nfdump\/([\w-]+)\/?$/.exec(dir);
+  if (!match || !directories.includes('/var/cache/nfdump/'+match[1])) return fail('ERR No such directory: \''+dir+'\'',255);
+  const port=int(flags['-p'],6343,1,65535);
+  const L=S.L, c=L.collectors[match[1]];
+  if (port===2055) return fail('ERR bind() error: Address already in use',255);
+  if (c && c.protocol==='sFlow' && port===6343) {
+    if (c.enabled) return fail('ERR bind() error: Address already in use',255);
+    A.act(L,'collector',{host:c.host,protocol:'sFlow',sampling:c.sampling,enabled:true},'terminal');
+    X.log(L,'network',c.host,'info','sfcapd: Startup. Listening on 0.0.0.0:6343, flowdir '+dir+', ident '+(flags['-I'] || 'none'),{host:c.host,port});
+  }
+  return status(flags['-D']?'':'Startup sfcapd.\nInit IPFIX: Max number of IPFIX tags: 87\nsfcapd running in foreground: use -D in the lab.');
+}
+function ss(S,args) {
+  const {flags}=options(args,[],['-u','-l','-n','-p','-t','-a']);
+  if (!flags['-l'] || !flags['-n']) return fail('Lab ss: utilise -tlnp ou -ulnp.',1);
+  const L=S.L, rows=[['State','Recv-Q','Send-Q','Local Address:Port','Peer Address:Port','Process']];
+  const show=(state,addr,proc,pid)=>rows.push([state,0,state==='LISTEN'?4096:0,addr,state==='LISTEN'?'0.0.0.0:*':'0.0.0.0:*',flags['-p']?'users:(("'+proc+'",pid='+pid+',fd=6))':'']);
+  if (flags['-u']) {
+    show('UNCONN','0.0.0.0:161','snmpd',410);
+    show('UNCONN','0.0.0.0:162','snmptrapd',411);
+    show('UNCONN','0.0.0.0:2055','nfcapd',412);
+    if (L.collectors['sw-stade01']?.enabled) show('UNCONN','0.0.0.0:6343','sfcapd',2210);
+  }
+  if (flags['-t']) {
+    show('LISTEN','0.0.0.0:22','sshd',688);
+    show('LISTEN','0.0.0.0:80','httpd',902);
+    show('LISTEN','127.0.0.1:3306','mariadbd',840);
+    show('LISTEN','0.0.0.0:5669','centengine',1123);
+    show('LISTEN','*:9090','prometheus',944);
+    show('LISTEN','*:9100','node_exporter',601);
+  }
+  if (rows.length===1) return status(padTable(rows));
+  return status(padTable(rows));
 }
 function prometheusRules(S,file) {
   const source=read(S,file).trim();
@@ -692,9 +1081,10 @@ function prometheusConfig(S,file) {
 }
 
 const commands = {
-  help: (S,a) => status(a.length && own(usage,a[0]) ? usage[a[0]] : 'Commandes de l’atelier mon01\n'+Object.keys(commands).sort().join('  ')+'\nUtilise help COMMANDE ou monctl help.'),
+  help: (S,a) => status(a.length && own(usage,a[0]) ? usage[a[0]] : 'Commandes disponibles sur mon01\n'+Object.keys(commands).filter(k=>k!=='monctl').sort().join('  ')+
+    '\nPlugins : /usr/lib/nagios/plugins/check_*\nhelp COMMANDE affiche la syntaxe. monctl reste réservé aux actions propres à l’atelier (horloge, carnet).'),
   monctl: monitoring,
-  snmpget: (S,a) => snmp(S,a,false), snmpwalk: (S,a) => snmp(S,a,true), snmpbulkwalk: (S,a) => snmp(S,a,true),
+  snmpget: (S,a) => snmp(S,a,false,'snmpget'), snmpwalk: (S,a) => snmp(S,a,true,'snmpwalk'), snmpbulkwalk: (S,a) => snmp(S,a,true,'snmpbulkwalk'),
   snmptranslate: (S,a) => {
     const { flags,pos } = options(a,[],['-On','-IR','-Td']);
     if (pos.length !== 1) return fail('Usage: snmptranslate [-On|-Td] OID',2);
@@ -707,16 +1097,27 @@ const commands = {
   check_load: loadCheck,
   centreon, nfdump, systemctl,
   sleep: (S,a) => status(A.act(S.L,'time',{seconds:int(a[0],undefined,1,3600)},'terminal') && ''),
-  ss: (S,a) => a.join(' ') === '-ulnp' ? status(padTable([
-    ['State','Recv-Q','Send-Q','Local Address:Port','Peer Address:Port','Process'],
-    ['UNCONN',0,0,'0.0.0.0:161','0.0.0.0:*','users:(("snmpd",pid=410,fd=6))'],
-    ['UNCONN',0,0,'0.0.0.0:162','0.0.0.0:*','users:(("snmptrapd",pid=411,fd=6))'],
-    ['UNCONN',0,0,'0.0.0.0:2055','0.0.0.0:*','users:(("nfcapd",pid=412,fd=6))']
-  ])) : fail('Usage: ss -ulnp',2),
-  promtool: (S,[action,kind,file]) => {
-    if(action !== 'check' || !['config','rules'].includes(kind) || !file) return fail('usage: promtool check config|rules FILE',2);
-    const rules = kind === 'config' ? prometheusConfig(S,file).rules : prometheusRules(S,file);
-    return status('Checking '+file+'\n  SUCCESS: '+rules.length+' rules found');
+  ss, sfcapd,
+  sudo: (S,a) => {
+    if (!a.length || a[0].startsWith('-')) return fail(a[0]==='-l'?'User quentin may run the following commands on mon01:\n    (root) NOPASSWD: /usr/bin/systemctl':'usage: sudo command',a[0]==='-l'?0:1);
+    if (a[0]!=='systemctl') return fail('Sorry, user quentin is not allowed to execute \'/usr/bin/'+a.join(' ')+'\' as root on mon01.',1);
+    S.sudo=true;
+    try { return commands.systemctl(S,a.slice(1)); } finally { S.sudo=false; }
+  },
+  promtool: (S,[action,kind,...rest]) => {
+    if (action === 'query') return promtoolQuery(S,[kind,...rest]);
+    const file = rest[0];
+    if (action !== 'check' || !['config','rules'].includes(kind) || !file) return fail('usage: promtool [<flags>] <command> [<args> ...]\n\nCommands: check config FILE, check rules FILE, query instant SERVER EXPR, query range SERVER EXPR',1);
+    try {
+      if (kind === 'rules') {
+        const rules = prometheusRules(S,file);
+        return status('Checking '+file+'\n  SUCCESS: '+rules.length+' rules found\n');
+      }
+      const config = prometheusConfig(S,file);
+      return status('Checking '+file+'\n  SUCCESS: 1 rule files found\n SUCCESS: '+file+' is valid prometheus config file syntax\n\nChecking '+ruleFile+'\n  SUCCESS: '+config.rules.length+' rules found\n');
+    } catch (error) {
+      return fail('Checking '+file+'\n  FAILED: '+error.message.replace(/^cat: /,'')+'\n',1);
+    }
   },
   curl, ping, promql: query, journalctl: journal, grep,
   hostname: S => status(S.router),
@@ -727,10 +1128,13 @@ const commands = {
   ls: (S,a) => {
     const {flags,pos}=options(a,[],['-l','-a','-h']);
     const target=path(S,pos[0] || '.');
-    const all=[...new Set([...directories,...Object.keys(fileTree),...Object.keys(S.fs),'/var/log/messages'])];
+    const all=[...new Set([...directories,...Object.keys(fileTree),...Object.keys(S.fs),'/var/log/messages',engineLogFile,...pluginNames.map(n=>'/usr/lib/nagios/plugins/'+n)])];
     if (!all.includes(target)) return fail("ls: cannot access '"+(pos[0] || target)+"': No such file or directory",2);
     const rows=directories.includes(target) ? all.filter(p=>p!==target && p.slice(0,p.lastIndexOf('/'))===(target==='/'?'':target)) : [target];
-    return status(rows.sort().map(p=>flags['-l'] ? (directories.includes(p)?'drwxr-xr-x':'-rw-r--r--')+' 1 quentin ops '+p.split('/').pop():p.split('/').pop()).join('\n'));
+    const owner=p=>p.startsWith('/home/quentin')||p.startsWith('/tmp/')?'quentin quentin':p.startsWith('/etc/prometheus')?'prometheus prometheus':p.startsWith('/var/log/centreon-engine')||p.startsWith('/etc/centreon-engine')?'centreon-engine centreon-engine':p.startsWith('/var/cache/nfdump')?'nfdump nfdump':'root root';
+    const mode=p=>directories.includes(p)?'drwxr-xr-x':pluginNames.includes(p.split('/').pop())?'-rwxr-xr-x':p.startsWith('/etc/prometheus')?'-rw-rw-r--':'-rw-r--r--';
+    const bytes=p=>directories.includes(p)?4096:(()=>{try{return read(S,p).length;}catch{return 211344;}})();
+    return status(rows.sort().map(p=>flags['-l'] ? mode(p)+' '+(directories.includes(p)?2:1)+' '+owner(p)+' '+String(flags['-h']&&bytes(p)>=1024?(bytes(p)/1024).toFixed(1)+'K':bytes(p)).padStart(6)+' Dec 12 20:30 '+p.split('/').pop():p.split('/').pop()).join(flags['-l']?'\n':'  '));
   },
   cat: (S,a,input) => status(a.length?a.map(p=>p==='-'?input:read(S,p)).join(''):input),
   echo: (S,a) => status(a[0]==='-n'?join(a.slice(1)):join(a)),
@@ -766,17 +1170,28 @@ const commands = {
   export: (S,a) => { for(const item of a){ const m=/^([A-Z_a-z]\w*)=(.*)$/.exec(item);if(!m)return fail('bash: export: not a valid identifier');S.env[m[1]]=m[2]; }return status(); },
   history: S => status((S.history || []).map((l,i)=>String(i+1).padStart(4)+'  '+l).join('\n')),
   which: (S,a) => status(a.filter(k=>own(commands,k)).map(k=>'/usr/bin/'+k).join('\n'),a.every(k=>own(commands,k))?0:1),
-  getent: (S,a) => { if(a[0]!=='hosts')return fail('getent: unsupported database',2);const h=targetHost(S,a[1]);return status(h.ip+' '+h.id); },
+  getent: (S,a) => { if(a[0]!=='hosts')return fail('getent: unsupported database',2);const h=targetHost(S,a[1]);return status(h.ip.padEnd(16)+h.id+'.aurora.local '+h.id); },
   clear: () => status('',0,{clear:true}),
   true: () => status(),
   false: () => fail(''),
   login: () => status('',0,{ask:'Mot de passe de démonstration (atelier) : ',secret:true,pending:'login'})
 };
 const usage = {
-  snmpget:snmpHelp,snmpwalk:snmpHelp,curl:'curl [-sSfiI] [-G --data-urlencode query=EXPR] URL',
-  promql:'promql [--json] [--start UNIX --end UNIX --step SECONDS] EXPRESSION',
-  monctl:'monctl help · outil de configuration propre au simulateur',
-  check_ping:'check_ping -H HOST -w RTA,LOSS% -c RTA,LOSS%'
+  snmpget:snmpHelp.replace('CMD','snmpget'),snmpwalk:snmpHelp.replace('CMD','snmpwalk'),snmpbulkwalk:snmpHelp.replace('CMD','snmpbulkwalk'),
+  curl:'Usage: curl [options...] <url>\n -f, --fail   -s, --silent   -S, --show-error   -i, --include   -I, --head\n -G, --get --data-urlencode <data>   -X, --request <method>   -o, --output <file>   -w, --write-out <format>',
+  promql:'promql [--json] [--start UNIX --end UNIX --step SECONDS] EXPRESSION (raccourci de l’atelier ; préfère promtool query instant http://prom:9090 EXPR)',
+  promtool:'promtool check config FILE · promtool check rules FILE\npromtool query instant [--time=UNIX] http://prom:9090 EXPR\npromtool query range --start=UNIX --end=UNIX --step=30s http://prom:9090 EXPR',
+  centreon:'centreon -u USER -p PASSWORD -o OBJECT -a ACTION [-v "VALUES"]\n  Objets : HOST, SERVICE, HTPL, STPL, CMD, INSTANCE, RTACKNOWLEDGEMENT, RTDOWNTIME\n  Actions : SHOW, ADD, SETPARAM, APPLYTPL · déploiement : -a APPLYCFG -v Central',
+  nfdump:'nfdump -R DIR [-s srcip/bytes|dstip/bytes|ip/bytes|dstport/bytes] [-n N] [-c N] [-q] [FILTER]\n  Filtres : "dst port 443", "src host 10.20.0.50", "proto udp", combinés par and',
+  sfcapd:'sfcapd -D -p 6343 -w /var/cache/nfdump/EXPORTER [-I IDENT] [-S 1] [-P PIDFILE]',
+  systemctl:'systemctl status|is-active UNIT · sudo systemctl restart|reload UNIT · systemctl list-units',
+  journalctl:'journalctl -u UNIT [--since "10 min ago"] [-n N] [-p err] [-o cat|json] [-g TEXTE] [--no-pager]',
+  monctl:'monctl help · actions propres à l’atelier (horloge, carnet, lectures de synthèse)',
+  check_ping:'Usage:\ncheck_ping -H <host_address> -w <wrta>,<wpl>% -c <crta>,<cpl>%\n [-p packets] [-t timeout] [-4|-6]',
+  check_http:'Usage:\ncheck_http -H <vhost> | -I <IP-address> [-u <uri>] [-p <port>] [-S] [-C <age>[,<age>]]\n [-w <warn time>] [-c <critical time>] [-t <timeout>]',
+  check_tcp:'Usage:\ncheck_tcp -H host -p port [-w <warning time>] [-c <critical time>] [-t <timeout>]',
+  check_snmp:'Usage:\ncheck_snmp -H <ip_address> -o <OID> [-P 2c|3] [-C community] [-L authPriv -U user -a SHA-256 -A pass -x AES -X pass]',
+  check_load:'Usage:\ncheck_load [-r] -w WLOAD1,WLOAD5,WLOAD15 -c CLOAD1,CLOAD5,CLOAD15'
 };
 function expandWord(S,chunks) {
   return chunks.map(part=>typeof part==='string'?part:part.name==='?'?String(S.last):S.env[part.name] || '').join('');
@@ -864,7 +1279,8 @@ function completion(S,line) {
   const parts=trimmed.split(/\s+/);
   const part=parts.at(-1);
   let candidates=[];
-  if(parts.length===1)candidates=Object.keys(commands);
+  if(parts[0]==='sudo'&&parts.length>1){parts.shift();}
+  if(parts.length===1)candidates=Object.keys(commands).concat(pluginNames.map(n=>'/usr/lib/nagios/plugins/'+n));
   else if(parts[0]==='monctl'){
     if(parts.length===2)candidates=Object.keys(monitorHelp);
     else if(['show','check','service','passive','capacity','ack','unack','window'].includes(parts[1]))candidates=Object.keys(S.L.services);
@@ -876,7 +1292,12 @@ function completion(S,line) {
     if(!part.startsWith('/'))candidates=candidates.filter(p=>p.startsWith(S.cwd+'/')).map(p=>p.slice(S.cwd.length+1));
   } else if(/^snmp/.test(parts[0])) {
     candidates=[...Object.keys(S.L.snmp),'sysName.0','sysUpTime.0','IF-MIB::ifXTable','IF-MIB::ifDescr','IF-MIB::ifHCInOctets.1'];
-  } else if(parts[0]==='promql')candidates=Object.keys(X.definitions);
+  } else if(parts[0]==='centreon') {
+    const previous=parts.at(-2);
+    candidates=previous==='-o'?['HOST','SERVICE','HTPL','STPL','CMD','INSTANCE','RTACKNOWLEDGEMENT','RTDOWNTIME']:previous==='-a'?['SHOW','ADD','SETPARAM','APPLYTPL','APPLYCFG']:['-u','-p','-o','-a','-v','admin'];
+  } else if(['systemctl','journalctl'].includes(parts[0])) candidates=[...Object.keys(units).map(u=>u+'.service'),'status','restart','reload','is-active','-u','--since','--no-pager'];
+  else if(parts[0]==='nfdump'||parts[0]==='sfcapd') candidates=['/var/cache/nfdump/','/var/cache/nfdump/fw01','/var/cache/nfdump/sw-stade01','-R','-s','srcip/bytes','dstip/bytes','ip/bytes'];
+  else if(parts[0]==='promql'||parts[0]==='promtool')candidates=[...Object.keys(X.definitions),'check','query','instant','range','config','rules','http://prom:9090',promConfig,ruleFile];
   else candidates=Object.keys(S.L.hosts);
   const matching=[...new Set(candidates)].filter(c=>c.startsWith(part)).sort();
   if(!matching.length)return null;
@@ -886,9 +1307,9 @@ function completion(S,line) {
   return line.slice(0,line.length-part.length)+prefix+(matching.length===1?' ':'');
 }
 function classify(line) {
-  if(/\b(CRITICAL|UNKNOWN|ERROR|No Such Instance|command not found|Timeout|failed|Permission denied)\b/i.test(line))return 'err';
+  if(/\b(CRITICAL|UNKNOWN|ERROR|ERR|FAILED|No Such Instance|command not found|Timeout|failed|Permission denied|Invalid credentials|Object not found|Bad parameters|Connection refused|authentication required)\b/i.test(line))return 'err';
   if(/\bWARNING\b/.test(line))return 'chg';
-  if(/\bOK\b|HTTP\/1\.1 200/.test(line))return 'okk';
+  if(/\bOK\b|SUCCESS|HTTP\/1\.1 200|● .*\.service/.test(line))return 'okk';
   if(/^#/.test(line))return 'sys';
   return null;
 }

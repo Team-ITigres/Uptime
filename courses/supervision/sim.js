@@ -108,12 +108,15 @@ function hostState(L, host, seen = new Set()) {
   if (host.parent && hostState(L, get(L.hosts, host.parent, 'Parent'), seen) !== 'UP') return 'UNREACHABLE';
   return host.reachable ? 'UP' : 'DOWN';
 }
+// Un acquittement Centreon n'expire pas : il tombe au retour à OK (sticky) ou au premier changement d'état (non sticky).
+// Le champ until n'existe que dans les anciens instantanés et reste respecté.
+const ackActive = (ack, time) => !!ack && (ack.until == null || ack.until > time);
 function maintenance(L, service, time = L.now) {
   return values(L.windows).find(w => w.start <= time && time < w.end && (w.target === service.id || w.target === service.host));
 }
 function suppression(L, s, time = L.now) {
   if (!s.enabled) return 'Contrôle désactivé';
-  if (s.ack && s.ack.until > time) return 'Acquitté';
+  if (ackActive(s.ack, time)) return 'Acquitté';
   if (maintenance(L, s, time)) return 'Maintenance';
   if (s.flap) return 'Instabilité';
   if (!periodOpen(L, s.period, time)) return 'Hors période';
@@ -168,9 +171,9 @@ function recordCheck(L, s, result, time) {
   if (ratio < 0.2) s.flap = false;
   if (old !== s.hard) {
     s.transitioned = time;
-    s.ack = null;
+    if (s.hard === 'OK' || !s.ack?.sticky) s.ack = null;
     log(L, 'check', s.host, s.hard === 'OK' ? 'info' : s.hard === 'CRITICAL' ? 'error' : 'warning',
-      s.name + ' ' + old + ' → ' + s.hard, { service: s.id, previous: old, state: s.hard, value: s.value }, time);
+      s.name + ' ' + old + ' → ' + s.hard, { service: s.id, previous: old, state: s.hard, value: s.value, attempt: s.count, output: s.output }, time);
   }
   s.next = time + (s.hard === s.soft ? s.interval : s.retry);
 }
@@ -185,7 +188,7 @@ function evaluateRules(L, time) {
     const active = rule.enabled && actual;
     if (!active) {
       if (record && record.since !== null) {
-        if (record.sent !== null) log(L, 'notification', rule.team, 'info', 'Résolution : ' + rule.id, { target: rule.target }, time);
+        if (record.sent !== null) log(L, 'notification', rule.team, 'info', 'Résolution : ' + rule.id, { target: rule.target, state: 'OK', output: L.services[rule.target]?.output }, time);
         delete L.alerts[rule.id];
       }
       continue;
@@ -195,10 +198,10 @@ function evaluateRules(L, time) {
     if (a.sent === null) {
       a.sent = time;
       const contact = onCall(L,rule.team,time);
-      log(L, 'notification', rule.team, 'error', 'Notification : ' + rule.id, { target: rule.target, runbook: rule.runbook, contact:contact?.contact || null }, time);
+      log(L, 'notification', rule.team, 'error', 'Notification : ' + rule.id, { target: rule.target, state: rule.state, output: s.output, runbook: rule.runbook, contact:contact?.contact || null }, time);
     } else if (a.escalated === null && rule.escalate && time - a.sent >= rule.escalateAfter) {
       a.escalated = time;
-      log(L, 'notification', rule.escalate, 'error', 'Escalade : ' + rule.id, { target: rule.target, runbook: rule.runbook }, time);
+      log(L, 'notification', rule.escalate, 'error', 'Escalade : ' + rule.id, { target: rule.target, state: rule.state, output: s.output, runbook: rule.runbook }, time);
     }
   }
 }
@@ -207,7 +210,7 @@ function advance(L, seconds) {
   while (L.now < target) {
     L.now = Math.min(target, L.now + 15);
     for (const s of values(L.services)) {
-      if (s.ack && s.ack.until <= L.now) s.ack = null;
+      if (s.ack && !ackActive(s.ack, L.now)) s.ack = null;
       if (!s.enabled || s.next > L.now) continue;
       if (!periodOpen(L, s.period, L.now)) { s.next = L.now + s.interval; continue; }
       recordCheck(L, s, currentResult(L, s, L.now), L.now);
@@ -321,16 +324,31 @@ const operations = {
   ack(L, a) {
     const s = get(L.services, a.id, 'Service');
     if (!states.slice(1).includes(s.hard)) throw Error('Seul un incident confirmé peut être acquitté.');
-    s.ack = { text: text(a.text, 'Commentaire'), time: L.now, until: L.now + number(a.duration, 'Durée', 60, 86400, true) };
+    const until = a.duration === undefined || a.duration === '' ? null : L.now + number(a.duration, 'Durée', 60, 86400, true);
+    s.ack = { text: text(a.text, 'Commentaire'), time: L.now, until, author: String(a.author || 'admin').slice(0, 40),
+      sticky: a.sticky !== false, notify: a.notify === true, persistent: a.persistent !== false };
+    const [host, svc] = s.id.split('/');
+    log(L, 'command', 'mon01', 'info', 'ACKNOWLEDGE_SVC_PROBLEM;' + host + ';' + svc + ';' + (s.ack.sticky ? 2 : 1) + ';' + (+s.ack.notify) + ';' +
+      (+s.ack.persistent) + ';' + s.ack.author + ';' + s.ack.text, { service: s.id, command: 'ACKNOWLEDGE_SVC_PROBLEM' });
     return s.id;
   },
-  unack(L, a) { const s = get(L.services, a.id, 'Service'); s.ack = null; evaluateRules(L, L.now); return s.id; },
+  unack(L, a) {
+    const s = get(L.services, a.id, 'Service');
+    s.ack = null;
+    const [host, svc] = s.id.split('/');
+    log(L, 'command', 'mon01', 'info', 'REMOVE_SVC_ACKNOWLEDGEMENT;' + host + ';' + svc, { service: s.id, command: 'REMOVE_SVC_ACKNOWLEDGEMENT' });
+    evaluateRules(L, L.now);
+    return s.id;
+  },
   window(L, a) {
     if (!Object.hasOwn(L.services, a.target) && !Object.hasOwn(L.hosts, a.target)) throw Error('Cible inconnue.');
     const start = L.now + number(a.delay, 'Délai', 0, 86400, true);
     const end = start + number(a.duration, 'Durée', 60, 86400, true);
     const key = 'maintenance-' + (L.seq + 1);
-    L.windows[key] = { id: key, target: a.target, start, end, reason: text(a.reason, 'Motif') };
+    L.windows[key] = { id: key, target: a.target, start, end, reason: text(a.reason, 'Motif'), author: String(a.author || 'admin').slice(0, 40), fixed: a.fixed !== false };
+    const [host, svc] = a.target.split('/');
+    log(L, 'command', 'mon01', 'info', (svc ? 'SCHEDULE_SVC_DOWNTIME;' + host + ';' + svc : 'SCHEDULE_HOST_DOWNTIME;' + host) + ';' + start + ';' + end + ';' +
+      (L.windows[key].fixed ? 1 : 0) + ';0;' + (end - start) + ';' + L.windows[key].author + ';' + L.windows[key].reason, { target: a.target, command: 'SCHEDULE_DOWNTIME' });
     return key;
   },
   cancelWindow(L, a) { get(L.windows, a.id, 'Maintenance'); delete L.windows[a.id]; return a.id; },
@@ -402,8 +420,9 @@ function act(L, op, args, actor = 'console') {
   return result;
 }
 const scalarOids = [
-  ['SNMPv2-MIB::sysDescr.0', '1.3.6.1.2.1.1.1.0', 'STRING', h => h.label + ' — Aurora'],
-  ['SNMPv2-MIB::sysObjectID.0', '1.3.6.1.2.1.1.2.0', 'OID', () => '.1.3.6.1.4.1.32473.1'],
+  ['SNMPv2-MIB::sysDescr.0', '1.3.6.1.2.1.1.1.0', 'STRING', h => h.id === 'fw01' ? 'Palo Alto Networks PA-3400 series firewall' :
+    'Cisco IOS Software [Dublin], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.12.4, RELEASE SOFTWARE (fc1)'],
+  ['SNMPv2-MIB::sysObjectID.0', '1.3.6.1.2.1.1.2.0', 'OID', h => h.id === 'fw01' ? '.1.3.6.1.4.1.25461.2.3.52' : '.1.3.6.1.4.1.9.1.2494'],
   ['DISMAN-EVENT-MIB::sysUpTimeInstance', '1.3.6.1.2.1.1.3.0', 'Timeticks', (h,L) => '(' + (8640000 + (L.now - T0) * 100) + ')'],
   ['SNMPv2-MIB::sysName.0', '1.3.6.1.2.1.1.5.0', 'STRING', h => h.id + '.aurora.local'],
   ['IF-MIB::ifNumber.0', '1.3.6.1.2.1.2.1.0', 'INTEGER', (h,L) => L.snmp[h.id].interfaces.length]
@@ -426,7 +445,11 @@ const columns = [
 ];
 const oidAliases = { 'system': '1.3.6.1.2.1.1', 'interfaces': '1.3.6.1.2.1.2', 'ifTable': '1.3.6.1.2.1.2.2',
   'ifXTable': '1.3.6.1.2.1.31.1.1', sysUpTime: '1.3.6.1.2.1.1.3', sysName: '1.3.6.1.2.1.1.5' };
-for (const [symbol, oid] of scalarOids) oidAliases[symbol.split('::')[1]] = oid;
+for (const [symbol, oid] of scalarOids) {
+  const name = symbol.split('::')[1];
+  oidAliases[name] = oid;
+  if (name.endsWith('.0')) oidAliases[name.slice(0, -2)] = oid.slice(0, -2);
+}
 for (const [name, oid] of columns) oidAliases[name] = oid;
 function resolveOid(input) {
   const bare = String(input).replace(/^\./, '').replace(/^[\w-]+::/, '');
@@ -1372,7 +1395,7 @@ function trafficReport(L,opts={}) {
 function makeLab(spec) {
   const L = { schema: 1, lab: spec.id, now: T0, utcOffset: 1, seq: 0, ver: 0, R: {},
     tlsExpiry: {web01:T0+47*86400},
-    ui: { route: spec.start || 'dashboard' }, hosts: {}, services: {}, periods: clone(periods), windows: {}, snmp: {},
+    ui: { route: spec.start || 'home', graf: spec.grafStart || 'dashboard' }, hosts: {}, services: {}, periods: clone(periods), windows: {}, snmp: {},
     conditions: {}, outages: {}, traps: [], trapRoutes: {}, trapSources: {}, counterCaptures: {}, counterEvents: {}, targetHistory: {}, incidents: {}, rotations: {}, collectors: {}, rules: {}, alerts: {}, targets: {}, endpoints: {}, slos: {}, boards: {}, notes: {}, observed: {}, ev: [] };
   for (const row of inventory) {
     const h = makeHost(row);
@@ -1419,13 +1442,20 @@ function restore(spec, raw) {
   recovered.R = {};
   for (const key of ['trapRoutes','trapSources','counterCaptures','counterEvents','targetHistory','incidents','rotations']) recovered[key] ||= {};
   recovered.traps ||= [];
+  // Instantanés antérieurs : un acquittement sans drapeau était persistant jusqu'à son échéance.
+  for (const s of Object.values(recovered.services || {})) {
+    if (s.ack && s.ack.sticky === undefined) Object.assign(s.ack, { sticky: true, notify: false, persistent: true, author: 'admin' });
+  }
+  recovered.ui ||= {};
   return recovered;
 }
 function observation(L, kind, key) { return Object.hasOwn(L.observed, kind + ':' + key); }
-const api = { act, observe, observation, get, hostBy, hostState, serviceView, suppression, maintenance, periodOpen,
+const api = { act, ackActive, observe, observation, get, hostBy, hostState, serviceView, suppression, maintenance, periodOpen,
   activeResult, signal, interfaces, snmpQuery, snmpRows, resolveOid, endpoint, exposition, promQuery, promJSON, labelString,
   flowRecords, topTalkers, logSearch, sloReport, serviceSeries, capacity, percentile,
   trapCatalog, trapView, incidentView, coverageReport, availability, burnWindows, trafficReport, onCall,
   counterRead, counterDelta, counterTimeline, capacityPlan, compareCoverage, resourceLoad, probeQueue, pluginLoadResult };
-G.SUP = { api, T0, states, sites, teams, profiles, definitions, dashboardPanels, clone, log, makeLab, snapshot, restore };
+// Routes servies par la console Grafana ; toutes les autres appartiennent à Centreon.
+const grafRoutes = ['dashboard','metrics','flows','traffic','targets','slo','burn','alerting','contacts','rotations','incidents','notes'];
+G.SUP = { api, T0, grafRoutes, states, sites, teams, profiles, definitions, dashboardPanels, clone, log, makeLab, snapshot, restore };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -20,13 +20,16 @@ const rule=(L,args)=>act(L,'rule',{state:'CRITICAL',enabled:true,period:'24x7',e
 const note=(L,id,topic,title,body)=>act(L,'note',{id,topic,title,body});
 const flowProof=L=>seen(L,'flows','fw01')?.first==='10.20.0.50';
 const article=(title,body)=>'<h4>'+title+'</h4>'+body;
-const mission=(n,title,level,mins,start,body)=>({id:'supervision-'+n,n,title,level,mins,start,routers:{mon01:{}},consoles:['mon'],firstWindow:'c:mon',...body});
+// Les pages Grafana (métriques, flux, tableaux de bord, IRM) s'ouvrent dans la console graf ; le reste dans Centreon.
+const grafana=route=>X.grafRoutes.includes(String(route).split('/')[0]);
+const mission=(n,title,level,mins,start,body)=>({id:'supervision-'+n,n,title,level,mins,routers:{mon01:{}},consoles:['mon','graf'],
+  ...(grafana(start)?{start:'home',grafStart:start,firstWindow:'c:graf'}:{start,firstWindow:'c:mon'}),...body});
 
 G.LABS=[
 mission(1,'Un contrôle pour la billetterie','Fondation',18,'hosts/web01',{
   brief:`<p>Samedi, 20 h 30. Léa reçoit des appels sur le parcours de réservation. Depuis mon01, le serveur répond à ICMP. L’équipe billetterie attend une mesure HTTPS et une confirmation fondée sur le service. Quentin te passe l’inventaire d’Aurora et ouvre le terminal de mon01.</p>
   ${article('Cahier de contrôle', '<p>La billetterie publique tourne sur <code>web01</code> (DMZ du stade). Le contrôle existant <code>web01/http</code> doit passer à 300 ms pour Warning et 650 ms pour Critical. Le poller doit faire trois tentatives, séparées de 30 secondes en cas de défaut, puis reprendre un intervalle normal de 60 secondes. La période reste permanente.</p><p>Le contrôle ICMP reste actif comme aide au diagnostic. Lance un plugin HTTP indépendant depuis mon01 pour corroborer le verdict de l’interface et utilise le journal pour dater la transition confirmée. L’appel HTTPS prend actuellement près d’une seconde dans le scénario.</p>')}
-  ${article('Vérification et passation','<p>Observe le résultat immédiat et le code du plugin. Les options <code>-w</code> et <code>-c</code> de <code>check_http</code> reçoivent des secondes. Les champs du profil dans la console affichent des millisecondes. L’horloge du scénario doit avancer pour laisser les contrôles confirmer le défaut.</p><p>Une fois le service confirmé critique, acquitte-le pendant 15 minutes avec un commentaire exploitable pour Léa. Un acquittement signale la prise en charge et laisse l’état du service visible.</p>')}`,
+  ${article('Vérification et passation','<p>Observe le résultat immédiat et le code du plugin. Les options <code>-w</code> et <code>-c</code> de <code>check_http</code> reçoivent des secondes. Les champs du profil dans la console affichent des millisecondes. L’horloge du scénario doit avancer pour laisser les contrôles confirmer le défaut.</p><p>Une fois le service confirmé critique, acquitte-le avec un commentaire exploitable pour Léa, en mode persistant (<em>sticky</em>) : l’acquittement tiendra jusqu’au retour à OK, même si l’état passe de Critique à Avertissement. Un acquittement signale la prise en charge et laisse l’état du service visible.</p>')}`,
   setup(L){L.conditions['web01/http']={delta:750,since:L.now+15};},
   objectives:[
     objective('Configurer Warning à 300 ms et Critical à 650 ms sur le contrôle HTTPS actif.',L=>{
@@ -37,22 +40,22 @@ mission(1,'Un contrôle pour la billetterie','Fondation',18,'hosts/web01',{
     }),
     objective('Relever un verdict CRITICAL avec check_http sur web01.',L=>seen(L,'plugin','check_http/web01')?.code===2),
     objective('Obtenir un état HARD CRITICAL confirmé sur web01/http.',L=>svc(L,'web01/http').hard==='CRITICAL'),
-    objective('Acquitter le défaut pour 15 minutes avec un commentaire.',L=>{
-      const a=svc(L,'web01/http').ack;return !!a&&a.until>L.now&&a.until-a.time===900&&a.text.length>=12;
+    objective('Acquitter le défaut en mode persistant (sticky) avec un commentaire.',L=>{
+      const a=svc(L,'web01/http').ack;return A.ackActive(a,L.now)&&a.sticky&&a.text.length>=12;
     })
   ],
   hints:[
     'Pars de la fiche de web01 et distingue la joignabilité ICMP de la santé HTTPS.',
     'Dans Services, ouvre web01/http, puis Configure. Les seuils de cette console sont en millisecondes.',
     'Avance l’horloge de deux minutes pour laisser trois contrôles converger. En terminal, compare avec <code>check_http -H web01 -w 0.3 -c 0.65</code>.',
-    'Le bouton Acquitter apparaît une fois le défaut confirmé. Saisis 900 secondes et identifie l’intervention.'
+    'Dans Statut des ressources, sélectionne web01/http puis Acquitter. Garde « Sticky » coché et identifie l’intervention dans le commentaire.'
   ],
   solutionSteps:[
-    'Ouvre Services → web01/http → Configurer. Applique 300/650 ms, trois tentatives, 60 s d’intervalle et 30 s de nouvelle tentative.',
+    'Dans Centreon, ouvre Supervision → Statut des ressources → web01/http, puis Modifier la configuration. Applique 300/650 ms, trois contrôles avant validation, 60 s d’intervalle normal et 30 s d’intervalle non régulier.',
     'Avance de 120 s. Depuis mon01, lance <code>check_http -H web01 -w 0.3 -c 0.65</code> et relève le code 2.',
-    'Dans la fiche du service, confirme l’état HARD. Acquitte 900 s avec le commentaire « Léa informée, vérification billetterie en cours ».'
+    'Dans le volet de web01/http, confirme la tentative 3/3 (H). Acquitte avec « Sticky » coché et le commentaire « Léa informée, vérification billetterie en cours ».'
   ],
-  solve(L){config(L,'web01/http',{warning:300,critical:650,attempts:3,interval:60,retry:30});wait(L,120);run(L,'check_http -H web01 -w 0.3 -c 0.65');act(L,'ack',{id:'web01/http',duration:900,text:'Léa informée, vérification billetterie en cours'});}
+  solve(L){config(L,'web01/http',{warning:300,critical:650,attempts:3,interval:60,retry:30});wait(L,120);run(L,'check_http -H web01 -w 0.3 -c 0.65');act(L,'ack',{id:'web01/http',text:'Léa informée, vérification billetterie en cours'});}
 }),
 mission(2,'Identifier le port de transit','Fondation',22,'snmp/fw01',{
   brief:`<p>Sofiane prépare le passage de la collecte de <code>fw01</code> à SNMPv3. Le poller reçoit encore un ancien profil communautaire. Il veut une preuve que mon01 interroge le bon équipement et repère la bonne ligne dans la MIB avant de changer la collecte.</p>
@@ -152,7 +155,7 @@ mission(4,'Mesurer le chemin des requêtes','Intermédiaire',24,'targets',{
     run(L,'curl -fsS http://api-paris01:9187/metrics');
     act(L,'target',{host:'api-paris01',port:9187,job:'relais-paris',path:'/metrics',interval:30});
     wait(L,120);
-    run(L,`promql 'up{job="relais-paris"}'`,`promql '${errors}'`,`promql '${p95}'`);
+    run(L,...['up{job="relais-paris"}',errors,p95].map(e=>`promtool query instant http://prom:9090 '${e}'`));
   }
 }),
 mission(5,'Qui remplit le lien ?','Intermédiaire',26,'flows/fw01',{
@@ -181,9 +184,9 @@ mission(5,'Qui remplit le lien ?','Intermédiaire',26,'flows/fw01',{
     'Configure fw01/link à 70/85 %. Ajoute la note flux-sauvegarde avec preuve de flux et action proposée.'
   ],
   solve(L){
-    run(L,'monctl flows --exporter fw01 --minutes 15 --by src');
+    run(L,'nfdump -R /var/cache/nfdump/fw01 -s srcip/bytes -n 10');
     act(L,'collector',{host:'sw-stade01',protocol:'sFlow',sampling:256,enabled:true});
-    run(L,'monctl flows --exporter sw-stade01 --minutes 15 --by src');
+    run(L,'nfdump -R /var/cache/nfdump/sw-stade01 -s srcip/bytes -n 10');
     config(L,'fw01/link',{warning:70,critical:85});
     note(L,'flux-sauvegarde','investigation','Volume de sauvegarde','Sur fw01, 10.20.0.50 vers 198.51.100.40 arrive en tête sur 15 minutes. Vérifier la concurrence avec la billetterie, puis convenir d’un décalage de lot avec Quentin.');
   }
@@ -191,7 +194,7 @@ mission(5,'Qui remplit le lien ?','Intermédiaire',26,'flows/fw01',{
 mission(6,'Une alerte qui mérite un appel','Avancé',27,'rules',{
   brief:`<p>Hugo reçoit plusieurs messages pendant la même panne de paiement. La file de paiement est franchement dégradée et le lien du stade produit un symptôme séparé. Tu dois faire partir une notification ciblée, vérifier son escalade et prendre en charge le cas sans effacer le signal.</p>
   ${article('Contrat de notification','<p>Crée <code>paiement-match</code> pour <code>web01/queue</code> en CRITICAL. La condition doit durer 120 secondes. La destination initiale est Plateforme, la période <code>match</code>, l’escalade vers DSI au bout de 300 secondes après le premier envoi. Inscris une action immédiate : vérifier les nouvelles tentatives de paiement et la disponibilité du prestataire.</p><p>La notification d’origine sur <code>web01/cpu</code> se nomme <code>cpu-bavard</code>. Elle est activée dans le scénario. Désactive-la en conservant le contrôle et son historique. Le CPU peut aider à diagnostiquer la panne, tandis que la file représente le symptôme opérationnel choisi dans cet atelier.</p>')}
-  ${article('Vérification contrôlée','<p>Le calendrier de départ se situe pendant le match. Avance d’abord assez pour que l’envoi initial soit visible. Lis le destinataire, la cible et l’instruction. Avance jusqu’à l’escalade et vérifie dans les journaux qu’elle a été adressée à DSI. Puis acquitte le contrôle de file pendant 30 minutes. Observe que la métrique et l’état CRITICAL restent présents.</p><p>Une astreinte réelle doit avoir un titulaire joignable, un suppléant et un canal de secours. La règle volontairement testée ici donne à l’équipe une trace de l’étape qui a effectivement envoyé l’appel. Le test doit rester borné à la simulation.</p>')}`,
+  ${article('Vérification contrôlée','<p>Le calendrier de départ se situe pendant le match. Avance d’abord assez pour que l’envoi initial soit visible. Lis le destinataire, la cible et l’instruction. Avance jusqu’à l’escalade et vérifie dans les journaux qu’elle a été adressée à DSI. Puis acquitte le contrôle de file en mode persistant. Observe que la métrique et l’état Critique restent présents.</p><p>Une astreinte réelle doit avoir un titulaire joignable, un suppléant et un canal de secours. La règle volontairement testée ici donne à l’équipe une trace de l’étape qui a effectivement envoyé l’appel. Le test doit rester borné à la simulation.</p>')}`,
   setup(L){
     L.conditions['web01/queue']={delta:160,since:L.now};
     A.act(L,'rule',{id:'cpu-bavard',target:'web01/cpu',state:'WARNING',hold:0,period:'24x7',team:'Plateforme',escalate:'',escalateAfter:0,runbook:'Consulter le graphe CPU.'});
@@ -206,27 +209,27 @@ mission(6,'Une alerte qui mérite un appel','Avancé',27,'rules',{
       const second=events.find(e=>e.source==='DSI'&&e.message.startsWith('Escalade'));
       return !!first&&!!second&&second.time-first.time>=300;
     }),
-    objective('Acquitter la file critique pour 30 min après vérification de l’escalade.',L=>{
-      const a=svc(L,'web01/queue').ack;return svc(L,'web01/queue').hard==='CRITICAL'&&a?.until-a?.time===1800&&a.until>L.now&&a.time>=L.alerts['paiement-match']?.escalated;
+    objective('Acquitter la file critique (sticky) après vérification de l’escalade.',L=>{
+      const a=svc(L,'web01/queue').ack;return svc(L,'web01/queue').hard==='CRITICAL'&&A.ackActive(a,L.now)&&a.sticky&&a.time>=L.alerts['paiement-match']?.escalated;
     })
   ],
   hints:[
     'Ancre l’appel sur la file de paiement, le symptôme retenu. La règle CPU peut rester disponible en configuration désactivée.',
     'La période match contrôle les envois. Les seuils du service et les tentatives contrôlent l’état confirmé.',
     'Après création, avance de trois minutes puis de cinq minutes. Lis les deux événements sous Règles d’alerte.',
-    'Acquitte la file seulement après l’escalade. Le formulaire attend 1800 secondes et un commentaire.'
+    'Acquitte la file seulement après l’escalade, avec « Sticky » coché et un commentaire qui nomme l’intervenant.'
   ],
   solutionSteps:[
     'Désactive cpu-bavard. Ajoute paiement-match avec cible web01/queue, CRITICAL, persistance 120 s, période match et première équipe Plateforme.',
     'Ajoute une escalade DSI à 300 s et le runbook « Vérifier les nouvelles tentatives et la disponibilité du prestataire de paiement ».',
-    'Avance de 450 s. Vérifie les deux événements, puis acquitte web01/queue pendant 1800 s.'
+    'Avance de 450 s. Vérifie les deux événements, puis acquitte web01/queue en mode sticky.'
   ],
   solve(L){
     act(L,'rule',{...L.rules['cpu-bavard'],enabled:false});
     rule(L,{id:'paiement-match',target:'web01/queue',hold:120,period:'match',team:'Plateforme',escalate:'DSI',escalateAfter:300,
       runbook:'Vérifier les nouvelles tentatives et la disponibilité du prestataire de paiement.'});
     wait(L,450);
-    act(L,'ack',{id:'web01/queue',duration:1800,text:'Quentin vérifie le PSP après escalade à Karim.'});
+    act(L,'ack',{id:'web01/queue',text:'Quentin vérifie le PSP après escalade à Karim.'});
   }
 }),
 mission(7,'Présenter le risque de capacité','Avancé',28,'capacity/srv-fichiers01%2Fdisk',{
@@ -291,7 +294,7 @@ mission(8,'Finale · la billetterie en soirée','Avancé',40,'dashboard',{
       target:'web01/http',state:'CRITICAL',hold:90,period:'match',team:'Plateforme',escalate:'DSI',escalateAfter:300,enabled:true
     })&&L.rules['billetterie-live'].runbook.length>=25&&L.alerts['billetterie-live']?.sent!=null),
     objective('Acquitter HTTPS après l’envoi en conservant l’état CRITICAL.',L=>{
-      const s=svc(L,'web01/http');return s.hard==='CRITICAL'&&s.ack?.until>L.now&&s.ack.time>=L.alerts['billetterie-live']?.sent;
+      const s=svc(L,'web01/http');return s.hard==='CRITICAL'&&A.ackActive(s.ack,L.now)&&s.ack.time>=L.alerts['billetterie-live']?.sent;
     }),
     objective('Créer soir-match en exploitation avec incidents, flux, SLO et couverture sur 6 h.',L=>{
       const d=L.boards['soir-match'];return d?.audience==='operations'&&d.horizon===6&&['incidents','flows','slo','coverage'].every(p=>d.panels.includes(p));
@@ -313,14 +316,14 @@ mission(8,'Finale · la billetterie en soirée','Avancé',40,'dashboard',{
     'Crée soir-match sur 6 h avec les quatre panneaux. Rédige passation-match et précise la prochaine vérification de chaque équipe.'
   ],
   solve(L){
-    run(L,'check_http -H web01 -w 0.35 -c 0.75','monctl flows --exporter fw01 --minutes 15 --by src');
+    run(L,'check_http -H web01 -w 0.35 -c 0.75','nfdump -R /var/cache/nfdump/fw01 -s srcip/bytes -n 10');
     config(L,'web01/ping',{dependency:'sw-stade01/loss'});
     act(L,'target',{host:'api-paris01',port:9187,job:'relais-paris',path:'/metrics',interval:30});
     rule(L,{id:'billetterie-live',target:'web01/http',hold:90,period:'match',team:'Plateforme',escalate:'DSI',escalateAfter:300,
       runbook:'Contrôler la file de paiement et joindre le prestataire si elle continue de croître.'});
     wait(L,120);
-    run(L,`promql 'up{job="relais-paris"}'`);
-    act(L,'ack',{id:'web01/http',duration:1800,text:'Plateforme prend la main sur le parcours de paiement.'});
+    run(L,`promtool query instant http://prom:9090 'up{job="relais-paris"}'`);
+    act(L,'ack',{id:'web01/http',text:'Plateforme prend la main sur le parcours de paiement.'});
     act(L,'dashboard',{id:'soir-match',title:'Point opérationnel du match',audience:'operations',horizon:6,panels:['incidents','flows','slo','coverage']});
     note(L,'passation-match','handoff','Passation au point de 21 h','10.20.0.50 domine les flux sur fw01. Réseau vérifie sw-stade01 et la perte. Plateforme compare les erreurs de la billetterie au relais api-paris01 et vérifie la décroissance de la file de paiement.');
   }
@@ -349,8 +352,8 @@ const terminal = {
     plugins+'check_http -H web01 -S -w 0.3 -c 0.65',
     'echo $?',
     'journalctl -u centengine --since "3 min ago" --no-pager | grep "web01.*http"',
-    'monctl ack web01/http 900 "Léa informée, vérification billetterie en cours"',
-    'monctl show web01/http'
+    clapi+' -o RTACKNOWLEDGEMENT -a ADD -v "SVC;web01,http;Léa informée, vérification billetterie en cours;2;1;1"',
+    clapi+' -o RTACKNOWLEDGEMENT -a SHOW -v "SVC;web01,http"'
   ],
   2: [
     'getent hosts fw01',
@@ -404,21 +407,24 @@ const terminal = {
     'ls -l /var/cache/nfdump',
     'nfdump -R /var/cache/nfdump -s ip/bytes -n 10',
     'nfdump -R /var/cache/nfdump/fw01 -s srcip/bytes -n 10',
-    "nfdump -R /var/cache/nfdump/fw01 -n 10 'dst port 443'",
+    "nfdump -R /var/cache/nfdump/fw01 -c 10 'dst port 443'",
     'nfdump -R /var/cache/nfdump/fw01 -s dstip/bytes -n 10',
     'getent hosts sw-stade01',
-    'monctl collector sw-stade01 --protocol sFlow --sample 256 --enable',
+    'sfcapd -D -p 6343 -I sw-stade01 -S 1 -w /var/cache/nfdump/sw-stade01',
+    'ss -ulnp | grep 6343',
+    'sleep 60',
     'nfdump -R /var/cache/nfdump/sw-stade01 -s srcip/bytes -n 10',
     clapi+' -o HOST -a ADD -v "sonde-flux01;Sonde de flux;10.20.0.46;generic-host;Central;"',
     clapi+' -o HOST -a APPLYTPL -v sonde-flux01',
     clapi+' -o SERVICE -a ADD -v "sonde-flux01;ping;ping"',
     clapi+' -o SERVICE -a SETPARAM -v "fw01;link;check_command_arguments;!70!85"',
     clapi+' -a APPLYCFG -v Central',
-    'systemctl restart centengine',
+    'sudo systemctl restart centengine',
     'systemctl status centengine',
+    'sleep 60',
     'journalctl -u centengine --since "5 min ago" | grep fw01',
     'monctl note flux-sauvegarde investigation "Volume de sauvegarde" "Sur fw01, 10.20.0.50 vers 198.51.100.40 arrive en tête sur 15 minutes. Confirmer le créneau du lot avec son propriétaire avant de le décaler."',
-    'monctl show fw01/link'
+    clapi+' -o SERVICE -a SHOW -v "fw01;link"'
   ]
 };
 for (const lab of G.LABS) {
@@ -426,16 +432,16 @@ for (const lab of G.LABS) {
   if (!script) continue;
   lab.solution={mon01:script.join('\n')};
   lab.brief += article('Parcours terminal',{
-    1:'<p>Sur mon01, le compte CLAPI de l’atelier est <code>admin</code>, mot de passe <code>atelier</code>. Le poller <code>Central</code> utilise une unité de 30 secondes. Le modèle HTTPS reçoit les seuils en secondes dans <code>check_command_arguments</code>, séparés par des points d’exclamation. Vérifie aussi le certificat avec <code>check_http -S -C 30,14</code>. Termine l’acquittement avec <code>monctl ack</code>.</p>',
+    1:'<p>Sur mon01, le compte CLAPI de l’atelier est <code>admin</code>, mot de passe <code>atelier</code>. Le poller <code>Central</code> utilise une unité de 30 secondes. Le modèle HTTPS reçoit les seuils en secondes dans <code>check_command_arguments</code>, séparés par des points d’exclamation. Vérifie aussi le certificat avec <code>check_http -S -C 30,14</code>. L’acquittement passe par l’objet temps réel <code>RTACKNOWLEDGEMENT</code> de CLAPI (sticky à 2, notification à 1, persistant à 1) et s’applique sans export de configuration.</p>',
     2:'<p>Compare WALK et BULKWALK puis déploie la version SNMP du poller Central avec CLAPI. Le compte fictif de fw01 accepte SHA-256 et SHA pour comparer les deux syntaxes.</p>',
     4:'<p>Le serveur <code>prom:9090</code> accepte le rechargement HTTP. Ajoute le job à <code>/etc/prometheus/prometheus.yml</code> et une règle <code>RelaisParisDown</code> dans <code>/etc/prometheus/atelier.rules.yml</code> avec une attente de deux minutes. Après le rechargement, vérifie les règles, les cibles et les séries via l’API.</p>',
-    5:'<p>Les captures des deux exportateurs sont rangées dans des répertoires distincts sous <code>/var/cache/nfdump</code>. Pour vérifier le déploiement CLAPI du poller Central, ajoute aussi la sonde de contrôle <code>sonde-flux01</code> à <code>10.20.0.46</code> et son service ping. Utilise <code>monctl</code> pour le profil sFlow et le carnet.</p>'
+    5:'<p>Les captures des deux exportateurs sont rangées dans des répertoires distincts sous <code>/var/cache/nfdump</code>. Pour vérifier le déploiement CLAPI du poller Central, ajoute aussi la sonde de contrôle <code>sonde-flux01</code> à <code>10.20.0.46</code> et son service ping. Côté stade, démarre le collecteur <code>sfcapd</code> sur UDP/6343 avec le répertoire de <code>sw-stade01</code> : le commutateur exporte déjà 1 paquet sur 256. Le carnet reste une action propre à l’atelier (<code>monctl note</code>).</p>'
   }[lab.n]);
   lab.hints.push({
     1:'Sur mon01, le poller Central utilise une unité de 30 secondes. Déploie les SETPARAM avec APPLYCFG avant de mesurer les tentatives.',
     2:'HOST SETPARAM modifie snmp_version. Déploie la configuration du poller après tes lectures GET, WALK et BULKWALK.',
     4:'Ajoute le job dans scrape_configs, valide les règles et la configuration avec promtool, puis recharge via POST sur /-/reload.',
-    5:'Utilise -s srcip/bytes sur chaque sous-répertoire. Le classement ip/bytes agrège les deux extrémités. Utilise monctl pour sFlow et le carnet.'
+    5:'Utilise -s srcip/bytes sur chaque sous-répertoire. Le classement ip/bytes agrège les deux extrémités. sfcapd -D -p 6343 -w /var/cache/nfdump/sw-stade01 démarre la réception sFlow.'
   }[lab.n]);
 }
 })(typeof window !== 'undefined' ? window : globalThis);
