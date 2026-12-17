@@ -46,9 +46,10 @@ U.views.profile = main => {
   const ready = CAT.courses.filter(c => c.status === 'ready' && M.meta(c.id));
 
   main.innerHTML = `<div class="u-page u-prof">
+  <div class="u-sech"><h1 class="u-h1">Profil</h1><button type="button" class="btn ghost" data-settings>Réglages ${U.icon('right')}</button></div>
   <header class="u-prof-h u-card">
     <div class="u-emblem">${U.ring(r.frac, 128, 8, '', `<span><b class="u-num">${r.i + 1}</b><small>/ ${S.RANKS.length}</small></span>`)}</div>
-    <div class="u-prof-id"><small>${P.name ? esc(P.name) : 'Ton profil'}</small><h1>${esc(r.name)}</h1><p class="mut">${esc(r.desc)}</p>
+    <div class="u-prof-id"><small>${P.name ? esc(P.name) : 'Ton profil'}</small><h2 class="u-rank-title">${esc(r.name)}</h2><p class="mut">${esc(r.desc)}</p>
       <div class="u-prof-xp"><div class="u-bar"><i style="width:${(r.frac * 100).toFixed(1)}%"></i></div><span><b class="u-num">${U.num(P.xp)} XP</b>${r.next ? ` · encore ${U.num(r.nextAt - P.xp)} pour ${esc(r.next)}` : ' · rang maximal'}</span></div>
       <ol class="u-ranks">${S.RANKS.map((x, i) => `<li class="${i <= r.i ? 'y' : ''} ${i === r.i ? 'on' : ''}" title="${esc(x[0])} : ${U.num(x[1])} XP"><i></i><span>${esc(x[0])}</span></li>`).join('')}</ol></div>
   </header>
@@ -67,7 +68,10 @@ U.views.profile = main => {
     <div class="u-achs">${ach.map(a => `<div class="u-ach ${P.ach[a[0]] ? 'y' : ''}" title="${P.ach[a[0]] ? 'Débloqué le ' + new Date(P.ach[a[0]]).toLocaleDateString('fr-FR') : 'À débloquer'}"><span class="u-ach-ic">${U.icon(P.ach[a[0]] ? (a[3] || 'star') : 'lock')}</span><b>${esc(a[1])}</b><small>${esc(a[2])}</small>${a[4] ? `<em>${esc(M.course(a[4]) ? M.course(a[4]).title : a[4])}</em>` : ''}</div>`).join('')}</div></section>
 
   <div class="u-hgrid2 u-sec">
-    <section class="u-card u-pad"><div class="u-cardh"><h2>Réglages</h2></div>
+    <section class="u-card u-pad u-settings" tabindex="-1"><div class="u-cardh"><h2>Réglages</h2></div>
+      <label class="u-switch-row"><b>Apparence</b><select class="u-theme" aria-label="Apparence">
+        ${[['system','Système'],['light','Clair'],['dark','Sombre']].map(([value,label]) => `<option value="${value}" ${P.set.theme === value ? 'selected' : ''}>${label}</option>`).join('')}
+      </select></label>
       <label class="u-field"><span>Ton prénom <small>affiché dans la salutation</small></span><input type="text" class="u-name" maxlength="30" value="${esc(P.name)}" placeholder="Facultatif" autocomplete="given-name"></label>
       <div class="u-switch-row"><div><b>Objectif quotidien</b><small>Règle le plan du jour et l'anneau de l'accueil (${S.goalXP()} XP par jour)</small></div><div class="u-goalseg" role="radiogroup" aria-label="Objectif quotidien">${[15, 30, 45].map(m => `<button type="button" role="radio" data-goalset="${m}" aria-checked="${(P.goal || 15) === m}">${m} min</button>`).join('')}</div></div>
       <div class="u-switch-row"><div><b>Sons</b><small>Petits signaux sonores synthétisés</small></div><button type="button" class="u-switch" role="switch" data-set="snd" aria-checked="${P.set.snd !== false}" aria-label="Sons"><i></i></button></div>
@@ -91,6 +95,11 @@ U.views.profile = main => {
   const $ = s => U.$(s, main);
   { const cal = $('.u-cal'); if (cal) cal.scrollLeft = cal.scrollWidth; } // sur mobile : montrer les semaines récentes
   // réglages
+  $('[data-settings]').onclick = () => {
+    $('.u-settings').focus({ preventScroll: true });
+    $('.u-settings').scrollIntoView({ block: 'start', behavior: U.reduced() ? 'auto' : 'smooth' });
+  };
+  $('.u-theme').onchange = e => { P.set.theme = e.target.value; S.save(true); U.applySettings(); };
   $('.u-name').addEventListener('change', e => { P.name = e.target.value.trim().slice(0, 30); S.save(); U.toast(`<span class="u-toast-ic">${U.icon('check')}</span><span><b>Prénom enregistré</b></span>`, '', 2000); });
   U.listen(main, 'click', async e => {
     const gs = e.target.closest('[data-goalset]');

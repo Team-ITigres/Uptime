@@ -10,11 +10,12 @@ const NAV = [
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 
 function shellHTML() {
-  return `<header class="u-topbar"><a href="#home" class="u-brand" aria-label="Uptime, accueil">${U.logo()}<span class="u-word">uptime</span></a><span class="u-tb-stats"></span><button type="button" class="u-tb-search" aria-label="Rechercher">${U.icon('search')}</button></header>
+  return `<a class="u-skip btn go" href="#u-main">Aller au contenu</a>
+  <header class="u-topbar"><a href="#home" class="u-brand" aria-label="Uptime, accueil">${U.logo()}<span class="u-word">uptime</span></a><span class="u-tb-stats"></span><button type="button" class="u-tb-search" aria-label="Rechercher">${U.icon('search')}</button></header>
   <div class="u-shell"><aside class="u-rail" aria-label="Navigation principale"></aside><main class="u-main" id="u-main" tabindex="-1"></main></div>
   <nav class="u-tabbar" aria-label="Navigation"></nav>`;
 }
-function navKey() { const h = (location.hash.slice(1) || 'home'); if (h.startsWith('c-')) return 'roadmap'; return h; }
+function navKey() { const h = (location.hash.slice(1) || 'home'); if (h.startsWith('c-')) return 'roadmap'; if (h.startsWith('review-')) return 'review'; return h; }
 function rail() {
   const P = U.store.P, r = U.store.rankInfo(), due = M.dueCount(), st = U.store.streakNow(), k = navKey();
   const links = NAV.map(([id, label, ic]) => `<a href="#${id}" class="${k === id ? 'on' : ''}" ${k === id ? 'aria-current="page"' : ''}>${U.icon(ic)}<span>${label}</span>${id === 'review' && due ? `<i class="bdg" aria-label="${due} cartes dues">${due}</i>` : ''}</a>`).join('');
@@ -30,6 +31,8 @@ U.shell = { refresh: () => { try { rail(); } catch (e) { console.warn(e); } } };
 
 function applySettings() {
   const P = U.store.P;
+  if (['light', 'dark'].includes(P.set.theme)) document.documentElement.dataset.theme = P.set.theme;
+  else delete document.documentElement.dataset.theme;
   document.documentElement.classList.toggle('u-still', P.set.anim === false);
 }
 U.applySettings = applySettings;
@@ -39,6 +42,7 @@ function parse(h) {
   if (!h || h === 'home') return { v: 'home' };
   if (['roadmap', 'review', 'codex', 'profile'].includes(h)) return { v: h };
   let m;
+  if ((m = /^review-([a-z0-9]+)$/.exec(h))) return { v: 'review', cid: m[1] };
   if ((m = /^c-([a-z0-9]+)$/.exec(h))) return { v: 'course', cid: m[1] };
   if ((m = /^p-([a-z0-9]+)-([a-z0-9-]+)$/.exec(h))) return { v: 'player', cid: m[1], chid: m[2] };
   if ((m = /^m-([a-z0-9]+)-([a-z0-9-]+)$/.exec(h))) return { v: 'mission', cid: m[1], lid: m[2] };
@@ -47,6 +51,7 @@ function parse(h) {
 let current = null;
 function route() {
   U.leave();
+  applySettings();
   const h = location.hash.slice(1);
   const r = parse(h); current = r;
   const focus = r.v === 'player' || r.v === 'mission';
@@ -72,8 +77,13 @@ U.on('cards', () => U.shell.refresh());
 function boot() {
   const root = U.$('#u-root');
   root.innerHTML = shellHTML();
-  applySettings();
   document.addEventListener('click', e => {
+    if (e.target.closest('.u-skip')) {
+      e.preventDefault();
+      U.$('#u-main').focus();
+      G.scrollTo(0, 0);
+      return;
+    }
     if (e.target.closest('[data-search]') || e.target.closest('.u-tb-search')) { e.preventDefault(); U.search && U.search.open(); }
     const cp = e.target.closest('.copy');
     if (cp && cp.parentElement) { const pre = cp.parentElement.querySelector('pre'); if (pre) U.copy(pre.textContent).then(ok => { cp.textContent = ok ? 'Copié' : 'Échec'; setTimeout(() => { cp.textContent = 'Copier'; }, 1600); }); }

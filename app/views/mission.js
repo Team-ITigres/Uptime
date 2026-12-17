@@ -43,7 +43,12 @@ function mission(main, cid, reg, lab) {
     </header>
     <div class="u-mbody">
       <aside class="u-mside" aria-label="Brief de mission">
-        <button type="button" class="u-iconbtn u-mside-x" aria-label="Fermer le brief">${U.icon('close')}</button>
+        <nav class="u-brief-nav" aria-label="Dans la mission">
+          <button type="button" data-part="brief">Brief</button>
+          <button type="button" data-part="obj">Objectifs</button>
+          ${lab.hints?.length ? '<button type="button" data-part="hints">Indices</button>' : ''}
+          <button type="button" class="u-iconbtn u-mside-x" aria-label="Fermer le brief">${U.icon('close')}</button>
+        </nav>
         <section class="u-ms-sec"><h3>Briefing</h3><div class="u-brief prose">${lab.brief || ''}</div></section>
         <section class="u-ms-sec"><h3>Objectifs <span class="u-ocount"></span></h3><ul class="u-obj"></ul><button type="button" class="btn go u-mside-go">${U.icon('play')}<span>Aller à l'espace de travail</span></button></section>
         <section class="u-ms-sec u-hintsec"><h3>Indices</h3><div class="u-hints"></div></section>
@@ -187,11 +192,38 @@ function mission(main, cid, reg, lab) {
   });
 
   // ---------------------------------------------------------- en-tête
-  const openSide = v => { main.querySelector('.u-mission').classList.toggle('side-open', v); $('.u-mscrim').hidden = !v; };
-  $('.u-mbrief').addEventListener('click', () => openSide(!main.querySelector('.u-mission').classList.contains('side-open')));
-  $('.u-mobj').addEventListener('click', () => { if (innerWidth < 1000) openSide(true); else { const o = $('.u-obj'); o.scrollIntoView({ behavior: U.reduced() ? 'auto' : 'smooth', block: 'center' }); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); } });
+  const mroot = $('.u-mission'), hud = $('.u-zhud');
+  let previousFocus;
+  function openSide(open) {
+    if (open && !mroot.classList.contains('side-open')) previousFocus = document.activeElement;
+    mroot.classList.toggle('side-open', open);
+    $('.u-mscrim').hidden = !open;
+    $('.u-mhd').inert = work.inert = hud.inert = open;
+    if (!open && previousFocus) {
+      const fallback = mroot.classList.contains('zen') ? $('.u-zh-t') : $('.u-mbrief');
+      (mroot.contains(previousFocus) ? previousFocus : fallback).focus({ preventScroll: true });
+      previousFocus = null;
+    }
+  }
+  U.listen(G, 'resize', () => {
+    if (innerWidth > 1000 && !mroot.classList.contains('zen') && mroot.classList.contains('side-open')) openSide(false);
+  });
+  function showPart(part) {
+    if (innerWidth <= 1000 || mroot.classList.contains('zen')) openSide(true);
+    const heading = $('.u-' + part).closest('section').querySelector('h3');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    const top = side.scrollTop + heading.getBoundingClientRect().top - side.getBoundingClientRect().top;
+    side.scrollTo({ top: part === 'brief' ? 0 : top - $('.u-brief-nav').offsetHeight - 12, behavior: U.reduced() ? 'auto' : 'smooth' });
+  }
+  side.addEventListener('click', e => {
+    const b = e.target.closest('[data-part]');
+    if (b) showPart(b.dataset.part);
+  });
+  $('.u-mbrief').addEventListener('click', () => showPart('brief'));
+  $('.u-mobj').addEventListener('click', () => showPart('obj'));
   $('.u-mscrim').addEventListener('click', () => openSide(false));
-  side.addEventListener('click', e => { if (e.target.closest('.u-mside-x,.u-mside-go')) { openSide(false); const w = wm.W[wm.current()]; if (w && w.focus) setTimeout(() => w.focus(), 250); } });
+  side.addEventListener('click', e => { if (e.target.closest('.u-mside-x,.u-mside-go')) { openSide(false); if (e.target.closest('.u-mside-go')) wm.W[wm.current()]?.focus?.(); } });
   $('.u-mreset').addEventListener('click', async () => {
     const ok = await U.dialog({ title: 'Réinitialiser la mission ?', body: 'Les équipements reviennent à leur état de départ et ton journal de commandes est effacé. Tes XP et la réussite déjà obtenue sont conservés.', ok: 'Réinitialiser', danger: true });
     if (!ok) return;
@@ -202,7 +234,7 @@ function mission(main, cid, reg, lab) {
 
   // ---------------------------------------------------------- grand écran (zen) : la fenêtre de travail prend tout l'écran
   // Panneau d'objectifs ancré à droite de la fenêtre de travail (jamais par-dessus) ; replié, il devient une colonne étroite avec le compteur
-  const mroot = main.querySelector('.u-mission'), hud = $('.u-zhud'); let zenFs = false, hudMin = null;
+  let zenFs = false, hudMin = null;
   function setHudMin(m) { hud.classList.toggle('min', m); U.$('.u-zh-t', hud).setAttribute('aria-expanded', String(!m)); }
   function zen(on) {
     mroot.classList.toggle('zen', on); hud.hidden = !on; openSide(false);
@@ -226,7 +258,7 @@ function mission(main, cid, reg, lab) {
   U.onLeave(() => { if (zenFs && U.fs.el()) U.fs.exit(); });
 
   hints(); solution();
-  if (innerWidth < 1000 && !rec.seen) { rec.seen = 1; S.save(); setTimeout(() => openSide(true), 250); }
+  if (innerWidth <= 1000 && !rec.seen) { rec.seen = 1; S.save(); showPart('brief'); }
   wasAll = false; check(true);
   if (rec.done) wasAll = lab.objectives.every(o => { try { return !!o.c(L, E.api); } catch (er) { return false; } });
   U.every(4000, () => { if (!main.isConnected) return; Object.values(terms).forEach(t => t.flush()); drawTopo(); wm.tabs(); check(); });
@@ -236,6 +268,6 @@ function mission(main, cid, reg, lab) {
     U.every(1000, () => { if (!main.isConnected || document.hidden) { last = Date.now(); return; } const now = Date.now(), ms = Math.min(now - last, 5000); last = now; let r; try { r = E.tick(L, ms); } catch (e) { console.warn('[uptime] tick', e); return; } if (r === false) return; Object.values(terms).forEach(t => t.flush()); if (r === true) { drawTopo(); wm.tabs(); snap(); } check(); });
   }
   // focus initial sur le terminal visible
-  setTimeout(() => { const cur = wm.current(); const w = wm.W[cur]; if (w && w.focus) w.focus(); }, 50);
+  setTimeout(() => { if (work.inert || !work.isConnected) return; const cur = wm.current(); const w = wm.W[cur]; if (w && w.focus) w.focus(); }, 50);
 }
 })(window);

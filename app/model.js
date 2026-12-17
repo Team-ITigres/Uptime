@@ -60,6 +60,20 @@ M.resume = () => {
   if (l.kind === 'm') { const lab = M.labMeta(l.cid, l.lid); const r = S().labPeek(l.cid, l.lid); if (!lab || (r && r.done)) return null; return { ...l, lab, rec: r }; }
   return null;
 };
+// Accueil et parcours doivent proposer la même destination.
+M.nextActivity = () => {
+  const r = M.resume(), cid = r?.cid || M.currentCourse();
+  const lab = r?.lab, ch = r?.ch || M.nextChapter(cid);
+  if (!lab && !ch) return null;
+  const step = ch && (S().chPeek(cid, ch.id)?.i || 0);
+  return {
+    course: M.course(cid), lab, ch, step,
+    href: lab ? `#m-${cid}-${lab.id}` : `#p-${cid}-${ch.id}`,
+    action: r ? 'Reprendre' : M.courseStarted(cid) ? 'Continuer' : 'Commencer',
+    title: lab ? lab.title : ch.title,
+    label: lab ? `Mission ${lab.n} · ${lab.level}` : `${ch.name} · Écran ${step + 1}/${ch.ns}`,
+  };
+};
 // Prochaine mission non réussie, dans l'ordre du parcours (chapitres déjà ouverts d'abord)
 M.nextMission = () => {
   for (const c of CAT().courses) {
