@@ -340,3 +340,8 @@
 @media (prefers-reduced-motion: reduce) {
   .qs-bk-buck i { transition: none; }
 }
+.tsvg .qs-panel {
+  fill: var(--card, #fff);
+  stroke: var(--line, #d5dde4);
+  stroke-width: 1;
+}

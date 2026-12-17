@@ -697,7 +697,7 @@ function classBlock(L, d, key, c, C, ind) {
   } else if (isQueuing(cl) && !cl.child) {
     const q = c.q || { ql: 64, depth: 0 }; const tdp = c.items.reduce((s, it) => s + Math.round(dropped(it) / 8 * el / pktSize(it)), 0);
     const ob = c.items.reduce((s, it) => s + (it.el ? (it.thr || 0) : flowKbps(it.f) * 1000 * (1 - (it.lossR || 0))), 0);
-    out.push(`${i2}Queueing`, `${i2}queue limit ${q.ql} packets`, `${i2}(queue depth/total drops/no-buffer drops) ${q.backlog ? q.depth : 0}/${tdp}/0`, `${i2}(pkts output/bytes output) ${Math.max(0, tp - tdp)}/${Math.round(ob / 8 * el)}`);
+    out.push(`${i2}Queueing`, `${i2}queue limit ${q.ql} packets`, (cl.fq ? `${i2}(queue depth/total drops/no-buffer drops/flowdrops) ${q.backlog ? q.depth : 0}/${tdp}/0/${tdp}` : `${i2}(queue depth/total drops/no-buffer drops) ${q.backlog ? q.depth : 0}/${tdp}/0`), `${i2}(pkts output/bytes output) ${Math.max(0, tp - tdp)}/${Math.round(ob / 8 * el)}`);
     if (cl.shape && !cl.child) out.push(`${i2}shape (average) cir ${shapeRate(cl, C)}, bc ${Math.round(shapeRate(cl, C) / 250)}, be ${Math.round(shapeRate(cl, C) / 250)}`, `${i2}target shape rate ${shapeRate(cl, C)}`);
     if (cl.bw) out.push(cl.bw.kbps ? `${i2}bandwidth ${cl.bw.kbps} (kbps)` : `${i2}bandwidth ${cl.bw.pct}% (${Math.round(C * cl.bw.pct / 100 / 1000)} kbps)`);
     if (cl.bwr) out.push(cl.bwr.pct != null ? `${i2}bandwidth remaining ${cl.bwr.pct}%` : `${i2}bandwidth remaining ratio ${cl.bwr.ratio} `);
@@ -707,7 +707,7 @@ function classBlock(L, d, key, c, C, ind) {
   if (cl.child) {
     const sr = cl.shape ? shapeRate(cl, C) : null;
     const tdp = 0;
-    out.push(`${i2}Queueing`, `${i2}queue limit ${qlDefault(sr || C)} packets`, `${i2}(queue depth/total drops/no-buffer drops/flowdrops) 0/${tdp}/0/0`, `${i2}(pkts output/bytes output) ${tp}/${tb}`);
+    out.push(`${i2}Queueing`, `${i2}queue limit ${qlDefault(sr || C)} packets`, `${i2}(queue depth/total drops/no-buffer drops) 0/${tdp}/0`, `${i2}(pkts output/bytes output) ${tp}/${tb}`);
     if (sr) out.push(`${i2}shape (average) cir ${sr}, bc ${Math.round(sr / 250)}, be ${Math.round(sr / 250)}`, `${i2}target shape rate ${sr}`);
     out.push('', `${i2}Service-policy : ${cl.child}`);
     if (c.child) out.push(...policyBlock(L, d, key, c.child, ind + '    '));
@@ -995,8 +995,8 @@ function showMlsMaps(S, a) {
   const d = R(S); const w = (a[0] || '').toLowerCase();
   const cd = ['   Cos-dscp map:', '        cos:   0  1  2  3  4  5  6  7', '     --------------------------------', '       dscp: ' + d.cosmap.map(v => String(v).padStart(3)).join('')];
   const dq = ['   Dscp-outputq-threshold map:', '     d1 :d2    0     1     2     3     4     5     6     7     8     9', '     ------------------------------------------------------------',
-    '      0 :    02-01 02-01 02-01 02-01 02-01 02-01 02-01 02-01 04-01 02-01', '      1 :    02-01 02-01 02-01 02-01 02-01 02-01 03-01 03-01 03-01 03-01',
-    '      2 :    03-01 03-01 03-01 03-01 03-01 03-01 03-01 03-01 03-01 03-01', '      3 :    03-01 03-01 03-01 03-01 03-01 03-01 03-01 03-01 03-01 03-01',
+    '      0 :    02-01 02-01 02-01 02-01 02-01 02-01 02-01 02-01 02-01 02-01', '      1 :    02-01 02-01 02-01 02-01 02-01 02-01 03-01 03-01 03-01 03-01',
+    '      2 :    03-01 03-01 03-01 03-01 03-01 03-01 03-01 03-01 03-01 03-01', '      3 :    03-01 03-01 04-01 04-01 04-01 04-01 04-01 04-01 04-01 04-01',
     '      4 :    01-01 01-01 01-01 01-01 01-01 01-01 01-01 01-01 04-01 04-01', '      5 :    04-01 04-01 04-01 04-01 04-01 04-01 04-01 04-01 04-01 04-01', '      6 :    04-01 04-01 04-01 04-01'];
   if (!w || 'cos-dscp'.startsWith(w)) return cd.join('\n') + (w ? '' : '\n\n' + dq.join('\n'));
   if ('dscp-output-q'.startsWith(w)) return dq.join('\n');

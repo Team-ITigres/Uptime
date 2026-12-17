@@ -336,6 +336,8 @@ function cmdNft(S, a, root) {
 function cmdIp(S, a) {
   const h = S.L.D[S.rn]; const o = (a[0] || '').replace(/^-s$/, ''); const sub = a.find(x => !x.startsWith('-')) || '';
   const gw = h.ip.replace(/\.\d+$/, '.1'); const pre = h.ip.replace(/\.\d+$/, '.0');
+  const br = a.some(x => /^-br(ief)?$/.test(x));
+  if (br && (/^a(d(dr?)?)?$/.test(sub) || sub === 'address')) return { out: `lo               UNKNOWN        127.0.0.1/8 ::1/128 \nens18            UP             ${h.ip}/24 `, code: 0 };
   if (/^a(d(dr?)?)?$/.test(sub) || sub === 'address') return { out: `1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    inet 127.0.0.1/8 scope host lo\n       valid_lft forever preferred_lft forever\n2: ens18: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc ${h.tc ? h.tc.kind : 'fq_codel'} state UP group default qlen 1000\n    link/ether bc:24:11:5e:7a:${(h.ip.split('.')[3] | 0).toString(16).padStart(2, '0')} brd ff:ff:ff:ff:ff:ff\n    altname enp0s18\n    inet ${h.ip}/24 brd ${h.ip.replace(/\.\d+$/, '.255')} scope global ens18\n       valid_lft forever preferred_lft forever`, code: 0 };
   if (/^r(o(u(te?)?)?)?$/.test(sub)) return { out: `default via ${gw} dev ens18 proto static \n${pre}/24 dev ens18 proto kernel scope link src ${h.ip} `, code: 0 };
   if (/^l(i(nk?)?)?$/.test(sub) && a.includes('-s')) { const f = hostFlows(S.L, h).find(x => x.src === h.ip); const c = f && S.L.c.fl[f.id]; const tx = Math.round((c ? c.thr * 1000 : 20000) / 8 * (S.L.t + 86400)); return { out: `2: ens18: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc ${h.tc ? h.tc.kind : 'fq_codel'} state UP mode DEFAULT group default qlen 1000\n    link/ether bc:24:11:5e:7a:${(h.ip.split('.')[3] | 0).toString(16).padStart(2, '0')} brd ff:ff:ff:ff:ff:ff\n    RX:  bytes  packets errors dropped  missed   mcast\n    ${String(Math.round(tx / 20)).padStart(10)} ${String(Math.round(tx / 20 / 120)).padStart(8)}      0       0       0     128\n    TX:  bytes  packets errors dropped carrier collsns\n    ${String(tx).padStart(10)} ${String(Math.round(tx / 1448)).padStart(8)}      0       ${h.tc && h.tc.kind !== 'fq_codel' ? Math.round(tx / 1448 * 0.003) : 0}       0       0`, code: 0 }; }
@@ -559,7 +561,8 @@ function tabInfo(L, rn) {
   return { ok: v ? v.mos >= 4.2 : !!pol, label: `${pol || 'FIFO'}${v ? ' · MOS ' + v.mos.toFixed(2) : ''}` };
 }
 const legend = '<span class="full">voix MOS ≥ 4,2</span><span class="stuck">congestion opérateur (file pleine)</span><span class="two">MOS dégradé</span><span class="down">interface coupée</span>';
-const POS = { 'rt-siege': [230, 96], 'rt-stade': [530, 96], 'sw-siege': [120, 206], 'sw-stade': [640, 206], 'adm-ql01': [44, 268], 'srv-bkp01': [196, 270], 'sonde-stade': [716, 270] };
+const POS = { 'rt-siege': [150, 46], 'rt-stade': [610, 46], 'sw-siege': [150, 172], 'sw-stade': [610, 172], 'adm-ql01': [52, 250], 'srv-bkp01': [150, 250], 'sonde-stade': [706, 250] };
+const PHONE = { 'sw-siege': 252, 'sw-stade': 510 };
 function linkCls(L, rn) {
   const eg = L.c && L.c.eg[rn]; if (!eg || eg.node.down) return 'down';
   const v = Object.values(L.c.fl).find(f => f.app === 'voix' && f.dir === rn);
@@ -569,33 +572,39 @@ function drawTopo(svg, lab, L, sel, RTS, esc) {
   RTS = RTS || G.ROUTER_SVG; esc = esc || (s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]));
   if (!L.c) Q.compute(L);
   const has = n => !!L.D[n], terms = lab.routers || {}; let s = '';
-  // nuage opérateur
-  s += `<g class="qs-cloud"><rect x="318" y="34" width="124" height="44" rx="22"/><text x="380" y="53" class="qs-ct">Opérateur · EVC</text><text x="380" y="69" class="qs-cs">CIR ${Math.round(L.wan.cir / 1e6)} Mbit/s</text></g>`;
+  const pct = x => (x * 100).toFixed(1).replace('.', ',');
+  // nuage opérateur, liens WAN, puis tableau de bord de la voix sous le nuage (un relevé par sens)
+  s += `<g class="qs-cloud"><rect x="310" y="14" width="140" height="44" rx="22"/><text x="380" y="33" class="qs-ct">Opérateur · EVC</text><text x="380" y="49" class="qs-cs">CIR ${Math.round(L.wan.cir / 1e6)} Mbit/s</text></g>`;
+  const rows = []; let bloat = false;
   for (const rn of ['rt-siege', 'rt-stade']) {
     if (!has(rn)) continue; const [x, y] = POS[rn]; const cls = linkCls(L, rn); const toR = rn === 'rt-siege';
-    s += `<line x1="${x}" y1="${y}" x2="${toR ? 318 : 442}" y2="56" class="lk ${cls}"/>`;
+    s += `<line x1="${toR ? x + 24 : x - 24}" y1="${y}" x2="${toR ? 310 : 450}" y2="36" class="lk ${cls}"/>`;
     const v = Object.values(L.c.fl).find(f => f.app === 'voix' && f.dir === rn);
-    const tx = toR ? 300 : 460, ty = 112;
-    if (v) s += `<text x="${tx}" y="${ty}" class="qs-mos ${v.mos >= 4.2 ? 'ok' : v.mos >= 3.6 ? 'mid' : 'ko'}">${toR ? 'siège → stade' : 'stade → siège'} · MOS ${v.mos.toFixed(2)}</text><text x="${tx}" y="${ty + 15}" class="qs-sub">${Math.round(v.q)} ms · gigue ${Math.round(v.j)} ms · pertes ${(v.loss * 100).toFixed(1)} %</text>`;
-    const eg = L.c.eg[rn]; if (eg && eg.prov.bloat) s += `<text x="380" y="${toR ? 94 : 94}" class="qs-warn">file opérateur saturée</text>`;
+    if (v) rows.push(`<text class="qs-mos ${v.mos >= 4.2 ? 'ok' : v.mos >= 3.6 ? 'mid' : 'ko'}">${toR ? 'siège → stade' : 'stade → siège'} · MOS ${v.mos.toFixed(2)}</text>|<text class="qs-sub">${Math.round(v.q)} ms · gigue ${Math.round(v.j)} ms · pertes ${pct(v.loss)} %</text>`);
+    const eg = L.c.eg[rn]; if (eg && eg.prov.bloat) bloat = true;
   }
-  const swl = (sw, rt) => { if (!has(sw) || !has(rt)) return; const [x1, y1] = POS[sw], [x2, y2] = POS[rt]; s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="lk lan"/>`; };
-  swl('sw-siege', 'rt-siege'); swl('sw-stade', 'rt-stade');
-  for (const hn of ['adm-ql01', 'srv-bkp01', 'sonde-stade']) { if (!has(hn)) continue; const sw = Q.HOSTS[hn].sw; if (!has(sw)) continue; const [x1, y1] = POS[hn], [x2, y2] = POS[sw]; s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="lk lan"/>`; }
-  // téléphones (accès)
+  if (bloat) s += `<text x="380" y="76" class="qs-warn">file opérateur saturée</text>`;
+  if (rows.length) {
+    const top = 86; s += `<rect x="256" y="${top}" width="248" height="${rows.length * 36 + 10}" rx="8" class="qs-panel"/>`;
+    rows.forEach((r, i) => { const [m, sub] = r.split('|'); const y = top + 22 + i * 36; s += m.replace('<text ', `<text x="380" y="${y}" `) + sub.replace('<text ', `<text x="380" y="${y + 14}" `); });
+  }
+  const lan = (a, b, ya, yb) => { if (!has(a) || !has(b)) return; const [x1, y1] = POS[a], [x2, y2] = POS[b]; s += `<line x1="${x1}" y1="${y1 + ya}" x2="${x2}" y2="${y2 + yb}" class="lk lan"/>`; };
+  lan('rt-siege', 'sw-siege', 22, -14); lan('rt-stade', 'sw-stade', 22, -14);
+  for (const hn of ['adm-ql01', 'srv-bkp01', 'sonde-stade']) { if (has(hn)) lan(Q.HOSTS[hn].sw, hn, 14, -14); }
+  // téléphones (accès) : vert si leur DSCP arrive intact au commutateur
   for (const sw of ['sw-siege', 'sw-stade']) {
-    if (!has(sw)) continue; const [x, y] = POS[sw]; const px = sw === 'sw-siege' ? x + 70 : x - 70;
+    if (!has(sw)) continue; const [x, y] = POS[sw]; const px = PHONE[sw], py = 250;
     const v = Object.values(L.c.fl).find(f => f.app === 'voix' && L.F[f.id].sw === sw); const okm = v && v.dAcc === 46;
-    s += `<line x1="${x}" y1="${y}" x2="${px}" y2="${y + 54}" class="lk lan"/><g class="qs-phone ${okm ? 'ok' : 'ko'}"><rect x="${px - 14}" y="${y + 44}" width="28" height="22" rx="5"/><path d="M${px - 7},${y + 51}h14M${px - 7},${y + 57}h9"/></g><text x="${px}" y="${y + 84}" class="qs-sub">postes IP · ${v ? 'DSCP ' + Q.dscpName(v.dAcc).toUpperCase() : '—'}</text>`;
+    s += `<line x1="${x}" y1="${y + 14}" x2="${px}" y2="${py - 11}" class="lk lan"/><g class="qs-phone ${okm ? 'ok' : 'ko'}"><rect x="${px - 14}" y="${py - 11}" width="28" height="22" rx="5"/><path d="M${px - 7},${py - 4}h14M${px - 7},${py + 2}h9"/></g><text x="${px}" y="${py + 30}" class="tnm sm">postes IP</text><text x="${px}" y="${py + 43}" class="trid">${v ? 'DSCP ' + Q.dscpName(v.dAcc).toUpperCase() : '—'}</text>`;
   }
   for (const [n, [x, y]] of Object.entries(POS)) {
     if (!has(n)) continue; const d = L.D[n]; const click = terms[n] ? ` data-r="${n}" tabindex="0" role="button" aria-label="Terminal de ${n}"` : '';
-    let icon;
-    if (d.kind === 'ios' && !d.sw) icon = RTS(x, y, 22, '');
-    else if (d.sw) icon = `<g class="qs-sw"><rect x="${x - 34}" y="${y - 14}" width="68" height="28" rx="6"/><path d="M${x - 20},${y - 4}h40M${x + 20},${y + 5}h-40"/></g>`;
-    else icon = `<g class="qs-host"><rect x="${x - 18}" y="${y - 14}" width="36" height="24" rx="3"/><path d="M${x - 8},${y + 16}h16"/></g>`;
+    let icon, dy;
+    if (d.kind === 'ios' && !d.sw) { icon = RTS(x, y, 22, ''); dy = 38; }
+    else if (d.sw) { icon = `<g class="qs-sw"><rect x="${x - 34}" y="${y - 14}" width="68" height="28" rx="6"/><path d="M${x - 20},${y - 4}h40M${x + 20},${y + 5}h-40"/></g>`; dy = 30; }
+    else { icon = `<g class="qs-host"><rect x="${x - 18}" y="${y - 14}" width="36" height="24" rx="3"/><path d="M${x - 8},${y + 16}h16"/></g>`; dy = 30; }
     const sub = d.kind === 'linux' ? d.ip : d.sw ? (d.plat === 'c2960' ? `2960-X · mls qos ${d.mls ? 'on' : 'off'}` : 'Catalyst 9300') : (d.ifs[Q.WAN].sp.out ? 'sortie : ' + d.ifs[Q.WAN].sp.out : 'sortie WAN : FIFO');
-    s += `<g class="tnode ${sel === n ? 'sel' : ''}"${click}><circle cx="${x}" cy="${y}" r="30" fill="transparent"/>${icon}<text x="${x}" y="${y + (d.kind === 'linux' ? 26 : 38)}" class="tnm sm">${esc(n)}</text><text x="${x}" y="${y + (d.kind === 'linux' ? 39 : 52)}" class="trid">${esc(sub)}</text></g>`;
+    s += `<g class="tnode ${sel === n ? 'sel' : ''}"${click}><circle cx="${x}" cy="${y}" r="30" fill="transparent"/>${icon}<text x="${x}" y="${y + dy}" class="tnm sm">${esc(n)}</text><text x="${x}" y="${y + dy + 13}" class="trid">${esc(sub)}</text></g>`;
   }
   svg.innerHTML = s;
 }
