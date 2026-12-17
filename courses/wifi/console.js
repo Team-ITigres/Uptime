@@ -9,6 +9,8 @@ const ICON = {
   dash: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
   mon: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   cfg: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  adm: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
   ts: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
   save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
   ap: '<rect x="4" y="9" width="16" height="6" rx="3"/><path d="M8 5a6 6 0 0 1 8 0M10 7a3 3 0 0 1 4 0"/>',
@@ -16,11 +18,14 @@ const ICON = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
 };
 const svgI = (k, cls) => '<svg class="wf-i ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
+// Menu latéral : mêmes rubriques et mêmes regroupements que la WebUI du Catalyst 9800 (IOS XE 17.x).
 const NAV = [
   ['Dashboard', 'dashboard', 'dash'],
-  ['Monitoring', [['AP Statistics', 'mon/aps'], ['Clients', 'mon/clients'], ['Radio Statistics', 'mon/radio/5'], ['RF Map', 'mon/map']], 'mon'],
-  ['Configuration', [['WLANs', 'cfg/wlans'], ['Policy', 'cfg/policy'], ['Tags', 'cfg/tags/policy'], ['RF', 'cfg/rf'], ['Flex', 'cfg/flex'], ['AP Join', 'cfg/apjoin'], ['AAA', 'cfg/aaa/servers'], ['Web Auth', 'cfg/webauth'], ['RRM', 'cfg/rrm/5'], ['VLAN', 'cfg/vlan']], 'cfg'],
-  ['Troubleshooting', [['Syslog', 'ts/logs']], 'ts'],
+  ['Monitoring', [['Wireless', [['AP Statistics', 'mon/aps'], ['Clients', 'mon/clients'], ['Radio Statistics', 'mon/radio/5'], ['RF Map', 'mon/map']]]], 'mon'],
+  ['Configuration', [['Tags & Profiles', [['WLANs', 'cfg/wlans'], ['Policy', 'cfg/policy'], ['Tags', 'cfg/tags/policy'], ['RF/Radio', 'cfg/rf'], ['Flex', 'cfg/flex'], ['AP Join', 'cfg/apjoin']]],
+    ['Security', [['AAA', 'cfg/aaa/servers'], ['Web Auth', 'cfg/webauth']]], ['Radio Configurations', [['RRM', 'cfg/rrm/5']]], ['Layer2', [['VLAN', 'cfg/vlan']]], ['Wireless Setup', [['Advanced', 'cfg/setup']]]], 'cfg'],
+  ['Administration', [['', [['Command Line Interface', 'adm/cli']]]], 'adm'],
+  ['Troubleshooting', [['', [['Syslog', 'ts/logs'], ['Radioactive Trace', 'ts/trace']]]], 'ts'],
 ];
 const TITLES = { dashboard: 'Dashboard', 'mon/aps': 'Monitoring » Wireless » AP Statistics', 'mon/clients': 'Monitoring » Wireless » Clients', 'mon/radio': 'Monitoring » Wireless » Radio Statistics', 'mon/map': 'Monitoring » Wireless » RF Map',
   'cfg/wlans': 'Configuration » Tags & Profiles » WLANs', 'cfg/policy': 'Configuration » Tags & Profiles » Policy', 'cfg/tags': 'Configuration » Tags & Profiles » Tags', 'cfg/rf': 'Configuration » Tags & Profiles » RF/Radio',
@@ -46,8 +51,9 @@ function table(id, cols, rows, st, opts) {
   list = list.slice().sort((a, b) => { const x = a.cells[sort.k], y = b.cells[sort.k]; const xs = x && x.t != null ? x.t : x, ys = y && y.t != null ? y.t : y; return (typeof xs === 'number' && typeof ys === 'number' ? xs - ys : String(xs).localeCompare(String(ys), 'fr', { numeric: true })) * sort.d; });
   const head = cols.map((c, i) => '<th scope="col"><button type="button" class="wf-th" data-wf-act="sort" data-wf-t="' + id + '" data-wf-k="' + i + '" aria-label="Trier par ' + esc(c) + '">' + esc(c) + (sort.k === i ? (sort.d > 0 ? ' ▲' : ' ▼') : '') + '</button></th>').join('');
   const body = list.map(r => '<tr' + (r.cls ? ' class="' + r.cls + '"' : '') + '>' + r.cells.map(c => '<td>' + (c && c.h != null ? c.h : esc(c)) + '</td>').join('') + '</tr>').join('');
-  return '<div class="wf-tblbar"><label class="wf-search">' + svgI('search') + '<input data-wf-q="' + id + '" value="' + esc(st.q[id] || '') + '" placeholder="Filtrer…" aria-label="Filtrer le tableau"></label><span class="wf-count">' + list.length + ' / ' + rows.length + ' éléments</span>' + (opts.tools || '') + '</div>' +
-    '<div class="wf-tblwrap"><table class="wf-tbl"><thead><tr>' + head + '</tr></thead><tbody>' + (body || '<tr><td colspan="' + cols.length + '" class="wf-empty">Aucun élément</td></tr>') + '</tbody></table></div>';
+  return '<div class="wf-tblbar">' + (opts.tools || '') + '<span class="wf-sp"></span><label class="wf-search">' + svgI('search') + '<input data-wf-q="' + id + '" value="' + esc(st.q[id] || '') + '" placeholder="Filtrer…" aria-label="Filtrer le tableau"></label></div>' +
+    '<div class="wf-tblwrap"><table class="wf-tbl"><thead><tr>' + head + '</tr></thead><tbody>' + (body || '<tr><td colspan="' + cols.length + '" class="wf-empty">' + (q ? 'No items match the filter' : 'No items to display') + '</td></tr>') + '</tbody></table>' +
+    '<div class="wf-pager"><span class="wf-pg" aria-hidden="true">◂◂ ◂ <b>1</b> ▸ ▸▸</span><span>25 ▾ items per page</span><span class="wf-sp"></span><span class="wf-count">' + (list.length ? '1 - ' + list.length + ' of ' + list.length + ' items' : '0 - 0 of 0 items') + (q && list.length !== rows.length ? ' (' + rows.length + ' au total)' : '') + '</span></div></div>';
 }
 const cell = (h, t) => ({ h, t });
 
@@ -310,7 +316,7 @@ function aaaView(L, tab, st) {
       card('Server Groups', Object.entries(A.groups).map(([g, m]) => '<div class="wf-group"><h4>' + esc(g) + '</h4><ol class="wf-ord">' + m.map((sn, i) => '<li><span>' + esc(sn) + '</span>' + btn('▲', 'sg-up', { id: g, i }, 'sm', ' aria-label="Monter ' + esc(sn) + '"' + (i ? '' : ' disabled')) + btn('Retirer', 'sg-del', { id: g, s: sn }, 'sm danger') + '</li>').join('') + '</ol><div class="wf-inline" data-wf-form="sg-add" data-wf-id="' + esc(g) + '">' + select('s', Object.keys(A.servers), '', 'Serveur') + btn('+ Assigned', 'sg-add', { id: g }, 'pri') + '</div></div>').join('') +
         '<div class="wf-inline" data-wf-form="sg-new">' + input('g', '', { ph: 'RG-NPS', label: 'Nom du groupe' }) + btn('+ Add Group', 'sg-new', {}, 'pri') + '</div><p class="wf-note">L\'ordre compte : le contrôleur interroge le premier serveur et ne passe au suivant que s\'il ne répond pas. Un refus (Access-Reject) n\'entraîne jamais de bascule.</p>');
   } else if (tab === 'methods') {
-    const list = (title, key, label) => card(title, '<div class="wf-tblwrap"><table class="wf-tbl"><thead><tr><th>Name</th><th>Type</th><th>Group</th><th></th></tr></thead><tbody>' + Object.entries(A[key]).map(([n, g]) => '<tr><td>' + esc(n) + '</td><td>' + label + '</td><td>' + esc(g) + '</td><td>' + btn('Delete', 'ml-del', { k: key, id: n }, 'sm danger') + '</td></tr>').join('') + '</tbody></table></div><div class="wf-inline" data-wf-form="ml-add" data-wf-k="' + key + '">' + input('n', '', { ph: 'Nom de la liste', label: 'Nom' }) + select('g', ['radius'].concat(Object.keys(A.groups)), Object.keys(A.groups)[0] || 'radius', 'Groupe') + btn('+ Add', 'ml-add', { k: key }, 'pri') + '</div>');
+    const list = (title, key, label) => card(title, '<div class="wf-tblwrap"><table class="wf-tbl"><thead><tr><th>Name</th><th>Type</th><th>Group Type</th><th>Group1</th><th>Group2</th><th></th></tr></thead><tbody>' + (Object.entries(A[key]).map(([n, g]) => '<tr><td>' + esc(n) + '</td><td>' + label + '</td><td>group</td><td>' + esc(g) + '</td><td>N/A</td><td>' + btn('Delete', 'ml-del', { k: key, id: n }, 'sm danger') + '</td></tr>').join('') || '<tr><td colspan="6" class="wf-empty">No items to display</td></tr>') + '</tbody></table></div><div class="wf-inline" data-wf-form="ml-add" data-wf-k="' + key + '">' + input('n', '', { ph: 'Nom de la liste', label: 'Nom' }) + select('g', ['radius'].concat(Object.keys(A.groups)), Object.keys(A.groups)[0] || 'radius', 'Groupe') + btn('+ Add', 'ml-add', { k: key }, 'pri') + '</div>');
     body = list('Authentication', 'authn', 'dot1x') + list('Authorization', 'authz', 'network') + list('Accounting', 'acct', 'identity (start-stop)');
   } else {
     body = card('AAA Interface · Dynamic Authorization (CoA)', '<p class="wf-note">Équivalent CLI : <code>aaa server radius dynamic-author</code>. Seuls les serveurs déclarés ici peuvent envoyer un changement d\'autorisation ou une déconnexion.</p><div class="wf-tblwrap"><table class="wf-tbl"><thead><tr><th>Client</th><th>Server Key</th><th></th></tr></thead><tbody>' + Object.entries(A.coa).map(([ip]) => '<tr><td>' + esc(ip) + '</td><td>••••••</td><td>' + btn('Delete', 'coa-del', { id: ip }, 'sm danger') + '</td></tr>').join('') + '</tbody></table></div><div class="wf-inline" data-wf-form="coa-add">' + input('ip', '', { ph: '10.20.0.22', label: 'Adresse IP' }) + input('key', '', { type: 'password', ph: 'Clé', label: 'Clé' }) + btn('+ Add', 'coa-add', {}, 'pri') + '</div>') +
@@ -453,19 +459,23 @@ function page(L, route, st) {
   return { title: TITLES[key] || (key === 'cfg/setup' ? 'Configuration » Wireless Setup » Advanced' : key === 'ts/trace' ? 'Troubleshooting » Radioactive Trace' : key === 'adm/cli' ? 'Administration » Command Line Interface' : 'Dashboard'), body };
 }
 function nav(L, route, st) {
-  const q = (st.menu || '').toLowerCase();
-  const items = NAV.concat([['Wireless Setup', [['Advanced', 'cfg/setup']], 'cfg'], ['Diagnostics', [['Radioactive Trace', 'ts/trace']], 'ts'], ['Administration', [['Command Line Interface', 'adm/cli']], 'cfg']]);
-  return '<label class="wf-menusearch">' + svgI('search') + '<input data-wf-menu value="' + esc(st.menu || '') + '" placeholder="Search Menu Items" aria-label="Rechercher dans le menu"></label>' + items.map(([t, sub, ic]) => {
-    if (typeof sub === 'string') return (!q || t.toLowerCase().includes(q)) ? '<button type="button" class="wf-nav' + (route === sub ? ' on' : '') + '" data-wf-act="go" data-wf-to="' + sub + '">' + svgI(ic) + '<span>' + esc(t) + '</span></button>' : '';
-    const list = sub.filter(([n]) => !q || n.toLowerCase().includes(q) || t.toLowerCase().includes(q));
-    if (!list.length) return '';
-    return '<div class="wf-navg"><span class="wf-navh">' + svgI(ic) + esc(t) + '</span>' + list.map(([n, r]) => '<button type="button" class="wf-nav sub' + (route.startsWith(r.split('/').slice(0, 2).join('/')) ? ' on' : '') + '" data-wf-act="go" data-wf-to="' + r + '">' + esc(n) + '</button>').join('') + '</div>';
+  const q = (st.menu || '').toLowerCase(), cur = route.split('/').slice(0, 2).join('/');
+  const hit = (...t) => !q || t.some(x => x.toLowerCase().includes(q));
+  return '<label class="wf-menusearch">' + svgI('search') + '<input data-wf-menu value="' + esc(st.menu || '') + '" placeholder="Search Menu Items" aria-label="Rechercher dans le menu"></label>' + NAV.map(([t, sub, ic]) => {
+    if (typeof sub === 'string') return hit(t) ? '<button type="button" class="wf-nav' + (route === sub ? ' on' : '') + '" data-wf-act="go" data-wf-to="' + sub + '">' + svgI(ic) + '<span>' + esc(t) + '</span></button>' : '';
+    const groups = sub.map(([g, items]) => [g, items.filter(([n]) => hit(t, g, n))]).filter(([, items]) => items.length);
+    if (!groups.length) return '';
+    return '<div class="wf-navg"><span class="wf-navh">' + svgI(ic) + esc(t) + '</span>' + groups.map(([g, items]) => (g ? '<span class="wf-navsub">' + esc(g) + '</span>' : '') +
+      items.map(([n, r]) => '<button type="button" class="wf-nav sub' + (cur === r.split('/').slice(0, 2).join('/') ? ' on' : '') + '"' + (cur === r.split('/').slice(0, 2).join('/') ? ' aria-current="page"' : '') + ' data-wf-act="go" data-wf-to="' + r + '">' + esc(n) + '</button>').join('')).join('') + '</div>';
   }).join('');
 }
 function shell(L, st) {
   const route = L.ui.route || 'dashboard', pg = page(L, route, st), dirty = W.dirty(L);
   const m = st.modal && modal(L, st.modal.id, st.modal);
-  return '<div class="wf-top"><span class="wf-brand">Catalyst 9800-40 Wireless Controller</span><span class="wf-host">wlc01 · 17.15.3 · ' + esc(W.clock(L).hms) + ' CET</span><span class="wf-sp"></span><span class="wf-user">Welcome <b>adm-ql01</b></span>' +
+  return '<div class="wf-top"><span class="wf-brand">Catalyst 9800-40 Wireless Controller</span><span class="wf-host">wlc01 · IOS XE 17.15.3 · ' + esc(W.clock(L).hms) + ' CET</span><span class="wf-sp"></span>' +
+    '<label class="wf-gsearch">' + svgI('search') + '<input data-wf-gsearch placeholder="Search APs and Clients" aria-label="Rechercher un AP ou un client (nom, MAC, IP), Entrée pour ouvrir"></label>' +
+    '<span class="wf-user">Welcome <b>adm-ql01</b></span>' +
+    '<button type="button" class="wf-save" data-wf-act="go" data-wf-to="dashboard" aria-label="Home" title="Home">' + svgI('home') + '</button>' +
     '<button type="button" class="wf-save' + (dirty ? ' dirty' : '') + '" data-wf-act="save" aria-label="Save Configuration' + (dirty ? ' (modifications non sauvegardées)' : '') + '" title="Save Configuration">' + svgI('save') + (dirty ? '<i aria-hidden="true"></i>' : '') + '</button></div>' +
     '<div class="wf-body"><nav class="wf-side" aria-label="Menu du contrôleur">' + nav(L, route, st) + '</nav><main class="wf-main"><div class="wf-crumb">' + esc(pg.title) + '</div><div class="wf-page">' + pg.body + '</div></main></div>' +
     '<div class="wf-live" role="status" aria-live="polite">' + esc(st.live || '') + '</div>' +
@@ -711,6 +721,16 @@ function mount(el, ctx) {
   root.addEventListener('click', e => { const b = e.target.closest('[data-wf-act]'); if (!b || !root.contains(b) || b.disabled) return; if (b.tagName === 'SELECT') return; act(b.dataset.wfAct, b); });
   root.addEventListener('keydown', e => {
     if (e.key === 'Escape' && (st.modal || st.confirm)) { e.preventDefault(); st.modal = null; st.confirm = null; render(); return; }
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-wf-gsearch]')) {
+      e.preventDefault();
+      const v = e.target.value.trim().toLowerCase(); if (!v) return;
+      const ap = W.aps(L).find(a => a.name.toLowerCase() === v || a.ip === v || a.rmac === v || a.eth === v) || W.aps(L).find(a => a.name.toLowerCase().includes(v));
+      if (ap) return go('mon/aps/' + ap.name);
+      const cl = Object.values(L.clients).filter(c => c.ap);
+      const c = cl.find(x => x.mac.toLowerCase() === v || x.ip === v) || cl.find(x => (x.name + ' ' + x.mac + ' ' + (x.user || '')).toLowerCase().includes(v));
+      if (c) return go('mon/clients/' + c.mac);
+      return err('Aucun AP ni client associé ne correspond à « ' + e.target.value.trim() + ' ».');
+    }
     const g = e.target.closest && e.target.closest('g[data-wf-act]');
     if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(g.dataset.wfAct, g); }
   });

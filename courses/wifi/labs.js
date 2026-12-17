@@ -62,7 +62,7 @@ const LABS = [
     'Configuration » Tags & Profiles » Policy : + Add, nom PP-INTERNE, VLAN 30 ; puis dans la fiche, cocher AAA Override et NAC, Session Timeout 28800, Status Enabled.',
     'Configuration » Tags & Profiles » Tags » Policy : + Add PT-SIEGE, puis mapper Aurora-Interne → PP-INTERNE.',
     'Tags » Site : + Add ST-SIEGE, AP Join Profile = AP-PROF-AURORA, Local Site activé.',
-    'Monitoring » AP Statistics : pour chacun des 4 AP du siège, onglet General, Policy = PT-SIEGE, Site = ST-SIEGE, « Update & Apply to Device ».',
+    'Monitoring » Wireless » AP Statistics : pour chacun des 4 AP du siège, onglet General, Policy = PT-SIEGE, Site = ST-SIEGE, « Update & Apply to Device ».',
     'Icône disquette en haut à droite : Save Configuration.',
   ],
 },
@@ -186,11 +186,11 @@ const LABS = [
       .concat(['ap dot11 5ghz rrm channel-update', 'ap dot11 24ghz rrm channel-update', 'show ap dot11 5ghz summary', 'show ap dot11 24ghz summary', 'show ap auto-rf dot11 5ghz', 'write memory']).join('\n'),
   },
   solutionSteps: [
-    'Configuration » Tags & Profiles » RF : + Add RF-STADE-5 (5 GHz) ; dans la fiche, décocher 120, 124 et 128, largeur 20 MHz, débits 6 et 9 « Disabled », 12 et 24 « Mandatory », TPC max 17 dBm.',
+    'Configuration » Tags & Profiles » RF/Radio : + Add RF-STADE-5 (5 GHz) ; dans la fiche, décocher 120, 124 et 128, largeur 20 MHz, débits 6 et 9 « Disabled », 12 et 24 « Mandatory », TPC max 17 dBm.',
     '+ Add RF-STADE-24 (2.4 GHz) : 12 Mb/s Mandatory, puis 1, 2, 5.5, 11, 6 et 9 Mb/s Disabled, TPC max 11 dBm.',
     'Tags » RF : + Add RT-STADE, 5 GHz = RF-STADE-5, 2.4 GHz = RF-STADE-24. Puis, pour chaque AP du stade (AP Statistics » General), RF = RT-STADE.',
-    'Monitoring » RF Map (Stade) : pour chaque AP, canal et puissance en « Global » ; radios 2,4 GHz d\'AP-STA-02, 04 et 06 désactivées.',
-    'Configuration » RRM » 5 GHz : « Invoke Channel Update once », puis Save Configuration.',
+    'Monitoring » Wireless » RF Map (Stade) : pour chaque AP, canal et puissance en « Global » ; radios 2,4 GHz d\'AP-STA-02, 04 et 06 désactivées.',
+    'Configuration » Radio Configurations » RRM » 5 GHz : « Invoke Channel Update once », puis Save Configuration.',
   ],
 },
 // ------------------------------------------------------------------ 5

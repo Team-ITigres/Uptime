@@ -203,7 +203,7 @@ const CONFIG = [
     C.wlans[a[0]] = W.mkWlan(a[0], id, a[2]);
     return enter(S, 'wlan', { wlan: a[0] });
   }),
-  G_('wlan <w>', (S, a) => { if (!S.L.wlc.wlans[a[0]]) return '% WLAN ' + a[0] + ' does not exist. Use: wlan <profile-name> <wlan-id> <ssid>'; return enter(S, 'wlan', { wlan: a[0] }); }),
+  G_('wlan <w>', (S, a) => { if (!S.L.wlc.wlans[a[0]]) return '% Incomplete command.'; return enter(S, 'wlan', { wlan: a[0] }); }),
   G_('no wlan <w>', (S, a) => {
     const C = S.L.wlc; if (!C.wlans[a[0]]) return '% WLAN ' + a[0] + ' does not exist';
     if (Object.values(C.ptags).some(t => t.some(e => e[0] === a[0]))) return '% WLAN ' + a[0] + ' is mapped in a policy tag. Remove the mapping first.';
@@ -942,10 +942,13 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
   let s = '<text x="20" y="18" class="wf-tt">' + esc(F.name) + ' · ' + W.BAND[b].label + ' · couverture à -67 dBm</text>';
   F.rooms.forEach(([x, y, w, h, n]) => { s += '<rect x="' + X(x) + '" y="' + Y(y) + '" width="' + w * sc + '" height="' + h * sc + '" class="wf-room"/><text x="' + (X(x) + 6) + '" y="' + (Y(y + h) - 6) + '" class="wf-rl">' + esc(n) + '</text>'; });
   const rad = W.radiosOf(L, b).filter(x => x.a.floor === fl);
+  // Les cercles de couverture restent dans la zone du plan : ils ne recouvrent ni le titre ni la colonne des équipements.
+  s += '<defs><clipPath id="wf-topoclip"><rect x="0" y="24" width="' + (ox + F.w * sc + 24) + '" height="276"/></clipPath></defs><g clip-path="url(#wf-topoclip)">';
   rad.forEach(x => {
     const d = Math.pow(10, (x.dbm + 67 - W.BAND[b].pl1) / (10 * F.n));
     s += '<circle cx="' + X(x.a.x) + '" cy="' + Y(x.a.y) + '" r="' + Math.max(4, d * sc) + '" class="wf-cov" style="--hue:' + CH_HUE(b, x.ch) + '"/>';
   });
+  s += '</g>';
   const pairs = W.cciPairs(L, b, fl);
   pairs.forEach(([p, q, rs]) => { const A = L.aps[p], B = L.aps[q]; s += '<line x1="' + X(A.x) + '" y1="' + Y(A.y) + '" x2="' + X(B.x) + '" y2="' + Y(B.y) + '" class="wf-cci"/>' + (pairs.length > 5 ? '' : '<text x="' + (X(A.x) + X(B.x)) / 2 + '" y="' + ((Y(A.y) + Y(B.y)) / 2 - 4) + '" class="wf-ccit">CCI ' + Math.round(rs) + ' dBm</text>'); });
   if (pairs.length > 5) s += '<text x="20" y="292" class="wf-ccit" style="text-anchor:start">' + pairs.length + ' paires d\'AP en interférence co-canal</text>';
@@ -956,7 +959,7 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
   });
   const R = Object.keys((lab && lab.routers) || {});
   const node = (n, x, y, kind) => '<g class="wf-node' + (sel === n ? ' sel' : '') + '" data-r="' + esc(n) + '" tabindex="0" role="button" aria-label="Terminal de ' + esc(n) + '"><rect x="' + (x - 34) + '" y="' + (y - 16) + '" width="68" height="32" rx="8" class="' + kind + '"/><text x="' + x + '" y="' + (y + 4) + '">' + esc(n) + '</text></g>';
-  if (R.includes('wlc01')) s += '<text x="690" y="44" class="wf-rl">Datacenter siège</text>' + node('wlc01', 690, 66, 'wlc');
+  if (R.includes('wlc01')) s += '<text x="690" y="40" class="wf-rl" style="text-anchor:middle">Datacenter siège</text>' + node('wlc01', 690, 66, 'wlc');
   if (R.includes('sw-btq01')) s += node('sw-btq01', 690, 130, 'sw');
   R.filter(n => n !== 'wlc01' && n !== 'sw-btq01').forEach((n, i) => {
     const c = L.clients[L.hosts[n] && L.hosts[n].client || n];
