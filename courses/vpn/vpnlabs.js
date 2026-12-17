@@ -42,7 +42,7 @@ const P_IP = '203.0.113.1', L_IP = '198.51.100.2', N_IP = '192.0.2.3';
 const R2 = { PARIS: { ifs: { 'Gi0/0': { ip: P_IP + '/24', desc: 'Internet' }, 'Gi0/1': { ip: '10.1.0.1/24', desc: 'LAN Paris' } } }, LYON: { ifs: { 'Gi0/0': { ip: L_IP + '/24', desc: 'Internet' }, 'Gi0/1': { ip: '10.2.0.1/24', desc: 'LAN Lyon' } } } };
 const clone = o => JSON.parse(JSON.stringify(o));
 const hosts2 = [{ name: 'PC-PARIS', ip: '10.1.0.10', r: 'PARIS' }, { name: 'SRV-LYON', ip: '10.2.0.10', r: 'LYON' }];
-const pos2 = { PARIS: [190, 170], LYON: [570, 170], INET: [380, 245], 'PC-PARIS': [60, 170], 'SRV-LYON': [700, 170] };
+const pos2 = { PARIS: [235, 128], LYON: [525, 128], INET: [380, 248], 'PC-PARIS': [85, 128], 'SRV-LYON': [675, 128] };
 const lan2 = { PARIS: '10.1.0.0/24', LYON: '10.2.0.0/24' };
 const withCfg = (r, cfgs) => { const o = clone(r); for (const [k, v] of Object.entries(cfgs)) o[k].cfg = v; return o; };
 
@@ -76,16 +76,16 @@ const LABS = [
 { id: 'vpn-3', n: 3, title: 'La NAT qui avale le tunnel', level: 'Intermédiaire', mins: 20,
   brief: `<p>Lyon a changé de fournisseur : son routeur est désormais derrière un <b>CGNAT</b> (adresse privée 192.168.1.2, vue sur Internet comme 198.51.100.2). Depuis, le tunnel ne monte plus. Et même quand il montera, Paris enverra le trafic… en clair vers Internet.</p><p><b>Deux erreurs sur PARIS</b>. Contrainte : les PC de Paris doivent continuer à sortir sur Internet via la NAT.</p>`,
   routers: withCfg({ PARIS: R2.PARIS, LYON: { ifs: { 'Gi0/0': { ip: '192.168.1.2/24', desc: 'Box / CGNAT' }, 'Gi0/1': { ip: '10.2.0.1/24' } } } }, {
-    PARIS: base(P_IP + ' 255.255.255.0', '10.1.0.1 255.255.255.0', '203.0.113.254') + '\n' + ike('LYON', L_IP) + '\n' + cmap('LYON', L_IP, '10.1.0.0 0.0.0.255 10.2.0.0 0.0.0.255') + `\nip access-list extended OUTSIDE-IN\n permit udp any host ${P_IP} eq 500\n permit esp any host ${P_IP}\n permit icmp any any\ninterface Gi0/0\n ip access-group OUTSIDE-IN in\n ip nat outside\ninterface Gi0/1\n ip nat inside\nip access-list extended NAT-INET\n permit ip 10.1.0.0 0.0.0.255 any\nip nat inside source list NAT-INET interface Gi0/0 overload`,
+    PARIS: base(P_IP + ' 255.255.255.0', '10.1.0.1 255.255.255.0', '203.0.113.254') + '\n' + ike('LYON', L_IP) + '\n' + cmap('LYON', L_IP, '10.1.0.0 0.0.0.255 10.2.0.0 0.0.0.255') + `\nip access-list extended OUTSIDE-IN\n permit udp any host ${P_IP} eq 500\n permit esp any host ${P_IP}\n permit icmp any any\n deny ip any any log\ninterface Gi0/0\n ip access-group OUTSIDE-IN in\n ip nat outside\ninterface Gi0/1\n ip nat inside\nip access-list extended NAT-INET\n permit ip 10.1.0.0 0.0.0.255 any\nip nat inside source list NAT-INET interface Gi0/0 overload`,
     LYON: base('192.168.1.2 255.255.255.0', '10.2.0.1 255.255.255.0', '192.168.1.1') + '\n' + ike('PARIS', P_IP) + '\n' + cmap('PARIS', P_IP, '10.2.0.0 0.0.0.255 10.1.0.0 0.0.0.255') + `\ninterface Gi0/0\n ip nat outside\ninterface Gi0/1\n ip nat inside\nip access-list extended NAT-INET\n deny ip 10.2.0.0 0.0.0.255 10.1.0.0 0.0.0.255\n permit ip 10.2.0.0 0.0.0.255 any\nip nat inside source list NAT-INET interface Gi0/0 overload` }),
-  wan: { PARIS: 'Gi0/0', LYON: 'Gi0/0' }, cgnat: { r: 'LYON', pub: L_IP }, hosts: hosts2, pos: { ...pos2, CGNAT: [520, 245] }, lanOf: lan2,
+  wan: { PARIS: 'Gi0/0', LYON: 'Gi0/0' }, cgnat: { r: 'LYON', pub: L_IP }, hosts: hosts2, pos: { ...pos2, INET: [330, 250], CGNAT: [585, 250] }, lanOf: lan2,
   objectives: [
     { t: 'Le tunnel monte (en NAT-T, UDP 4500)', c: (L, A) => !!A.sa(L, 'PARIS', 'LYON')?.nt },
     { t: 'PC-PARIS joint SRV-LYON à travers le tunnel', c: (L, A) => A.ping(L, 'PARIS', '10.2.0.10', '10.1.0.10') },
     { t: 'Paris garde sa NAT Internet (permit 10.1.0.0/24 any)', c: (L, A) => (A.R(L, 'PARIS').acl['NAT-INET'] || []).some(e => e.act === 'permit' && A.n2ip(e.s) === '10.1.0.0' && e.dw === 0xFFFFFFFF) && A.R(L, 'PARIS').nat.length > 0 },
     { t: 'L\'ACL d\'entrée de Paris reste active', c: (L, A) => A.R(L, 'PARIS').ifs['Gi0/0'].aclIn === 'OUTSIDE-IN' },
   ],
-  hints: ['Lance « debug crypto ikev2 » sur LYON et regarde « show logging » sur PARIS : un message %SEC-6-IPACCESSLOGP te dit quel port est refusé.', 'Derrière une NAT, IKEv2 bascule sur UDP 4500 et y encapsule l\'ESP (NAT-T). Ajoute-le dans OUTSIDE-IN, avant la fin implicite.', 'La NAT s\'applique AVANT la crypto map : le trafic vers Lyon est traduit en 203.0.113.1 et ne correspond plus à VPN-TRAFIC. Ajoute une ligne deny 10.1.0.0 → 10.2.0.0 au début de NAT-INET (regarde comment LYON l\'a fait).'],
+  hints: ['Lance « debug crypto ikev2 » sur LYON et regarde « show logging » sur PARIS : un message %SEC-6-IPACCESSLOGP te dit quel port est refusé.', 'Derrière une NAT, IKEv2 bascule sur UDP 4500 et y encapsule l\'ESP (NAT-T). Ajoute-le dans OUTSIDE-IN, avant la ligne « deny ip any any log » (un numéro de séquence entre 10 et 40).', 'La NAT s\'applique AVANT la crypto map : le trafic vers Lyon est traduit en 203.0.113.1 et ne correspond plus à VPN-TRAFIC. Ajoute une ligne deny 10.1.0.0 → 10.2.0.0 au début de NAT-INET (regarde comment LYON l\'a fait).'],
   solution: { PARIS: `enable\nconf t\nip access-list extended OUTSIDE-IN\n 15 permit udp any host ${P_IP} eq 4500\nip access-list extended NAT-INET\n 5 deny ip 10.1.0.0 0.0.0.255 10.2.0.0 0.0.0.255\nend` },
 },
 { id: 'vpn-4', n: 4, title: 'Le détective', level: 'Intermédiaire', mins: 20,
@@ -108,7 +108,7 @@ const LABS = [
     o.LYON.cfg = base(L_IP + ' 255.255.255.0', '10.2.0.1 255.255.255.0', '198.51.100.254') + '\n' + ike('PARIS', P_IP) + '\n' + vti(0, '172.16.0.2', P_IP, 'PARIS', '10.1.0.0');
     o.NANTES.cfg = base(N_IP + ' 255.255.255.0', '10.3.0.1 255.255.255.0', '192.0.2.254'); return o; })(),
   wan: { PARIS: 'Gi0/0', LYON: 'Gi0/0', NANTES: 'Gi0/0' }, hosts: [...hosts2, { name: 'PC-NANTES', ip: '10.3.0.10', r: 'NANTES' }],
-  pos: { PARIS: [380, 120], LYON: [630, 215], NANTES: [130, 215], INET: [380, 265], 'PC-PARIS': [245, 95], 'SRV-LYON': [715, 120], 'PC-NANTES': [45, 120] }, lanOf: { ...lan2, NANTES: '10.3.0.0/24' }, arc: -60,
+  pos: { PARIS: [380, 92], LYON: [595, 186], NANTES: [165, 186], INET: [380, 250], 'PC-PARIS': [505, 38], 'SRV-LYON': [705, 110], 'PC-NANTES': [55, 110] }, lanOf: { ...lan2, NANTES: '10.3.0.0/24' }, bend: 42,
   objectives: [
     { t: 'Tunnel PARIS ↔ NANTES UP', c: (L, A) => !!A.sa(L, 'PARIS', 'NANTES') },
     { t: 'PC-NANTES joint PC-PARIS', c: (L, A) => A.ping(L, 'NANTES', '10.1.0.10', '10.3.0.10') },

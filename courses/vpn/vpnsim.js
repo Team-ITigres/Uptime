@@ -22,7 +22,7 @@ const PORTS = { isakmp: 500, 'non500-isakmp': 4500, www: 80, https: 443 };
 
 // ---------------------------------------------------------------- lab
 function mkIf(name) { return { name, ip: null, mask: null, shut: false, desc: '', natIn: false, natOut: false, aclIn: null, cmap: null, tun: { src: null, dst: null, ipsec: false, prot: null }, mss: null, mtu: null }; }
-function mkR(name) { return { name, host: name, ifs: {}, routes: [], acl: {}, nat: [], prop: {}, pol: {}, kr: {}, prof: {}, tset: {}, ipsp: {}, cmap: {}, log: [], out: [], dbg: false }; }
+function mkR(name) { return { name, host: name, ifs: {}, routes: [], acl: {}, nat: [], xlat: [], prop: {}, pol: {}, kr: {}, prof: {}, tset: {}, ipsp: {}, cmap: {}, log: [], out: [], dbg: false }; }
 function createLab(spec) {
   const L = { spec, R: {}, st: { cnt: {}, up: {}, errs: {}, t: {} }, quiet: true, mute: false, c: null };
   for (const [rn, rs] of Object.entries(spec.routers)) {
@@ -40,6 +40,7 @@ function session(L, rn) { return { L, rn, mode: 'exec', ctx: {}, pending: null }
 const wanOf = (L, rn) => L.spec.wan[rn];
 const natted = (L, rn) => !!(L.spec.cgnat && L.spec.cgnat.r === rn);
 function pubIp(L, rn) { if (natted(L, rn)) return ip2n(L.spec.cgnat.pub); const i = L.R[rn].ifs[wanOf(L, rn)]; return i ? i.ip : null; }
+const locIp = (L, rn) => { const i = L.R[rn].ifs[wanOf(L, rn)]; return i ? i.ip : null; };
 const byPub = (L, ip) => Object.keys(L.R).find(rn => pubIp(L, rn) === ip) || null;
 function ifUp(L, r, i) {
   if (!i || i.shut || i.ip == null) return false;
@@ -53,7 +54,7 @@ function rib(L, r) {
     let ifn = s.ifn, ok = false;
     if (ifn) ok = ifUp(L, r, r.ifs[ifn]) || (!ifn.startsWith('Tu') && r.ifs[ifn] && !r.ifs[ifn].shut);
     else { const c = out.find(e => e.code === 'C' && netOf(s.nh, e.m) === e.p); if (c) { ifn = c.ifn; ok = true; } }
-    if (ok && !out.some(e => e.p === s.p && e.m === s.m && e.ad <= 1)) out.push({ p: s.p, m: s.m, ifn, nh: s.nh, code: 'S', ad: 1 });
+    if (ok && !out.some(e => e.p === s.p && e.m === s.m && e.ad <= 1)) out.push({ p: s.p, m: s.m, ifn, nh: s.nh, code: 'S', ad: 1, auto: !s.ifn });
   }
   return out;
 }
@@ -108,39 +109,46 @@ function pskFor(r, profName, peerIp) {
   for (const p of Object.values(k.peers)) if (p.addr != null && netOf(peerIp, p.mask) === netOf(p.addr, p.mask) && p.psk) return p.psk;
   return null;
 }
+const SID = '(SESSION ID = 1,SA ID = 1)';
+const DHN = { 1: '768_MODP', 2: '1024_MODP', 5: '1536_MODP', 14: '2048_MODP', 15: '3072_MODP', 16: '4096_MODP', 19: '256_ECP', 20: '384_ECP', 21: '521_ECP', 24: '2048_256_MODP' };
+const dhName = g => `DH_GROUP_${DHN[g] || g}/Group ${g}`;
+const propTxt = p => `${p.enc.map(x => x.toUpperCase()).join(' ')} ${p.int.map(x => x.toUpperCase()).join(' ')} ${p.int.map(x => x.toUpperCase()).join(' ')} ${p.grp.map(dhName).join(' ')}`;
+const espName = enc => { const m = /^esp-(aes|gcm) (\d+)$/.exec(enc || ''); if (!m) return enc || ''; return m[1] === 'aes' ? (m[2] === '128' ? 'esp-aes' : `esp-${m[2]}-aes`) : `esp-gcm ${m[2]}`; };
+const tsTxt = t => t ? `${n2ip(t.s)}/${n2ip(~t.sw >>> 0)} -> ${n2ip(t.d)}/${n2ip(~t.dw >>> 0)}` : 'none';
+const pkt = (dir, a, b, port) => `IKEv2:${SID}:${dir === 'in' ? 'Received' : 'Sending'} Packet [${dir === 'in' ? 'From' : 'To'} ${n2ip(a)}:${port}/${dir === 'in' ? 'To' : 'From'} ${n2ip(b)}:${port}/VRF i0:f0]`;
+const retrans = (peer, me, port) => `IKEv2:${SID}:Retransmitting packet [To ${n2ip(peer)}:${port}/From ${n2ip(me)}:${port}/VRF i0:f0]\nIKEv2-ERROR:${SID}:: Maximum number of retransmissions reached`;
+const aclLog = (acl, src, dst, port) => `%SEC-6-IPACCESSLOGP: list ${acl} denied udp ${n2ip(src)}(${port}) -> ${n2ip(dst)}(${port}), 1 packet`;
+const notify = n => `IKEv2-ERROR:${SID}:: Received NOTIFY payload: ${n}`;
 function nego(L, X, p) {
-  const x = L.R[X], peer = p.peer, Y = byPub(L, peer);
+  const x = L.R[X], peer = p.peer, Y = byPub(L, peer), lx = locIp(L, X);
   const E = (stage, ix, iy) => ({ ok: false, stage, ix, iy, Y });
-  if (p.missingProf) return E('cfg', `IKEv2-ERROR: IPsec profile ${p.ipsp} introuvable — tunnel protection sans profil`);
-  if (!p.prof || !x.prof[p.prof]) return E('cfg', `IKEv2-ERROR: Aucun profil IKEv2 attaché à ${p.kind === 'vti' ? 'l\'ipsec profile de ' + longIf(p.ifn) : 'la crypto map ' + p.map + ' ' + p.seq} — négociation impossible`);
-  if (!Y) return E('timeout', `IKEv2-ERROR:(SESSION ID = 1,SA ID = 1):: Maximum number of retransmissions reached — no response from ${n2ip(peer)}:500`);
-  const y = L.R[Y], px = pubIp(L, X);
+  if (p.missingProf) return E('cfg', `IKEv2-ERROR:: Tunnel protection: IPsec profile ${p.ipsp} does not exist`);
+  if (!p.prof || !x.prof[p.prof]) return E('cfg', `IKEv2-ERROR:: No IKEv2 profile attached to ${p.kind === 'vti' ? 'IPsec profile ' + p.ipsp : 'crypto map ' + p.map + ' ' + p.seq}`);
+  if (!Y) return E('timeout', retrans(peer, lx, 500));
+  const y = L.R[Y], px = pubIp(L, X), ly = locIp(L, Y), aclY = y.ifs[wanOf(L, Y)].aclIn;
   const nt = natted(L, X) || natted(L, Y);
   const r5 = reach(L, X, Y, 500);
-  if (r5 !== 'ok') return E('timeout', `IKEv2-ERROR:(SESSION ID = 1,SA ID = 1):: Maximum number of retransmissions reached — no response from ${n2ip(peer)}:500${r5.startsWith('acl:') ? '' : ''}`, r5 === 'acl:' + Y ? `%SEC-6-IPACCESSLOGP: list ${y.ifs[wanOf(L, Y)].aclIn} denied udp ${n2ip(px)}(500) -> ${n2ip(y.ifs[wanOf(L, Y)].ip)}(500)` : null);
-  // proposals
+  if (r5 !== 'ok') return E('timeout', retrans(peer, lx, 500), r5 === 'acl:' + Y ? aclLog(aclY, px, ly, 500) : null);
   let ch = null;
   for (const a of propsOf(x)) { for (const b of propsOf(y)) { const enc = a.enc.find(v => b.enc.includes(v)), int = a.int.find(v => b.int.includes(v)), grp = a.grp.find(v => b.grp.includes(v)); if (enc && int && grp) { ch = { enc, int, grp }; break; } } if (ch) break; }
   const pfx = propsOf(x)[0] || DEFPROP, pfy = propsOf(y)[0] || DEFPROP;
-  if (!ch) return E('sa_init', `IKEv2-ERROR:(SA ID = 1):Received NOTIFY payload: NO_PROPOSAL_CHOSEN from ${n2ip(peer)}`, `IKEv2-ERROR: IKE_SA_INIT de ${n2ip(px)} rejeté — proposition reçue ${pfx.enc.join(',')}/${pfx.int.join(',')}/DH ${pfx.grp.join(',')}, locale ${pfy.enc.join(',')}/${pfy.int.join(',')}/DH ${pfy.grp.join(',')}`);
-  if (nt) { const r45 = reach(L, X, Y, 4500); if (r45 !== 'ok') return E('auth', `IKEv2-ERROR:(SESSION ID = 1,SA ID = 1):: NAT détecté — bascule sur UDP 4500 : no response from ${n2ip(peer)}:4500`, r45 === 'acl:' + Y ? `%SEC-6-IPACCESSLOGP: list ${y.ifs[wanOf(L, Y)].aclIn} denied udp ${n2ip(px)}(4500) -> ${n2ip(y.ifs[wanOf(L, Y)].ip)}(4500)` : null); }
-  // auth
+  if (!ch) return E('sa_init', `${pkt('in', peer, lx, 500)}\n${notify('NO_PROPOSAL_CHOSEN')}`, `IKEv2:${SID}:Received Policies:\n Proposal 1: ${propTxt(pfx)}\nIKEv2:${SID}:Failed to find a matching policy\nIKEv2:${SID}:Expected Policies:\n Proposal 1: ${propTxt(pfy)}\n${pkt('out', px, ly, 500)}\nIKEv2:${SID}:Sending NOTIFY: NO_PROPOSAL_CHOSEN`);
+  if (nt) { const r45 = reach(L, X, Y, 4500); if (r45 !== 'ok') return E('auth', `IKEv2:${SID}:NAT detected float to init port 4500, resp port 4500\n${retrans(peer, lx, 4500)}`, r45 === 'acl:' + Y ? aclLog(aclY, px, ly, 4500) : null); }
   const pfX = x.prof[p.prof];
-  if (pfX.authL !== 'pre-share' || pfX.authR !== 'pre-share') return E('auth', `IKEv2-ERROR: Profil ${p.prof} : méthode d'authentification locale/distante non configurée`);
+  if (pfX.authL !== 'pre-share' || pfX.authR !== 'pre-share') return E('auth', `IKEv2-ERROR:${SID}:: Authentication method not configured in IKEv2 profile ${p.prof}`);
   const kx = pskFor(x, p.prof, peer);
-  if (!kx) return E('auth', `IKEv2-ERROR:(SA ID = 1):: Failed to locate an item in the database — pas de pre-shared key pour ${n2ip(peer)} dans le keyring`);
+  if (!kx) return E('auth', `IKEv2:% Getting preshared key from profile keyring ${pfX.kr || 'none'}\nIKEv2-ERROR:${SID}:: Failed to locate an item in the database`);
   const ypn = Object.keys(y.prof).find(n => (y.prof[n].match || []).some(m => netOf(px, m.mask) === netOf(m.ip, m.mask)));
-  if (!ypn) return E('auth', `IKEv2-ERROR:(SA ID = 1):Received NOTIFY payload: AUTHENTICATION_FAILED from ${n2ip(peer)}`, `IKEv2-ERROR:(SA ID = 1):: Failed to locate an item in the database — aucun profil IKEv2 ne correspond à l'identité ${n2ip(px)}`);
+  if (!ypn) return E('auth', notify('AUTHENTICATION_FAILED'), `IKEv2:${SID}:Searching policy based on peer's identity '${n2ip(px)}' of type 'IPv4 address'\nIKEv2-ERROR:${SID}:: Failed to find a matching IKEv2 profile\nIKEv2:${SID}:Sending NOTIFY: AUTHENTICATION_FAILED`);
   const ky = pskFor(y, ypn, px);
-  if (!ky || ky !== kx) return E('auth', `IKEv2-ERROR:(SA ID = 1):Received NOTIFY payload: AUTHENTICATION_FAILED from ${n2ip(peer)}`, `IKEv2-ERROR:(SA ID = 1):: Auth exchange failed — ${ky ? 'pre-shared key différente' : 'pas de pre-shared key'} pour ${n2ip(px)}`);
-  // child
+  if (!ky || ky !== kx) return E('auth', notify('AUTHENTICATION_FAILED'), `IKEv2:${SID}:Verify peer's authentication data\n${ky ? `IKEv2-ERROR:${SID}:: Failed to verify peer's authentication data` : `IKEv2:% Getting preshared key from profile keyring ${y.prof[ypn].kr || 'none'}\nIKEv2-ERROR:${SID}:: Failed to locate an item in the database`}\nIKEv2-ERROR:${SID}:: Auth exchange failed`);
   const q = policies(L, y).find(z => z.peer === px);
-  if (!q) return E('child', `IKEv2-ERROR:(SA ID = 1):Received NOTIFY payload: TS_UNACCEPTABLE from ${n2ip(peer)}`, `IKEv2-ERROR: Aucun tunnel ni crypto map vers ${n2ip(px)} — Child SA refusée`);
+  if (!q) return E('child', notify('TS_UNACCEPTABLE'), `IKEv2-ERROR:${SID}:: No crypto map or tunnel interface matches peer ${n2ip(px)}\nIKEv2:${SID}:Sending NOTIFY: TS_UNACCEPTABLE`);
   const tx = x.tset[p.tset], ty = y.tset[q.tset];
-  if (!tx || !ty || tx.enc !== ty.enc || tx.int !== ty.int || tx.mode !== ty.mode) return E('child', `IKEv2-ERROR:(SA ID = 1):Received NOTIFY payload: NO_PROPOSAL_CHOSEN from ${n2ip(peer)} (Child SA)`, `IKEv2-ERROR: Child SA de ${n2ip(px)} rejetée — transform set ${tx ? tx.enc + ' ' + tx.int : '?'} reçu, local ${ty ? ty.enc + ' ' + ty.int : 'aucun'}`);
+  if (!tx || !ty || tx.enc !== ty.enc || tx.int !== ty.int || tx.mode !== ty.mode) return E('child', notify('NO_PROPOSAL_CHOSEN'), `IKEv2-ERROR:${SID}:: IPsec policy invalid: received ESP ${tx ? espName(tx.enc) + ' ' + (tx.int || '') : 'none'}, transform set ${ty ? espName(ty.enc) + ' ' + (ty.int || '') : 'none'} configured\nIKEv2:${SID}:Sending NOTIFY: NO_PROPOSAL_CHOSEN`);
   const t0 = p.ts[0];
   const okTs = t0 && q.ts.some(t => t.s === t0.d && t.sw === t0.dw && t.d === t0.s && t.dw === t0.sw);
-  if (!okTs) return E('child', `IKEv2-ERROR:(SA ID = 1):Received NOTIFY payload: TS_UNACCEPTABLE from ${n2ip(peer)}`, `IKEv2-ERROR: Proxy identities non acceptées — reçu ${t0 ? tsKey(t0) : 'aucun'}, local ${q.ts[0] ? tsKey(q.ts[0]) : 'aucun'}`);
+  if (!okTs) return E('child', notify('TS_UNACCEPTABLE'), `IKEv2-ERROR:${SID}:: Traffic selectors not acceptable: received ${tsTxt(t0)}, configured ${tsTxt(q.ts[0])}\nIKEv2:${SID}:Sending NOTIFY: TS_UNACCEPTABLE`);
   return { ok: true, Y, q, ch, tset: tx, nt, profY: ypn };
 }
 function compute(L) {
@@ -179,7 +187,7 @@ function compute(L) {
   } else { const ne = {}; for (const e of C.errs) ne[e.rn + '|' + e.msg] = 1; L.st.errs = ne; for (const k in cur) L.st.t[k] = Date.now(); }
   L.st.up = cur;
 }
-function emit(L, rn, line, sys) { const r = L.R[rn]; if (L.quiet) return; const s = stamp() + line; if (sys) { r.log.push(s); if (r.log.length > 200) r.log.shift(); } if (!L.mute) r.out.push(s); }
+function emit(L, rn, line, sys) { const r = L.R[rn]; if (L.quiet) return; for (const ln of String(line).split('\n')) { const s = /^ /.test(ln) ? ln : stamp() + ln; if (sys) { r.log.push(s); if (r.log.length > 200) r.log.shift(); } if (!L.mute) r.out.push(s); } }
 
 // ---------------------------------------------------------------- plan de données
 const hostOf = (L, ip) => (L.spec.hosts || []).find(h => ip2n(h.ip) === ip);
@@ -195,7 +203,7 @@ function carry(L, R, pk, trace) {
       const peer = sa.a === R ? sa.b : sa.a; trace.push({ sa: sa.key, from: R, to: peer }); R = peer; continue;
     }
     if (out.name === wanOf(L, R)) {
-      for (const n of r.nat) if (n.ifn === out.name && !pk.nat && aclPermits(r, n.acl, { ...pk, proto: 'ip' }) && r.acl[n.acl]) { pk = { ...pk, osrc: pk.src, src: out.ip, nat: true }; trace.push({ nat: R }); break; }
+      for (const n of r.nat) if (n.ifn === out.name && !pk.nat && aclPermits(r, n.acl, { ...pk, proto: 'ip' }) && r.acl[n.acl]) { trace.push({ nat: R, l: pk.src, g: out.ip, o: pk.dst }); pk = { ...pk, osrc: pk.src, src: out.ip, nat: true }; break; }
       if (out.cmap && r.cmap[out.cmap]) {
         let hit = null;
         for (const p of L.c.pol[R]) if (p.kind === 'cmap' && p.ifn === out.name && aclMatch(r, p.acl, { ...pk, proto: 'ip' }) === 'permit') { hit = p; break; }
@@ -242,7 +250,7 @@ function aclEntry(r, name, a, n, seqIn) {
   if ((a[j] || '').toLowerCase() === 'eq') { const v = a[j + 1]; port = /^\d+$/.test(v) ? +v : PORTS[(v || '').toLowerCase()]; if (port == null) return INV; }
   const list = r.acl[name] ||= [];
   if (seq == null) seq = (list.length ? Math.max(...list.map(e => e.seq)) : 0) + 10;
-  const ent = { seq, act, proto, s: s.ip, sw: s.w, d: d.ip, dw: d.w, port };
+  const ent = { seq, act, proto, s: s.ip, sw: s.w, d: d.ip, dw: d.w, port, log: a.slice(j).some(x => /^log$/i.test(x)) };
   if (n) { const k = list.findIndex(e => e.act === act && e.proto === proto && e.s === ent.s && e.sw === ent.sw && e.d === ent.d && e.dw === ent.dw && e.port === port); if (k >= 0) list.splice(k, 1); return ''; }
   const ex = list.findIndex(e => e.seq === seq); if (ex >= 0) list.splice(ex, 1);
   list.push(ent); return '';
@@ -263,13 +271,13 @@ const SHOW = [
   C_('show access-lists', S => showAcl(S), { rest: 1 }),
   C_('show ip nat translations', S => showNat(S)),
   C_('show interfaces', (S, a) => showIfs(S, a), { rest: 1 }),
-  C_('show logging', S => ['Syslog logging: enabled', '', 'Log Buffer (8192 bytes):', ...R_(S).log].join('\n')),
+  C_('show logging', S => { const n = R_(S).log.length; return ['Syslog logging: enabled (0 messages dropped, 0 messages rate-limited, 0 flushes, 0 overruns, xml disabled, filtering disabled)', '', 'No Active Message Discriminator.', '', '', 'No Inactive Message Discriminator.', '', '', `    Console logging: level debugging, ${n} messages logged, xml disabled,`, '                     filtering disabled', '    Monitor logging: level debugging, 0 messages logged, xml disabled,', '                     filtering disabled', `    Buffer logging:  level debugging, ${n} messages logged, xml disabled,`, '                    filtering disabled', '    Exception Logging: size (4096 bytes)', '    Count and timestamp logging messages: disabled', '    Persistent logging: disabled', '', 'Log Buffer (8192 bytes):', '', ...R_(S).log].join('\n'); }),
 ];
 const EXECC = [...SHOW, C_('ping', (S, a) => doPing(S, a), { rest: 1, ph: 'A.B.C.D [source <interface>]' }), C_('terminal length', () => '', { rest: 1 }), C_('exit', S => { S.mode = 'exec'; return ''; })];
 CMD.exec = [...EXECC, C_('enable', S => { S.mode = 'priv'; return ''; })];
 CMD.priv = [...EXECC, C_('enable', () => ''), C_('disable', S => { S.mode = 'exec'; return ''; }), C_('configure terminal', S => { S.mode = 'conf'; return 'Enter configuration commands, one per line.  End with CNTL/Z.'; }),
   C_('clear crypto session', S => { L_reset(S.L); return ''; }, { rest: 1 }), C_('clear crypto ikev2 sa', S => { L_reset(S.L); return ''; }, { rest: 1 }),
-  C_('debug crypto ikev2', S => { R_(S).dbg = true; for (const e of S.L.c.errs) if (e.rn === S.rn && !/^%SEC/.test(e.msg)) R_(S).out.push(stamp() + e.msg); return 'IKEv2 default debugging is on'; }, { rest: 1 }),
+  C_('debug crypto ikev2', S => { R_(S).dbg = true; for (const e of S.L.c.errs) if (e.rn === S.rn && !/^%SEC/.test(e.msg)) for (const ln of e.msg.split('\n')) R_(S).out.push(/^ /.test(ln) ? ln : stamp() + ln); return 'IKEv2 default debugging is on'; }, { rest: 1 }),
   C_('undebug all', S => { R_(S).dbg = false; return 'All possible debugging has been turned off'; }), C_('no debug all', S => { R_(S).dbg = false; return 'All possible debugging has been turned off'; }),
   C_('write memory', () => 'Building configuration...\n[OK]'), C_('copy running-config startup-config', () => 'Destination filename [startup-config]? \n[OK]')];
 function L_reset(L) { L.st.up = {}; compute(L); }
@@ -277,7 +285,7 @@ const ENDC = [C_('end', S => { S.mode = 'priv'; return ''; })];
 const toConf = S => { S.mode = 'conf'; return ''; };
 CMD.conf = [
   C_('hostname', (S, a, n) => { R_(S).host = n ? R_(S).name : a[0] || R_(S).host; return ''; }, { rest: 1, ph: 'WORD' }),
-  C_('interface', (S, a, n) => { const p = pIf(a); if (!p) return INV; const r = R_(S); if (n) { if (p.ifn.startsWith('Tu') && r.ifs[p.ifn]) delete r.ifs[p.ifn]; return ''; } if (!r.ifs[p.ifn]) { if (p.ifn.startsWith('Tu') || p.ifn.startsWith('Lo')) { r.ifs[p.ifn] = mkIf(p.ifn); S.mode = 'if'; S.ctx.ifn = p.ifn; return p.ifn.startsWith('Tu') ? `${stamp()}%LINEPROTO-5-UPDOWN: Line protocol on Interface ${longIf(p.ifn)}, changed state to down` : ''; } return `% Interface ${longIf(p.ifn)} absente sur ce routeur`; } S.mode = 'if'; S.ctx.ifn = p.ifn; return ''; }, { rest: 1, ph: '<interface>' }),
+  C_('interface', (S, a, n) => { const p = pIf(a); if (!p) return INV; const r = R_(S); if (n) { if (p.ifn.startsWith('Tu') && r.ifs[p.ifn]) delete r.ifs[p.ifn]; return ''; } if (!r.ifs[p.ifn]) { if (p.ifn.startsWith('Tu') || p.ifn.startsWith('Lo')) { r.ifs[p.ifn] = mkIf(p.ifn); S.mode = 'if'; S.ctx.ifn = p.ifn; return p.ifn.startsWith('Tu') ? `${stamp()}%LINEPROTO-5-UPDOWN: Line protocol on Interface ${longIf(p.ifn)}, changed state to down` : ''; } return INV; } S.mode = 'if'; S.ctx.ifn = p.ifn; return ''; }, { rest: 1, ph: '<interface>' }),
   C_('ip route', (S, a, n) => { const p = ip2n(a[0]), m = ip2n(a[1]); if (p == null || m == null || !validMask(m)) return INV; const r = R_(S); let nh = null, ifn = null; if (n && a.length === 2) { const pp0 = netOf(p, m); r.routes = r.routes.filter(s => !(s.p === pp0 && s.m === m)); return ''; } const q = pIf(a.slice(2)); if (q) { ifn = q.ifn; if (a[2 + q.used]) nh = ip2n(a[2 + q.used]); } else { nh = ip2n(a[2]); if (nh == null) return INV; } const pp = netOf(p, m); r.routes = r.routes.filter(s => !(s.p === pp && s.m === m && (n ? true : (s.nh === nh && s.ifn === ifn)))); if (!n) r.routes.push({ p: pp, m, nh, ifn }); return ''; }, { rest: 1, ph: 'A.B.C.D A.B.C.D <next-hop|interface>' }),
   C_('ip access-list extended', (S, a, n) => { if (!a[0]) return INV; if (n) { delete R_(S).acl[a[0]]; return ''; } R_(S).acl[a[0]] ||= []; S.mode = 'acl'; S.ctx.acl = a[0]; return ''; }, { rest: 1, ph: 'NOM' }),
   C_('ip nat inside source list', (S, a, n) => { const name = a[0]; if (!name || !/^int/i.test(a[1] || '')) return '% Syntaxe : ip nat inside source list ACL interface <if> overload'; const p = pIf(a.slice(2)); if (!p) return INV; const r = R_(S); r.nat = r.nat.filter(x => x.acl !== name); if (!n) r.nat.push({ acl: name, ifn: p.ifn }); return ''; }, { rest: 1 }),
@@ -296,7 +304,7 @@ CMD.if = [
   C_('description', (S, a, n) => { curIf(S).desc = n ? '' : a.join(' '); return ''; }, { rest: 1 }),
   C_('ip nat inside', (S, a, n) => { curIf(S).natIn = !n; return ''; }), C_('ip nat outside', (S, a, n) => { curIf(S).natOut = !n; return ''; }),
   C_('ip access-group', (S, a, n) => { if (n) { curIf(S).aclIn = null; return ''; } if (!a[0] || !/^in$/i.test(a[1] || '')) return '% Ce simulateur gère : ip access-group NOM in'; curIf(S).aclIn = a[0]; return ''; }, { rest: 1, ph: 'NOM in' }),
-  C_('crypto map', (S, a, n) => { const i = curIf(S); if (n) { i.cmap = null; return ''; } if (!a[0]) return INV; i.cmap = a[0]; return `${stamp()}%CRYPTO-6-GDOI_ON_OFF: ISAKMP is ON`; }, { rest: 1, ph: 'NOM' }),
+  C_('crypto map', (S, a, n) => { const i = curIf(S); if (n) { i.cmap = null; return ''; } if (!a[0]) return INV; i.cmap = a[0]; return `${stamp()}%CRYPTO-6-ISAKMP_ON_OFF: ISAKMP is ON`; }, { rest: 1, ph: 'NOM' }),
   C_('tunnel source', (S, a, n) => { const i = curIf(S); if (n) { i.tun.src = null; return ''; } const p = pIf(a); if (!p) return INV; i.tun.src = p.ifn; return ''; }, { rest: 1, ph: '<interface>' }),
   C_('tunnel destination', (S, a, n) => { const i = curIf(S); if (n) { i.tun.dst = null; return ''; } const ip = ip2n(a[0]); if (ip == null) return INV; i.tun.dst = ip; return ''; }, { rest: 1, ph: 'A.B.C.D' }),
   C_('tunnel mode ipsec ipv4', (S, a, n) => { curIf(S).tun.ipsec = !n; return ''; }), C_('tunnel mode gre ip', (S, a, n) => { curIf(S).tun.ipsec = false; return ''; }),
@@ -357,7 +365,6 @@ function exec(S, line) {
   if (mode === 'acl' && /^\d+$/.test(t[0])) { const r = R_(S), list = r.acl[S.ctx.acl] ||= []; let o2; if (neg && t.length === 1) { const k = list.findIndex(e => e.seq === +t[0]); if (k >= 0) list.splice(k, 1); o2 = ''; } else o2 = aclEntry(r, S.ctx.acl, t, neg); if (o2 === INV) o2 = caret(S, line, 1); if (!L.quiet) compute(L); return { out: o2 }; }
   let res = resolve(CMD[mode] || [], t);
   if (!res.c && mode !== 'conf' && isCfg(mode)) { const r2 = resolve(CMD.conf, t); if (r2.c && r2.c.w[0] !== 'exit' && r2.c.w[0] !== 'end') { S.mode = 'conf'; res = r2; } }
-  if (!res.c && mode === 'exec') { const r3 = resolve(CMD.priv, t); if (r3.c) return { out: '% Commande disponible en mode privilégié — tape « enable » d\'abord.' }; }
   if (!res.c) { if (res.err === 'amb') return { out: `% Ambiguous command:  "${line.trim()}"` }; if (res.err === 'inc') return { out: '% Incomplete command.' }; return { out: caret(S, (neg ? 'no ' : '') + cmd, res.pos + (neg ? 1 : 0)) }; }
   let o = res.c.f(S, res.args, neg);
   if (o === INV) o = caret(S, cmd, t.length - 1 + (neg ? 1 : 0));
@@ -380,8 +387,9 @@ function complete(S, line) { if (/\s$/.test(line) || !line.trim()) return null; 
 
 // ---------------------------------------------------------------- show
 const acs = (ip, w) => w === 0xFFFFFFFF ? 'any' : w === 0 ? 'host ' + n2ip(ip) : n2ip(ip) + ' ' + n2ip(w);
+const aclLine = e => `${e.act} ${e.proto} ${acs(e.s, e.sw)} ${acs(e.d, e.dw)}${e.port != null ? ' eq ' + e.port : ''}${e.log ? ' log' : ''}`;
 function showRun(S) {
-  const r = R_(S), o = ['Building configuration...', '', 'Current configuration : 2271 bytes', '!', 'hostname ' + r.host, '!'];
+  const r = R_(S), o = ['!', 'version 17.9', 'service timestamps debug datetime msec', 'service timestamps log datetime msec', '!', 'hostname ' + r.host, '!'];
   for (const [n, p] of Object.entries(r.prop)) o.push('crypto ikev2 proposal ' + n, ...(p.enc.length ? [' encryption ' + p.enc.join(' ')] : []), ...(p.int.length ? [' integrity ' + p.int.join(' ')] : []), ...(p.grp.length ? [' group ' + p.grp.join(' ')] : []), '!');
   for (const [n, p] of Object.entries(r.pol)) o.push('crypto ikev2 policy ' + n, ...p.props.map(x => ' proposal ' + x), '!');
   for (const [n, k] of Object.entries(r.kr)) { o.push('crypto ikev2 keyring ' + n); for (const [pn, p] of Object.entries(k.peers)) o.push(' peer ' + pn, ...(p.addr != null ? ['  address ' + n2ip(p.addr) + (p.mask !== 0xFFFFFFFF ? ' ' + n2ip(p.mask) : '')] : []), ...(p.psk ? ['  pre-shared-key ' + p.psk] : []), ' !'); o.push('!'); }
@@ -399,50 +407,78 @@ function showRun(S) {
   for (const n of r.nat) o.push(`ip nat inside source list ${n.acl} interface ${longIf(n.ifn)} overload`);
   for (const s of r.routes) o.push(`ip route ${n2ip(s.p)} ${n2ip(s.m)}${s.ifn ? ' ' + longIf(s.ifn) : ''}${s.nh != null ? ' ' + n2ip(s.nh) : ''}`);
   o.push('!');
-  for (const [n, a] of Object.entries(r.acl)) { o.push('ip access-list extended ' + n); for (const e of a.slice().sort((x, y) => x.seq - y.seq)) o.push(` ${e.act} ${e.proto} ${acs(e.s, e.sw)} ${acs(e.d, e.dw)}${e.port != null ? ' eq ' + e.port : ''}`); o.push('!'); }
-  o.push('end'); return o.join('\n');
+  for (const [n, a] of Object.entries(r.acl)) { o.push('ip access-list extended ' + n); for (const e of a.slice().sort((x, y) => x.seq - y.seq)) o.push(' ' + aclLine(e)); o.push('!'); }
+  o.push('end');
+  const body = o.join('\n');
+  return `Building configuration...\n\nCurrent configuration : ${body.length + 1} bytes\n${body}`;
 }
-function showIpBrief(S) { const r = R_(S); return ['Interface              IP-Address      OK? Method Status                Protocol', ...Object.values(r.ifs).sort((a, b) => a.name.localeCompare(b.name)).map(i => pad(longIf(i.name), 23) + pad(i.ip != null ? n2ip(i.ip) : 'unassigned', 16) + 'YES manual ' + pad(i.shut ? 'administratively down' : 'up', 22) + (i.shut ? 'down' : (i.name.startsWith('Tu') ? (ifUp(S.L, r, i) ? 'up' : 'down') : 'up')))].join('\n'); }
+function showIpBrief(S) { const r = R_(S); return ['Interface              IP-Address      OK? Method Status                Protocol', ...Object.values(r.ifs).sort((a, b) => a.name.localeCompare(b.name)).map(i => pad(longIf(i.name), 23) + pad(i.ip != null ? n2ip(i.ip) : 'unassigned', 16) + (i.ip != null ? 'YES manual ' : 'YES unset  ') + pad(i.shut ? 'administratively down' : 'up', 22) + pad(i.shut ? 'down' : (i.name.startsWith('Tu') ? (ifUp(S.L, r, i) ? 'up' : 'down') : 'up'), 8))].join('\n'); }
+const ROUTE_CODES = `Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area 
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override, p - overrides from PfR`;
+const classLen = p => { const o = p >>> 24; return o < 128 ? 8 : o < 192 ? 16 : 24; };
 function showRoute(S) {
   const rb = rib(S.L, R_(S)).sort((a, b) => a.p - b.p || a.m - b.m); const def = rb.find(e => e.p === 0 && e.m === 0);
-  return ['Codes: L - local, C - connected, S - static, O - OSPF, * - candidate default', '', def ? `Gateway of last resort is ${def.nh != null ? n2ip(def.nh) : '0.0.0.0'} to network 0.0.0.0` : 'Gateway of last resort is not set', '', ...rb.map(e => `${pad(e.code + (e.p === 0 && e.m === 0 ? '*' : ''), 6)}${n2ip(e.p)}/${bits(e.m)} ${e.code === 'S' ? `[1/0] via ${e.nh != null ? n2ip(e.nh) + (e.ifn ? ', ' + longIf(e.ifn) : '') : longIf(e.ifn)}` : 'is directly connected, ' + longIf(e.ifn)}`)].join('\n');
+  const o = [ROUTE_CODES, '', def ? `Gateway of last resort is ${def.nh != null ? n2ip(def.nh) : '0.0.0.0'} to network 0.0.0.0` : 'Gateway of last resort is not set', ''];
+  const tail = (e, withLen) => `${n2ip(e.p)}${withLen ? '/' + bits(e.m) : ''} ${e.code === 'S' && e.nh != null ? `[1/0] via ${n2ip(e.nh)}${e.ifn && !e.auto ? ', ' + longIf(e.ifn) : ''}` : 'is directly connected, ' + longIf(e.ifn)}`;
+  const groups = new Map();
+  for (const e of rb) { if (e.p === 0 && e.m === 0) { o.push(pad('S*', 6) + tail(e, true)); continue; } const cl = classLen(e.p), k = netOf(e.p, len2mask(cl)) + '/' + cl; if (!groups.has(k)) { groups.set(k, []); o.push({ k }); } groups.get(k).push(e); }
+  return o.flatMap(x => { if (typeof x === 'string') return [x]; const g = groups.get(x.k), [maj, cl] = x.k.split('/'); if (g.every(e => bits(e.m) <= +cl)) return g.map(e => pad(e.code, 6) + tail(e, true)); const masks = new Set(g.map(e => e.m)); const var_ = masks.size > 1; return [`      ${n2ip(+maj)}/${var_ ? cl : bits(g[0].m)} is ${var_ ? 'variably subnetted' : 'subnetted'}, ${g.length} subnet${g.length > 1 ? 's' : ''}${var_ ? `, ${masks.size} masks` : ''}`, ...g.map(e => pad(e.code, 9) + tail(e, var_))]; }).join('\n');
 }
 const mySas = S => S.L.c.sa.filter(s => s.a === S.rn || s.b === S.rn);
+const spiOf = (sa, rn) => hash(sa.key + rn) & 0x7FFFFFFF;
 function showIkeSa(S) {
   const o = [' IPv4 Crypto IKEv2  SA ', '']; let k = 1;
-  for (const sa of mySas(S)) { const me = S.rn, peer = sa.a === me ? sa.b : sa.a, port = sa.nt ? 4500 : 500; const up = Math.floor((Date.now() - (S.L.st.t[sa.key] || Date.now())) / 1000); o.push('Tunnel-id Local                 Remote                fvrf/ivrf            Status ', `${pad(k++, 10)}${pad(n2ip(pubIp(S.L, me)) + '/' + port, 22)}${pad(n2ip(pubIp(S.L, peer)) + '/' + port, 22)}${pad('none/none', 21)}READY  `, `      Encr: ${sa.ch.enc.toUpperCase().replace(/-(\d+)$/, ', keysize: $1')}, PRF: ${sa.ch.int.toUpperCase()}, Hash: ${sa.ch.int.toUpperCase()}, DH Grp:${sa.ch.grp}, Auth sign: PSK, Auth verify: PSK`, `      Life/Active Time: 86400/${up} sec`, ''); }
-  if (k === 1) o.push('(aucune IKE SA — consulte « debug crypto ikev2 » et « show logging »)');
+  for (const sa of mySas(S)) { const me = S.rn, peer = sa.a === me ? sa.b : sa.a, port = sa.nt ? 4500 : 500; const up = Math.floor((Date.now() - (S.L.st.t[sa.key] || Date.now())) / 1000); o.push('Tunnel-id Local                 Remote                fvrf/ivrf            Status ', `${pad(k++, 10)}${pad(n2ip(locIp(S.L, me)) + '/' + port, 22)}${pad(n2ip(pubIp(S.L, peer)) + '/' + port, 22)}${pad('none/none', 21)}READY  `, `      Encr: ${sa.ch.enc.toUpperCase().replace(/-(\d+)$/, ', keysize: $1')}, PRF: ${sa.ch.int.toUpperCase()}, Hash: ${sa.ch.int.toUpperCase()}, DH Grp:${sa.ch.grp}, Auth sign: PSK, Auth verify: PSK`, `      Life/Active Time: 86400/${up} sec`, ''); }
+  o.push('', ' IPv6 Crypto IKEv2  SA ', '');
   return o.join('\n');
 }
+const xform = t => `${espName(t.enc)} ${t.int && t.int !== 'gcm' ? t.int : ''}`.trim();
 function showIpsecSa(S) {
-  const r = R_(S), o = [];
+  const o = [], me = n2ip(locIp(S.L, S.rn));
   for (const p of S.L.c.pol[S.rn]) {
     const sa = S.L.c.byPol[S.rn + '|' + p.ifn + '|' + (p.seq || '')]; const c = sa ? ((S.L.st.cnt[sa.key] || {})[S.rn] || { enc: 0, dec: 0 }) : { enc: 0, dec: 0 };
-    const t = p.ts[0] || { s: 0, sw: 0xFFFFFFFF, d: 0, dw: 0xFFFFFFFF };
-    o.push(`interface: ${longIf(p.ifn)}`, `    Crypto map tag: ${p.kind === 'vti' ? longIf(p.ifn) + '-head-0' : p.map}, local addr ${n2ip(pubIp(S.L, S.rn))}`, '', '   protected vrf: (none)', `   local  ident (addr/mask/prot/port): (${n2ip(t.s)}/${n2ip(~t.sw >>> 0)}/0/0)`, `   remote ident (addr/mask/prot/port): (${n2ip(t.d)}/${n2ip(~t.dw >>> 0)}/0/0)`, `   current_peer ${n2ip(p.peer)} port ${sa && sa.nt ? 4500 : 500}`, `     PERMIT, flags={origin_is_acl,}`, `    #pkts encaps: ${c.enc}, #pkts encrypt: ${c.enc}, #pkts digest: ${c.enc}`, `    #pkts decaps: ${c.dec}, #pkts decrypt: ${c.dec}, #pkts verify: ${c.dec}`, '', `     local crypto endpt.: ${n2ip(pubIp(S.L, S.rn))}, remote crypto endpt.: ${n2ip(p.peer)}`, `     plaintext mtu 1438, path mtu 1500, ip mtu 1500, ip mtu idb ${longIf(wanOf(S.L, S.rn))}`);
-    if (sa) { const sp = hash(sa.key + S.rn) & 0x7FFFFFFF; o.push(`     current outbound spi: 0x${sp.toString(16).toUpperCase()}(${sp})`, `     PFS (Y/N): ${p.pfs ? 'Y' : 'N'}, DH group: ${p.pfs || 'none'}`, '', '     inbound esp sas:', `      spi: 0x${(sp ^ 0x5A5A5A).toString(16).toUpperCase()}`, `        transform: ${sa.tset.enc} ${sa.tset.int && sa.tset.int !== 'gcm' ? sa.tset.int : ''} ,`, `        in use settings ={${sa.tset.mode === 'tunnel' ? 'Tunnel' : 'Transport'}${sa.nt ? ' UDP-Encaps' : ''}, }`, `        sa timing: remaining key lifetime (k/sec): (4608000/3540)`, '', '     outbound esp sas:', `      spi: 0x${sp.toString(16).toUpperCase()}`, `        transform: ${sa.tset.enc} ${sa.tset.int && sa.tset.int !== 'gcm' ? sa.tset.int : ''} ,`, '');
-    } else o.push('     current outbound spi: 0x0(0)', '     PFS (Y/N): N, DH group: none', '', '     inbound esp sas:', '', '     outbound esp sas:', '');
+    const t = p.ts[0] || { s: 0, sw: 0xFFFFFFFF, d: 0, dw: 0xFFFFFFFF }, tag = p.kind === 'vti' ? longIf(p.ifn) + '-head-0' : p.map;
+    o.push(`interface: ${longIf(p.kind === 'vti' ? p.ifn : p.ifn)}`, `    Crypto map tag: ${tag}, local addr ${me}`, '', '   protected vrf: (none)', `   local  ident (addr/mask/prot/port): (${n2ip(t.s)}/${n2ip(~t.sw >>> 0)}/0/0)`, `   remote ident (addr/mask/prot/port): (${n2ip(t.d)}/${n2ip(~t.dw >>> 0)}/0/0)`, `   current_peer ${n2ip(p.peer)} port ${sa && sa.nt ? 4500 : 500}`, `     PERMIT, flags={origin_is_acl,}`, `    #pkts encaps: ${c.enc}, #pkts encrypt: ${c.enc}, #pkts digest: ${c.enc}`, `    #pkts decaps: ${c.dec}, #pkts decrypt: ${c.dec}, #pkts verify: ${c.dec}`, '    #pkts compressed: 0, #pkts decompressed: 0', '    #pkts not compressed: 0, #pkts compr. failed: 0', '    #pkts not decompressed: 0, #pkts decompress failed: 0', '    #send errors 0, #recv errors 0', '', `     local crypto endpt.: ${me}, remote crypto endpt.: ${n2ip(p.peer)}`, `     plaintext mtu ${sa && sa.nt ? 1422 : 1438}, path mtu 1500, ip mtu 1500, ip mtu idb ${longIf(wanOf(S.L, S.rn))}`);
+    if (sa) {
+      const sp = spiOf(sa, S.rn), si = spiOf(sa, S.rn === sa.a ? sa.b : sa.a), set = `${sa.tset.mode === 'tunnel' ? 'Tunnel' : 'Transport'}${sa.nt ? ' UDP-Encaps' : ''}`;
+      const esp = (spi, id) => [`      spi: 0x${spi.toString(16).toUpperCase()}(${spi})`, `        transform: ${xform(sa.tset)} ,`, `        in use settings ={${set}, }`, `        conn id: ${id}, flow_id: SW:${id - 2000}, sibling_flags 80000040, crypto map: ${tag}`, '        sa timing: remaining key lifetime (k/sec): (4608000/3540)', '        IV size: 16 bytes', '        replay detection support: Y', '        Status: ACTIVE(ACTIVE)', ''];
+      o.push(`     current outbound spi: 0x${sp.toString(16).toUpperCase()}(${sp})`, `     PFS (Y/N): ${p.pfs ? 'Y' : 'N'}, DH group: ${p.pfs || 'none'}`, '', '     inbound esp sas:', ...esp(si, 2001), '     inbound ah sas:', '', '     inbound pcp sas:', '', '     outbound esp sas:', ...esp(sp, 2002), '     outbound ah sas:', '', '     outbound pcp sas:', '');
+    } else o.push('     current outbound spi: 0x0(0)', '     PFS (Y/N): N, DH group: none', '', '     inbound esp sas:', '', '     inbound ah sas:', '', '     inbound pcp sas:', '', '     outbound esp sas:', '', '     outbound ah sas:', '', '     outbound pcp sas:', '');
   }
-  return o.length ? o.join('\n') : '(aucune politique IPsec configurée)';
-}
-function showSession(S) {
-  const o = ['Crypto session current status', ''];
-  for (const p of S.L.c.pol[S.rn]) { const sa = S.L.c.byPol[S.rn + '|' + p.ifn + '|' + (p.seq || '')]; o.push(`Interface: ${longIf(p.ifn)}`, `Profile: ${p.prof || '(aucun)'}`, `Session status: ${sa ? 'UP-ACTIVE' : 'DOWN'}`, `Peer: ${n2ip(p.peer)} port ${sa && sa.nt ? 4500 : 500}`, sa ? `  Session ID: 1  \n  IKEv2 SA: local ${n2ip(pubIp(S.L, S.rn))}/${sa.nt ? 4500 : 500} remote ${n2ip(p.peer)}/${sa.nt ? 4500 : 500} Active` : '  IKEv2 SA: none', `  IPSEC FLOW: permit ip ${p.ts[0] ? acs(p.ts[0].s, p.ts[0].sw) + ' ' + acs(p.ts[0].d, p.ts[0].dw) : '(aucun)'}`, `        Active SAs: ${sa ? 2 : 0}, origin: ${p.kind === 'vti' ? 'crypto map' : 'crypto map'}`, ''); }
   return o.join('\n');
 }
-function showProp(S) { const r = R_(S); const ps = Object.values(r.prop); const list = ps.length ? ps : [DEFPROP]; return list.map(p => ` IKEv2 proposal: ${p.name}${p === DEFPROP ? ' (proposition par défaut, utilisée faute de policy)' : ''}\n     Encryption : ${p.enc.join(' ').toUpperCase()}\n     Integrity  : ${p.int.join(' ').toUpperCase()}\n     PRF        : ${p.int.join(' ').toUpperCase()}\n     DH Group   : ${p.grp.map(g => 'DH_GROUP_' + g).join(' ')}`).join('\n\n'); }
-function showProf(S) { const r = R_(S); return Object.entries(r.prof).map(([n, p]) => `IKEv2 profile: ${n}\n Match criteria: \n  Fvrf: global\n  Remote identities:\n${p.match.map(m => `   address ${n2ip(m.ip)} ${n2ip(m.mask)}`).join('\n') || '   (aucune)'}\n Local identity: none\n Remote authentication method(s): ${p.authR || 'none'}\n Local authentication method: ${p.authL || 'none'}\n Keyring: ${p.kr || 'none'}`).join('\n\n') || '(aucun profil IKEv2)'; }
-function showTset(S) { return Object.entries(R_(S).tset).map(([n, t]) => `Transform set ${n}: { ${t.enc} ${t.int && t.int !== 'gcm' ? t.int : ''} }\n   will negotiate = { ${t.mode === 'tunnel' ? 'Tunnel' : 'Transport'},  },`).join('\n') || '(aucun transform-set)'; }
-function showCmap(S) { const r = R_(S); const o = []; for (const [n, m] of Object.entries(r.cmap)) for (const [s, e] of Object.entries(m.ent)) o.push(`Crypto Map IPv4 "${n}" ${s} ipsec-isakmp`, `        Peer = ${e.peer != null ? n2ip(e.peer) : '(aucun)'}`, `        IKEv2 Profile: ${e.ikprof || '(aucun)'}`, `        Extended IP access list ${e.acl || '(aucune)'}`, ...((r.acl[e.acl] || []).map(x => `            access-list ${e.acl} ${x.act} ${x.proto} ${acs(x.s, x.sw)} ${acs(x.d, x.dw)}`)), `        Transform sets={ ${e.tset || ''} }`, `        Interfaces using crypto map ${n}:`, ...Object.values(r.ifs).filter(i => i.cmap === n).map(i => '                ' + longIf(i.name)), ''); return o.join('\n') || '(aucune crypto map)'; }
-function showAcl(S) { const r = R_(S); return Object.entries(r.acl).map(([n, a]) => `Extended IP access list ${n}\n` + a.slice().sort((x, y) => x.seq - y.seq).map(e => `    ${e.seq} ${e.act} ${e.proto} ${acs(e.s, e.sw)} ${acs(e.d, e.dw)}${e.port != null ? ' eq ' + e.port : ''}`).join('\n')).join('\n') || ''; }
-function showNat(S) { const r = R_(S); const n = r.nat[0]; if (!n) return ''; const w = r.ifs[n.ifn]; return `Pro Inside global         Inside local          Outside local         Outside global\nicmp ${pad(n2ip(w.ip) + ':1', 22)}${pad('(trafic interne traduit)', 22)}`; }
-function showIfs(S, a) { const p = pIf(a); const r = R_(S); const list = p ? [r.ifs[p.ifn]].filter(Boolean) : Object.values(r.ifs); return list.map(i => `${longIf(i.name)} is ${i.shut ? 'administratively down' : 'up'}, line protocol is ${i.shut ? 'down' : i.name.startsWith('Tu') ? (ifUp(S.L, r, i) ? 'up' : 'down') : 'up'}${i.ip != null ? `\n  Internet address is ${n2ip(i.ip)}/${bits(i.mask)}` : ''}${i.name.startsWith('Tu') ? `\n  Tunnel source ${i.tun.src ? n2ip((r.ifs[i.tun.src] || {}).ip || 0) + ' (' + longIf(i.tun.src) + ')' : 'non défini'}, destination ${i.tun.dst != null ? n2ip(i.tun.dst) : 'non définie'}\n  Tunnel protocol/transport ${i.tun.ipsec ? 'IPSEC/IP' : 'GRE/IP'}\n  Tunnel protection via IPSec (profile "${i.tun.prot || 'aucun'}")` : ''}`).join('\n') || '% Invalid interface'; }
+const flow = t => t ? `${n2ip(t.s)}/${n2ip(~t.sw >>> 0)} ${n2ip(t.d)}/${n2ip(~t.dw >>> 0)}` : '0.0.0.0/0.0.0.0 0.0.0.0/0.0.0.0';
+function showSession(S) {
+  const o = ['Crypto session current status', ''], me = n2ip(locIp(S.L, S.rn));
+  for (const p of S.L.c.pol[S.rn]) { const sa = S.L.c.byPol[S.rn + '|' + p.ifn + '|' + (p.seq || '')], port = sa && sa.nt ? 4500 : 500; o.push(`Interface: ${longIf(p.ifn)}`, ...(sa && p.prof ? [`Profile: ${p.prof}`] : []), `Session status: ${sa ? 'UP-ACTIVE' : 'DOWN'}     `, `Peer: ${n2ip(p.peer)} port ${port} `, ...(sa ? ['  Session ID: 1  ', `  IKEv2 SA: local ${me}/${port} remote ${n2ip(p.peer)}/${port} Active `] : []), `  IPSEC FLOW: permit ip ${flow(p.ts[0])} `, `        Active SAs: ${sa ? 2 : 0}, origin: crypto map`, ''); }
+  return o.join('\n');
+}
+function showProp(S) { const r = R_(S); const ps = Object.values(r.prop); const list = ps.length ? ps : [DEFPROP]; return list.map(p => ` IKEv2 proposal: ${p.name} \n     Encryption : ${p.enc.join(' ').toUpperCase()}\n     Integrity  : ${p.int.join(' ').toUpperCase()}\n     PRF        : ${p.int.join(' ').toUpperCase()}\n     DH Group   : ${p.grp.map(dhName).join(' ')}`).join('\n\n'); }
+function showProf(S) { const r = R_(S); return Object.entries(r.prof).map(([n, p]) => `IKEv2 profile: ${n}\n Ref Count: 1\n Match criteria: \n  Fvrf: global\n  Local address/interface: none\n  Identities: \n${p.match.map(m => `   address ${n2ip(m.ip)} ${n2ip(m.mask)}`).join('\n') || '   none'}\n  Certificate maps: none\n Local identity: none\n Remote identity: none\n Local authentication method: ${p.authL || 'none'}\n Remote authentication method(s): ${p.authR || 'none'}\n EAP options: none\n Keyring: ${p.kr || 'none'}\n Trustpoint(s): none\n Lifetime: 86400 seconds\n DPD: disabled\n NAT-keepalive: disabled\n Ivrf: none\n Virtual-template: none`).join('\n\n'); }
+function showTset(S) { return Object.entries(R_(S).tset).map(([n, t]) => `Transform set ${n}: { ${xform(t)}  } \n   will negotiate = { ${t.mode === 'tunnel' ? 'Tunnel' : 'Transport'},  }, \n   `).join('\n'); }
+function showCmap(S) { const r = R_(S), L = S.L; const o = []; for (const [n, m] of Object.entries(r.cmap)) for (const [s, e] of Object.entries(m.ent)) { const sa = L.c.byPol[S.rn + '|' + (Object.values(r.ifs).find(i => i.cmap === n) || {}).name + '|' + s]; const t = r.tset[e.tset]; o.push(`Crypto Map IPv4 "${n}" ${s} ipsec-isakmp`, ...(e.peer != null ? [`\tPeer = ${n2ip(e.peer)}`] : []), ...(e.ikprof ? [`\tIKEv2 Profile: ${e.ikprof}`] : []), ...(e.acl ? [`\tExtended IP access list ${e.acl}`, ...((r.acl[e.acl] || []).slice().sort((x, y) => x.seq - y.seq).map(x => `\t    access-list ${e.acl} ${aclLine(x)}`))] : ['\tNo matching address list set.']), ...(sa ? [`\tCurrent peer: ${n2ip(e.peer)}`] : []), '\tSecurity association lifetime: 4608000 kilobytes/3600 seconds', '\tDualstack (Y/N): N', '\tResponder-Only (Y/N): N', `\tPFS (Y/N): ${e.pfs ? 'Y' : 'N'}`, '\tMixed-mode : Disabled', '\tTransform sets={ ', ...(e.tset ? [`\t\t${e.tset}:  { ${t ? xform(t) : ''}  } , `] : []), '\t}', `\tInterfaces using crypto map ${n}:`, ...Object.values(r.ifs).filter(i => i.cmap === n).map(i => '\t\t' + longIf(i.name)), ''); } return o.join('\n').replace(/\t/g, '        '); }
+function showAcl(S) { const r = R_(S); return Object.entries(r.acl).map(([n, a]) => `Extended IP access list ${n}\n` + a.slice().sort((x, y) => x.seq - y.seq).map(e => `    ${e.seq} ${aclLine(e)}${e.hits ? ` (${e.hits} match${e.hits > 1 ? 'es' : ''})` : ''}`).join('\n')).join('\n'); }
+function showNat(S) { const tr = R_(S).xlat || []; if (!tr.length) return ''; return ['Pro  Inside global         Inside local          Outside local         Outside global', ...tr.map(x => `icmp ${pad(x.g + ':' + x.id, 22)}${pad(x.l + ':' + x.id, 22)}${pad(x.o + ':' + x.id, 22)}${x.o}:${x.id}`), `Total number of translations: ${tr.length}`].join('\n'); }
+function showIfs(S, a) {
+  const p = pIf(a); const r = R_(S); if (a.length && !p) return INV; const list = p ? [r.ifs[p.ifn]].filter(Boolean) : Object.values(r.ifs).sort((x, y) => x.name.localeCompare(y.name)); if (!list.length) return INV;
+  return list.map(i => { const tu = i.name.startsWith('Tu'), lp = i.shut ? 'down' : tu ? (ifUp(S.L, r, i) ? 'up' : 'down') : 'up'; const mac = (hash(r.name + i.name) & 0xFFFFFF).toString(16).padStart(6, '0'); const src = r.ifs[i.tun.src];
+    return [`${longIf(i.name)} is ${i.shut ? 'administratively down' : 'up'}, line protocol is ${lp} `, tu ? '  Hardware is Tunnel' : `  Hardware is iGbE, address is 5254.00${mac.slice(0, 2)}.${mac.slice(2)} (bia 5254.00${mac.slice(0, 2)}.${mac.slice(2)})`, ...(i.desc ? ['  Description: ' + i.desc] : []), ...(i.ip != null ? [`  Internet address is ${n2ip(i.ip)}/${bits(i.mask)}`] : []), tu ? `  MTU 9938 bytes, BW 100 Kbit/sec, DLY 50000 usec, ` : '  MTU 1500 bytes, BW 1000000 Kbit/sec, DLY 10 usec, ', '     reliability 255/255, txload 1/255, rxload 1/255',
+      ...(tu ? [`  Encapsulation TUNNEL, loopback not set`, `  Keepalive not set`, `  Tunnel linestate evaluation ${lp}`, `  Tunnel source ${src && src.ip != null ? n2ip(src.ip) + ' (' + longIf(i.tun.src) + ')' : ''}, destination ${i.tun.dst != null ? n2ip(i.tun.dst) : ''}`, `  Tunnel protocol/transport ${i.tun.ipsec ? 'IPSEC/IP' : 'GRE/IP'}`, ...(i.tun.prot ? [`  Tunnel protection via IPSec (profile "${i.tun.prot}")`] : [])] : ['  Encapsulation ARPA, loopback not set', '  Full Duplex, 1000Mbps, link type is auto, media type is RJ45'])].join('\n'); }).join('\n');
+}
 function doPing(S, a) {
   const L = S.L, dst = ip2n(a[0] || ''); if (dst == null) return '% Unrecognized host or address.';
   let src = null; const si = a.findIndex(x => /^so/i.test(x));
   if (si >= 0) { const v = a.slice(si + 1); src = ip2n(v[0] || ''); if (src == null) { const p = pIf(v); if (p && R_(S).ifs[p.ifn]) src = R_(S).ifs[p.ifn].ip; } if (src == null) return '% Invalid source address'; }
   const r = ping(L, S.rn, dst, src); const ok = r.res === '!';
   if (ok) count(L, r.t, 5);
+  for (const x of r.t || []) if (x.nat) { const R = L.R[x.nat], tr = R.xlat ||= []; if (!tr.some(e => e.l === n2ip(x.l) && e.o === n2ip(x.o))) { tr.push({ g: n2ip(x.g), l: n2ip(x.l), o: n2ip(x.o), id: tr.length + 1 }); if (tr.length > 20) tr.shift(); } }
   return `Type escape sequence to abort.\nSending 5, 100-byte ICMP Echos to ${n2ip(dst)}, timeout is 2 seconds:${src != null ? '\nPacket sent with a source address of ' + n2ip(src) : ''}\n${ok ? '!!!!!' : r.res === 'U' ? 'U.U.U' : '.....'}\nSuccess rate is ${ok ? 100 : 0} percent (${ok ? 5 : 0}/5)${ok ? ', round-trip min/avg/max = 18/21/26 ms' : ''}`;
 }
 
@@ -457,21 +493,42 @@ const api = {
   aclHas: (L, rn, name, act, proto, port) => (L.R[rn].acl[name] || []).some(e => e.act === act && e.proto === proto && (port == null || e.port === port)),
 };
 function tabInfo(L, rn) { const n = L.c.sa.filter(s => s.a === rn || s.b === rn).length; return { ok: n > 0, label: n ? `${n} tunnel${n > 1 ? 's' : ''}` : 'aucun tunnel' }; }
-const legend = '<span class="full">tunnel UP</span><span class="stuck">tunnel configuré, DOWN</span><span class="idle">Internet</span>';
+const legend = '<span class="full">tunnel IPsec UP</span><span class="stuck">tunnel configuré, DOWN</span><span class="idle">lien Internet</span>';
 function drawTopo(svg, lab, L, sel, RT, esc) {
-  const P = lab.pos; let s = '';
-  const [cx, cy] = P.INET;
-  s += `<g class="inet"><ellipse cx="${cx}" cy="${cy}" rx="92" ry="46"/><text x="${cx}" y="${cy + 5}">Internet</text></g>`;
-  if (L.spec.cgnat) { const [x, y] = P.CGNAT; s += `<g class="cgn"><rect x="${x - 46}" y="${y - 16}" width="92" height="32" rx="8"/><text x="${x}" y="${y + 5}">CGNAT</text></g>`; }
-  for (const rn of Object.keys(L.R)) { const [x, y] = P[rn]; const w = L.R[rn].ifs[wanOf(L, rn)]; const via = natted(L, rn) ? P.CGNAT : [cx, cy]; s += `<line x1="${x}" y1="${y}" x2="${via[0]}" y2="${via[1]}" class="lk ${w && !w.shut ? 'idle' : 'down'}"/>`; if (natted(L, rn)) s += `<line x1="${via[0]}" y1="${via[1]}" x2="${cx}" y2="${cy}" class="lk idle"/>`; s += `<text x="${(x + via[0]) / 2}" y="${(y + via[1]) / 2 - 8}" class="tsn">${n2ip(pubIp(L, rn))}</text>`; }
-  for (const h of lab.hosts || []) { const [x, y] = P[h.name]; const [rx, ry] = P[h.r]; s += `<line x1="${x}" y1="${y}" x2="${rx}" y2="${ry}" class="lk full lan"/><g class="hostg"><rect x="${x - 22}" y="${y - 15}" width="44" height="30" rx="6"/><path d="M${x - 9},${y + 20}h18"/></g><text x="${x}" y="${y + 36}" class="tnm sm">${esc(h.name)}</text><text x="${x}" y="${y + 50}" class="trid">${h.ip}</text>`; }
+  const P = lab.pos, [cx, cy] = P.INET, bend = lab.bend || 80; let s = '';
+  const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  // Liens WAN (sous le nuage Internet), puis le nuage et le CGNAT par-dessus
+  let wan = '', lbl = '';
+  for (const rn of Object.keys(L.R)) {
+    const p = P[rn], w = L.R[rn].ifs[wanOf(L, rn)], cls = w && !w.shut ? 'idle' : 'down';
+    if (natted(L, rn)) {
+      const g = P.CGNAT; wan += `<line x1="${p[0]}" y1="${p[1]}" x2="${g[0]}" y2="${g[1]}" class="lk ${cls}"/><line x1="${g[0]}" y1="${g[1]}" x2="${cx}" y2="${cy}" class="lk idle"/>`;
+      const m = at(p, g, 0.6); lbl += `<text x="${m[0] + 10}" y="${m[1] + 4}" class="tsn" style="text-anchor:start">${w && w.ip != null ? n2ip(w.ip) : ''}</text>`;
+      const m2 = at(g, [cx, cy], 0.4); lbl += `<text x="${m2[0]}" y="${m2[1] - 9}" class="tsn">${n2ip(pubIp(L, rn))}</text>`;
+    } else {
+      wan += `<line x1="${p[0]}" y1="${p[1]}" x2="${cx}" y2="${cy}" class="lk ${cls}"/>`;
+      const m = at(p, [cx, cy], 0.6), right = p[0] > cx;
+      lbl += `<text x="${(m[0] + (right ? 9 : -9)).toFixed(1)}" y="${(m[1] + 4).toFixed(1)}" class="tsn" style="text-anchor:${right ? 'start' : 'end'}">${n2ip(pubIp(L, rn))}</text>`;
+    }
+  }
+  s += wan + `<g class="inet"><ellipse cx="${cx}" cy="${cy}" rx="86" ry="34"/><text x="${cx}" y="${cy + 5}">Internet</text></g>`;
+  if (L.spec.cgnat) { const [x, y] = P.CGNAT; s += `<g class="cgn"><rect x="${x - 40}" y="${y - 15}" width="80" height="30" rx="8"/><text x="${x}" y="${y + 4}">CGNAT</text></g>`; }
+  s += lbl;
+  // Postes et serveurs des LAN
+  for (const h of lab.hosts || []) { const [x, y] = P[h.name]; const [rx, ry] = P[h.r]; s += `<line x1="${x}" y1="${y}" x2="${rx}" y2="${ry}" class="lk full lan"/><g class="hostg"><rect x="${x - 22}" y="${y - 15}" width="44" height="30" rx="6"/><path d="M${x - 9},${y + 20}h18"/></g><text x="${x}" y="${y + 38}" class="tnm sm">${esc(h.name)}</text><text x="${x}" y="${y + 52}" class="trid">${h.ip}</text>`; }
+  // Tunnels : arc écarté du nuage Internet, étiquette au sommet
   const drawn = new Set();
   for (const rn of Object.keys(L.R)) for (const p of L.c.pol[rn]) {
     const Y = byPub(L, p.peer); if (!Y || !P[Y]) continue; const k = [rn, Y].sort().join(); const sa = L.c.byPol[rn + '|' + p.ifn + '|' + (p.seq || '')];
-    if (drawn.has(k) && !sa) continue; drawn.add(k);
-    const [x1, y1] = P[rn], [x2, y2] = P[Y]; const mx = (x1 + x2) / 2, my = Math.min(y1, y2) - 70 - (lab.arc || 0);
-    s += `<path d="M${x1},${y1 - 24} Q${mx},${my} ${x2},${y2 - 24}" class="tun ${sa ? 'up' : 'down'}"/>${sa ? `<circle r="5" class="tpk"><animateMotion dur="2.2s" repeatCount="indefinite" path="M${x1},${y1 - 24} Q${mx},${my} ${x2},${y2 - 24}"/></circle>` : ''}<text x="${mx}" y="${(y1 + y2) / 2 - 48 - (lab.arc || 0) / 2}" class="tunl ${sa ? 'up' : ''}">${sa ? 'IPsec UP' + (sa.nt ? ' · NAT-T 4500' : '') : 'tunnel DOWN'}</text>`;
+    if (drawn.has(k)) continue; const saAny = sa || L.c.sa.find(z => [z.a, z.b].sort().join() === k); drawn.add(k);
+    const a = P[rn], b = P[Y], mid = at(a, b, 0.5); let nx = mid[0] - cx, ny = mid[1] - cy; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    const c = [mid[0] + nx * bend, mid[1] + ny * bend];
+    const off = (q) => { const dx = c[0] - q[0], dy = c[1] - q[1], d = Math.hypot(dx, dy) || 1; return [q[0] + dx / d * 28, q[1] + dy / d * 28]; };
+    const a2 = off(a), b2 = off(b), d = `M${a2[0].toFixed(1)},${a2[1].toFixed(1)} Q${c[0].toFixed(1)},${c[1].toFixed(1)} ${b2[0].toFixed(1)},${b2[1].toFixed(1)}`;
+    const top = [0.25 * a2[0] + 0.5 * c[0] + 0.25 * b2[0] + nx * 14, 0.25 * a2[1] + 0.5 * c[1] + 0.25 * b2[1] + ny * 14 + 4];
+    s += `<path d="${d}" class="tun ${saAny ? 'up' : 'down'}"${saAny ? '' : ' style="stroke:var(--amber);opacity:.85"'}/>${saAny ? `<circle r="5" class="tpk"><animateMotion dur="2.2s" repeatCount="indefinite" path="${d}"/></circle>` : ''}<text x="${top[0].toFixed(1)}" y="${top[1].toFixed(1)}" class="tunl ${saAny ? 'up' : ''}"${saAny ? '' : ' style="fill:var(--amber)"'}>${saAny ? 'IPsec UP' + (saAny.nt ? ' · NAT-T 4500' : '') : 'tunnel DOWN'}</text>`;
   }
+  // Routeurs (cliquables)
   for (const rn of Object.keys(L.R)) { const [x, y] = P[rn]; const n = L.c.sa.filter(z => z.a === rn || z.b === rn).length; s += `<g class="tnode ${sel === rn ? 'sel' : ''}" data-r="${rn}" tabindex="0" role="button" aria-label="Terminal de ${rn}"><circle cx="${x}" cy="${y + 10}" r="42" fill="transparent"/>${RT(x, y, 26, n ? 'asbr' : '')}<text x="${x}" y="${y + 44}" class="tnm">${rn}</text><text x="${x}" y="${y + 59}" class="trid">${(lab.lanOf || {})[rn] || ''}</text></g>`; }
   svg.innerHTML = s;
 }
