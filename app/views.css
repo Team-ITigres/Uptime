@@ -745,7 +745,12 @@ a.u-ms:hover{transform:translate(-50%,-50%) scale(1.25);box-shadow:0 0 0 6px var
 .u-ms.here::after{content:'';position:absolute;inset:-12px;border-radius:50%;border:2px solid var(--signal);animation:wping 2.4s 1.8s ease-out infinite;opacity:0}
 .u-ms-ph{width:38px;height:38px;border-radius:12px;background:var(--ink);color:var(--bg);font:700 18px var(--font-d);box-shadow:0 0 0 5px var(--bg2)}
 a.u-ms-ph:hover{background:var(--signal);color:var(--signal-ink)}
-.u-ms-cert{width:42px;height:42px;border-radius:14px;background:var(--amber-bg);border:2.5px solid var(--amber);color:var(--amber);box-shadow:0 0 0 5px var(--bg2)}
+.u-seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+.u-seg button{appearance:none;border:0;background:none;color:var(--mute);font:inherit;font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:9px;cursor:pointer}
+.u-seg button:hover{color:var(--ink)}
+.u-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.u-seg button:focus-visible{outline:2px solid var(--signal);outline-offset:1px}
+.u-ms-cert{width:42px;height:42px;border-radius:14px;background:linear-gradient(var(--amber-bg),var(--amber-bg)),var(--bg2);border:2.5px solid var(--amber);color:var(--amber);box-shadow:0 0 0 5px var(--bg2)}
 .u-ms-cert .u-ic{width:22px;height:22px}
 .u-ms-cert.y{background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
 .u-ms-l{position:absolute;display:grid;justify-items:center;text-align:center;gap:1px;line-height:1.25;text-decoration:none;color:var(--ink);z-index:1;transition:opacity .2s}

@@ -70,6 +70,7 @@ U.views.profile = main => {
     <section class="u-card u-pad"><div class="u-cardh"><h2>Réglages</h2></div>
       <label class="u-field"><span>Ton prénom <small>affiché dans la salutation</small></span><input type="text" class="u-name" maxlength="30" value="${esc(P.name)}" placeholder="Facultatif" autocomplete="given-name"></label>
       <div class="u-switch-row"><div><b>Objectif quotidien</b><small>Règle le plan du jour et l'anneau de l'accueil (${S.goalXP()} XP par jour)</small></div><div class="u-goalseg" role="radiogroup" aria-label="Objectif quotidien">${[15, 30, 45].map(m => `<button type="button" role="radio" data-goalset="${m}" aria-checked="${(P.goal || 15) === m}">${m} min</button>`).join('')}</div></div>
+      <div class="u-switch-row"><div><b>Apparence</b><small>Par défaut, Uptime suit le réglage de ton système</small></div><div class="u-seg" role="group" aria-label="Apparence">${[['', 'Système'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${U.theme() === k}">${l}</button>`).join('')}</div></div>
       <div class="u-switch-row"><div><b>Sons</b><small>Petits signaux sonores synthétisés</small></div><button type="button" class="u-switch" role="switch" data-set="snd" aria-checked="${P.set.snd !== false}" aria-label="Sons"><i></i></button></div>
       <div class="u-switch-row"><div><b>Animations</b><small>Désactivées automatiquement si ton système réduit les mouvements</small></div><button type="button" class="u-switch" role="switch" data-set="anim" aria-checked="${P.set.anim !== false}" aria-label="Animations"><i></i></button></div>
       ${S.storageOK() ? '' : '<p class="u-note">' + U.icon('bulb') + '<span>Le stockage local est indisponible ici : ta progression sera perdue en fermant la page. Pense à l\'exporter.</span></p>'}
@@ -95,6 +96,8 @@ U.views.profile = main => {
   U.listen(main, 'click', async e => {
     const gs = e.target.closest('[data-goalset]');
     if (gs) { P.goal = +gs.dataset.goalset; S.save(); U.$$('[data-goalset]', main).forEach(b => b.setAttribute('aria-checked', String(b === gs))); const sm = gs.closest('.u-switch-row').querySelector('small'); if (sm) sm.textContent = `Règle le plan du jour et l'anneau de l'accueil (${S.goalXP()} XP par jour)`; U.sfx.tap(); return; }
+    const th = e.target.closest('[data-theme-set]');
+    if (th) { U.theme(th.dataset.themeSet); U.$$('[data-theme-set]', main).forEach(b => b.setAttribute('aria-pressed', String(b === th))); return; }
     const sw = e.target.closest('[data-set]');
     if (sw) { const k = sw.dataset.set; P.set[k] = P.set[k] === false; sw.setAttribute('aria-checked', String(P.set[k])); S.save(); U.applySettings(); U.shell.refresh(); if (k === 'snd' && P.set.snd) U.sfx.ok(); return; }
     if (e.target.closest('[data-export]')) { const ok = await U.copy(S.exportJSON()); U.toast(`<span class="u-toast-ic">${U.icon(ok ? 'check' : 'close')}</span><span><b>${ok ? 'Export copié' : 'Copie impossible'}</b><em>${ok ? 'Colle-le où tu veux pour le garder.' : 'Ton navigateur bloque le presse-papiers.'}</em></span>`); if (!ok) { const box = $('.u-imp'); box.hidden = false; const ta = U.$('textarea', box); ta.value = S.exportJSON(); ta.select(); } return; }

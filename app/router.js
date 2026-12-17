@@ -34,6 +34,15 @@ function applySettings() {
   document.documentElement.classList.toggle('u-still', P.set.anim === false);
 }
 U.applySettings = applySettings;
+// Apparence : '' = suit le système (défaut), 'light' ou 'dark'. Réglage d'affichage propre à l'appareil, gardé à part
+// de la progression (clé « uptime-theme ») et appliqué dès le chargement par index.html. Sans argument : valeur actuelle.
+U.theme = v => {
+  const root = document.documentElement;
+  if (v === undefined) { const t = root.getAttribute('data-theme'); return t === 'light' || t === 'dark' ? t : ''; }
+  if (v === 'light' || v === 'dark') root.setAttribute('data-theme', v); else { v = ''; root.removeAttribute('data-theme'); }
+  try { if (v) localStorage.setItem('uptime-theme', v); else localStorage.removeItem('uptime-theme'); } catch (e) { /* stockage indisponible : le choix vaut pour la visite */ }
+  return v;
+};
 
 // ------------------------------------------------------------ routage
 function parse(h) {

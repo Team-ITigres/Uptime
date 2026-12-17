@@ -23,7 +23,7 @@ function stSub(c, cur) {
 }
 
 // ------------------------------------------------------------ plan horizontal (SVG + étiquettes HTML)
-function metroH(W, seq, curIdx, anim) {
+function metroH(W, seq, curIdx, litIdx, anim) {
   const CAT = U.catalog, rowH = 184, r = rowH / 2, xa = r + 18, xb = W - r - 18, top = 96;
   const rows = CAT.phases.map((p, k) => seq.filter(s => s.k === k));
   rows.forEach((row, k) => { const dir = k % 2 ? -1 : 1, n = row.length, sp = (xb - xa) / Math.max(1, n - 1); row.forEach((s, j) => { s.x = dir > 0 ? xa + j * sp : xb - j * sp; s.y = top + k * rowH; s.j = j; s.sp = sp; }); });
@@ -39,7 +39,7 @@ function metroH(W, seq, curIdx, anim) {
     return d;
   };
   const H = top + (CAT.phases.length - 1) * rowH + 96;
-  const full = pathTo(seq.length - 1), lit = curIdx > 0 ? pathTo(curIdx) : '';
+  const full = pathTo(seq.length - 1), lit = litIdx > 0 ? pathTo(litIdx) : '';
   let order = 0;
   const html = seq.map((s, i) => {
     const above = s.j % 2 === 0, lw = Math.min(176, Math.max(96, s.sp * 2 - 14)), lx = U.clamp(s.x - lw / 2, 4, W - lw - 4);
@@ -58,9 +58,9 @@ function metroH(W, seq, curIdx, anim) {
 const f = v => (+v).toFixed(1);
 
 // ------------------------------------------------------------ plan vertical (liste)
-function metroV(seq, curIdx) {
+function metroV(seq, curIdx, litIdx) {
   return `<ol class="u-metro-v">${seq.map((s, i) => {
-    const lit = i < curIdx ? 'lit' : '';
+    const lit = i < litIdx ? 'lit' : '';
     if (s.t === 'ph') { const fr = M.phaseFrac(s.p.id), cs = U.catalog.courses.filter(c => c.phase === s.p.id); return `<li class="u-mv-ph ${lit}" id="mv-${s.p.id}"><span class="u-ms-ph"><span class="u-num">${s.p.n}</span></span><div><b>${esc(s.p.name)}</b><small>${esc(s.p.when)} · ${cs.filter(c => c.status === 'ready').length}/${cs.length} jouable${cs.filter(c => c.status === 'ready').length > 1 ? 's' : ''} · ${U.pct(fr)}</small><p>${esc(s.p.goal)}</p></div></li>`; }
     if (s.t === 'cert') { const fr = M.phaseFrac(s.p.id); return `<li class="u-mv-cert ${lit}"><span class="u-ms-cert ${fr >= 1 ? 'y' : ''}">${U.icon('cert')}</span><div><small>Terminus de la phase ${s.p.n}</small><b>${esc(s.p.cert.name)}</b><span>${esc(s.p.cert.full)} · ${U.pct(fr)}</span></div></li>`; }
     const c = s.c, st = stState(c), d = M.dom(c.dom), here = i === curIdx, tag = st === 's' ? 'div' : 'a';
@@ -75,6 +75,10 @@ U.views.roadmap = main => {
   const gf = M.globalFrac(), anim = !seen && !U.reduced(); seen = true;
   const phaseF = CAT.phases.map(p => M.phaseFrac(p.id));
   const seq = stopsOf(CAT), cur = M.currentCourse(), curIdx = Math.max(0, seq.findIndex(s => s.t === 'c' && s.c.id === cur));
+  // La ligne verte n'avance d'une station à la suivante que lorsque le cours est terminé à 100 % :
+  // elle s'arrête au premier cours jouable non terminé (les cours « bientôt » ne la bloquent pas).
+  const firstOpen = seq.findIndex(s => s.t === 'c' && s.c.status === 'ready' && !M.courseDone(s.c.id));
+  const litIdx = firstOpen < 0 ? seq.length - 1 : firstOpen;
   const certCard = p => p.cert ? `<div class="u-milestone ${phaseF[CAT.phases.indexOf(p)] >= 1 ? 'y' : ''}"><span class="u-ms-ic">${U.icon('cert')}</span><div><small>Jalon de fin de phase</small><b>${esc(p.cert.name)}</b><span>${esc(p.cert.full)}</span></div>${U.ring(phaseF[CAT.phases.indexOf(p)], 40, 4)}</div>` : '';
 
   main.innerHTML = `<div class="u-page u-road">
@@ -98,7 +102,7 @@ U.views.roadmap = main => {
     const W = box.clientWidth; const m = W >= 800 ? 'h' : 'v';
     if (m === mode && (m === 'v' || Math.abs(W - bw) < 16)) return;
     mode = m; bw = W; road.classList.toggle('metro-v', m === 'v');
-    box.innerHTML = m === 'h' ? metroH(W, seq, curIdx, first) : metroV(seq, curIdx);
+    box.innerHTML = m === 'h' ? metroH(W, seq, curIdx, litIdx, first) : metroV(seq, curIdx, litIdx);
     first = false; apply();
   };
   const apply = () => {
