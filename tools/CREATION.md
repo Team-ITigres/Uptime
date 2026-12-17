@@ -21,6 +21,10 @@ Tu crées ou termines UN cours Uptime dans `courses/<id>/`, au niveau d'exigence
 6. Consoles web : s'approcher de la vraie interface du produit (disposition, vocabulaire, libellés des menus et des boutons, enchaînement des écrans), sans copier de logo ni de marque graphique.
 7. Pas de données générées en masse ni de remplissage pour atteindre les tailles.
 
+## Finition dès la création (niveau `courses/entra`)
+Lis aussi `tools/POLISH.md` et applique-le dès la création : interface proche du vrai produit, sorties de terminal au format exact, « Piège connu » (ne jamais relire `G.LABS`, `G.ENGINE`, `G.CHAPTERS`, `G.COURSE` après le chargement : garde des références dans l'espace du cours), aucun fichier de plus de 200 Ko (découpe en `<nom>-<partie>.js` et donne la liste `files` ordonnée dans ta réponse finale).
+Vérifie dans Chromium comme le décrit `tools/POLISH.md`. Le cours étant encore en `status: 'soon'`, l'application refuse de le charger : dans ton script de test, sers un catalogue modifié avec `page.route('**/catalog.js*', ...)` (remplace `status: 'soon'` par `status: 'ready'` sur ta ligne, et ajuste `files` si tu as découpé). Regarde au moins 3 missions et 2 chapitres, en clair et en sombre, sans erreur JavaScript.
+
 ## Validation
 Boucle jusqu'au vert, sans jamais contourner un test : `sh tools/level.sh <id>` doit afficher `OK : …` puis `NIVEAU OSPF OK : <id>`. Relis ensuite la DoD de `STANDARD.md` point par point (points éditoriaux 32-34 compris) et vérifie la répartition des index `a` des quiz.
 
