@@ -554,7 +554,8 @@ B.df = (S, a) => {
   const o = opts(a, ['t']); const hum = o.h || o.H, typ = o.T;
   let ms = H(S).mounts.slice();
   if (o._.length) { for (const p of o._) if (!exists(S, FS.norm(p, S.cwd))) return E(`df: ${p}: No such file or directory`); ms = o._.map(x => FS.mountAt(S.L, S.host, FS.norm(x, S.cwd))); }
-  const rows = [['Filesystem'].concat(typ ? ['Type'] : []).concat([hum ? 'Size' : '1K-blocks', 'Used', hum ? 'Avail' : 'Available', 'Use%', 'Mounted on'])];
+  // largeurs minimales de coreutils : Filesystem 14, Size/Used/Avail 5, Use% 4 (d'où « Filesystem      Size  Used »)
+  const rows = [['Filesystem'.padEnd(14)].concat(typ ? ['Type'] : []).concat([hum ? ' Size' : '1K-blocks', hum ? ' Used' : 'Used', hum ? 'Avail' : 'Available', 'Use%', 'Mounted on'])];
   const f = b => hum ? dfh(b) : String(Math.round(b / 1024));
   if (!o._.length) { rows.push(['udev'].concat(typ ? ['devtmpfs'] : []).concat([f(7.8 * GiB), '0', f(7.8 * GiB), '0%', '/dev'])); rows.push(['tmpfs'].concat(typ ? ['tmpfs'] : []).concat([f(1.6 * GiB), f(1.3 * MiB), f(1.6 * GiB), '1%', '/run'])); }
   for (const m of ms) {
@@ -667,7 +668,7 @@ function mpOf(S, d) {
 }
 function lsblkTree(S, devs, o) {
   const roots = devs.filter(d => d.type === 'disk').sort((x, y) => (/^nvme/.test(x.name) ? 1 : 0) - (/^nvme/.test(y.name) ? 1 : 0) || x.name.localeCompare(y.name));
-  const kids = d => devs.filter(x => x !== d && (x.parents || []).includes(d.name)).sort((x, y) => x.name.localeCompare(y.name));
+  const kids = d => devs.filter(x => x !== d && (x.parents || []).includes(d.name)).sort((x, y) => (x.type === 'lvm' && y.type === 'lvm' && x.min != null && y.min != null ? x.min - y.min : 0) || x.name.localeCompare(y.name)); // volumes dm dans l'ordre des mineurs, comme le noyau
   const out = [];
   const walk = (d, pre, last, depth) => { out.push({ d, label: depth === 0 ? d.name : pre + (last ? '└─' : '├─') + d.name }); if (o.d) return; const k = kids(d); k.forEach((c, i) => walk(c, depth === 0 ? '' : pre + (last ? '  ' : '│ '), i === k.length - 1, depth + 1)); };
   roots.forEach(r => walk(r, '', true, 0));
@@ -684,7 +685,7 @@ B.lsblk = (S, a) => {
   if (o._.length) {
     const sel = []; for (const p of o._) { const d = dev(S, p); if (!d) return E(`lsblk: ${p}: not a block device`, 32); sel.push(d); }
     list = [];
-    const kids = d => devs.filter(x => x !== d && (x.parents || []).includes(d.name)).sort((x, y) => x.name.localeCompare(y.name));
+    const kids = d => devs.filter(x => x !== d && (x.parents || []).includes(d.name)).sort((x, y) => (x.type === 'lvm' && y.type === 'lvm' && x.min != null && y.min != null ? x.min - y.min : 0) || x.name.localeCompare(y.name)); // volumes dm dans l'ordre des mineurs, comme le noyau
     const walk = (d, pre, last, depth) => { list.push({ d, label: depth === 0 ? d.name : pre + (last ? '└─' : '├─') + d.name }); if (o.d) return; const k = kids(d); k.forEach((c, i) => walk(c, depth === 0 ? '' : pre + (last ? '  ' : '│ '), i === k.length - 1, depth + 1)); };
     sel.forEach(d => walk(d, '', true, 0));
   } else if (o.d || o.S) list = devs.filter(d => d.type === 'disk' && (!o.S || (d.disk && d.disk.tran !== 'nvme'))).sort((x, y) => x.name.localeCompare(y.name)).map(d => ({ d, label: d.name }));
@@ -998,6 +999,14 @@ function fioTarget(S, o) {
 function bsParse(s) { const p = parseSize(String(s || '4k')); return p ? p.bytes : 4096; }
 function fbw(b) { const u = [['GiB', GiB], ['MiB', MiB], ['KiB', KiB]].find(x => b >= x[1]) || ['B', 1]; return (b / u[1]).toFixed(b / u[1] >= 100 ? 0 : 1).replace(/\.0$/, '') + u[0]; }
 function fbwd(b) { const u = [['GB', 1e9], ['MB', 1e6], ['kB', 1e3]].find(x => b >= x[1]) || ['B', 1]; return (b / u[1]).toFixed(b / u[1] >= 100 ? 0 : 1).replace(/\.0$/, '') + u[0]; }
+// percentiles de fio : 17 seuils, valeurs entières entre crochets, quatre par ligne (comme fio 3.x)
+const PCT = [[1, 0.34], [5, 0.42], [10, 0.5], [20, 0.62], [30, 0.72], [40, 0.8], [50, 0.88], [60, 0.96], [70, 1.06], [80, 1.2], [90, 1.45], [95, 1.7], [99, 2.25], [99.5, 2.45], [99.9, 2.75], [99.95, 2.85], [99.99, 3.0]];
+function pctLines(lat, unit) {
+  const v = f => Math.round(unit === 'msec' ? lat * f : lat * f * 1000);
+  const cells = PCT.map(([p, f]) => `${p.toFixed(2).padStart(5)}th=[${String(v(f)).padStart(5)}]`), out = [];
+  for (let i = 0; i < cells.length; i += 4) out.push('     | ' + cells.slice(i, i + 4).join(', ') + (i + 4 < cells.length ? ',' : ''));
+  return out;
+}
 B.fio = (S, a) => {
   const o = opts(a, []);
   if (o.version) return R('fio-3.39');
@@ -1023,9 +1032,10 @@ B.fio = (S, a) => {
     out.push(`    slat (usec): min=2, max=${Math.round(80 + lat * 3)}, avg=${(4 + lat / 50).toFixed(2)}, stdev=${(2 + lat / 90).toFixed(2)}`);
     out.push(`    clat (${latU}): min=${latU === 'msec' ? Math.max(1, Math.round(lat / 9)) : Math.round(lat * 300)}, max=${latU === 'msec' ? Math.round(lat * 3.1) : Math.round(lat * 4200)}, avg=${lv(lat)}, stdev=${lv(lat * 0.36)}`);
     out.push(`     lat (${latU}): min=${latU === 'msec' ? Math.max(1, Math.round(lat / 9)) : Math.round(lat * 310)}, max=${latU === 'msec' ? Math.round(lat * 3.1) : Math.round(lat * 4210)}, avg=${lv(lat * 1.004)}, stdev=${lv(lat * 0.36)}`);
-    out.push(`    clat percentiles (${latU}):`, `     |  1.00th=[${lv(lat * 0.18)}], 50.00th=[${lv(lat * 0.86)}], 99.00th=[${lv(lat * 2.6)}], 99.99th=[${lv(lat * 3.0)}]`);
-    out.push(`   bw (  KiB/s): min=${Math.round(bw / 1024 * 0.4)}, max=${Math.round(bw / 1024 * 1.9)}, per=100.00%, avg=${(bw / 1024).toFixed(2)}, stdev=${(bw / 1024 * 0.08).toFixed(2)}, samples=${rt * 2 * nj}`);
-    out.push(`   iops        : min=${Math.round(iops * 0.4)}, max=${Math.round(iops * 1.9)}, avg=${iops.toFixed(2)}, stdev=${(iops * 0.08).toFixed(2)}, samples=${rt * 2 * nj}`);
+    out.push(`    clat percentiles (${latU}):`, ...pctLines(lat, latU));
+    const p5 = v => String(Math.round(v)).padStart(5);
+    out.push(`   bw (  KiB/s): min=${p5(bw / 1024 * 0.4)}, max=${p5(bw / 1024 * 1.9)}, per=100.00%, avg=${(bw / 1024).toFixed(2)}, stdev=${(bw / 1024 * 0.08).toFixed(2)}, samples=${rt * 2 * nj}`);
+    out.push(`   iops        : min=${p5(iops * 0.4)}, max=${p5(iops * 1.9)}, avg=${iops.toFixed(2)}, stdev=${(iops * 0.08).toFixed(2)}, samples=${rt * 2 * nj}`);
   }
   const rd = dir.find(x => x[0] === 'read'), wr = dir.find(x => x[0] === 'write');
   out.push(`  cpu          : usr=${(r.iops / 90000).toFixed(2)}%, sys=${(r.iops / 30000 + 0.1).toFixed(2)}%, ctx=${Math.round(r.iops * rt) + 1021}, majf=0, minf=${41 + nj * 11}`);
@@ -1171,6 +1181,11 @@ function unitOf(b) { const u = ['', 'k', 'm', 'g', 't', 'p']; let v = b, i = 0; 
 function lvmSz(b) { if (!b) return '0 '; const [v, u] = unitOf(b); const r = Math.round(v * 100) / 100; return (r > v + 1e-9 ? '<' : '') + r.toFixed(2) + u; }
 function lvmSzL(b) { const [v, u] = unitOf(b); const r = Math.round(v * 100) / 100; return (r > v + 1e-9 ? '<' : '') + r.toFixed(2) + ' ' + u.toUpperCase() + 'iB'; }
 const indent = t => t.split('\n').map(l => '  ' + l).join('\n');
+// rapports lvm2 : en-têtes toujours alignés à gauche, valeurs numériques à droite, Data%/Meta% sur 6 colonnes au moins
+function lvmTable(rows, right) {
+  const w = []; rows.forEach(r => r.forEach((c, i) => { w[i] = Math.max(w[i] || 0, String(c).length, /^(Data%|Meta%)$/.test(rows[0][i]) ? 6 : 0); }));
+  return rows.map((r, k) => r.map((c, i) => { const v = String(c); return k && right.includes(i) ? v.padStart(w[i]) : v.padEnd(w[i]); }).join(' ').replace(/\s+$/, '')).map(l => '  ' + l).join('\n');
+}
 function lvRef(S, ref) { // « vg/lv », « /dev/vg/lv », « /dev/mapper/vg-lv »
   const h = H(S); const m = String(ref || '').match(/^(?:\/dev\/)?([\w.+-]+)\/([\w.+-]+)$/);
   if (!m) { const mm = String(ref || '').match(/^\/dev\/mapper\/(.+)$/); if (mm) { for (const vg of Object.values(h.vg)) for (const lv of Object.values(vg.lvs)) if (`${vg.name}-${lv.name}` === mm[1]) return { vg, lv }; } return { err: `  "${ref}": Invalid path for Logical Volume.` }; }
@@ -1246,27 +1261,27 @@ B.vgextend = (S, a) => {
 };
 B.pvs = (S) => {
   const h = H(S), rows = [['PV', 'VG', 'Fmt', 'Attr', 'PSize', 'PFree']];
-  for (const [p, x] of Object.entries(h.pv)) { const vg = x.vg && h.vg[x.vg]; const used = vg ? Math.min(x.size, LV.vgUsed(vg) * x.size / LV.vgSize(S.L, S.host, vg)) : 0; rows.push([p, x.vg || '', 'lvm2', x.vg ? 'a--' : '---', lvmSz(x.size), lvmSz(x.size - used)]); }
+  for (const [p, x] of Object.entries(h.pv).sort((x, y) => x[0].localeCompare(y[0]))) { const vg = x.vg && h.vg[x.vg]; const used = vg ? Math.min(x.size, LV.vgUsed(vg) * x.size / LV.vgSize(S.L, S.host, vg)) : 0; rows.push([p, x.vg || '', 'lvm2', x.vg ? 'a--' : '---', lvmSz(x.size), lvmSz(x.size - used)]); }
   ev(S, { t: 'pvs' });
-  return R(indent(table(rows, 1, [4, 5])));
+  return R(lvmTable(rows, [4, 5]));
 };
 B.vgs = (S, a) => {
   const h = H(S), sel = a.filter(x => !x.startsWith('-')), rows = [['VG', '#PV', '#LV', '#SN', 'Attr', 'VSize', 'VFree']];
-  for (const vg of Object.values(h.vg)) { if (sel.length && !sel.includes(vg.name)) continue; const lvs = Object.values(vg.lvs); rows.push([vg.name, String(vg.pvs.length), String(lvs.length), String(lvs.filter(l => l.snap).length), 'wz--n-', lvmSz(LV.vgSize(S.L, S.host, vg)), lvmSz(LV.vgFree(S.L, S.host, vg))]); }
+  for (const vg of Object.values(h.vg).sort((x, y) => x.name.localeCompare(y.name))) { if (sel.length && !sel.includes(vg.name)) continue; const lvs = Object.values(vg.lvs); rows.push([vg.name, String(vg.pvs.length), String(lvs.length), String(lvs.filter(l => l.snap).length), 'wz--n-', lvmSz(LV.vgSize(S.L, S.host, vg)), lvmSz(LV.vgFree(S.L, S.host, vg))]); }
   if (sel.length && rows.length === 1) return E(`  Volume group "${sel[0]}" not found\n  Cannot process volume group ${sel[0]}`, 5);
   ev(S, { t: 'vgs' });
-  return R(indent(table(rows, 1, [1, 2, 3, 5, 6])));
+  return R(lvmTable(rows, [1, 2, 3, 5, 6]));
 };
 B.lvs = (S, a) => {
   const o = opts(a, ['o', 'O']), h = H(S), sel = o._, extra = String(o.o || '').replace(/^\+/, '').split(',').filter(Boolean);
   const rows = [['LV', 'VG', 'Attr', 'LSize', 'Pool', 'Origin', 'Data%', 'Meta%', 'Move', 'Log', 'Cpy%Sync', 'Convert'].concat(extra.map(x => x === 'devices' ? 'Devices' : x))];
-  for (const vg of Object.values(h.vg)) for (const lv of Object.values(vg.lvs)) {
+  for (const vg of Object.values(h.vg).sort((x, y) => x.name.localeCompare(y.name))) for (const lv of Object.values(vg.lvs).sort((x, y) => x.name.localeCompare(y.name))) {
     if (sel.length && !sel.some(s => s === vg.name || s === vg.name + '/' + lv.name)) continue;
     const data = lv.snap ? (lv.snap.valid ? (lv.snap.used / lv.snap.cow * 100) : 100).toFixed(2) : '';
     rows.push([lv.snap && lv.snap.merge ? `[${lv.name}]` : lv.name, vg.name, LV.attr(S.L, S.host, vg, lv), lvmSz(lv.snap ? lv.snap.cow : lv.size), '', lv.snap ? lv.snap.origin : '', data, '', '', '', '', ''].concat(extra.map(x => x === 'devices' ? vg.pvs[0] + '(0)' : '')));
   }
   ev(S, { t: 'lvs' });
-  return R(indent(table(rows, 1, [3, 6])));
+  return R(lvmTable(rows, [3, 6, 7]));
 };
 B.vgdisplay = (S, a) => {
   const h = H(S), sel = a.filter(x => !x.startsWith('-'));
@@ -1277,7 +1292,7 @@ B.vgdisplay = (S, a) => {
 };
 B.lvdisplay = (S, a) => {
   const h = H(S), sel = a.filter(x => !x.startsWith('-')), out = [];
-  for (const vg of Object.values(h.vg)) for (const lv of Object.values(vg.lvs)) {
+  for (const vg of Object.values(h.vg).sort((x, y) => x.name.localeCompare(y.name))) for (const lv of Object.values(vg.lvs).sort((x, y) => x.name.localeCompare(y.name))) {
     if (sel.length && !sel.some(s => s === vg.name || s === vg.name + '/' + lv.name || s === `/dev/${vg.name}/${lv.name}`)) continue;
     const snaps = Object.values(vg.lvs).filter(x => x.snap && x.snap.origin === lv.name), size = lv.snap ? vg.lvs[lv.snap.origin].size : lv.size;
     out.push('  --- Logical volume ---', `  LV Path                /dev/${vg.name}/${lv.name}`, `  LV Name                ${lv.name}`, `  VG Name                ${vg.name}`, `  LV UUID                ${lv.uuid}`, '  LV Write Access        read/write', `  LV Creation host, time ${S.host}, ${isoT(lv.created || ST.T0)} +0100`);
@@ -1514,8 +1529,9 @@ B.exportfs = (S, a) => {
   if (o.r || o.a) return R(nfsReexport(S, false));
   if (o.u) { const [host, path] = String(o._[0] || '').split(':'); h.nfs.active = h.nfs.active.filter(x => !(x.host === host && x.path === path)); return R(''); }
   if (o.s) return R(h.nfs.active.map(x => `${x.path}  ${x.host}(${x.opts.join(',')})`).join('\n'));
-  if (o.v) { ev(S, { t: 'exportfs-v' }); return R(h.nfs.active.map(x => `${x.path}${' '.repeat(Math.max(1, 16 - x.path.length))}\t${x.host}(${x.opts.join(',')})`).join('\n')); }
-  return R(h.nfs.active.map(x => `${x.path}${' '.repeat(Math.max(1, 16 - x.path.length))}\t${x.host}`).join('\n'));
+  const who = x => x.host === '*' ? '<world>' : x.host; // exportfs affiche « <world> » pour le joker *
+  if (o.v) { ev(S, { t: 'exportfs-v' }); return R(h.nfs.active.map(x => `${x.path}${' '.repeat(Math.max(1, 16 - x.path.length))}\t${who(x)}(${x.opts.join(',')})`).join('\n')); }
+  return R(h.nfs.active.map(x => `${x.path}${' '.repeat(Math.max(1, 16 - x.path.length))}\t${who(x)}`).join('\n'));
 };
 B.showmount = (S, a) => {
   const o = opts(a, []); const t = o._[0] || S.host, tgt = hostOf(S, t);
@@ -1828,7 +1844,7 @@ function mpLines(S, mp) {
 }
 B.multipath = (S, a) => {
   const h = H(S), o = opts(a, ['v']), L = S.L;
-  if (o.a) { const d = dev(S, o._[0] || ''); if (!d || !d.disk || !d.disk.backing) return E(`${o._[0] || ''} is not a valid argument`, 1); if (!h.mp.wwids.includes(d.disk.backing)) h.mp.wwids.push(d.disk.backing); return R(`wwid '36001405${hex(d.disk.backing, 24)}' added`); }
+  if (o.a) { const d = dev(S, o._[0] || ''); if (!d || !d.disk || !d.disk.backing) return E(`${o._[0] || ''} is not a valid argument`, 1); if (!h.mp.wwids.includes(d.disk.backing)) h.mp.wwids.push(d.disk.backing); return R(`wwid '3${String(d.disk.wwn).replace(/^0x/, '')}' added`); }
   if (o.F) { for (const [n, mp] of Object.entries(h.mp.maps)) if (!h.mounts.some(m => m.key === mp.key) && !h.pv['/dev/mapper/' + n]) { delete h.mp.maps[n]; delete h.dm['mp:' + n]; } return R(''); }
   h.mp.conf = ST.mp.conf(FS.read(L, S.host, '/etc/multipath.conf'));
   if (!h.mp.conf.ok) return E(`${lsTime(L.clock)}:12 | /etc/multipath.conf line 1, ${h.mp.conf.err}`, 1);
@@ -1864,10 +1880,10 @@ function zStatus(S, pl) {
   const sc = pl.scan, alloc = zPoolAlloc(S, pl), nd = pl.vdevs[0].disks.length;
   if (sc) {
     const f = Math.min(0.999, Math.max(0, (S.L.clock - sc.start) / sc.dur));
-    if (sc.kind === 'scrub' && sc.done) out.push(`  scan: scrub repaired 0B in ${zDur(sc.dur)} with ${sc.errs || 0} errors on ${zdate(sc.start + sc.dur)}`);
-    else if (sc.kind === 'scrub') out.push(`  scan: scrub in progress since ${zdate(sc.start)}`, `\t${zsz(alloc * f * 1.1)} / ${zsz(alloc)} scanned at ${zsz(alloc / sc.dur * 1.1)}/s, ${zsz(alloc * f)} / ${zsz(alloc)} issued at ${zsz(alloc / sc.dur)}/s`, `\t0B repaired, ${(f * 100).toFixed(2)}% done, ${zDur(sc.dur * (1 - f))} to go`);
-    else if (sc.done) out.push(`  scan: resilvered ${zsz(alloc / nd)} in ${zDur(sc.dur)} with 0 errors on ${zdate(sc.start + sc.dur)}`);
-    else out.push(`  scan: resilver in progress since ${zdate(sc.start)}`, `\t${zsz(alloc * f * 1.2)} / ${zsz(alloc)} scanned at ${zsz(alloc / sc.dur * 1.2)}/s, ${zsz(alloc * f)} / ${zsz(alloc)} issued at ${zsz(alloc / sc.dur)}/s`, `\t${zsz(alloc * f / nd)} resilvered, ${(f * 100).toFixed(2)}% done, ${zDur(sc.dur * (1 - f))} to go`);
+    if (sc.kind === 'scrub' && sc.done) out.push(`  scan: scrub repaired 0B in ${zDur(sc.dur)} with ${sc.errs || 0} errors on ${ctime(sc.start + sc.dur)}`);
+    else if (sc.kind === 'scrub') out.push(`  scan: scrub in progress since ${ctime(sc.start)}`, `\t${zsz(alloc * f * 1.1)} / ${zsz(alloc)} scanned at ${zsz(alloc / sc.dur * 1.1)}/s, ${zsz(alloc * f)} / ${zsz(alloc)} issued at ${zsz(alloc / sc.dur)}/s`, `\t0B repaired, ${(f * 100).toFixed(2)}% done, ${zDur(sc.dur * (1 - f))} to go`);
+    else if (sc.done) out.push(`  scan: resilvered ${zsz(alloc / nd)} in ${zDur(sc.dur)} with 0 errors on ${ctime(sc.start + sc.dur)}`);
+    else out.push(`  scan: resilver in progress since ${ctime(sc.start)}`, `\t${zsz(alloc * f * 1.2)} / ${zsz(alloc)} scanned at ${zsz(alloc / sc.dur * 1.2)}/s, ${zsz(alloc * f)} / ${zsz(alloc)} issued at ${zsz(alloc / sc.dur)}/s`, `\t${zsz(alloc * f / nd)} resilvered, ${(f * 100).toFixed(2)}% done, ${zDur(sc.dur * (1 - f))} to go`);
   }
   out.push('config:');
   const rows = [['NAME', 'STATE', 'READ', 'WRITE', 'CKSUM', ''], [pl.name, health, '0', '0', '0', '']];
@@ -1887,7 +1903,10 @@ function zStatus(S, pl) {
       rows.push([`${ind}${d.id}`, d.st === 'RESILVERING' ? 'ONLINE' : d.st, String(d.r || 0), String(d.w || 0), String(d.c || 0), d.why || '']);
     });
   });
-  out.push('', table(rows, 2, [2, 3, 4]).split('\n').map(l => '\t' + l).join('\n'), '', 'errors: No known data errors');
+  // format de zpool status : nom, deux espaces, état sur 8, compteurs sur 5, puis la note éventuelle
+  const nw = Math.max(10, ...rows.map(r => r[0].length));
+  const zl = r => `\t${r[0].padEnd(nw)}  ${r[1].padEnd(8)} ${r[2].padStart(5)} ${r[3].padStart(5)} ${r[4].padStart(5)}${r[5] ? '  ' + r[5] : ''}`.replace(/\s+$/, '');
+  out.push('', rows.map(zl).join('\n'), '', 'errors: No known data errors');
   return out.join('\n');
 }
 function zDisk(S, p) { const q = p.startsWith('/') ? p : (/^(ata|wwn|scsi|nvme|usb)-/.test(p) ? '/dev/disk/by-id/' + p : '/dev/' + p); const d = dev(S, q); return d ? { d, id: q.startsWith('/dev/disk/by-id/') ? q.slice(16) : d.name } : null; }
@@ -1953,14 +1972,14 @@ B.zpool = (S, a) => {
       const o = opts(rest, ['o']); const sel = o._.length ? o._.map(n => h.zfs.pools[n]) : pools;
       if (sel.some(x => !x)) return E(`cannot open '${o._.find(n => !h.zfs.pools[n])}': no such pool`, 1);
       if (!sel.length) return R('no pools available');
-      const rows = [['NAME', 'SIZE', 'ALLOC', 'FREE', 'CKPOINT', 'EXPANDSZ', 'FRAG', 'CAP', 'DEDUP', 'HEALTH', 'ALTROOT']];
+      const rows = [['NAME', ' SIZE', 'ALLOC', ' FREE', 'CKPOINT', 'EXPANDSZ', ' FRAG', '  CAP', 'DEDUP', '  HEALTH', 'ALTROOT']]; // largeurs minimales d'OpenZFS
       for (const pl of sel) {
         zScanTick(S, pl); const raw = Z.usable(pl).raw, al = zPoolAlloc(S, pl);
         rows.push([pl.name, zsz(raw), zsz(al), zsz(raw - al), '-', '-', `${Math.min(99, Math.round(al / raw * 30))}%`, `${Math.round(al / raw * 100)}%`, '1.00x', Z.health(L, S.host, pl), '-']);
         if (o.v) pl.vdevs.forEach((v, i) => { rows.push([`  ${v.t === 'disk' ? v.disks[0].id : v.t + '-' + i}`, zsz(v.disks.filter(d => !d.replacing).reduce((x, d) => x + d.size, 0)), zsz(al), zsz(raw - al), '-', '-', '0%', `${Math.round(al / raw * 100)}%`, '-', 'ONLINE', '']); if (v.t !== 'disk') v.disks.filter(d => !d.replacing).forEach(d => rows.push([`    ${d.id}`, zsz(d.size), '-', '-', '-', '-', '-', '-', '-', d.st === 'RESILVERING' ? 'ONLINE' : d.st, ''])); });
       }
       ev(S, { t: 'zpool-list' });
-      return R(o.H ? rows.slice(1).map(r => r.join('\t')).join('\n') : table(rows, 2, [1, 2, 3, 6, 7]));
+      return R(o.H ? rows.slice(1).map(r => r.join('\t')).join('\n') : table(rows, 2, [1, 2, 3, 4, 5, 6, 7, 8, 9]));
     }
     case 'replace': {
       const o = opts(rest, []), [pn, oldp, newp] = o._;
@@ -2717,24 +2736,25 @@ function tabInfo(L, name) {
   if (h.iscsi) { const n = h.iscsi.sessions.length, mp = Object.values(h.mp.maps).find(m => m.paths.length); return { ok: !n || (mp && mp.paths.length >= 2), label: `${n} session${n > 1 ? 's' : ''} iSCSI${mp ? ` · ${mp.name} ${mp.paths.length} chemin${mp.paths.length > 1 ? 's' : ''}` : ''}` }; }
   return { ok: true, label: name };
 }
-const POS = { 'SRV-FICHIERS01': [118, 70], pg01: [118, 222], stor01: [380, 146], nas01: [640, 70], nas02: [640, 222] };
+// cadre de l'application : viewBox 760 × 300. Zone du siège à gauche-centre, NAS à droite.
+const POS = { 'SRV-FICHIERS01': [118, 70], pg01: [118, 222], stor01: [365, 150], nas01: [612, 60], nas02: [612, 222] };
 const legend = '<span class="sto-lg ok">sain</span><span class="sto-lg warn">dégradé / reconstruction</span><span class="sto-lg bad">en panne</span><span class="sto-lg san">SAN iSCSI (10.20 / 10.21)</span><span class="sto-lg wan">réplication inter-sites</span>';
 function nodeState(L, n) { const t = tabInfo(L, n); return { cls: t.ok ? 'ok' : /FAILED|UNAVAIL/.test(t.label) ? 'bad' : 'warn', label: t.label }; }
 function drawTopo(svg, lab, L, sel, RT, esc) {
   esc = esc || (s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
   const on = new Set((L.spec && L.spec.routers) || Object.keys((lab && lab.routers) || {}));
-  const [sx, sy] = POS.stor01; let s = '';
-  s += `<rect x="250" y="18" width="260" height="262" rx="18" class="sto-zone"/><text x="262" y="38" class="sto-zl">Siège · SAN A 10.20.0.0/24 · SAN B 10.21.0.0/24</text>`;
+  const [sx, sy] = POS.stor01, [ax, ay] = POS.nas01, [bx, by] = POS.nas02; let s = '<g class="sto-topo">';
+  s += `<rect x="240" y="16" width="250" height="268" rx="16" class="sto-zone"/><text x="254" y="36" class="sto-zl h">Siège · réseaux de stockage</text><text x="254" y="51" class="sto-zl b">SAN A 10.20.0.0/24 · SAN B 10.21.0.0/24</text>`;
   for (const n of ['SRV-FICHIERS01', 'pg01']) { const [x, y] = POS[n]; s += `<path d="M${x + 46},${y - 6} C${x + 140},${y - 6} ${sx - 140},${sy - 8} ${sx - 48},${sy - 8}" class="sto-link san"/><path d="M${x + 46},${y + 6} C${x + 140},${y + 6} ${sx - 140},${sy + 8} ${sx - 48},${sy + 8}" class="sto-link san b"/>`; }
-  s += `<line x1="${sx + 48}" y1="${sy - 10}" x2="${POS.nas01[0] - 48}" y2="${POS.nas01[1] + 8}" class="sto-link lan"/><text x="510" y="96" class="sto-lt">LAN 10.10.10.0/24</text>`;
-  s += `<line x1="${POS.nas01[0]}" y1="${POS.nas01[1] + 28}" x2="${POS.nas02[0]}" y2="${POS.nas02[1] - 28}" class="sto-link wan"/><text x="${POS.nas01[0] + 10}" y="150" class="sto-lt">zfs send | ssh · 1 Gbit/s</text>`;
+  s += `<line x1="${sx + 46}" y1="${sy - 12}" x2="${ax - 46}" y2="${ay + 10}" class="sto-link lan"/><text x="540" y="140" class="sto-lt" text-anchor="middle">LAN</text><text x="540" y="154" class="sto-lt" text-anchor="middle">10.10.10.0/24</text>`;
+  s += `<line x1="${ax}" y1="${ay + 72}" x2="${bx}" y2="${by - 30}" class="sto-link wan"/><text x="${ax + 12}" y="157" class="sto-lt">zfs send | ssh</text><text x="${ax + 12}" y="171" class="sto-lt">1 Gbit/s</text>`;
   for (const [n, [x, y]] of Object.entries(POS)) {
     const st = nodeState(L, n), click = on.has(n);
     s += `<g class="sto-node ${st.cls} ${sel === n ? 'sel' : ''} ${click ? 'live' : 'off'}"${click ? ` data-r="${n}" tabindex="0" role="button" aria-label="Ouvrir le terminal de ${n}"` : ''}><rect x="${x - 46}" y="${y - 26}" width="92" height="52" rx="8" class="sto-box"/>`;
-    for (let k = 0; k < 3; k++) s += `<rect x="${x - 36}" y="${y - 18 + k * 13}" width="72" height="9" rx="2" class="sto-bay"/><circle cx="${x + 28}" cy="${y - 13.5 + k * 13}" r="2.2" class="sto-led"/>`;
+    for (let k = 0; k < 3; k++) s += `<rect x="${x - 36}" y="${y - 18 + k * 13}" width="72" height="9" rx="2" class="sto-slot"/><circle cx="${x + 28}" cy="${y - 13.5 + k * 13}" r="2.2" class="sto-led"/>`;
     s += `<text x="${x}" y="${y + 42}" class="sto-nm">${esc(n)}</text><text x="${x}" y="${y + 56}" class="sto-st">${esc(st.label.length > 34 ? st.label.slice(0, 33) + '…' : st.label)}</text></g>`;
   }
-  svg.innerHTML = s;
+  svg.innerHTML = s + '</g>';
 }
 
 G.ENGINE = ST.engine = {
@@ -2745,7 +2765,7 @@ G.ENGINE = ST.engine = {
   session, prompt, exec, complete, classify, tabInfo, legend, drawTopo,
   help: () => 'Tape « help » (Linux) ou « Get-Command » (PowerShell) pour la liste des commandes.',
   noHelpKey: true,
-  termBanner: 'Debian 13 (bash 5.2) et Windows Server 2025 (PowerShell 5.1) · « help » ou « Get-Command » · Tab complète · ↑ ↓ historique.',
+  termBanner: '« help » (bash) ou « Get-Command » (PowerShell) · Tab complète · ↑ ↓ historique.',
 };
 if (typeof module !== 'undefined') module.exports = G.ENGINE;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -54,7 +54,7 @@ ST.T0 = T0;
 
 // =====================================================================================  journal
 function ev(L, o) { L.ev.push(Object.assign({ at: L.clock }, o)); if (L.ev.length > 400) L.ev.splice(0, L.ev.length - 400); }
-function kmsg(L, host, msg) { const H = L.h[host]; if (!H || !H.dmesg) return; const t = (L.clock - T0 + 412.3).toFixed(6); H.dmesg.push(`[${t.padStart(12)}] ${msg}`); if (H.dmesg.length > 300) H.dmesg.splice(0, H.dmesg.length - 300); }
+function kmsg(L, host, msg) { const H = L.h[host]; if (!H || !H.dmesg) return; const t0 = L.clock - T0 + 412.3, t = Math.max(t0, (H.klast || 0) + 0.000184 + (H.dmesg.length % 7) * 0.000031).toFixed(6); H.klast = +t; /* horodatage strictement croissant, comme le noyau */ H.dmesg.push(`[${t.padStart(12)}] ${msg}`); if (H.dmesg.length > 300) H.dmesg.splice(0, H.dmesg.length - 300); }
 ST.ev = ev; ST.kmsg = kmsg;
 
 // =====================================================================================  systèmes de fichiers et arborescences
@@ -354,7 +354,7 @@ function mdState(L, host, md) {
 }
 function syncPct(L, md) { return md.sync ? Math.min(99.9, Math.max(0, (L.clock - md.sync.start) / md.sync.dur * 100)) : 100; }
 function mdstat(L, host) {
-  const H = L.h[host], out = ['Personalities : [raid1] [raid0] [raid6] [raid5] [raid4] [raid10] [linear] '];
+  const H = L.h[host], out = ['Personalities : [raid1] [raid0] [raid6] [raid5] [raid4] [raid10] '];
   for (const md of Object.values(H.md || {}).sort((a, b) => b.name.localeCompare(a.name))) {
     if (md.state === 'stopped') continue;
     mdTick(L, host, md);
@@ -365,7 +365,7 @@ function mdstat(L, host) {
     out.push(md.level === 1 ? `      ${blocks} blocks super 1.2 [${md.n}/${mdActive(md)}] [${slots.join('')}]` : `      ${blocks} blocks super 1.2 level ${md.level}, ${md.chunk}k chunk, algorithm 2 [${md.n}/${mdActive(md)}] [${slots.join('')}]`);
     if (md.sync) {
       const pct = syncPct(L, md), done = Math.floor(pct * 20 / 100), per = Math.floor(mdPer(L, host, md) / 1024), left = Math.max(1, md.sync.dur - (L.clock - md.sync.start));
-      out.push(`      [${'='.repeat(done)}>${'.'.repeat(Math.max(0, 19 - done))}]  ${md.sync.kind} = ${pct.toFixed(1).padStart(4)}% (${Math.floor(per * pct / 100)}/${per}) finish=${(left / 60).toFixed(1)}min speed=${md.sync.speed || 189740}K/sec`);
+      out.push(`      [${'='.repeat(done)}>${'.'.repeat(Math.max(0, 20 - done))}]  ${md.sync.kind} = ${pct.toFixed(1).padStart(4)}% (${Math.floor(per * pct / 100)}/${per}) finish=${(left / 60).toFixed(1)}min speed=${md.sync.speed || 189740}K/sec`);
     }
     if (md.bitmap) out.push(`      bitmap: ${md.sync ? 30 : 0}/30 pages [${md.sync ? 120 : 0}KB], 65536KB chunk`);
     out.push('');
@@ -385,10 +385,14 @@ function mdDetail(L, host, md) {
   if (md.sync) o.push(`    ${md.sync.kind === 'resync' ? ' Resync' : 'Rebuild'} Status : ${Math.floor(syncPct(L, md))}% complete`, '');
   o.push(`              Name : ${md.hname}  (local to host ${host})`, `              UUID : ${md.uuid}`, `            Events : ${md.events}`, '', '    Number   Major   Minor   RaidDevice State');
   const dv = x => H.disks[x.dev] || { maj: 8, min: 0 };
-  md.members.filter(x => x.st === 'active' || x.st === 'rebuild').sort((a, b) => a.slot - b.slot).forEach(x => o.push(`${String(x.idx).padStart(7)}   ${String(dv(x).maj).padStart(5)}   ${String(dv(x).min).padStart(5)}   ${String(x.slot).padStart(8)}      ${x.st === 'rebuild' ? 'spare rebuilding' : 'active sync'}   /dev/${x.dev}`));
-  for (let i = 0; i < md.n; i++) if (!md.members.some(x => x.slot === i && (x.st === 'active' || x.st === 'rebuild'))) o.push(`       -       0        0   ${String(i).padStart(8)}      removed`);
+  // printf de mdadm (Detail.c) : "   %5d   %5d    %5d    %5d     ", emplacements vides listés à leur rang
+  const row = (n, ma, mi, rd, st) => `   ${String(n).padStart(5)}   ${String(ma).padStart(5)}    ${String(mi).padStart(5)}    ${String(rd).padStart(5)}      ${st}`;
+  for (let i = 0; i < md.n; i++) {
+    const x = md.members.find(y => y.slot === i && (y.st === 'active' || y.st === 'rebuild'));
+    o.push(x ? row(x.idx, dv(x).maj, dv(x).min, i, `${x.st === 'rebuild' ? 'spare rebuilding' : 'active sync'}   /dev/${x.dev}`) : row('-', 0, 0, i, 'removed'));
+  }
   const rest = md.members.filter(x => x.st === 'spare' || x.st === 'faulty');
-  if (rest.length) { o.push(''); rest.forEach(x => o.push(`${String(x.idx).padStart(7)}   ${String(dv(x).maj).padStart(5)}   ${String(dv(x).min).padStart(5)}        -      ${x.st === 'spare' ? 'spare' : 'faulty'}   /dev/${x.dev}`)); }
+  if (rest.length) { o.push(''); rest.forEach(x => o.push(row(x.idx, dv(x).maj, dv(x).min, '-', `${x.st === 'spare' ? 'spare' : 'faulty'}   /dev/${x.dev}`))); }
   return o.join('\n');
 }
 function mdScanLine(md) { const sp = md.members.filter(x => x.st === 'spare').length; return `ARRAY /dev/${md.name} metadata=1.2${sp ? ' spares=' + sp : ''} name=${md.hname} UUID=${md.uuid}`; }
@@ -615,7 +619,8 @@ function iscsiLogin(L, host, node) {
   const s = { sid, target: node.target, portal: node.portal, tHost, hostNo, disks: [] };
   for (const l of r.luns) {
     const n = nextSd(H);
-    H.disks[n] = { name: n, present: true, size: l.size, model: 'LIO-ORG ' + l.bs, vendor: 'LIO-ORG', serial: String(l.wwn).replace(/-/g, '').slice(0, 32), wwn: '0x6001405' + hex(l.key, 9), backing: l.key, rota: 1, tran: 'iscsi', lsec: 512, psec: 512, maj: 8, min: 16 * (n.charCodeAt(2) - 97), hctl: `${hostNo}:0:0:${l.lun}`, smart: { health: 'PASSED', realloc: 0, pending: 0, unc: 0, hours: 0, temp: 0, crc: 0, tests: [] }, sid };
+    // NAA LIO : 6001405 + les 25 premiers chiffres hexadécimaux du numéro de série de l'unité
+    H.disks[n] = { name: n, present: true, size: l.size, model: 'LIO-ORG ' + l.bs, vendor: 'LIO-ORG', serial: String(l.wwn).replace(/-/g, '').slice(0, 32), wwn: '0x6001405' + String(l.wwn).replace(/-/g, '').slice(0, 25), backing: l.key, rota: 1, tran: 'iscsi', lsec: 512, psec: 512, maj: 8, min: 16 * (n.charCodeAt(2) - 97), hctl: `${hostNo}:0:0:${l.lun}`, smart: { health: 'PASSED', realloc: 0, pending: 0, unc: 0, hours: 0, temp: 0, crc: 0, tests: [] }, sid };
     s.disks.push(n);
     kmsg(L, host, `scsi host${hostNo}: iSCSI Initiator over TCP/IP`);
     kmsg(L, host, `scsi ${hostNo}:0:0:${l.lun}: Direct-Access     LIO-ORG  ${l.bs.padEnd(16).slice(0, 16)} 4.0  PQ: 0 ANSI: 6`);
@@ -653,7 +658,7 @@ function mpRebuild(L, host) {
     if (!mp && !allowed) continue;
     if (ds.some(d => H.mounts.some(m => m.key === d.backing && m.src === '/dev/' + d.name))) continue;
     if (!mp) {
-      const wwid = '36001405' + hex(key, 24);
+      const wwid = '3' + String(ds[0].wwn).replace(/^0x/, ''); // même identifiant que lsblk -o WWN et /dev/disk/by-id/wwn-*
       let name = wwid;
       if (conf.ufn) { const used = Object.keys(H.mp.maps); let i = 0; while (used.includes('mpath' + String.fromCharCode(97 + i))) i++; name = 'mpath' + String.fromCharCode(97 + i); }
       mp = H.mp.maps[name] = { name, wwid, key, size: ds[0].size, prod: ds[0].model.replace('LIO-ORG ', ''), paths: [] };
@@ -842,7 +847,7 @@ function world() {
 
   // ---------- pg01 : PostgreSQL 17 de la billetterie, initiateur iSCSI
   const P1 = L.h.pg01 = newHost('pg01', { ips: ['10.10.10.31', '10.20.0.31', '10.21.0.31'] });
-  addDisk(P1, { name: 'sda', size: 64 * GiB, model: 'QEMU HARDDISK', serial: 'drive-scsi0', wwn: '0x' + hex('pgsda', 16), rota: 1, tran: '', hctl: '0:0:0:0' });
+  addDisk(P1, { name: 'sda', size: 64 * GiB, model: 'QEMU HARDDISK', vendor: 'QEMU', fw: '2.5+', serial: 'drive-scsi0', wwn: '0x' + hex('pgsda', 16), rota: 1, tran: '', hctl: '0:0:0:0' });
   rootFiles(P1, 'pg01', {
     '/etc/fstab': '# /etc/fstab: static file system information.\n/dev/sda1  /     ext4  errors=remount-ro  0  1\n/dev/sda5  none  swap  sw                 0  0\n',
     '/etc/iscsi/initiatorname.iscsi': '## DO NOT EDIT OR REMOVE THIS FILE!\n## If you remove this file, the iSCSI daemon will not start.\n## If you change the InitiatorName, existing access control lists\n## may reject this initiator.  The InitiatorName must be unique\n## for each iSCSI initiator.  Do NOT duplicate iSCSI InitiatorNames.\nInitiatorName=iqn.1993-08.org.debian:01:' + hex('pg01-init', 12) + '\n',
@@ -894,7 +899,12 @@ echo "Purge terminée"
 `;
 ST.MIGRATION = MIGRATION;
 const SETUP = {
-  3(L) { L.clock = Math.max(L.clock + 12 * 3600, T0 + 86400); const md = L.h.stor01.md.md0; if (md) mdTick(L, 'stor01', md); },
+  3(L) {
+    L.clock = Math.max(L.clock + 12 * 3600, T0 + 86400); const md = L.h.stor01.md.md0; if (md) mdTick(L, 'stor01', md);
+    // l'export hérité a été chargé au démarrage de nfs-server : exportfs -v doit le montrer tel quel (ouvert à « * »)
+    const S = L.h.stor01, txt = fread(L, 'stor01', '/etc/exports') || '';
+    if (S.nfs && !S.nfs.active.length && S.mounts.some(m => m.dir === '/srv/partages')) for (const e of parseExports(txt)) for (const c of e.clients) S.nfs.active.push({ path: e.path, host: c.host, opts: exportOpts(c.opts), raw: c.opts });
+  },
   4(L) {
     L.clock = Math.max(L.clock, T0 + 2 * 86400);
     const S = L.h.stor01;
@@ -954,7 +964,7 @@ const SETUP = {
   },
 };
 function replay(L, k) {
-  const lab = (G.LABS || []).find(l => l.n === k), E = G.ENGINE;
+  const lab = (ST.labs || G.LABS || []).find(l => l.n === k), E = ST.engine || G.ENGINE; // app/loader.js supprime G.LABS et G.ENGINE après chargement
   if (!lab || !lab.solution || !E) return;
   for (const r of (lab.solOrder || Object.keys(lab.solution))) { const S = E.session(L, r); for (const ln of String(lab.solution[r]).split('\n')) E.exec(S, ln); }
 }

@@ -1,16 +1,16 @@
 /* Uptime · Stockage — styles des mini-jeux, des ateliers terminal et de la topologie (préfixe sto-), thèmes clair et sombre. */
-.sto-game, .sto-node, .sto-lg {
+.sto-game, .sto-topo, .sto-node, .sto-lg {
   --sto-ink: #13263a; --sto-muted: #4b5f72; --sto-bg: #ffffff; --sto-panel: #eef3f8; --sto-line: #b8c8d8;
   --sto-accent: #0b5cad; --sto-good: #0a6a46; --sto-warn: #8a5a00; --sto-bad: #a8321a; --sto-par: #6a3fb0;
   --sto-term: #0b1726; --sto-term-ink: #dbe7f5; --sto-san: #0b7a8a; --sto-wan: #8a4fc0;
 }
-:root[data-theme=dark] .sto-game, :root[data-theme=dark] .sto-node, :root[data-theme=dark] .sto-lg {
+:root[data-theme=dark] .sto-game, :root[data-theme=dark] .sto-topo, :root[data-theme=dark] .sto-node, :root[data-theme=dark] .sto-lg {
   --sto-ink: #e1ecf8; --sto-muted: #a7bbd0; --sto-bg: #101d2d; --sto-panel: #192b41; --sto-line: #3b5673;
   --sto-accent: #7cc2ff; --sto-good: #6fdcab; --sto-warn: #f2c766; --sto-bad: #ffa48c; --sto-par: #c4a2ff;
   --sto-term: #070f1a; --sto-term-ink: #d8e6f6; --sto-san: #5fd3e2; --sto-wan: #d0a2ff;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) .sto-game, :root:not([data-theme=light]) .sto-node, :root:not([data-theme=light]) .sto-lg {
+  :root:not([data-theme=light]) .sto-game, :root:not([data-theme=light]) .sto-topo, :root:not([data-theme=light]) .sto-node, :root:not([data-theme=light]) .sto-lg {
     --sto-ink: #e1ecf8; --sto-muted: #a7bbd0; --sto-bg: #101d2d; --sto-panel: #192b41; --sto-line: #3b5673;
     --sto-accent: #7cc2ff; --sto-good: #6fdcab; --sto-warn: #f2c766; --sto-bad: #ffa48c; --sto-par: #c4a2ff;
     --sto-term: #070f1a; --sto-term-ink: #d8e6f6; --sto-san: #5fd3e2; --sto-wan: #d0a2ff;
@@ -106,14 +106,16 @@
 
 /* ------------------------------------------------------------------ topologie des missions (drawTopo) */
 .sto-zone { fill: color-mix(in srgb, var(--sto-san) 6%, transparent); stroke: color-mix(in srgb, var(--sto-san) 40%, transparent); stroke-width: 1.5; stroke-dasharray: 6 5; pointer-events: none; }
-.sto-zl, .sto-lt { fill: var(--mute, #4b5f72); font: 500 12px var(--font, system-ui); pointer-events: none; }
+.sto-zl, .sto-lt { fill: var(--sto-muted); font: 500 12px var(--font, system-ui); pointer-events: none; }
+.sto-zl.b { font-size: 11px; }
+.sto-zl.h { fill: var(--sto-ink); font-weight: 650; }
 .sto-link { fill: none; stroke-width: 3; pointer-events: none; }
-.sto-link.san { stroke: #0b7a8a; }
-.sto-link.san.b { stroke: #12a1b5; stroke-dasharray: 9 5; }
-.sto-link.lan { stroke: var(--line2, #9fb3c8); }
-.sto-link.wan { stroke: #8a4fc0; stroke-dasharray: 3 6; stroke-linecap: round; }
+.sto-link.san { stroke: var(--sto-san); }
+.sto-link.san.b { stroke: color-mix(in srgb, var(--sto-san) 70%, var(--sto-panel)); stroke-dasharray: 9 5; }
+.sto-link.lan { stroke: var(--sto-line); }
+.sto-link.wan { stroke: var(--sto-wan); stroke-dasharray: 3 6; stroke-linecap: round; }
 .sto-node .sto-box { fill: var(--sto-panel); stroke: var(--sto-line); stroke-width: 2; }
-.sto-node .sto-bay { fill: color-mix(in srgb, var(--sto-ink) 12%, var(--sto-panel)); }
+.sto-node .sto-slot { fill: color-mix(in srgb, var(--sto-ink) 12%, var(--sto-panel)); }
 .sto-node .sto-led { fill: var(--sto-good); }
 .sto-node.warn .sto-box { stroke: var(--sto-warn); }
 .sto-node.warn .sto-led { fill: var(--sto-warn); }
@@ -124,8 +126,8 @@
 .sto-node.live { cursor: pointer; }
 .sto-node.live:hover .sto-box, .sto-node.live:focus-visible .sto-box { stroke: var(--sto-accent); }
 .sto-node:focus-visible { outline: none; }
-.sto-nm { fill: var(--ink, #13263a); font: 700 13px var(--font, system-ui); text-anchor: middle; }
-.sto-st { fill: var(--mute, #4b5f72); font: 500 11px var(--mono, ui-monospace); text-anchor: middle; }
+.sto-nm { fill: var(--sto-ink); font: 700 13px var(--font, system-ui); text-anchor: middle; }
+.sto-st { fill: var(--sto-muted); font: 500 11px var(--mono, ui-monospace); text-anchor: middle; }
 .sto-node.warn .sto-st { fill: var(--sto-warn); }
 .sto-node.bad .sto-st { fill: var(--sto-bad); }
 .sto-lg::before { border-color: var(--sto-good) !important; }

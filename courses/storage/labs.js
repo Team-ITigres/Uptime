@@ -475,4 +475,5 @@ G.LABS = [
     solution: { stor01: SOL_8_STOR, nas01: SOL_8_NAS, pg01: SOL_8_PG },
   },
 ];
+ST.labs = G.LABS; // gardé pour createLab (rejeu des missions précédentes) : app/loader.js supprime G.LABS
 })(typeof window !== 'undefined' ? window : globalThis);
