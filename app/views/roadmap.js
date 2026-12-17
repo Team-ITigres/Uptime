@@ -78,7 +78,7 @@ U.views.roadmap = main => {
   const certCard = p => p.cert ? `<div class="u-milestone ${phaseF[CAT.phases.indexOf(p)] >= 1 ? 'y' : ''}"><span class="u-ms-ic">${U.icon('cert')}</span><div><small>Jalon de fin de phase</small><b>${esc(p.cert.name)}</b><span>${esc(p.cert.full)}</span></div>${U.ring(phaseF[CAT.phases.indexOf(p)], 40, 4)}</div>` : '';
 
   main.innerHTML = `<div class="u-page u-road">
-    <header class="u-road-h"><div><h1 class="u-h1">Le parcours</h1><p class="u-lead">${CAT.phases.length} lignes, ${CAT.courses.length} stations, ${CAT.phases.filter(p => p.cert).length} terminus de certification : du socle réseau au rôle de responsable d'infra. Les stations pleines sont ouvertes, les autres arrivent au fil des mois.</p></div>
+    <header class="u-road-h"><div><h1 class="u-h1">Le parcours</h1><p class="u-lead">${CAT.phases.length} lignes, ${CAT.courses.length} stations, ${CAT.phases.filter(p => p.cert).length} terminus de certification : du socle réseau au rôle de responsable d'infra. L'ordre est conseillé, du plus simple au plus avancé : chaque cours peut être commencé librement.</p></div>
       <div class="u-road-tot">${U.ring(gf, 64, 5, '', `<b class="u-num">${Math.round(gf * 100)}%</b>`)}<span>du parcours<br>parcouru</span></div></header>
 
     <div class="u-filters" role="group" aria-label="Filtrer par domaine"><button type="button" data-f="all" aria-pressed="${filter === 'all'}">Tous<span>${CAT.courses.length}</span></button>${CAT.domains.map(d => `<button type="button" data-f="${d.id}" class="u-h" style="--h:${d.hue}" aria-pressed="${filter === d.id}"><i class="u-dot"></i>${esc(d.short)}<span>${CAT.courses.filter(c => c.dom === d.id).length}</span></button>`).join('')}</div>
