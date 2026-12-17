@@ -1313,10 +1313,7 @@ marks.auto,
 marks.linux,marks.virtu,marks.budget,marks.lead
 ];
 function route(){
- const mode=state.mode||'circuit';
- const head=heading('Mon parcours',segments([['circuit','Circuit'],['list','Liste'],['ranks','Niveaux']],mode));
- if(mode==='ranks')return head+rankList();
- if(mode==='list')return head+filters();
+ const head=heading('Mon parcours');
  const pos=state.phaseIndex??0;
  const accord=phases.map((p,j)=>{
   const cs=courses.filter(c=>c.phase===p.id),open=j===pos;
@@ -6369,6 +6366,7 @@ function content(){
  case 'route':return route();
  case 'today':return today();
  case 'list':return title('Catalogue')+filters();
+ case 'levels':return title('Niveaux')+rankList();
  case 'course':return course(c);
  case 'missions':return heading('Missions',segments([['open','Disponibles'],['all','Toutes']],s.mode||'open'))+filters();
  case 'review':return memoryView();
@@ -6458,7 +6456,7 @@ root.addEventListener('click',event=>{
  case 'related':selectPart(id,Number(index),'unit:'+index);break;
  case 'turn':state.answer=!state.answer;selectPart('cards',null,act);break;
  case 'move':{const count=courseCards(byId(state.id)).length;state.flash=((state.flash||0)+(id==='prev'?-1:1)+count)%count;state.answer=false;selectPart('cards',null,'turn');break}
- case 'levels':visit({...routeState(),mode:'ranks'},act);break;
+ case 'levels':visit({page:'levels',tab:'profile'},act);break;
  case 'editGoal':editing=!editing;paint(false,'editGoal');break;
  case 'setGoal':goal=Number(id);editing=false;paint(false,fresh?act:'editGoal');break;
  case 'scenario':toggleScenario();paint();break;
