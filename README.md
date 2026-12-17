@@ -7,4 +7,6 @@ Ceci est la liste de tous les points à améliorer pour toi, continue dans ta m�
 
 - Repasse pour les int du cloud parce qu'elles ne ressemblent pas trop trop à celle de la vraie vie, essaie d'un peu plus t'en rapprocher. FINI -> On va aller vérifier 
 
-- Repasse sur toutes les consoles qu'on peut mettre en grand ecran, je veux pouvoir observer mes objectifs meme quand je suis en grand écran FINI -> On va aller vérifier 
+- Repasse sur toutes les consoles qu'on peut mettre en grand ecran, je veux pouvoir observer mes objectifs meme quand je suis en grand écran FINI -> On va aller vérifier
+
+- en mode sombre dans le parcours le trais du parcours passe a travers les logos de diplome, et il faudrait pourvoir choisir entre le mode clair et sombre, mais apr default garder le mode system
