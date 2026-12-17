@@ -16,6 +16,8 @@ const IC = {
   search: '<circle cx="11" cy="11" r="6"/>' + P('m20 20-4.5-4.5'), menu: P('M4 6h16M4 12h16M4 18h16'), x: P('M6 6l12 12M18 6 6 18'), plus: P('M12 5v14M5 12h14'), trash: P('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'),
   ok: '<circle cx="12" cy="12" r="9"/>' + P('m8 12 3 3 5-6'), warn: P('M12 3 2 20h20z') + P('M12 10v4M12 17h.01'), err: '<circle cx="12" cy="12" r="9"/>' + P('m9 9 6 6M15 9l-6 6'), info: '<circle cx="12" cy="12" r="9"/>' + P('M12 11v6M12 7.5h.01'),
   send: P('M3 11 21 3l-8 18-2-8z'), lock: '<rect x="5" y="11" width="14" height="10" rx="2"/>' + P('M8 11V7a4 4 0 0 1 8 0v4'), mail: '<rect x="3" y="5" width="18" height="14" rx="2"/>' + P('m3 7 9 6 9-6'), cal: '<rect x="3" y="5" width="18" height="16" rx="2"/>' + P('M3 10h18M8 3v4M16 3v4'),
+  bell: P('M6 16V11a6 6 0 0 1 12 0v5l2 2H4z') + P('M10 21h4'), help: '<circle cx="12" cy="12" r="9"/>' + P('M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01'), chev: P('m6 9 6 6 6-6'),
+  sort: P('m8 9 4-4 4 4M8 15l4 4 4-4'), up: P('m6 15 6-6 6 6'),
   doc: P('M6 3h9l4 4v14H6z') + P('M14 3v5h5') + P('M9 13h7M9 17h5'), flag: P('M5 21V4h11l-2 4 2 4H5'), shield: P('M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z'),
 };
 const ic = (n, c = '') => `<svg class="ld-ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -53,11 +55,11 @@ const fmtDate = s => `<span class="ld-d">${esc(DT.fr(s))}</span>`;
 // ===================================================================== montage
 D.mount = function (el, ctx) {
   const L = ctx.L; L.ui = L.ui || {}; if (!L.ui.route) L.ui.route = 'home';
-  const ui = { f: {}, q: {}, modal: null, toasts: [], nav: null, gq: '' };
+  const ui = { f: {}, q: {}, modal: null, toasts: [], nav: null, gq: '', pop: null, sort: {} };
   const root = document.createElement('div'); root.className = 'ld-root'; el.innerHTML = ''; el.appendChild(root);
   const V = { L, ui, ctx, root };
   const emit = () => ctx.setUrl && ctx.setUrl('manager.aurora-sport.fr/#' + L.ui.route);
-  V.go = r => { ui.modal = null; L.ui.route = r; render(); emit(); ctx.changed && ctx.changed(); const m = root.querySelector('.ld-main'); if (m) m.scrollTop = 0; };
+  V.go = r => { ui.modal = null; ui.pop = null; L.ui.route = r; render(); emit(); ctx.changed && ctx.changed(); const m = root.querySelector('.ld-main'); if (m) m.scrollTop = 0; };
   V.act = (op, a, okMsg) => { try { const r = D.act(L, op, a); if (okMsg) V.toast(typeof okMsg === 'function' ? okMsg(r) : okMsg, 'ok'); ctx.changed && ctx.changed(); render(); return r === undefined ? true : r; } catch (e) { if (!e.ld) console.error(e); V.toast(esc(e.message), 'ko'); render(); return undefined; } };
   V.toast = (h, k = 'info') => { const t = { h, k }; ui.toasts.push(t); paintToasts(); setTimeout(() => { ui.toasts = ui.toasts.filter(x => x !== t); paintToasts(); }, k === 'ko' ? 8000 : 4000); };
   V.F = key => (ui.f[key] = ui.f[key] || {});
@@ -85,7 +87,18 @@ D.mount = function (el, ctx) {
       <div class="ld-brand" data-go="home">${LOGO}<b>Aurora</b><span>Espace manager</span></div><span class="ld-sim" title="Outil simulé dans Uptime : données fictives">Simulation</span>
       <div class="ld-gs">${ic('search')}<input type="search" data-k="__gs" value="${esc(ui.gq)}" placeholder="Rechercher une personne, une semaine, un ticket…" aria-label="Recherche globale" autocomplete="off">
       ${res ? `<div class="ld-gsr" role="listbox">${res.length ? res.map(([k, t, go]) => `<button type="button" role="option" data-go="${esc(go)}"><small>${esc(k)}</small><span>${esc(t)}</span></button>`).join('') : '<p>Aucun résultat.</p>'}</div>` : ''}</div>
-      <div class="ld-topr"><span class="ld-date" title="Date simulée">${ic('clock')}<span>${esc(DT.long(L.today))}${L.now && L.now !== '09:00' ? ', ' + esc(HM.fr(L.now)) : ''}</span></span><span class="ld-me"><span class="ld-av h3" aria-hidden="true">RI</span><span>Responsable infrastructure</span></span></div></header>`;
+      <div class="ld-topr"><span class="ld-date" title="Date simulée">${ic('clock')}<span>${esc(DT.long(L.today))}${L.now && L.now !== '09:00' ? ', ' + esc(HM.fr(L.now)) : ''}</span></span>
+      ${popHTML()}</div></header>`;
+  }
+  // Notifications, aide et menu du compte : petits volets déroulants de la barre du haut (état d'interface seulement).
+  function popHTML() {
+    const al = D.alerts(L); const n = al.length;
+    const bell = `<div class="ld-pop"><button type="button" class="ld-ib ld-tb" data-a="pop" data-x="notif" aria-haspopup="true" aria-expanded="${ui.pop === 'notif'}" title="Notifications" aria-label="Notifications${n ? ` (${n} à traiter)` : ''}">${ic('bell')}${n ? `<em class="ld-dot">${n}</em>` : ''}</button>
+      ${ui.pop === 'notif' ? `<div class="ld-menu ld-notif" role="menu"><header><b>Notifications</b><small>${n ? `${n} à traiter` : 'Tout est traité'}</small></header>${n ? al.map(a => `<button type="button" role="menuitem" class="${a.lvl}" data-go="${esc(a.go)}">${ic(a.lvl === 'ko' ? 'err' : a.lvl === 'warn' ? 'warn' : 'info')}<span>${esc(a.t)}</span></button>`).join('') : '<p>Aucune notification.</p>'}<footer>${lk('Voir le tableau de bord', 'home')}</footer></div>` : ''}</div>`;
+    const help = `<button type="button" class="ld-ib ld-tb" data-go="ref" title="Aide : référentiel" aria-label="Aide : référentiel">${ic('help')}</button>`;
+    const me = `<div class="ld-pop"><button type="button" class="ld-me" data-a="pop" data-x="me" aria-haspopup="true" aria-expanded="${ui.pop === 'me'}"><span class="ld-av h3" aria-hidden="true">RI</span><span class="ld-mel"><b>Responsable infrastructure</b><small>DSI · Aurora</small></span>${ic('chev')}</button>
+      ${ui.pop === 'me' ? `<div class="ld-menu ld-acct" role="menu"><header><span class="ld-av h3" aria-hidden="true">RI</span><div><b>Responsable infrastructure</b><small>Manager · équipe infrastructure (7 personnes)</small></div></header><button type="button" role="menuitem" data-go="team">${ic('users')}<span>Mon équipe</span></button><button type="button" role="menuitem" data-go="journal">${ic('list')}<span>Journal des actions</span></button><button type="button" role="menuitem" data-go="ref">${ic('book')}<span>Référentiel et aide</span></button><footer><small>Session de simulation : aucune donnée réelle.</small></footer></div>` : ''}</div>`;
+    return bell + help + me;
   }
   function render() {
     const ae = document.activeElement; let fsel = null, s0 = null, s1 = null;
@@ -95,12 +108,15 @@ D.mount = function (el, ctx) {
     const navOpen = ui.nav == null ? !narrow : ui.nav;
     let page; try { page = PAGE(V); } catch (e) { console.error(e); page = `<div class="ld-pg">${ban('ko', 'Cette page n\'a pas pu s\'afficher : ' + esc(e.message))}</div>`; }
     root.innerHTML = `${topHTML()}<div class="ld-body ${navOpen ? '' : 'navc'}"><nav class="ld-nav" aria-label="Navigation">${navHTML()}</nav>${narrow && navOpen ? '<div class="ld-scrim" data-a="burger"></div>' : ''}<main class="ld-main">${page}</main></div>${ui.modal ? modalHTML(V) : ''}<div class="ld-toasts" aria-live="polite"></div>`;
-    paintToasts(); const m = root.querySelector('.ld-main'); if (m) m.scrollTop = sc;
+    paintToasts(); applySort(); const m = root.querySelector('.ld-main'); if (m) m.scrollTop = sc;
     if (fsel) { const n = root.querySelector(fsel); if (n) { n.focus(); try { if (s0 != null) n.setSelectionRange(s0, s1); } catch (e) { /* idem */ } } }
     if (ui.modal) { const d = root.querySelector('.ld-modal [data-autofocus], .ld-modal button'); if (d && !root.querySelector('.ld-modal').contains(document.activeElement)) d.focus(); }
   }
   root.addEventListener('click', e => {
+    const th = e.target.closest('table[data-st] thead th[data-si]');
+    if (th && root.contains(th)) { const st = th.closest('table').dataset.st, i = +th.dataset.si, o = ui.sort[st]; ui.sort[st] = { i, d: o && o.i === i ? -o.d : 1 }; applySort(); return; }
     const g = e.target.closest('[data-go]'); const a = e.target.closest('[data-a]');
+    if (ui.pop && !e.target.closest('.ld-pop')) { ui.pop = null; if (!a && !g) { render(); return; } }
     if (a && root.contains(a) && !a.disabled && a.tagName !== 'SELECT' && a.type !== 'checkbox' && a.type !== 'radio') { const f = ACT[a.dataset.a]; if (f) { e.preventDefault(); f(V, a.dataset.x, a, e); if (!g) return; } }
     if (g && root.contains(g)) { e.preventDefault(); ui.gq = ''; if (root.classList.contains('narrow')) ui.nav = false; V.go(g.dataset.go); }
   });
@@ -110,10 +126,21 @@ D.mount = function (el, ctx) {
     if (t.dataset.c) { const f = CH[t.dataset.c]; if (f) f(V, t.dataset.x, t); }
   });
   root.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { if (ui.modal) { ui.modal = null; render(); } else if (ui.gq) { ui.gq = ''; render(); } }
+    if (e.key === 'Escape') { if (ui.modal) { ui.modal = null; render(); } else if (ui.pop) { const k = ui.pop; ui.pop = null; render(); const b = root.querySelector(`[data-a="pop"][data-x="${k}"]`); if (b) b.focus(); } else if (ui.gq) { ui.gq = ''; render(); } }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.si != null) { e.preventDefault(); e.target.click(); const st = e.target.closest('table').dataset.st, i = e.target.dataset.si; const h = root.querySelector(`table[data-st="${st}"] th[data-si="${i}"]`); if (h) h.focus(); }
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.k === '__gs') { const b = root.querySelector('.ld-gsr [data-go]'); if (b) b.click(); }
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.enter) { const b = root.querySelector(`[data-a="${e.target.dataset.enter}"]`); if (b) { e.preventDefault(); b.click(); } }
   });
+  // Tri des tableaux marqués data-st : en-têtes cliquables, ordre gardé dans ui.sort (interface seulement, rien dans L).
+  function applySort() {
+    root.querySelectorAll('table[data-st]').forEach(t => {
+      const ths = t.querySelectorAll('thead th'); const s = ui.sort[t.dataset.st];
+      ths.forEach((h, i) => { if (!h.textContent.trim() || h.classList.contains('ns')) return; h.dataset.si = i; h.tabIndex = 0; h.classList.add('ld-so'); h.setAttribute('aria-sort', s && s.i === i ? (s.d > 0 ? 'ascending' : 'descending') : 'none'); if (!h.querySelector('.ld-sa')) h.insertAdjacentHTML('beforeend', `<span class="ld-sa" aria-hidden="true">${ic(s && s.i === i ? 'up' : 'sort')}</span>`); });
+      if (!s) return; const tb = t.tBodies[0]; if (!tb) return;
+      const rows = [...tb.rows].filter(r => r.cells.length > s.i);
+      rows.map((r, k) => [sortKey(cellText(r.cells[s.i])), k, r]).sort((x, y) => cmp(x[0], y[0]) * s.d || x[1] - y[1]).forEach(x => tb.appendChild(x[2]));
+    });
+  }
   function store(t) {
     const k = t.dataset.k; if (k === '__gs') { ui.gq = t.value; return; }
     const [form, f] = k.split('|'); if (!f) { ui.q[k] = t.type === 'checkbox' ? t.checked : t.value; return; }
@@ -124,14 +151,29 @@ D.mount = function (el, ctx) {
   return { go: r => { L.ui.route = r; ui.modal = null; render(); emit(); }, destroy() { try { ro && ro.disconnect(); } catch (e) { /* rien */ } }, V };
 };
 
+// ---------------------------------------------------------------- clés de tri : dates JJ/MM/AAAA, durées « 1 h 30 », nombres « 6 200 € », sinon texte
+function sortKey(txt) {
+  const t = String(txt || '').replace(/\s+/g, ' ').trim(); let m;
+  if ((m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(t))) return [0, +(m[3] + m[2] + m[1])];
+  if ((m = /^(?:[a-zé]{3}\. )?(\d{1,2})\/(\d{2})$/.exec(t))) return [0, +m[2] * 100 + +m[1]];
+  if ((m = /^(\d+) h(?: (\d{2}))?\b/.exec(t))) return [0, +m[1] * 60 + (+m[2] || 0)];
+  if ((m = /^(\d+) min\b/.exec(t))) return [0, +m[1]];
+  const n = parseNum(t.replace(/[^\d,\s −-]/g, '').trim()); if (/^[−-]?\d[\d\s ]*(,\d+)?\s*(€|%|j|jours?)?$/.test(t) && !isNaN(n)) return [0, n];
+  return [t === '—' || t === '' ? 2 : 1, norm(t)];
+}
+const cellText = c => { const f = c.querySelector('select, input:not([type=checkbox]):not([type=radio])'); return f ? (f.tagName === 'SELECT' ? (f.selectedOptions[0] || {}).textContent || '' : f.value) : c.textContent; };
+const cmp = (a, b) => a[0] !== b[0] ? a[0] - b[0] : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0;
+
 // ===================================================================== routeur
 function PAGE(V) {
   const p = V.L.ui.route.split('/'); const f = PAGES[p[0]] || PAGES.home;
-  return `<div class="ld-pg">${crumbs(V, p)}${f(V, p[1], p[2])}</div>`;
+  const body = f(V, p[1], p[2]); const on = /<button type="button" role="tab" class="on"[^>]*>([^<]+)/.exec(body);
+  return `<div class="ld-pg">${crumbs(V, p, on && on[1])}${body}</div>`;
 }
-function crumbs(V, p) {
+const unesc = h => String(h).replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+function crumbs(V, p, tabLabel) {
   if (p[0] === 'home' || !TITLES[p[0]]) return '';
-  const sub = p[1] ? (D.person(V.L, p[1]) ? D.who(V.L, p[1]) : p[1]) : '';
+  const sub = p[1] ? (D.person(V.L, p[1]) ? D.who(V.L, p[1]) : tabLabel ? unesc(tabLabel) : p[1]) : '';
   return `<nav class="ld-crumbs" aria-label="Fil d'Ariane">${lk('Accueil', 'home')}<span>›</span>${p[1] ? lk(TITLES[p[0]], p[0]) : `<b>${esc(TITLES[p[0]])}</b>`}${p[1] ? `<span>›</span><b>${esc(sub)}</b>` : ''}</nav>`;
 }
 const h1 = (t, sub, right = '') => `<div class="ld-h1"><div><h1>${esc(t)}</h1>${sub ? `<p class="ld-sub">${sub}</p>` : ''}</div>${right ? `<div class="ld-h1r">${right}</div>` : ''}</div>`;
@@ -170,11 +212,11 @@ PAGES.team = (V, pid) => {
   const list = L.people.filter(p => p.team || p.status === 'ext');
   const f = (V.ui.q.tf || ''); const rows = list.filter(p => !f || norm(p.name + ' ' + p.role).includes(norm(f)));
   return `${h1('Effectif', 'Équipe infrastructure et intervenants réguliers. Cliquer sur un nom ouvre la fiche.')}
-  ${card('', `<div class="ld-tools"><input type="search" data-k="tf" data-rr value="${esc(f)}" placeholder="Filtrer par nom ou poste" aria-label="Filtrer"></div>
-  <div class="ld-tw"><table class="ld-t"><thead><tr><th scope="col">Personne</th><th scope="col">Poste</th><th scope="col">Statut</th><th scope="col">Entrée</th><th scope="col">Astreinte</th><th scope="col">Parcours pro.</th></tr></thead><tbody>
+  ${card('', `<div class="ld-tools"><input type="search" data-k="tf" data-rr value="${esc(f)}" placeholder="Filtrer par nom ou poste" aria-label="Filtrer"><span class="ld-cnt">${rows.length === list.length ? `${list.length} personnes` : `${rows.length} sur ${list.length}`}</span></div>
+  <div class="ld-tw"><table class="ld-t" data-st="team"><thead><tr><th scope="col">Personne</th><th scope="col">Poste</th><th scope="col">Statut</th><th scope="col">Entrée</th><th scope="col">Astreinte</th><th scope="col">Parcours pro.</th></tr></thead><tbody>
   ${rows.map(p => { const due = D.proDue(p); const late = p.status !== 'ext' && p.status !== 'app' && due < L.today && !(L.reviews.pro[p.id] && L.reviews.pro[p.id].state === 'Réalisé');
-    return `<tr class="${p.status === 'ext' ? 'ext' : ''}"><td>${av(L, p.id, 1)} ${lk(esc(p.name), 'team/' + p.id)}</td><td>${esc(p.role)}</td><td><small>${esc(D.STATUS[p.status])}</small></td><td>${fmtDate(p.since)}</td><td>${p.oncall ? pill('Habilité(e)', 'ok') : pill('Non', '')}</td><td>${p.status === 'ext' || p.status === 'app' ? '—' : late ? pill('En retard · ' + DT.fr(due), 'ko') : fmtDate(due)}</td></tr>`; }).join('')}
-  </tbody></table></div>`)}
+    return `<tr class="${p.status === 'ext' ? 'ext' : ''}"><td><span class="ld-who">${av(L, p.id, 1)}${lk(esc(p.name), 'team/' + p.id)}</span></td><td>${esc(p.role)}</td><td><small>${esc(D.STATUS[p.status])}</small></td><td>${fmtDate(p.since)}</td><td>${p.oncall ? pill('Habilité(e)', 'ok') : pill('Non', '')}</td><td>${p.status === 'ext' || p.status === 'app' ? '—' : late ? pill('En retard · ' + DT.fr(due), 'ko') : fmtDate(due)}</td></tr>`; }).join('')}
+  ${rows.length ? '' : `<tr><td colspan="6" class="ld-empty">Aucune personne ne correspond à « ${esc(f)} ».</td></tr>`}</tbody></table></div>`)}
   ${ban('info', 'Bastien Guérin apparaît ici parce que l\'annuaire l\'a importé dans l\'équipe : il est salarié d\'Ondalis. Voir <b>Prestataires › Présence sur site</b>.')}`;
 };
 function personPage(V, pid) {
@@ -258,7 +300,7 @@ PAGES.leave = (V) => {
     <div class="ld-fa">${btn('Valider', 'lvok', { x: a.id, pri: true })}${btn('Refuser', 'lvko', { x: a.id })}</div></div></div>`; }).join('')) : ''}
   ${card('Calendrier', `<div class="ld-tw"><table class="ld-cal"><thead><tr><th scope="col">Personne</th>${days.map(d => `<th scope="col" class="${DT.workday(d) ? '' : 'we'}" title="${esc(DT.long(d))}">${+d.slice(8)}</th>`).join('')}</tr></thead><tbody>${ppl.map(p => `<tr><th scope="row">${esc(p.name.split(' ')[0])}</th>${days.map(d => cell(p, d)).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="ld-leg"><span><i class="cp"></i>Congés validés</span><span><i class="req"></i>Demande en attente</span><span><i class="sick"></i>Arrêt de travail</span><span><i class="oc"></i>Astreinte</span></div>`)}
-  ${card('Toutes les absences', `<div class="ld-tw"><table class="ld-t"><thead><tr><th scope="col">Personne</th><th scope="col">Type</th><th scope="col">Du</th><th scope="col">Au</th><th scope="col">État</th></tr></thead><tbody>${L.leaves.map(a => `<tr><td>${who(L, a.pid)}</td><td>${esc(a.type)}</td><td>${fmtDate(a.from)}</td><td>${fmtDate(a.to)}</td><td>${pill(a.state, a.state === 'Validé' ? 'ok' : a.state === 'Refusé' ? 'ko' : 'warn')}${a.motif ? `<small class="ld-muted"> ${esc(a.motif)} Proposé : ${esc(DT.fr(a.alt))}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>`)}`;
+  ${card('Toutes les absences', `<div class="ld-tw"><table class="ld-t" data-st="abs"><thead><tr><th scope="col">Personne</th><th scope="col">Type</th><th scope="col">Du</th><th scope="col">Au</th><th scope="col">État</th></tr></thead><tbody>${L.leaves.map(a => `<tr><td>${who(L, a.pid)}</td><td>${esc(a.type)}</td><td>${fmtDate(a.from)}</td><td>${fmtDate(a.to)}</td><td>${pill(a.state, a.state === 'Validé' ? 'ok' : a.state === 'Refusé' ? 'ko' : 'warn')}${a.motif ? `<small class="ld-muted"> ${esc(a.motif)} Proposé : ${esc(DT.fr(a.alt))}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>`)}`;
 };
 
 // ===================================================================== astreintes
@@ -508,7 +550,7 @@ function ctTab() {
 function repTab(V) {
   const L = V.L; const lock = !!L.vendor.penalty;
   return `${ban('info', `Rapport d'Ondalis pour février 2027, ${esc(L.vendor.report.toLowerCase())}. Affiché : « GTR P1 respectée : 100 % ».`)}
-  ${card('Tickets du mois', `<div class="ld-tw"><table class="ld-t ld-tk"><thead><tr><th scope="col">Ticket</th><th scope="col">Ouverture</th><th scope="col">Durée</th><th scope="col">Description et cause</th><th scope="col">Priorité</th><th scope="col">Exclusion</th><th scope="col">GTR</th></tr></thead><tbody>
+  ${card('Tickets du mois', `<div class="ld-tw"><table class="ld-t ld-tk" data-st="tk"><thead><tr><th scope="col">Ticket</th><th scope="col">Ouverture</th><th scope="col">Durée</th><th scope="col">Description et cause</th><th scope="col">Priorité</th><th scope="col">Exclusion</th><th scope="col">GTR</th></tr></thead><tbody>
     ${D.TICKETS.map(t => { const q = D.tkQual(L, t); const br = D.tkBreach(L, t); return `<tr><td><b>${esc(t.id)}</b></td><td>${esc(DT.short(t.d1))} ${esc(HM.fr(t.h1))}</td><td>${HM.dur(D.tkDur(t))}</td><td>${esc(t.t)}<small class="ld-muted"> Cause : ${esc(t.cause)}.</small></td>
       <td><select data-c="tkprio" data-x="${t.id}" ${lock ? 'disabled' : ''} aria-label="Priorité ${esc(t.id)}">${opt(['P1', 'P2', 'P3'], q.prio)}</select>${q.prio !== t.prio ? ' <small>(Ondalis : ' + t.prio + ')</small>' : ''}</td>
       <td>${t.claim || q.excl ? `<select data-c="tkexcl" data-x="${t.id}" ${lock ? 'disabled' : ''} aria-label="Exclusion ${esc(t.id)}">${opt([['1', 'Exclu du calcul'], ['0', 'Exclusion non fondée']], q.excl ? '1' : '0')}</select>` : '—'}</td>
@@ -558,12 +600,12 @@ function dashTab(V) {
 }
 function incTab(V) {
   const L = V.L;
-  return card('Journal des incidents du T1 (1er janvier – 31 mars 2027, 90 jours)', `<div class="ld-tw"><table class="ld-t"><thead><tr><th scope="col">Référence</th><th scope="col">Service</th><th scope="col">Date</th><th scope="col">Début</th><th scope="col">Rétablissement</th><th scope="col">Durée</th><th scope="col">Type</th></tr></thead><tbody>
+  return card('Journal des incidents du T1 (1er janvier – 31 mars 2027, 90 jours)', `<div class="ld-tw"><table class="ld-t" data-st="inc"><thead><tr><th scope="col">Référence</th><th scope="col">Service</th><th scope="col">Date</th><th scope="col">Début</th><th scope="col">Rétablissement</th><th scope="col">Durée</th><th scope="col">Type</th></tr></thead><tbody>
     ${D.INCIDENTS.map(i => `<tr class="${i.planned ? 'off' : ''}"><td>${esc(i.id)}</td><td>${esc(i.svc)}</td><td>${esc(DT.short(i.d))}</td><td>${esc(HM.fr(i.a))}</td><td>${esc(HM.fr(i.b))}</td><td class="ld-n">${i.min} min</td><td>${i.planned ? pill('Maintenance planifiée', '') : i.major ? pill('Incident majeur', 'ko') : pill('Incident', 'warn')}</td></tr>`).join('')}
     </tbody></table></div><p class="ld-muted">Les maintenances planifiées ont été annoncées une semaine avant aux métiers concernés.</p>`);
 }
 function srvTab() {
-  return card('Inventaire des serveurs au 31 mars 2027', `<div class="ld-tw"><table class="ld-t"><thead><tr><th scope="col">Serveur</th><th scope="col">Système</th><th scope="col">Fin des correctifs de sécurité</th><th scope="col">Support étendu payé</th></tr></thead><tbody>
+  return card('Inventaire des serveurs au 31 mars 2027', `<div class="ld-tw"><table class="ld-t" data-st="srv"><thead><tr><th scope="col">Serveur</th><th scope="col">Système</th><th scope="col">Fin des correctifs de sécurité</th><th scope="col">Support étendu payé</th></tr></thead><tbody>
     ${D.SERVERS.map(s => `<tr><td><code>${esc(s.n)}</code></td><td>${esc(s.os)}</td><td>${fmtDate(s.eos)}</td><td>${s.esu ? pill('Oui (ESU)', 'ok') : 'Non'}</td></tr>`).join('')}
     </tbody></table></div><p class="ld-muted">Windows Server 2012 R2 : support étendu terminé le 10 octobre 2023, ESU de trois ans non souscrites pour SRV-PAIE01. Windows Server 2016 : support étendu jusqu'au 12 janvier 2027, ESU souscrites pour SRV-IMPR01 en attendant sa migration. Debian 11 : support à long terme (LTS) terminé le 31 août 2026.</p>`);
 }
@@ -573,7 +615,7 @@ function budTab() {
 }
 function riskTab(V) {
   const L = V.L; const sent = L.report.note.state === 'Envoyée';
-  return card('Registre des risques', `<div class="ld-tw"><table class="ld-t"><thead><tr><th scope="col">Comité</th><th scope="col">Risque</th><th scope="col">Probabilité</th><th scope="col">Impact</th><th scope="col">Criticité</th><th scope="col">Porteur</th></tr></thead><tbody>
+  return card('Registre des risques', `<div class="ld-tw"><table class="ld-t" data-st="risk"><thead><tr><th scope="col">Comité</th><th scope="col">Risque</th><th scope="col">Probabilité</th><th scope="col">Impact</th><th scope="col">Criticité</th><th scope="col">Porteur</th></tr></thead><tbody>
     ${D.RISKS.map(r => `<tr><td>${chk(L.report.top.includes(r.id), 'rtop', r.id, '<span class="ld-sr">Présenter</span>', { dis: sent })}</td><td>${esc(r.id)} · ${esc(r.t)}</td><td class="ld-c">${r.p}</td><td class="ld-c">${r.i}</td><td class="ld-c"><b class="ld-crit c${Math.min(4, Math.ceil(r.s / 4))}">${r.s}</b></td><td>${esc(r.owner)}</td></tr>`).join('')}
     </tbody></table></div><p class="ld-muted">Criticité = probabilité × impact, chacun de 1 à 4. Trois risques au plus en comité.</p>`);
 }
@@ -592,7 +634,7 @@ PAGES.portfolio = (V) => {
   const L = V.L; const cap = D.capacity(L), load = D.pfLoad(L);
   return `${h1('Arbitrage', 'Portefeuille de projets du deuxième trimestre face à la capacité réelle de l\'équipe (jours-homme hors exploitation).')}
   <div class="ld-kpis">${kpi('Capacité projet T2', cap + ' j-h', cap < D.CAP_NOMINAL ? `${D.CAP_NOMINAL} nominaux, moins l'absence de Nathalie` : 'nominale', 'a')}${kpi('Retenu', load + ' j-h', bar(load, cap, load > cap ? 'ko' : ''), load > cap ? 'k' : 'o')}${kpi('Marge', (cap - load) + ' j-h', '', cap - load < 0 ? 'k' : 'b')}</div>
-  ${card('Demandes', `<div class="ld-tw"><table class="ld-t"><thead><tr><th scope="col">Projet</th><th scope="col">Demandeur</th><th scope="col">Nature</th><th scope="col">Effort T2</th><th scope="col">Décision</th></tr></thead><tbody>
+  ${card('Demandes', `<div class="ld-tw"><table class="ld-t" data-st="pf"><thead><tr><th scope="col">Projet</th><th scope="col">Demandeur</th><th scope="col">Nature</th><th scope="col">Effort T2</th><th scope="col">Décision</th></tr></thead><tbody>
     ${D.PORTF.map(p => `<tr><td><b>${esc(p.id)}</b> ${esc(p.t)}</td><td>${esc(p.by)}</td><td>${pill(p.nat, p.nat === 'sécurité' ? 'ko' : p.nat === 'engagé' ? 'info' : '')}</td><td class="ld-n">${p.effort} j-h${p.reph ? `<small> (rephasé : ${p.reph})</small>` : ''}</td><td><select data-c="pf" data-x="${p.id}" aria-label="Décision ${esc(p.id)}">${opt(D.PF_STATES, L.pf[p.id])}</select></td></tr>`).join('')}
     </tbody></table></div>`)}
   ${card('Effort et nature', pfChart(L))}
@@ -630,6 +672,7 @@ const confirm = (V, t, h, ok, run) => { V.ui.modal = { t, h, ok, run }; V.paint(
 const ACT = {
   burger: (V) => { V.ui.nav = V.ui.nav == null ? V.root.classList.contains('narrow') : !V.ui.nav; V.paint(); },
   mclose: (V) => { V.ui.modal = null; V.paint(); },
+  pop: (V, k) => { V.ui.pop = V.ui.pop === k ? null : k; V.paint(); const f = V.root.querySelector('.ld-menu [role=menuitem]'); if (V.ui.pop && f) f.focus(); },
   mok: (V) => { const m = V.ui.modal; V.ui.modal = null; if (m && m.run) m.run(); else V.paint(); },
   // formation
   tradd: (V) => { const f = V.ui.f.tr || {}; if (V.act('training.add', { tid: f.tid, pid: f.pid, date: f.date }, 'Inscription ajoutée au plan.')) { V.clear('tr'); V.paint(); } },
