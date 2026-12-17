@@ -32,7 +32,7 @@ const T0 = Date.UTC(2027, 0, 11, 8, 0, 0) / 1000; // lundi 11 janvier 2027, 9 h 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const two = n => String(n).padStart(2, '0');
 function dt(t) { const d = new Date(t * 1000); return d; }
-function ctime(t) { const d = dt(t + 3600); return `${DAYS[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${two(d.getUTCDate())} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())} ${d.getUTCFullYear()}`; }
+function ctime(t) { const d = dt(t + 3600); return `${DAYS[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, " ")} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())} ${d.getUTCFullYear()}`; }
 function iso(t, local) { const d = dt(t + (local ? 3600 : 0)); return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}`; }
 function isoZ(t) { return iso(t).replace(' ', 'T') + 'Z'; }
 function frDate(t) { const d = dt(t + 3600); return `${two(d.getUTCDate())}/${two(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}`; }
@@ -145,7 +145,7 @@ VZ.RESERVE_G = 32; // par nœud : Debian + pmxcfs + 4 OSD Ceph à 4 Gio (osd_mem
 VZ.NODES = NODES;
 function buildPve() {
   const nodes = {};
-  for (const n in NODES) nodes[n] = Object.assign({ online: true, maint: false, kernel: '6.14.11-4-pve', uptime: 86400 * 21 }, clone(NODES[n]));
+  for (const n in NODES) nodes[n] = Object.assign({ online: true, maint: false, kernel: '6.17.2-2-pve', uptime: 86400 * 21 }, clone(NODES[n]));
   return {
     cluster: 'aurora-pve', ver: '9.1.2', cfgVer: 3, nodes,
     storages: {
@@ -203,7 +203,7 @@ function memOf(g) { return +(g.conf.memory || 512) / 1024; }
 function cpusOf(g) { return g.type === 'lxc' ? +(g.conf.cores || 1) : (+(g.conf.cores || 1)) * (+(g.conf.sockets || 1)); }
 VZ.guest = guest; VZ.memOf = memOf; VZ.cpusOf = cpusOf;
 function addVm(L, id, node, conf, extra) {
-  const g = Object.assign({ vmid: +id, type: 'qemu', node, status: 'stopped', conf: Object.assign({ name: 'vm' + id, memory: '2048', cores: '1', sockets: '1', ostype: 'other', smbios1: 'uuid=' + uuid(id), vmgenid: uuid(id + 7000), meta: `creation-qemu=10.0.2,ctime=${T0 - 86400 * 30}` }, conf), pending: {}, meta: null, use: null, snaps: [], up: 0 }, extra || {});
+  const g = Object.assign({ vmid: +id, type: 'qemu', node, status: 'stopped', conf: Object.assign({ name: 'vm' + id, memory: '2048', cores: '1', sockets: '1', ostype: 'other', smbios1: 'uuid=' + uuid(id), vmgenid: uuid(id + 7000), meta: `creation-qemu=10.1.2,ctime=${T0 - 86400 * 30}` }, conf), pending: {}, meta: null, use: null, snaps: [], up: 0 }, extra || {});
   L.pve.guests[String(id)] = g; return g;
 }
 VZ.addVm = addVm;
@@ -441,14 +441,17 @@ function haBase(L) {
   const w = migrated(L, 131, 'pve03', 'srv-app02', { memory: '8192', cores: '4', ostype: 'win10', net0: `e1000e=${src.mac.toUpperCase()},bridge=vmbr0,tag=20`, boot: 'order=sata0', cpu: 'x86-64-v3', _nodisk: 1 }, { memPkG: 5, cpuPk: 22 });
   w.conf.sata0 = alloc(L, 'ceph-vm', 131, 60) + ',size=60G'; w.meta.virtio = false;
   L.pve.jobs.push({ id: 'backup-5d1e0a3c-9f21', schedule: '21:30', storage: 'pbs-aurora', vmid: '101,102,104,105', mode: 'snapshot', enabled: 1, 'prune-backups': 'keep-last=3', comment: 'Sauvegarde nocturne (à revoir)', 'notes-template': '{{guestname}}' });
-  L.pve.backups.push({ volid: 'pbs-aurora:backup/vm/104/' + isoZ(T0 - 86400 * 2 - 3600 * 10), vmid: 104, ctime: T0 - 86400 * 2 - 3600 * 10, sizeG: 580, notes: 'srv-pg01' });
+  const lastNight = L.clock - 41280; // job de la veille, 21 h 32 à Paris
+  L.pve.backups.push({ volid: 'pbs-aurora:backup/vm/104/' + isoZ(lastNight), vmid: 104, ctime: lastNight, sizeG: 580, notes: 'srv-pg01' });
   L.pve.nextId = 132;
 }
 const PRESET = {
-  4: L => fleet(L),
+  // Chronologie : M4 lundi 25 janvier (après la première vague de M5), M6 lundi 8 février, M7 lundi 1er mars, M8 vendredi 26 mars.
+  4: L => { fleet(L); L.clock = T0 + 14 * 86400; },
   5: L => { nasStorage(L); L.pve.nextId = 130; L.clock = T0 + 11 * 3600; },
-  6: L => haBase(L),
+  6: L => { L.clock = T0 + 28 * 86400; haBase(L); },
   7: L => {
+    L.clock = T0 + 49 * 86400;
     const H = L.hv.HV01;
     const sw = () => ({ name: 'vSwitch-Prod', type: 'External', set: true, nics: ['SLOT 3 Port 1', 'SLOT 3 Port 2'], mgmt: false });
     Object.values(L.hv).forEach(h => h.switches.push(sw()));
@@ -459,6 +462,7 @@ const PRESET = {
     L.hv.HV02.dirs.push('D:\\Hyper-V'); L.hv['HV-DR01'].dirs.push('D:\\Hyper-V');
   },
   8: L => {
+    L.clock = Date.UTC(2027, 2, 26, 21, 0, 0) / 1000; // vendredi 26 mars 2027, 22 h à Paris
     haBase(L);
     // état atteint en mission 6 : disques partagés, HA, règles, sauvegarde corrigée
     const P = L.pve, g = guest(L, 103);
@@ -474,7 +478,6 @@ const PRESET = {
     const erp = L.vmw.vms.find(v => v.name === 'srv-erp01'); erp.cpu = 8; erp.mem = 32768; erp.snaps = [];
     P.nodes.pve03.alert = 'SMART nvme2n1 (osd.11) : « Media and Data Integrity Errors: 37 » — remplacement du disque ce soir';
     P.nextId = 140;
-    L.clock = Date.UTC(2027, 2, 26, 21, 0, 0) / 1000; // vendredi 26 mars 2027, 22 h à Paris
   },
 };
 function createLab(spec) {
@@ -660,7 +663,7 @@ T.qm = (ctx, argv) => {
     if (guest(L, id)) return KO(`unable to create VM ${id} - VM ${id} already exists on node '${guest(L, id).node}'`);
     const start = o.start === '1'; delete o.start;
     const g = addVm(L, +id, ctx.node, {}, { status: 'stopped' });
-    g.conf = { name: 'VM' + id, memory: '2048', cores: '1', sockets: '1', smbios1: g.conf.smbios1, vmgenid: g.conf.vmgenid, meta: `creation-qemu=10.0.2,ctime=${L.clock}` };
+    g.conf = { name: 'VM' + id, memory: '2048', cores: '1', sockets: '1', smbios1: g.conf.smbios1, vmgenid: g.conf.vmgenid, meta: `creation-qemu=10.1.2,ctime=${L.clock}` };
     const r = qmSet(ctx, g, o, 'create');
     if (r.code) { delete P.guests[id]; P.vols = P.vols.filter(x => x.vmid !== +id); return r; }
     if (!('scsihw' in o) && Object.keys(g.conf).some(k => /^scsi\d/.test(k))) g.conf.scsihw = 'lsi';
@@ -680,7 +683,7 @@ T.qm = (ctx, argv) => {
     if (sub === 'listsnapshot') return OK(g.snaps.map((s, i) => `${'  '.repeat(i)}\`-> ${pad(s.name, 24)} ${iso(s.t, true)}     ${s.desc || 'no-description'}`).concat([`${'  '.repeat(g.snaps.length)}\`-> current                                              You are here!`]).join('\n'));
     if (o.verbose !== '1') return OK(`status: ${g.status}`);
     const run = g.status === 'running';
-    return OK(`balloon: ${(+g.conf.memory) * 1048576}\ncpus: ${cpusOf(g)}\ndisk: 0\ndiskread: ${run ? 1834201088 : 0}\nmaxdisk: ${Math.round(volSizeFromConf(L, g.conf[bootDiskOf(g)] || '') * GiB)}\nmaxmem: ${(+g.conf.memory) * 1048576}\nname: ${g.conf.name}\n${run ? `pid: ${4100 + g.vmid * 7}\n` : ''}qmpstatus: ${g.status}\n${run ? `running-machine: ${g.conf.machine || 'pc-i440fx-10.0+pve0'}\nrunning-qemu: 10.0.2\n` : ''}status: ${g.status}\nuptime: ${run ? g.up * 37 : 0}\nvmid: ${g.vmid}`);
+    return OK(`balloon: ${(+g.conf.memory) * 1048576}\ncpus: ${cpusOf(g)}\ndisk: 0\ndiskread: ${run ? 1834201088 : 0}\nmaxdisk: ${Math.round(volSizeFromConf(L, g.conf[bootDiskOf(g)] || '') * GiB)}\nmaxmem: ${(+g.conf.memory) * 1048576}\nname: ${g.conf.name}\n${run ? `pid: ${4100 + g.vmid * 7}\n` : ''}qmpstatus: ${g.status}\n${run ? `running-machine: ${g.conf.machine || 'pc-i440fx-10.1+pve0'}\nrunning-qemu: 10.1.2\n` : ''}status: ${g.status}\nuptime: ${run ? g.up * 37 : 0}\nvmid: ${g.vmid}`);
   }
   if (sub === 'set') {
     const o = popts(rest); if (o._missing) return KO(`400 not enough arguments\n${usage.set}`);
@@ -736,7 +739,7 @@ T.qm = (ctx, argv) => {
     const v = L.vmw.vms.find(x => x.moid === f.ovf || x.name === f.ovf);
     if (o.dryrun === '1') return OK(`{\n   "disks" : [\n${v.disks.map((d, i) => `      {\n         "backing_file" : "${norm(man, '/root').replace(/[^/]+$/, '')}${v.name}-disk-${i}.vmdk",\n         "disk_address" : "scsi${i}",\n         "virtual_size" : ${d.size * GiB}\n      }`).join(',\n')}\n   ],\n   "qm" : {\n      "cores" : "${v.cpu}",\n      "memory" : "${v.mem}",\n      "name" : "${v.name}"\n   }\n}`);
     const g = addVm(L, +id, ctx.node, {}, { status: 'stopped' });
-    g.conf = { name: f.vmname || v.name, memory: String(v.mem), cores: String(v.cpu), sockets: '1', smbios1: g.conf.smbios1, vmgenid: g.conf.vmgenid, meta: `creation-qemu=10.0.2,ctime=${L.clock}` };
+    g.conf = { name: f.vmname || v.name, memory: String(v.mem), cores: String(v.cpu), sockets: '1', smbios1: g.conf.smbios1, vmgenid: g.conf.vmgenid, meta: `creation-qemu=10.1.2,ctime=${L.clock}` };
     const out = [];
     v.disks.forEach((d, i) => {
       const volid = alloc(L, store, id, d.size); g.conf['scsi' + i] = `${volid},size=${d.size}G`;
@@ -955,7 +958,7 @@ T.pvecm = (ctx, argv) => {
   if (sub === 'expected') return on.length >= 2 ? KO(`Unable to set expected votes: CS_ERR_INVALID_PARAM`) : OK('');
   return KO(`400 unknown command 'pvecm ${sub || ''}'\npvecm <add|addnode|delnode|expected|nodes|qdevice|status|updatecerts> ...`);
 };
-T.pveversion = (ctx, argv) => OK(argv.includes('-v') || argv.includes('--verbose') ? `proxmox-ve: 9.1.0 (running kernel: 6.14.11-4-pve)\npve-manager: 9.1.2 (running version: 9.1.2/8b0d3ad1f6a7e1c4)\nproxmox-kernel-helper: 9.0.4\nceph: 19.2.3-pve2\ncorosync: 3.1.9-pve2\nlibpve-cluster-perl: 9.0.7\nlibpve-storage-perl: 9.0.14\nlxc-pve: 6.0.5-3\nproxmox-backup-client: 4.1.0-1\nqemu-server: 9.0.30\npve-qemu-kvm: 10.0.2-4\npve-ha-manager: 5.0.8\nzfsutils-linux: 2.3.4-pve1` : `pve-manager/9.1.2/8b0d3ad1f6a7e1c4 (running kernel: 6.14.11-4-pve)`);
+T.pveversion = (ctx, argv) => OK(argv.includes('-v') || argv.includes('--verbose') ? `proxmox-ve: 9.1.0 (running kernel: 6.17.2-2-pve)\npve-manager: 9.1.2 (running version: 9.1.2/8b0d3ad1f6a7e1c4)\nproxmox-kernel-helper: 9.0.4\nceph: 19.2.3-pve2\ncorosync: 3.1.9-pve2\nlibpve-cluster-perl: 9.0.7\nlibpve-storage-perl: 9.0.14\nlxc-pve: 6.0.5-3\nproxmox-backup-client: 4.1.0-1\nqemu-server: 9.1.1\npve-qemu-kvm: 10.1.2-4\npve-ha-manager: 5.0.8\nzfsutils-linux: 2.3.4-pve1` : `pve-manager/9.1.2/8b0d3ad1f6a7e1c4 (running kernel: 6.17.2-2-pve)`);
 T.ceph = (ctx, argv) => {
   const L = ctx.L, warn = !!L.pve.nodes.pve03.alert, u = storeUsedG(L, 'ceph-vm');
   if (!['-s', 'status', 'health'].includes(argv[0])) return KO(`[simulateur] « ceph -s » et « ceph health » sont disponibles ; le cluster Ceph est géré par l'équipe stockage.`);
@@ -1078,8 +1081,8 @@ T.vzdump = (ctx, argv) => {
     out.push(`INFO: started backup task '${uuid(id + t0 % 1000)}'`);
     if (g.status === 'running') out.push(`INFO: resuming VM again`);
     const inc = P.backups.some(x => x.vmid === id);
-    keys.forEach(k => out.push(`INFO: ${k}: dirty-bitmap status: ${inc ? 'OK (' + Math.max(1, Math.round(total * 0.03)) + '.0 GiB of ' + total + '.0 GiB dirty)' : 'created new'}`));
-    out.push(`INFO: 100% (${total}.0 GiB of ${total}.0 GiB) in ${secs}s, read: ${(total / secs).toFixed(1)} GiB/s, write: 412.0 MiB/s`, `INFO: backup is sparse: ${(total * 0.6).toFixed(2)} GiB (60%) total zero data`, `INFO: backup was done incrementally, reused ${inc ? (total * 0.97).toFixed(2) + ' GiB (97%)' : '0 B (0%)'}`, `INFO: transferred ${total}.00 GiB in ${secs} seconds (${(total / secs).toFixed(1)} GiB/s)`, `INFO: Finished Backup of VM ${id} (00:00:${two(Math.min(59, secs + 1))})`, `INFO: Backup finished at ${iso(t0 + secs + 1, true)}`);
+    keys.forEach(k => { const dz = Math.round(volSizeFromConf(L, g.conf[k])); out.push(`INFO: ${k}: dirty-bitmap status: ${inc ? 'OK (' + (dz * 0.03).toFixed(1) + ' GiB of ' + dz + '.0 GiB dirty)' : 'created new'}`); });
+    out.push(`INFO: 100% (${total}.0 GiB of ${total}.0 GiB) in ${secs}s, read: ${(total / secs).toFixed(1)} GiB/s, write: 412.0 MiB/s`, `INFO: backup is sparse: ${(total * 0.6).toFixed(2)} GiB (60%) total zero data`, `INFO: backup was done incrementally, reused ${inc ? (total * 0.97).toFixed(2) + ' GiB (97%)' : '0 B (0%)'}`, `INFO: transferred ${total}.00 GiB in ${secs} seconds (${(total / secs).toFixed(1)} GiB/s)`, `INFO: Finished Backup of VM ${id} (${two(Math.floor((secs + 1) / 3600))}:${two(Math.floor((secs + 1) % 3600 / 60))}:${two((secs + 1) % 60)})`, `INFO: Backup finished at ${iso(t0 + secs + 1, true)}`);
     tick(L, secs + 1);
     P.backups.push({ volid: `${store}:backup/vm/${id}/${isoZ(t0)}`, vmid: id, ctime: t0, sizeG: total, notes: g.conf.name || g.conf.hostname, mode, consistent: g.type !== 'qemu' || g.status !== 'running' || !!b.agent });
     ctx.ev({ t: 'vzdump', id, store });
@@ -1113,7 +1116,7 @@ function fmtOut(data, o, cols) {
 }
 function resources(L, type, node) {
   const P = L.pve, out = [], C = capa(L);
-  if (!type || type === 'node') for (const n in P.nodes) { const N = P.nodes[n], c = C.per[n]; out.push({ id: 'node/' + n, type: 'node', node: n, status: N.online ? 'online' : 'offline', maxcpu: c.threads, cpu: +(0.04 + c.vcpu / c.threads / 7).toFixed(4), maxmem: N.memG * GiB, mem: Math.round((Object.values(P.guests).filter(g => g.node === n && g.status === 'running').reduce((a, g) => a + ((g.use && g.use.memPkG) || memOf(g) * 0.3), 0) + 21) * GiB), uptime: N.uptime }); }
+  if (!type || type === 'node') for (const n in P.nodes) { const N = P.nodes[n], c = C.per[n]; out.push({ id: 'node/' + n, type: 'node', node: n, status: N.online ? 'online' : 'offline', maxcpu: c.threads, cpu: +(0.04 + c.vcpu / c.threads / 7).toFixed(4), maxmem: N.memG * GiB, mem: Math.round((Object.values(P.guests).filter(g => g.node === n && g.status === 'running').reduce((a, g) => a + ((g.use && g.use.memPkG) || memOf(g) * 0.3) * 0.9, 0) + 21) * GiB), uptime: N.uptime }); }
   if (!type || type === 'vm') Object.values(P.guests).sort((a, b) => a.vmid - b.vmid).forEach(g => { const u = g.use || {}; out.push({ id: `${g.type}/${g.vmid}`, type: g.type, vmid: g.vmid, name: g.conf.name || g.conf.hostname, node: g.node, status: g.status, maxcpu: cpusOf(g), cpu: g.status === 'running' ? +((u.cpuPk || 5) / 100 * 0.55).toFixed(4) : 0, maxmem: memOf(g) * GiB, mem: g.status === 'running' ? Math.round((u.memPkG || memOf(g) * 0.3) * 0.9 * GiB) : 0, hastate: haOf(L, g.vmid) ? haOf(L, g.vmid).state : '' }); });
   if (!type || type === 'storage') for (const s in P.storages) for (const n of (P.storages[s].shared ? Object.keys(P.nodes) : [node])) out.push({ id: `storage/${n}/${s}`, type: 'storage', storage: s, node: n, status: 'available', maxdisk: P.storages[s].totalG * GiB, disk: Math.round(storeUsedG(L, s) * GiB), shared: P.storages[s].shared ? 1 : 0 });
   return out;

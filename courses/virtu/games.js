@@ -160,19 +160,19 @@ const PLAT = {
 };
 W.vzMatrix = (el, o = {}, solve = () => {}) => {
   const w = { cout: 20, support: 20, skills: 15, eco: 15, ha: 15, risque: 15 };
-  const ui = frame(el, 'Matrice de décision pondérée', 'notes de 1 à 5', `<p>Karim a fixé le cadre : <b>le coût pèse au moins 30 %</b>, <b>les compétences au moins 20 %</b>, <b>le risque fournisseur au moins 15 %</b>, aucun critère sous 5 %, total exactement 100 %. Règle les poids et regarde le classement.</p><div class="vz-weights"></div><p class="vz-sum" aria-live="polite"></p><div class="vz-rank" aria-live="polite"></div>`);
+  const ui = frame(el, 'Matrice de décision pondérée', 'notes de 1 à 5', `<p>Karim a fixé le cadre : <b>le coût pèse au moins 30 %</b>, <b>les compétences au moins 20 %</b>, <b>le risque fournisseur au moins 15 %</b>, aucun critère sous 5 %, total exactement 100 %. Règle les poids et regarde le classement.</p><div class="vz-weights"></div><p class="vz-sum" aria-live="polite"></p><div class="vz-rank" aria-live="polite"></div>`);
   const draw = () => {
-    ui.q('.vz-weights').innerHTML = CRIT.map(([lbl, k]) => `<label class="vz-w"><span>${esc(lbl)}</span><input type="range" min="0" max="60" step="5" value="${w[k]}" data-k="${k}" aria-label="Poids : ${esc(lbl)}"><b>${w[k]} %</b></label>`).join('');
+    ui.q('.vz-weights').innerHTML = CRIT.map(([lbl, k]) => `<label class="vz-w"><span>${esc(lbl)}</span><input type="range" min="0" max="60" step="5" value="${w[k]}" data-k="${k}" aria-label="Poids : ${esc(lbl)}"><b>${w[k]} %</b></label>`).join('');
     score();
   };
   const score = () => {
     const sum = Object.values(w).reduce((a, b) => a + b, 0);
     const rows = Object.entries(PLAT).map(([n, s]) => [n, CRIT.reduce((a, [, k]) => a + s[k] * w[k], 0) / 100]).sort((a, b) => b[1] - a[1]);
-    ui.q('.vz-sum').textContent = `Total des poids : ${sum} %`;
+    ui.q('.vz-sum').textContent = `Total des poids : ${sum} %`;
     ui.q('.vz-rank').innerHTML = `<ol>${rows.map(([n, v]) => `<li><span>${esc(n)}</span><i style="width:${v * 20}%"></i><b>${v.toFixed(2)}</b></li>`).join('')}</ol>`;
     const valid = sum === 100 && w.cout >= 30 && w.skills >= 20 && w.risque >= 15 && Object.values(w).every(x => x >= 5);
     if (valid) { ui.fb(`<b>Pondération conforme.</b> ${esc(rows[0][0])} sort devant avec ${rows[0][1].toFixed(2)} ; écart avec le 2ᵉ : ${(rows[0][1] - rows[1][1]).toFixed(2)}. Si l\'écart est faible, la décision dépend surtout des poids : dis-le dans ta note à Karim.`, true); solve(); }
-    else ui.fb(sum !== 100 ? `La somme doit faire 100 % (actuellement ${sum} %).` : 'Respecte les minimums fixés par Karim (coût ≥ 30, compétences ≥ 20, risque ≥ 15, chaque critère ≥ 5).', false);
+    else ui.fb(sum !== 100 ? `La somme doit faire 100 % (actuellement ${sum} %).` : 'Respecte les minimums fixés par Karim (coût ≥ 30, compétences ≥ 20, risque ≥ 15, chaque critère ≥ 5).', false);
   };
   ui.root.addEventListener('input', e => { const r = e.target.closest('[data-k]'); if (!r) return; w[r.dataset.k] = +r.value; r.nextElementSibling.textContent = r.value + ' %'; score(); });
   draw();

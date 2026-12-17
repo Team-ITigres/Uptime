@@ -362,7 +362,7 @@ G.LABS = [
       { t: 'VM 131 limitée strictement à pve01 et pve02 (licences Windows), et hors de pve03', c: L => { const r = Object.values(L.pve.ha.rules).find(x => x.type === 'node-affinity' && x.strict && x.resources.includes('vm:131')); return !!r && Object.keys(r.nodes).sort().join(',') === 'pve01,pve02' && g(L, 131).node !== 'pve03'; } },
       { t: 'Sauvegarde planifiée active qui couvre toutes les VM (y compris les futures) sur pbs-aurora', c: L => L.pve.jobs.some(j => j.enabled && j.all && j.storage === 'pbs-aurora') && VZ.included(L).size >= Object.keys(L.pve.guests).length },
       { t: 'Rétention 7 quotidiennes, 4 hebdomadaires, 6 mensuelles', c: L => L.pve.jobs.some(j => j.enabled && /keep-daily=7/.test(j['prune-backups'] || '') && /keep-weekly=4/.test(j['prune-backups'] || '') && /keep-monthly=6/.test(j['prune-backups'] || '')) },
-      { t: 'Sauvegarde cohérente de srv-pg01 (104) réalisée aujourd\'hui sur PBS (gel du système de fichiers par l\'agent)', c: L => L.pve.backups.some(b => b.vmid === 104 && b.ctime >= VZ.T0 && b.consistent && /^pbs-aurora:/.test(b.volid)) },
+      { t: 'Sauvegarde cohérente de srv-pg01 (104) réalisée aujourd\'hui sur PBS (gel du système de fichiers par l\'agent)', c: L => L.pve.backups.some(b => b.vmid === 104 && b.ctime >= Math.floor((L.clock + 3600) / 86400) * 86400 - 3600 && b.consistent && /^pbs-aurora:/.test(b.volid)) },
     ],
     hints: [
       'Commence par l\'état : <code>ha-manager status</code>, <code>pvesh get /cluster/resources --type vm</code>, et <code>ssh pve02 \'qm config 103\'</code> : regarde sur quel stockage sont <code>scsi0</code> et <code>efidisk0</code>. <code>qm disk move &lt;vmid&gt; &lt;disque&gt; ceph-vm --delete 1</code> déplace à chaud.',

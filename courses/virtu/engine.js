@@ -223,7 +223,7 @@ function common(S, a, input) {
     }
     case 'hostname': return R(args.includes('-f') ? S.host + '.aurora.local' : args.includes('-I') ? (S.host === 'adm-ql01' ? '10.10.0.51' : VZ.NODES[S.host].ip + ' ' + VZ.NODES[S.host].ring) : S.host);
     case 'whoami': return R(S.user);
-    case 'date': return R(ctime(L.clock).replace(/^(\w+) (\w+) (\d+) ([\d:]+) (\d+)$/, '$1 $2 $3 $4 CET $5'));
+    case 'date': return R(ctime(L.clock).replace(/^(\w+ \w+ +\d+ [\d:]+) (\d+)$/, '$1 CET $2'));
     case 'uptime': return R(` ${iso(L.clock, true).slice(11)} up 21 days,  3:12,  1 user,  load average: 2.14, 2.31, 2.40`);
     case 'clear': return { clear: true };
     case 'history': return R(S.hist.map((h, i) => `${lpad(i + 1, 5)}  ${h}`).join('\n'));
@@ -271,6 +271,8 @@ function qemuImg(S, a) {
 
 // =====================================================================================  govc (adm-ql01 → vCenter)
 const GV = 'govc';
+// Horodatage du journal de progression de govc : heure locale, format Go « 02-01-06 15:04:05 ».
+function govcTs(t) { const x = iso(t, true); return `${x.slice(8, 10)}-${x.slice(5, 7)}-${x.slice(2, 4)} ${x.slice(11)}`; }
 function vmPath(V, v) { return `/${V.dc}/vm/${v.folder}/${v.name}`; }
 function hostPath(V, h) { return `/${V.dc}/host/${V.cluster}/${h.name}`; }
 function inventory(V) {
@@ -378,12 +380,12 @@ function govc(S, a) {
   if (sub === 'snapshot.remove') {
     const o = gflags(rest, ['r', 'c']); const [v, e] = vmArg(o); if (e) return e;
     const name = o._[0]; if (!name) return E(`${GV}: snapshot.remove: invalid argument (missing name)`);
-    if (name === '*') { if (!v.snaps.length) return R(''); v.snaps = []; L.clock += 30; return R(`[${iso(L.clock)}] Removing all snapshots...OK`); }
+    if (name === '*') { if (!v.snaps.length) return R(''); v.snaps = []; L.clock += 30; return R(`[${govcTs(L.clock)}] Removing all snapshots... OK`); }
     const s = v.snaps.find(x => x.name === name || x.id === name); if (!s) return E(`${GV}: snapshot "${name}" not found`);
     const drop = [s.id]; if (o.r) { let more = true; while (more) { more = false; v.snaps.forEach(x => { if (x.parent && drop.includes(x.parent) && !drop.includes(x.id)) { drop.push(x.id); more = true; } }); } }
     else v.snaps.forEach(x => { if (x.parent === s.id) x.parent = s.parent; });
     v.snaps = v.snaps.filter(x => !drop.includes(x.id)); L.clock += 20;
-    return R(`[${iso(L.clock)}] Removing snapshot ${s.name}...OK`);
+    return R(`[${govcTs(L.clock)}] Removing snapshot ${s.name}... OK`);
   }
   if (sub === 'device.ls') {
     const o = gflags(rest); const [v, e] = vmArg(o); if (e) return e;
@@ -433,9 +435,9 @@ function govc(S, a) {
     if (!base.startsWith('/mnt/migration')) return E(`[simulateur] exporte sur le partage NAS (/mnt/migration) : le poste n'a pas la place pour ${v.disks.reduce((x, d) => x + d.size, 0)} Go de disques.`);
     if (FS.get(L, S.host, base + '/' + v.name + '/' + v.name + '.ovf') && !o.f) return E(`${GV}: File ${base}/${v.name}/${v.name}.ovf already exists`);
     VZ.exportNas(L, v.name);
-    const total = v.disks.reduce((x, d) => x + (d.thin ? d.size * 0.55 : d.size), 0); L.clock += Math.round(total * 2);
+    // govc réécrit sa ligne de progression (\r) : à la fin, il reste une ligne « ... OK » par disque, horodatée à sa fin.
     evp(L, { t: 'export', vm: v.name, clean: !v.hard });
-    return R(v.disks.map((d, i) => `[${iso(L.clock)}] Downloading ${v.name}-disk-${i}.vmdk... (${(d.thin ? d.size * 0.55 : d.size).toFixed(1)}GiB, 412.3MiB/s)`).concat([`[${iso(L.clock)}] Downloading ${v.name}-disk-${v.disks.length - 1}.vmdk... OK`]).join('\n'));
+    return R(v.disks.map((d, i) => { L.clock += Math.round((d.thin ? d.size * 0.55 : d.size) * 2); return `[${govcTs(L.clock)}] Downloading ${v.name}-disk-${i}.vmdk... OK`; }).join('\n'));
   }
   if (sub === 'object.rename') {
     const [p, nn] = rest; if (!p || !nn) return E(`${GV}: object.rename: invalid argument`);
@@ -577,7 +579,7 @@ function findVms(S, p, input, opts = {}) {
 const bytesMB = b => Math.round(b / MB);
 function vmObj(L, h, v) {
   const run = v.state === 'Running'; const boot = VZ.hvBoot(L.hv[h], v);
-  return { __t: 'VM', __h: h, Name: v.name, State: v.state, CPUUsage: run ? (boot.st === 'ok' ? 3 : 0) : 0, MemoryAssigned: run ? v.mem.start * MB : 0, Uptime: run ? `${two(Math.floor(v.up / 86400))}.${two(Math.floor(v.up % 86400 / 3600))}:${two(Math.floor(v.up % 3600 / 60))}:${two(v.up % 60)}.${'4170000'}` : '00:00:00', Status: v.repl && v.repl.mode === 'Replica' ? 'Operating normally' : 'Operating normally', Version: v.ver, Generation: v.gen, ProcessorCount: v.cpu, MemoryStartup: v.mem.start * MB, DynamicMemoryEnabled: v.mem.dyn, MemoryMinimum: v.mem.min * MB, MemoryMaximum: v.mem.max * MB, Path: `${v.path}\\${v.name}`, CheckpointType: v.ck, AutomaticStartAction: v.autoStart, AutomaticStartDelay: v.autoDelay, AutomaticStopAction: v.autoStop, ComputerName: h, VMId: v.id, ReplicationState: v.repl ? v.repl.state : 'Disabled', ReplicationHealth: v.repl ? v.repl.health : 'NotApplicable', ReplicationMode: v.repl ? v.repl.mode : 'None', Heartbeat: run && boot.st === 'ok' ? 'OkApplicationsUnknown' : null, Notes: v.notes || '' };
+  return { __t: 'VM', __h: h, Name: v.name, State: v.state, CPUUsage: run ? (boot.st === 'ok' ? 3 : 0) : 0, MemoryAssigned: run ? v.mem.start * MB : 0, Uptime: run ? `${v.up >= 86400 ? Math.floor(v.up / 86400) + '.' : ''}${two(Math.floor(v.up % 86400 / 3600))}:${two(Math.floor(v.up % 3600 / 60))}:${two(v.up % 60)}.${'4170000'}` : '00:00:00', Status: v.repl && v.repl.mode === 'Replica' ? 'Operating normally' : 'Operating normally', Version: v.ver, Generation: v.gen, ProcessorCount: v.cpu, MemoryStartup: v.mem.start * MB, DynamicMemoryEnabled: v.mem.dyn, MemoryMinimum: v.mem.min * MB, MemoryMaximum: v.mem.max * MB, Path: `${v.path}\\${v.name}`, CheckpointType: v.ck, AutomaticStartAction: v.autoStart, AutomaticStartDelay: v.autoDelay, AutomaticStopAction: v.autoStop, ComputerName: h, VMId: v.id, ReplicationState: v.repl ? v.repl.state : 'Disabled', ReplicationHealth: v.repl ? v.repl.health : 'NotApplicable', ReplicationMode: v.repl ? v.repl.mode : 'None', Heartbeat: run && boot.st === 'ok' ? 'OkApplicationsUnknown' : null, Notes: v.notes || '' };
 }
 const VIEWS = {
   VM: [['Name', 'Name'], ['State', 'State'], ['CPUUsage(%)', 'CPUUsage', 1], ['MemoryAssigned(M)', o => bytesMB(o.MemoryAssigned), 1], ['Uptime', 'Uptime'], ['Status', 'Status'], ['Version', 'Version']],
@@ -608,7 +610,15 @@ function fmtTable(objs, cols) {
   const rows = objs.map(o => cols.map(c => get(o, c)));
   const w = heads.map((h, i) => Math.max(h.length, ...rows.map(r => r[i].length)));
   const line = r => r.map((x, i) => cols[i][2] ? lpad(x, w[i]) : pad(x, w[i])).join(' ').replace(/\s+$/, '');
-  return '\n' + [line(heads), w.map(n => '-'.repeat(n)).join(' ')].concat(rows.map(line)).join('\n') + '\n';
+  // Windows PowerShell 5.1 : les tirets sous l'en-tête ont la longueur du libellé, pas celle de la colonne.
+  const dash = heads.map((h, i) => cols[i][2] ? lpad('-'.repeat(h.length), w[i]) : pad('-'.repeat(h.length), w[i]));
+  return '\n' + [line(heads), dash.join(' ').replace(/\s+$/, '')].concat(rows.map(line)).join('\n') + '\n';
+}
+// Vue FileSystem de PowerShell 5.1 (Mode 8, LastWriteTime 25 à droite, Length 14 à droite), culture fr-FR.
+function fmtItems(objs) {
+  const lwt = t => { const m = String(t).match(/^(\S+) (\d+:\d+)/); return m ? m[1] + ' ' + lpad(m[2], 8) : String(t); };
+  const row = o => pad(o.Mode, 8) + lpad(lwt(o.LastWriteTime), 25) + ' ' + lpad(String(o.Length), 14) + ' ' + o.Name;
+  return '\n\n' + ['Mode                LastWriteTime         Length Name', '----                -------------         ------ ----'].concat(objs.map(row)).join('\n') + '\n';
 }
 function fmtList(objs, props) {
   return '\n' + objs.map(o => { const ks = props && props.length && props[0] !== '*' ? props.map(p => Object.keys(o).find(k => k.toLowerCase() === String(p).toLowerCase()) || p) : Object.keys(o).filter(k => !k.startsWith('__')); const w = Math.max(...ks.map(k => k.length)); return ks.map(k => `${pad(k, w)} : ${show(o[k])}`).join('\n'); }).join('\n\n') + '\n';
@@ -618,12 +628,19 @@ function fmtDefault(objs) {
   if (!objs.length) return '';
   if (typeof objs[0] !== 'object') return objs.map(show).join('\n');
   const t = objs[0].__t;
+  if (t === 'Item') return fmtItems(objs);
   if (VIEWS[t]) return fmtTable(objs, VIEWS[t]);
   const ks = Object.keys(objs[0]).filter(k => !k.startsWith('__'));
   return ks.length <= 4 ? fmtTable(objs, ks.map(k => [k, k])) : fmtList(objs);
 }
 function psErr(cmd, e, line) {
-  return `${cmd} : ${e.msg}\nAt line:1 char:1\n+ ${line}\n+ ${'~'.repeat(Math.min(line.length, 60))}\n    + CategoryInfo          : ${e.cat}: (:) [${cmd}], ${e.cat === 'ObjectNotFound' && /not recognized/.test(e.msg) ? 'CommandNotFoundException' : e.cat === 'InvalidArgument' && /parameter name/.test(e.msg) ? 'ParameterBindingException' : 'VirtualizationException'}\n    + FullyQualifiedErrorId : ${e.id}${/not recognized/.test(e.msg) ? '' : ',Microsoft.HyperV.PowerShell.Commands.' + cmd.replace(/-/g, '')}`;
+  const nr = /not recognized/.test(e.msg), core = /,Microsoft\.PowerShell\./.test(e.id);
+  const exc = nr ? 'CommandNotFoundException' : e.cat === 'InvalidArgument' && /parameter name/.test(e.msg) ? 'ParameterBindingException' : /^PathNotFound/.test(e.id) ? 'ItemNotFoundException' : core ? 'IOException' : 'VirtualizationException';
+  const target = nr ? `(${cmd}:String) []` : /^PathNotFound/.test(e.id) ? `(${(e.msg.match(/'([^']+)'/) || [, ''])[1]}:String) [${cmd}]` : `(:) [${cmd}]`;
+  // Erreur de liaison : PowerShell souligne le paramètre fautif, pas toute la commande.
+  const pm = exc === 'ParameterBindingException' && (e.msg.match(/parameter name '([^']+)'/) || [])[1], at = pm ? line.toLowerCase().indexOf('-' + pm.toLowerCase()) : -1;
+  const under = nr ? cmd.length : at >= 0 ? pm.length + 1 : line.split('|')[0].replace(/\s+$/, '').length, col = at >= 0 ? at : 0;
+  return `${cmd} : ${e.msg}\nAt line:1 char:${col + 1}\n+ ${line}\n+ ${' '.repeat(col)}${'~'.repeat(Math.max(1, under))}\n    + CategoryInfo          : ${e.cat}: ${target}, ${exc}\n    + FullyQualifiedErrorId : ${e.id}${nr || e.id.includes(',') ? '' : ',Microsoft.HyperV.PowerShell.Commands.' + cmd.replace(/-/g, '')}`;
 }
 // filtres de pipeline : Where-Object { $_.Prop -eq 'x' } ou Where-Object Prop -eq x
 function whereTest(o, expr) {
@@ -886,7 +903,7 @@ def(['Start-VMFailover'], { p: ['vmname', 'computername', 'astest', 'prepare', '
 });
 def(['Stop-VMFailover'], { p: ['vmname', 'computername', 'confirm'] }, (S, p, pos, input) => { for (const [h, v] of findVms(S, { vmname: p.vmname, computername: p.computername }, input, { pos })) { const n = S.L.hv[h].vms.length; S.L.hv[h].vms = S.L.hv[h].vms.filter(x => x.name !== v.name + ' - Test'); if (S.L.hv[h].vms.length === n) fail(`No test failover is in progress for '${v.name}'.`, 'InvalidOperation', 'InvalidOperation'); evp(S.L, { t: 'hv-stopfo', vm: v.name }); } return []; });
 def(['Test-NetConnection', 'tnc'], { p: ['computername', 'port', 'informationlevel'] }, (S, p, pos) => { const c = String((p.computername || {}).v || pos[0] || ''); const h = HOSTMAP[c.toLowerCase()]; const port = p.port ? +p.port.v : null; const ok = !!h && (port == null || port === 5985 || port === 445 || port === 6600 || (port === 80 && h && S.L.hv[h].repl.fw && S.L.hv[h].repl.enabled)); evp(S.L, { t: 'tnc', host: h, port }); return [{ __t: 'Tnc', ComputerName: c, RemoteAddress: h ? S.L.hv[h].ip : '', RemotePort: port || '', TcpTestSucceeded: port == null ? '' : ok }]; });
-def(['New-Item', 'mkdir', 'md'], { p: ['itemtype', 'path', 'name', 'force'] }, (S, p, pos) => { const L = S.L, d = winPath(S, (p.path || {}).v || pos[0]); if (!p.itemtype && !/^(mkdir|md)$/i.test(S.cur)) fail(`[simulateur] précise -ItemType Directory.`, 'InvalidArgument', 'InvalidParameter'); if (wdirExists(L, 'HV01', d) && !p.force) fail(`An item with the specified name ${d} already exists.`, 'ResourceExists', 'DirectoryExist,Microsoft.PowerShell.Commands.NewItemCommand'); wmkdir(L, 'HV01', d); return [{ __t: 'Item', Mode: 'd-----', LastWriteTime: frWin(L.clock), Length: '', Name: d.split('\\').pop(), __dir: d.slice(0, d.lastIndexOf('\\')) }]; });
+def(['New-Item', 'mkdir', 'md'], { p: ['itemtype', 'path', 'name', 'force'] }, (S, p, pos) => { const L = S.L, d = winPath(S, (p.path || {}).v || pos[0]); if (!p.itemtype && !/^(mkdir|md)$/i.test(S.cur)) fail(`[simulateur] précise -ItemType Directory.`, 'InvalidArgument', 'InvalidParameter'); if (wdirExists(L, 'HV01', d) && !p.force) fail(`An item with the specified name ${d} already exists.`, 'ResourceExists', 'DirectoryExist,Microsoft.PowerShell.Commands.NewItemCommand'); wmkdir(L, 'HV01', d); S.dirHeader = `\n    Directory: ${d.slice(0, d.lastIndexOf('\\'))}\n`; return [{ __t: 'Item', Mode: 'd-----', LastWriteTime: frWin(L.clock), Length: '', Name: d.split('\\').pop(), __dir: d.slice(0, d.lastIndexOf('\\')) }]; });
 def(['Copy-Item', 'copy', 'cp'], { p: ['path', 'destination', 'force'] }, (S, p, pos) => { const L = S.L, F = L.hv.HV01.files, src = winPath(S, (p.path || {}).v || pos[0]); let dst = winPath(S, (p.destination || {}).v || pos[1]); const k = Object.keys(F).find(x => x.toLowerCase() === src.toLowerCase()); if (!k) fail(`Cannot find path '${src}' because it does not exist.`, 'ObjectNotFound', 'PathNotFound,Microsoft.PowerShell.Commands.CopyItemCommand'); if (wdirExists(L, 'HV01', dst)) dst += '\\' + k.split('\\').pop(); else if (!wdirExists(L, 'HV01', dst.slice(0, dst.lastIndexOf('\\')))) fail(`Could not find a part of the path '${dst}'.`, 'WriteError', 'System.IO.DirectoryNotFoundException,Microsoft.PowerShell.Commands.CopyItemCommand'); F[dst] = JSON.parse(JSON.stringify(F[k])); L.clock += Math.round((F[k].sizeGB || 1) * 2); evp(L, { t: 'win-copy', to: dst }); return []; });
 def(['Get-ChildItem', 'dir', 'ls', 'gci'], { p: ['path', 'recurse', 'filter'] }, (S, p, pos) => { const L = S.L, d = winPath(S, (p.path || {}).v || pos[0] || S.cwd), H = L.hv.HV01; if (!wdirExists(L, 'HV01', d)) fail(`Cannot find path '${d}' because it does not exist.`, 'ObjectNotFound', 'PathNotFound,Microsoft.PowerShell.Commands.GetChildItemCommand'); const pre = d.replace(/\\$/, '') + '\\', kids = new Map(); H.dirs.forEach(x => { if (x.toLowerCase().startsWith(pre.toLowerCase()) && x.length > pre.length) { const n = x.slice(pre.length).split('\\')[0]; if (!kids.has(n)) kids.set(n, { dir: true }); } }); Object.keys(H.files).forEach(x => { if (x.toLowerCase().startsWith(pre.toLowerCase())) { const r = x.slice(pre.length); if (!r.includes('\\')) kids.set(r, H.files[x]); else if (!kids.has(r.split('\\')[0])) kids.set(r.split('\\')[0], { dir: true }); } }); S.dirHeader = `\n    Directory: ${d.replace(/\\$/, '')}\n`; return [...kids.entries()].sort().map(([n, f]) => ({ __t: 'Item', Mode: f.dir ? 'd-----' : '-a----', LastWriteTime: frWin(L.clock - 3600), Length: f.dir ? '' : Math.round((f.sizeGB || 0) * GBy), Name: n })); });
 def(['Test-Path'], { p: ['path'] }, (S, p, pos) => { const d = winPath(S, (p.path || {}).v || pos[0]); return [wdirExists(S.L, 'HV01', d) || Object.keys(S.L.hv.HV01.files).some(k => k.toLowerCase() === d.toLowerCase())]; });
@@ -1044,18 +1061,19 @@ function tabInfo(L, host) {
 // =====================================================================================  topologie (SVG 760 × 300)
 function drawTopo(svg, lab, L, sel, ROUTER, esc) {
   const routers = Object.keys(lab.routers || {}), P = L.pve;
-  const box = (x, y, w, h, title, sub, cls) => `<g class="vz-tbox ${cls || ''}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/><text x="${x + 10}" y="${y + 20}" class="vz-tt">${esc(title)}</text><text x="${x + 10}" y="${y + 37}" class="vz-ts">${esc(sub)}</text></g>`;
-  const term = (name, x, y, label) => routers.includes(name) ? `<g data-r="${name}" class="vz-term${sel === name ? ' vz-sel' : ''}" role="button" tabindex="0" aria-label="Ouvrir le terminal ${name}"><rect x="${x}" y="${y}" width="118" height="34" rx="8"/><text x="${x + 59}" y="${y + 21}" text-anchor="middle">${esc(label)}</text></g>` : '';
+  // Mise en page 760 × 300 : sources à gauche, cible Proxmox à droite, NAS de transit entre les deux en bas.
+  const box = (x, y, w, h, title, sub, cls) => `<g class="vz-tbox ${cls || ''}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/><text x="${x + 12}" y="${y + 21}" class="vz-tt">${esc(title)}</text><text x="${x + 12}" y="${y + 38}" class="vz-ts">${esc(sub)}</text></g>`;
+  const term = (name, x, y, label, w = 132) => routers.includes(name) ? `<g data-r="${name}" class="vz-term${sel === name ? ' vz-sel' : ''}" role="button" tabindex="0" aria-label="Ouvrir le terminal ${name}"><rect x="${x}" y="${y}" width="${w}" height="32" rx="8"/><text x="${x + w / 2}" y="${y + 20}" text-anchor="middle">${esc(label)}</text></g>` : '';
   const V = L.vmw, on = V.vms.filter(v => v.power === 'poweredOn').length;
   let s = '';
-  s += box(14, 16, 230, 150, 'VMware vSphere 8 (source)', `vcsa · CL-PROD · ${V.hosts.length} ESXi · ${on}/${V.vms.length} VM allumées`, 'vz-src');
-  V.hosts.forEach((h, i) => { s += `<g class="vz-node"><rect x="${26 + i * 72}" y="66" width="64" height="40" rx="6"/><text x="${58 + i * 72}" y="91" text-anchor="middle">${h.name.split('.')[0]}</text></g>`; });
-  s += box(276, 200, 196, 70, 'nas01 — NFS', '/volume1/migration (OVF, VMDK)', 'vz-nas');
-  s += box(500, 16, 246, 150, 'Proxmox VE 9 — aurora-pve', `Ceph RBD · PBS · ${Object.values(P.guests).filter(g => g.status === 'running').length} invités actifs`, 'vz-pve');
-  Object.keys(P.nodes).forEach((n, i) => { const N = P.nodes[n]; const cnt = Object.values(P.guests).filter(g => g.node === n && g.status === 'running').length; s += `<g class="vz-node${N.maint ? ' vz-maint' : ''}"><rect x="${512 + i * 78}" y="66" width="70" height="44" rx="6"/><text x="${547 + i * 78}" y="85" text-anchor="middle">${n}</text><text x="${547 + i * 78}" y="101" text-anchor="middle" class="vz-ts">${N.maint ? 'maintenance' : cnt + ' actifs'}</text></g>`; });
-  s += box(14, 200, 230, 86, 'Hyper-V — Windows Server 2025', `HV01 · HV02 · HV-DR01 (stade) · ${Object.values(L.hv).reduce((a, h) => a + h.vms.length, 0)} VM`, 'vz-hv');
-  s += `<path class="vz-link" d="M244 110 C 300 150, 300 200, 330 200"/><path class="vz-link" d="M472 230 C 520 210, 560 190, 600 166"/><path class="vz-link vz-dash" d="M130 166 L130 200"/>`;
-  s += term('adm-ql01', 40, 120, 'adm-ql01 (govc)') + term('pve01', 520, 122, 'pve01 (root)') + term('HV01', 120, 244, 'HV01 (PowerShell)');
+  s += `<path class="vz-link" d="M314 120 C 370 120, 392 160, 392 206"/><path class="vz-link" d="M446 120 C 390 120, 470 160, 470 206"/><path class="vz-link vz-dash" d="M120 166 L120 196"/>`;
+  s += box(14, 16, 300, 150, 'VMware vSphere 8 (source)', `vCenter · CL-PROD · ${V.hosts.length} ESXi · ${on}/${V.vms.length} VM allumées`, 'vz-src');
+  V.hosts.forEach((h, i) => { s += `<g class="vz-node"><rect x="${26 + i * 94}" y="64" width="86" height="40" rx="6"/><text x="${69 + i * 94}" y="89" text-anchor="middle">${h.name.split('.')[0]}</text></g>`; });
+  s += box(446, 16, 300, 150, 'Proxmox VE 9 · aurora-pve', `Ceph RBD · PBS · ${Object.values(P.guests).filter(g => g.status === 'running').length} invités en marche`, 'vz-pve');
+  Object.keys(P.nodes).forEach((n, i) => { const N = P.nodes[n]; const cnt = Object.values(P.guests).filter(g => g.node === n && g.status === 'running').length; s += `<g class="vz-node${N.maint ? ' vz-maint' : ''}"><rect x="${458 + i * 94}" y="64" width="86" height="44" rx="6"/><text x="${501 + i * 94}" y="83" text-anchor="middle">${n}</text><text x="${501 + i * 94}" y="99" text-anchor="middle" class="vz-ts">${N.maint ? 'maintenance' : cnt + ' en marche'}</text></g>`; });
+  s += box(330, 206, 200, 62, 'nas01 · NFS', '/volume1/migration', 'vz-nas');
+  s += box(14, 196, 300, 90, 'Hyper-V · Windows Server 2025', `HV01 · HV02 · HV-DR01 (stade) · ${Object.values(L.hv).reduce((a, h) => a + h.vms.length, 0)} VM`, 'vz-hv');
+  s += term('adm-ql01', 26, 120, 'adm-ql01 (govc)') + term('pve01', 458, 120, 'pve01 (root)') + term('HV01', 26, 244, 'HV01 (PowerShell)', 160);
   svg.innerHTML = s;
 }
 const legend = '<span class="vz-lg vz-src">VMware (à quitter)</span> <span class="vz-lg vz-pve">Proxmox VE 9</span> <span class="vz-lg vz-hv">Hyper-V 2025</span> <span class="vz-lg vz-nas">NAS de migration</span>';
