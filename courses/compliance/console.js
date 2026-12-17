@@ -26,7 +26,7 @@ const ICON = {
   assets: 'M4 7h16v4H4z M4 13h16v4H4z M7 9h.01 M7 15h.01', risks: 'M12 3 2 20h20z M12 10v4 M12 17h.01', soa: 'M5 3h14v18H5z M8 8l2 2 4-4 M8 15h8', plan: 'M4 6h16 M4 12h10 M4 18h7 M18 15l2 2-4 4',
   ropa: 'M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h4', dpia: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v6l4 2', breach: 'M12 2v4 M12 18v4 M4.9 4.9l2.8 2.8 M16.3 16.3l2.8 2.8 M2 12h4 M18 12h4 M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0',
   evidence: 'M14 3H6v18h12V7z M14 3v4h4 M9 13l2 2 4-4', nc: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M9 9l6 6 M15 9l-6 6', review: 'M4 5h16v11H8l-4 4z M8 9h8 M8 12h5',
-  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-5-5', back: 'M15 18l-6-6 6-6', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 3', check: 'M5 12l5 5 9-10', warn: 'M12 3 2 20h20z M12 10v4 M12 17h.01',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-5-5', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 3', check: 'M5 12l5 5 9-10', warn: 'M12 3 2 20h20z M12 10v4 M12 17h.01',
 };
 const ico = (n, s = 16) => `<svg class="cp-ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n] || ICON.log}"/></svg>`;
 const opt = (v, l, s) => `<option value="${esc(v)}"${s ? ' selected' : ''}>${esc(l)}</option>`;
@@ -79,18 +79,33 @@ function form(scope) {
   });
   return o;
 }
+// fiche de détail → liste parente (navigation active et fil d'Ariane)
+const PARENT = { asset: 'assets', risk: 'risks', supplier: 'suppliers', nc: 'ncs', breach: 'breaches', 'soa-export': 'soa', search: '' };
 function frame(route, body) {
-  const base = route.split('/')[0]; const active = route.startsWith('nis2') ? route.split('/').slice(0, 2).join('/') : base;
+  const [base, sub] = route.split('/'); const nis = route.startsWith('nis2');
+  const active = nis ? route.split('/').slice(0, 2).join('/') : PARENT[base] != null ? PARENT[base] : base;
   const openNC = L.ncs.filter(n => n.status !== 'Clôturée').length; const br = L.breaches.filter(b => !b.closed).length;
-  const count = { ncs: openNC, breaches: br };
+  const count = { ncs: openNC, breaches: br }; const nAl = alerts().length;
+  const grp = NAV.find(([, items]) => items.some(([r]) => r === active));
+  const item = grp && grp[1].find(([r]) => r === active);
+  const crumbs = [[grp ? grp[0] : 'Aurora GRC', '']];
+  if (item && (sub && !nis || PARENT[base])) crumbs.push([item[1], active]);
+  crumbs.push([nis ? (item ? item[1] : 'NIS2') : sub && !nis ? sub : (TITLES[route] || TITLES[base] || 'Fiche'), null]);
+  if (base === 'soa-export') crumbs[crumbs.length - 1][0] = TITLES['soa-export'];
+  if (base === 'search') crumbs.splice(0, crumbs.length, ['Aurora GRC', ''], ['Recherche', null]);
   return `<div class="cp-app">
+  <header class="cp-hdr">
+    <div class="cp-brand"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M16 3 4 8v8c0 7 5 11.5 12 13 7-1.5 12-6 12-13V8z" class="cp-brand-s"/><path d="M10 16l4 4 8-9" class="cp-brand-c"/></svg><b>Aurora GRC</b></div>
+    <span class="cp-org" title="Organisation">${ico('assets', 14)}<span>Aurora Sport SAS</span></span>
+    <label class="cp-gsearch">${ico('search', 15)}<span class="cp-sr">Recherche globale</span><input type="search" data-cp-input="q" data-cp-enter="search" value="${esc(local.q || '')}" placeholder="Rechercher une mesure, un risque, un traitement… (8.15, R-07, T-05)"></label>
+    <div class="cp-hdr-r"><button type="button" class="cp-hbtn" data-cp="go:home" title="À traiter : ${nAl}" aria-label="Notifications : ${nAl} point(s) à traiter">${ico('bell', 18)}${nAl ? `<i>${nAl > 9 ? '9+' : nAl}</i>` : ''}</button><span class="cp-acct" title="Connecté : quentin@aurora-sport.fr · rôle Contributeur SMSI"><span class="cp-user" aria-hidden="true">QL</span><span class="cp-acct-t"><b>Quentin L.</b><small>Contributeur SMSI</small></span></span></div>
+  </header>
   <aside class="cp-side" aria-label="Navigation de la GRC">
-    <div class="cp-brand"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 3 4 8v8c0 7 5 11.5 12 13 7-1.5 12-6 12-13V8z" class="cp-brand-s"/><path d="M10 16l4 4 8-9" class="cp-brand-c"/></svg><div><b>Aurora GRC</b><small>SMSI · NIS2 · RGPD</small></div></div>
-    ${NAV.map(([g, items]) => `<div class="cp-nav-g"><span class="cp-nav-t">${g}</span>${items.map(([r, l, i]) => `<button type="button" class="cp-nav${active === r ? ' on' : ''}" data-cp="go:${r}" ${active === r ? 'aria-current="page"' : ''}>${ico(i)}<span>${l}</span>${count[r] ? `<em>${count[r]}</em>` : ''}</button>`).join('')}</div>`).join('')}
+    ${NAV.map(([g, items]) => `<div class="cp-nav-g"><span class="cp-nav-t">${g}</span>${items.map(([r, l, i]) => `<button type="button" class="cp-nav${active === r ? ' on' : ''}" data-cp="go:${r}" ${active === r ? 'aria-current="page"' : ''} title="${l}">${ico(i)}<span>${l}</span>${count[r] ? `<em>${count[r]}</em>` : ''}</button>`).join('')}</div>`).join('')}
+    <p class="cp-side-f">Référentiels : ISO/IEC 27001:2022 · directive (UE) 2022/2555 · RGPD</p>
   </aside>
   <div class="cp-body">
-    <header class="cp-top"><div class="cp-crumb">${ico('home', 14)}<span>Aurora Sport SAS</span><span aria-hidden="true">›</span><b>${esc(TITLES[route] || TITLES[active] || TITLES[base] || 'Fiche')}</b></div>
-      <div class="cp-top-r"><label class="cp-gsearch">${ico('search', 14)}<span class="cp-sr">Recherche globale</span><input type="search" data-cp-input="q" data-cp-enter="search" value="${esc(local.q || '')}" placeholder="Rechercher (8.15, R-07, T-05…)"></label><span class="cp-clock" title="Heure de Paris">${ico('clock', 14)} ${U.fmt(L.now)}</span><span class="cp-user" title="Connecté en tant que">QL</span></div></header>
+    <div class="cp-pghead"><nav class="cp-crumb" aria-label="Fil d'Ariane">${crumbs.map(([l, r], k) => k === crumbs.length - 1 ? `<b aria-current="page">${esc(l)}</b>` : r ? `${link(esc(l), r)}<span aria-hidden="true">›</span>` : `<span>${esc(l)}</span><span aria-hidden="true">›</span>`).join('')}</nav><span class="cp-clock" title="Heure de Paris">${ico('clock', 14)} ${U.fmt(L.now)}</span></div>
     <main class="cp-main" tabindex="-1">${msg()}${body}</main>
   </div></div>${local.modal ? modalHtml() : ''}`;
 }
@@ -119,7 +134,7 @@ function vHome() {
   const resOver = L.risks.filter(r => r.rL * r.rI > L.threshold).length; const al = alerts();
   const br = L.breaches[0]; const brSub = br ? (br.cnil ? 'notifiée à la CNIL' : br.aware != null ? 'CNIL : ' + U.durFr(br.aware + 4320 - L.now) : 'à qualifier') : 'aucune en cours';
   return `<div class="cp-h1"><h2>Tableau de bord</h2><p>État consolidé de la conformité d'Aurora Sport SAS au ${U.fmtD(L.now)} : SMSI ISO/IEC 27001:2022, directive NIS2 et RGPD.</p></div>
-  <div class="cp-kpis">
+  <div class="cp-kpis cp-kpis-3">
     ${kpi('Statut NIS2', esc(L.nis2.status || 'Non qualifié'), L.nis2.registered ? 'enregistré le ' + U.fmtD(L.nis2.regAt) : 'enregistrement à faire', L.nis2.status ? 'info' : 'bad', 'nis2')}
     ${kpi('Mesures applicables', `${app.length}<small>/93</small>`, `${impl} mises en œuvre · ${Math.round(100 * impl / Math.max(1, app.length))} %`, 'n', 'soa')}
     ${kpi('Risques au-dessus du seuil', resOver, `seuil d'acceptation : ${L.threshold} (V × I résiduels)`, resOver ? 'warn' : 'ok', 'risks')}
@@ -209,23 +224,24 @@ function vAssets() {
 }
 function vAsset(id) {
   const a = L.assets.find(x => x.id === id); if (!a) return note('Actif introuvable.', 'err');
-  return `<div class="cp-h1">${link(ico('back') + ' Inventaire', 'assets')}<h2>${a.id} — ${esc(a.name)}</h2><p>${esc(a.type)} · ${esc(a.host)}</p></div>
+  return `<div class="cp-h1"><h2>${a.id} — ${esc(a.name)}</h2><p>${esc(a.type)} · ${esc(a.host)}</p></div>
   ${card('Propriétaire et besoins de sécurité', `<div class="cp-form cp-cols">${sel('owner', 'Propriétaire', ownerOpts, a.owner)}${sel('D', 'Disponibilité', dicp, a.D)}${sel('I', 'Intégrité', dicp, a.I)}${sel('C', 'Confidentialité', dicp, a.C)}${sel('P', 'Preuve', dicp, a.P)}</div>${a.id === 'A-12' ? note('Les caisses du restaurant sont exploitées par Saveurs & Tribunes sur leur propre réseau : si le restaurant est exclu du domaine d\'application, cet actif relève de l\'interface (A.5.19), pas de l\'inventaire du SMSI.', 'info') : ''}<div class="cp-actions">${btn('Enregistrer', 'asset-save:' + a.id, 'cp-primary')}</div>`)}`;
 }
 function heat(kind) {
-  const cell = (l, i) => { const rs = L.risks.filter(r => (kind === 'brut' ? r.L === l && r.I === i : r.rL === l && r.rI === i)); const v = l * i; return `<td class="cp-heat-${lvl(v)[1]}${v > L.threshold ? ' cp-over' : ''}" title="V${l} × I${i} = ${v}">${rs.map(r => `<button type="button" class="cp-chip" data-cp="go:risk/${r.id}">${r.id}</button>`).join('')}</td>`; };
+  const cell = (l, i) => { const rs = L.risks.filter(r => (kind === 'brut' ? r.L === l && r.I === i : r.rL === l && r.rI === i)); const v = l * i; return `<td class="cp-heat-${lvl(v)[1]}${v > L.threshold ? ' cp-over' : ''}" title="V${l} × I${i} = ${v}"><div class="cp-heat-c">${rs.map(r => `<button type="button" class="cp-chip" data-cp="go:risk/${r.id}" title="${esc(r.title)}">${r.id}</button>`).join('')}</div></td>`; };
   return `<table class="cp-heat" aria-label="Carte des risques ${kind}s"><tbody>${[4, 3, 2, 1].map(i => `<tr><th scope="row">I${i}</th>${[1, 2, 3, 4].map(l => cell(l, i)).join('')}</tr>`).join('')}<tr><td></td>${[1, 2, 3, 4].map(l => `<th scope="col">V${l}</th>`).join('')}</tr></tbody></table>`;
 }
 function vRisks() {
   return `<div class="cp-h1"><h2>Registre des risques (6.1.2 et 8.2)</h2><p>Méthode Aurora : vraisemblance (V) × impact (I), de 1 à 4. Seuil d'acceptation fixé par la direction : <b>${L.threshold}</b>. Au-delà, un risque résiduel ne s'accepte pas : il se traite. En deçà, c'est le <b>propriétaire du risque</b> qui l'accepte formellement (6.1.3 f).</p></div>
   <div class="cp-grid2">${card('Carte des risques bruts', heat('brut'))}${card('Carte des risques résiduels', heat('résiduel'))}</div>
-  ${card('Registre', table(['Réf.', 'Risque', 'Actif', 'Brut', 'Traitement', 'Mesures', 'Résiduel', 'Propriétaire', 'Acceptation', ''], L.risks.map(r => { const b = r.L * r.I, re = r.rL * r.rI; const planned = L.plan.some(p => p.risk === r.id && p.status !== 'Terminée'); return `<tr><td class="cp-mono">${r.id}</td><td>${esc(r.title)}</td><td class="cp-mono">${r.asset}</td><td>${badge(b + ' ' + lvl(b)[0], lvl(b)[1])}</td><td>${esc(r.treat)}</td><td>${r.ctl.map(c => link(c, 'soa/' + c)).join(' ')}</td><td>${badge(re + (re > L.threshold ? ' > seuil' : ''), re > L.threshold ? 'bad' : 'ok')}${re > L.threshold && planned ? ' ' + badge('plan', 'info') : ''}</td><td>${esc(r.owner)}</td><td>${r.acc ? badge('Accepté ' + U.fmtD(r.acc.at), 'ok') : re > L.threshold ? badge('impossible', 'mute') : badge('à accepter', 'warn')}</td><td>${link('Ouvrir', 'risk/' + r.id)}</td></tr>`; })))}`;
+  <p class="cp-help">Impact (I) en ordonnée, vraisemblance (V) en abscisse. Cellule encadrée : score V × I au-dessus du seuil d'acceptation (${L.threshold}). Survole une référence pour lire l'intitulé du risque.</p>
+  ${card('Registre', table(['Réf.', 'Risque', 'Actif', 'Brut', 'Traitement', 'Mesures', 'Résiduel', 'Propriétaire', 'Acceptation', ''], L.risks.map(r => { const b = r.L * r.I, re = r.rL * r.rI; const planned = L.plan.some(p => p.risk === r.id && p.status !== 'Terminée'); return `<tr><td class="cp-mono">${r.id}</td><td>${esc(r.title)}</td><td class="cp-mono">${r.asset}</td><td>${badge(b + ' ' + lvl(b)[0], lvl(b)[1])}</td><td>${esc(r.treat)}</td><td>${r.ctl.map(c => link(c, 'soa/' + c)).join(' ')}</td><td>${badge(re + (re > L.threshold ? ' > seuil' : ''), re > L.threshold ? 'bad' : 'ok')}${re > L.threshold && planned ? ' ' + badge('plan', 'info') : ''}</td><td>${esc(r.owner)}</td><td>${r.acc ? badge('Accepté ' + U.fmtD(r.acc.at), 'ok') : re > L.threshold ? badge('impossible', 'mute') : badge('à accepter', 'warn')}</td><td>${link('Ouvrir', 'risk/' + r.id)}</td></tr>`; }), 'cp-risks'))}`;
 }
 function vRisk(id) {
   const r = L.risks.find(x => x.id === id); if (!r) return note('Risque introuvable.', 'err');
   const re = r.rL * r.rI; const pts = L.plan.filter(p => p.risk === r.id);
   const lv = [1, 2, 3, 4].map(x => [x, String(x)]);
-  return `<div class="cp-h1">${link(ico('back') + ' Registre', 'risks')}<h2>${r.id} — ${esc(r.title)}</h2><p>Actif ${r.asset} · menace : ${esc(r.threat)} · vulnérabilité : ${esc(r.vuln)}</p></div>
+  return `<div class="cp-h1"><h2>${r.id} — ${esc(r.title)}</h2><p>Actif ${r.asset} · menace : ${esc(r.threat)} · vulnérabilité : ${esc(r.vuln)}</p></div>
   <div class="cp-grid2">
   ${card('Appréciation et traitement', `<div class="cp-form cp-cols">${sel('L', 'Vraisemblance brute', lv, r.L)}${sel('I', 'Impact brut', lv, r.I)}${sel('treat', 'Option de traitement', CPL.TREATS, r.treat)}${inp('ctl', 'Mesures de l\'Annexe A (séparées par des virgules)', r.ctl.join(', '))}${sel('rL', 'Vraisemblance résiduelle', lv, r.rL)}${sel('rI', 'Impact résiduel', lv, r.rI)}</div><div class="cp-actions">${btn('Enregistrer', 'risk-save:' + r.id, 'cp-primary')}</div>`)}
   ${card('Acceptation du risque résiduel', r.acc ? note(`Risque résiduel ${re} accepté par ${esc(r.acc.by)} le ${U.fmt(r.acc.at)}.`, 'ok') : `<p>Résiduel : <b>${r.rL} × ${r.rI} = ${re}</b> (seuil ${L.threshold}). Propriétaire du risque : <b>${esc(r.owner)}</b>.</p><div class="cp-form">${sel('accBy', 'Accepté par', ownerOpts, '')}${inp('accNote', 'Motif de l\'acceptation', '', 'text', 'placeholder="Mesures en place, coût du traitement supplémentaire disproportionné…"')}<div class="cp-actions">${btn('Enregistrer l\'acceptation', 'risk-accept:' + r.id, 'cp-primary')}</div></div>`)}
@@ -246,7 +262,7 @@ function vSoaOne(id) {
   const c = L.soa[id]; const m = CPL.ctl(id); if (!c || !m) return note('Mesure introuvable.', 'err');
   const evs = c.ev.map(e => L.evidence.find(x => x.id === e)).filter(Boolean);
   const risks = L.risks.filter(r => r.ctl.includes(id)); const nis = CPL.ART21.filter(([, , ctl]) => ctl.includes(id));
-  return `<div class="cp-h1">${link(ico('back') + ' Déclaration d\'applicabilité', 'soa')}<h2>${id} — ${esc(m[1])}</h2><p>${esc(m[2])} · Thème : ${esc(CPL.theme(id))}${CPL.NEW_2022.includes(id) ? ' · nouvelle mesure de la version 2022' : ''}</p></div>
+  return `<div class="cp-h1"><h2>${id} — ${esc(m[1])}</h2><p>${esc(m[2])} · Thème : ${esc(CPL.theme(id))}${CPL.NEW_2022.includes(id) ? ' · nouvelle mesure de la version 2022' : ''}</p></div>
   <div class="cp-grid2">
   ${card('Applicabilité', `<div class="cp-form"><div class="cp-inline" role="radiogroup" aria-label="Applicabilité">${radio('app', 'Applicable', c.app, '1')}${radio('app', 'Non applicable (exclue)', !c.app, '0')}</div>${ta('just', 'Justification de l\'inclusion ou de l\'exclusion', c.just, 3)}${sel('status', 'État de mise en œuvre', CPL.SOA_STATUS.filter(s => s !== 'Exclue'), c.status === 'Exclue' ? 'Planifiée' : c.status)}<div class="cp-actions">${btn('Enregistrer', 'soa-save:' + id, 'cp-primary')}</div></div>`)}
   ${card('Traçabilité', `<dl class="cp-dl"><dt>Risques traités</dt><dd>${risks.length ? risks.map(r => link(r.id, 'risk/' + r.id)).join(' ') : '—'}</dd><dt>NIS2 art. 21.2</dt><dd>${nis.length ? nis.map(([k]) => '21.2.' + k + ')').join(', ') : '—'}</dd></dl>${table(['Preuve', 'Fichier', 'Déposée'], evs.map(e => `<tr><td class="cp-mono">${link(e.id, 'evidence')}</td><td>${esc(e.name)}</td><td>${dt(e.at)}</td></tr>`))}<div class="cp-form cp-sep">${sel('evLink', 'Lier une preuve existante', [['', '— Choisir —']].concat(L.evidence.filter(e => !c.ev.includes(e.id)).map(e => [e.id, e.id + ' · ' + e.name])), '')}<div class="cp-actions">${btn('Lier', 'soa-link:' + id)}</div></div>`)}
@@ -270,7 +286,7 @@ function vSuppliers() {
 function vSupplier(id) {
   const s = (L.suppliers || []).find(x => x.id === id); if (!s) return note('Fournisseur introuvable.', 'err');
   const tr = L.ropa.filter(t => t.procs.some(p => s.name.startsWith(p)) || (t.dest || '').includes(s.name));
-  return `<div class="cp-h1">${link(ico('back') + ' Fournisseurs', 'suppliers')}<h2>${esc(s.name)}</h2><p>${esc(s.service)} · contrat ${esc(s.contract)}</p></div>
+  return `<div class="cp-h1"><h2>${esc(s.name)}</h2><p>${esc(s.service)} · contrat ${esc(s.contract)}</p></div>
   <div class="cp-grid2">
   ${card('Évaluation', `<dl class="cp-dl"><dt>Criticité</dt><dd>${badge(s.crit, s.crit === 'Critique' ? 'bad' : 'warn')}</dd><dt>Accès au SI</dt><dd>${esc(s.access)}</dd><dt>Données personnelles</dt><dd>${s.dcp ? 'Oui — sous-traitant au sens de l\'art. 28' : 'Non'}</dd><dt>Traitements concernés</dt><dd>${tr.length ? tr.map(t => link(t.id, 'ropa/' + t.id)).join(' ') : '—'}</dd><dt>Certification annoncée</dt><dd>${esc(s.cert || 'aucune')}</dd></dl>${s.note ? note(s.note, s.noteKind || 'info') : ''}`)}
   ${card('Clauses contractuelles', `<div class="cp-form">${CLAUSES.filter(([k]) => k !== 'rgpd28' || s.dcp).map(([k, l]) => chk('cl', l, !!s.clauses[k], k)).join('')}${ta('supNote', 'Constat de la revue de prestation', s.reviewNote || '', 3, 'placeholder="Incidents de l\'année, indicateurs de service, écarts, plan d\'action…"')}<div class="cp-actions">${btn('Enregistrer la revue', 'sup-review:' + s.id, 'cp-primary')}</div></div>`)}
@@ -299,7 +315,7 @@ function vMetrics() {
   const row = (ind, mes, cible, ok, src) => `<tr><th scope="row">${ind}</th><td><b>${mes}</b></td><td>${cible}</td><td>${badge(ok ? 'atteint' : 'non atteint', ok ? 'ok' : 'bad')}</td><td class="cp-mono">${src}</td></tr>`;
   return `<div class="cp-h1"><h2>Indicateurs de sécurité (9.1)</h2><p>Mesures relevées <b>sur les systèmes</b>, pas déclarées : chaque valeur vient du dernier résultat d'outil connu de la GRC. Une case verte n'est une preuve que si l'export correspondant est déposé et intègre.</p></div>
   ${card('Tableau des indicateurs', table(['Indicateur', 'Mesure', 'Cible', 'État', 'Source'], [
-    row('Durcissement srv-web01 (ANSSI-BP-028 intermédiaire)', last ? last.score.toFixed(2) + ' %' : 'non mesuré', '≥ 65 %', last && last.score >= 65, 'oscap xccdf eval'),
+    row('Durcissement srv-web01 (ANSSI-BP-028 intermédiaire)', last ? last.score.toFixed(2).replace('.', ',') + ' %' : 'non mesuré', '≥ 65 %', last && last.score >= 65, 'oscap xccdf eval'),
     row('Indice Lynis srv-web01', ly ? ly.idx : 'non mesuré', '≥ 64', ly && ly.idx >= 64, 'lynis audit system'),
     row('Règles d\'audit actives (srv-web01)', w.audit.rules.length, '≥ 4 (identités, sudoers, commandes root)', w.audit.rules.length >= 4, 'auditctl -l'),
     row('Journal système persistant', w.journald.storage + (w.journald.maxRet ? ' · ' + w.journald.maxRet : ''), 'persistant, 1 an', w.journald.storage === 'persistent' && CPL.parseRetention(w.journald.maxRet) >= 365, 'journald.conf'),
@@ -341,7 +357,7 @@ function soaCsv() {
 }
 function vSoaExport() {
   const all = Object.values(L.soa); const unj = CPL.ANNEX_A.filter(([id]) => !L.soa[id].app && (L.soa[id].just || '').trim().length < 20).map(([id]) => id);
-  return `<div class="cp-h1">${link(ico('back') + ' Déclaration d\'applicabilité', 'soa')}<h2>Export de la déclaration d'applicabilité</h2><p>Version figée remise à l'auditeur : elle doit être cohérente avec l'appréciation des risques et le plan de traitement, référencer l'ISO/IEC 27001:2022 et porter une date et une version. Une DdA exportée avec des exclusions non justifiées sera relevée dès l'étape 1.</p></div>
+  return `<div class="cp-h1"><h2>Export de la déclaration d'applicabilité</h2><p>Version figée remise à l'auditeur : elle doit être cohérente avec l'appréciation des risques et le plan de traitement, référencer l'ISO/IEC 27001:2022 et porter une date et une version. Une DdA exportée avec des exclusions non justifiées sera relevée dès l'étape 1.</p></div>
   ${unj.length ? note(`Export possible, mais ${unj.length} exclusion(s) sans justification : ${unj.join(', ')}.`, 'warn') : note('Toutes les exclusions sont justifiées.', 'ok')}
   ${card(`DdA Aurora Sport SAS — version du ${U.fmtD(L.now)}`, `<dl class="cp-dl"><dt>Référentiel</dt><dd>ISO/IEC 27001:2022 (amendement 1:2024), Annexe A — 93 mesures</dd><dt>Applicables</dt><dd>${all.filter(c => c.app).length}</dd><dt>Exclues</dt><dd>${all.filter(c => !c.app).length}</dd><dt>Avec au moins une preuve</dt><dd>${all.filter(c => c.ev.length).length}</dd></dl><label class="cp-f cp-f-wide" for="cp-soacsv"><span>Contenu CSV (séparateur point-virgule, encodage UTF-8)</span><textarea id="cp-soacsv" rows="12" readonly class="cp-mono">${esc(soaCsv())}</textarea></label><div class="cp-actions">${btn('Déposer cette version comme preuve', 'soa-export-save', 'cp-primary')}</div>`)}`;
 }
@@ -364,7 +380,7 @@ function vRopa() {
 function vRopaOne(id) {
   const t = L.ropa.find(x => x.id === id); if (!t) return note('Traitement introuvable.', 'err');
   const d = t.dpia && L.dpias.find(x => x.id === t.dpia);
-  return `<div class="cp-h1">${link(ico('back') + ' Registre', 'ropa')}<h2>${t.id} — ${esc(t.name)}</h2><p>Personnes concernées : ${esc(t.pers)} · Destinataires : ${esc(t.dest)}</p></div>
+  return `<div class="cp-h1"><h2>${t.id} — ${esc(t.name)}</h2><p>Personnes concernées : ${esc(t.pers)} · Destinataires : ${esc(t.dest)}</p></div>
   <div class="cp-grid2">
   ${card('Fiche de traitement', `<div class="cp-form">${ta('fin', 'Finalité(s)', t.fin, 2)}${sel('base', 'Base légale (art. 6)', CPL.BASES, t.base)}${ta('cats', 'Catégories de données', t.cats, 2)}${sel('transfer', 'Transferts hors Union européenne', CPL.TRANSFERS, t.transfer)}${sel('dur', 'Durée de conservation', CPL.DURATIONS, t.dur)}${ta('sec', 'Mesures de sécurité (description générale)', t.sec, 2)}${chk('art28', 'Contrat de sous-traitance conforme à l\'article 28 signé avec chaque sous-traitant', t.art28)}<div class="cp-actions">${btn('Enregistrer', 'ropa-save:' + t.id, 'cp-primary')}</div></div>`)}
   ${card('Analyse et alertes', `<p>${ropaFlags(t)}</p>${t.procs.length ? `<p>Sous-traitants : ${t.procs.map(esc).join(', ')}</p>` : ''}${t.id === 'T-03' ? note('Mailrise est hébergé aux États-Unis. Deux voies légales : l\'entreprise est <b>certifiée</b> au Data Privacy Framework (décision d\'adéquation du 10 juillet 2023, vérifiable sur la liste publique du DPF), ou bien des <b>clauses contractuelles types</b> (décision 2021/914) accompagnées d\'une analyse d\'impact du transfert. Mailrise a transmis sa certification DPF en vigueur.', 'info') : ''}${t.id === 'T-06' ? note('Une conservation illimitée viole le principe de limitation de la conservation (art. 5.1.e). Pour les journaux de sécurité, la CNIL recommande en règle générale une durée de <b>6 mois à 1 an</b>.', 'warn') : ''}${t.sens ? (d ? note(`AIPD ${link(d.id, 'dpia/' + d.id)} — décision : ${esc(d.decision || 'en attente')}.`, d.decision ? 'ok' : 'warn') : `${note('Données biométriques aux fins d\'identifier une personne de manière unique : catégorie particulière (art. 9.1). Avec les mineurs, la grande échelle et une technologie innovante, une AIPD est requise avant la mise en œuvre (art. 35).', 'bad')}<div class="cp-actions">${btn('Ouvrir une AIPD', 'dpia-new:' + t.id, 'cp-primary')}</div>`) : ''}`)}
@@ -381,7 +397,7 @@ function vDpiaOne(id) {
   const d = L.dpias.find(x => x.id === id); if (!d) return note('AIPD introuvable.', 'err'); const t = L.ropa.find(x => x.id === d.ropa);
   const rk = k => (d.risks || []).find(r => r.k === k) || { g: '', v: '' };
   const hi = (d.risks || []).some(r => GRAV.indexOf(r.g) >= 2 && GRAV.indexOf(r.v) >= 2);
-  return `<div class="cp-h1">${link(ico('back') + ' AIPD', 'dpia')}<h2>${d.id} — ${esc(t ? t.name : '')}</h2><p>${esc(t ? t.fin : '')}</p></div>
+  return `<div class="cp-h1"><h2>${d.id} — ${esc(t ? t.name : '')}</h2><p>${esc(t ? t.fin : '')}</p></div>
   <div class="cp-grid2">
   ${card('1. Faut-il une AIPD ? (critères du CEPD)', `<div class="cp-crit">${CPL.DPIA_CRITERIA.map(([k, l]) => chk('crit', l, d.crit.includes(k), k)).join('')}</div><p class="cp-help">${d.crit.length} critère(s) coché(s) : ${d.crit.length >= 2 ? '<b>AIPD requise</b>.' : 'en dessous de deux critères, documente pourquoi l\'AIPD n\'est pas nécessaire.'}</p>`)}
   ${card('2. Nécessité et proportionnalité', ta('nec', 'Pourquoi ce traitement, pourquoi ces données, quelle alternative moins intrusive ?', d.nec, 5))}
@@ -407,7 +423,7 @@ function vBreach(id) {
     : `<div class="cp-form">${CPL.BREACH_CONTENT.map(([k, l]) => ta('cn-' + k, l, '', 2)).join('')}<div class="cp-actions">${btn('Transmettre la notification à la CNIL', 'breach-cnil:' + b.id, 'cp-primary', aware ? '' : 'disabled')}</div></div>${note('Si toutes les informations ne sont pas disponibles, la notification peut être faite par étapes (art. 33.4) : on ne retarde pas la notification initiale pour la compléter.', 'info')}`;
   const comm = b.comm ? note(`Communication aux personnes concernées : ${esc(b.comm.target)} (${esc(b.comm.channel)}), le ${U.fmt(b.comm.at)}.`, 'ok')
     : `<p>Obligatoire si la violation est susceptible d'engendrer un <b>risque élevé</b> pour les droits et libertés (art. 34.1), en des termes clairs et simples. Exceptions (art. 34.3) : données rendues incompréhensibles (chiffrement), mesures ultérieures supprimant le risque élevé, ou efforts disproportionnés (communication publique alors).</p><div class="cp-form">${sel('target', 'Personnes à informer', [['', '— Choisir —'], ['Aucune communication', 'Aucune communication'], ['Les 2 140 vendeurs dont l\'IBAN a été extrait', 'Les 2 140 vendeurs dont l\'IBAN a été extrait'], ['Les 18 412 membres concernés (dont les 2 140 vendeurs)', 'Les 18 412 membres concernés (dont les 2 140 vendeurs)']], '')}${sel('channel', 'Canal', ['Courriel individuel', 'Courriel individuel et message dans l\'espace membre', 'Communiqué public'], '')}<div class="cp-actions">${btn('Envoyer la communication', 'breach-persons:' + b.id, 'cp-primary', aware ? '' : 'disabled')}</div></div>`;
-  return `<div class="cp-h1">${link(ico('back') + ' Registre des violations', 'breaches')}<h2>${b.id} — ${esc(b.title)}</h2><p>${esc(b.summary)}</p></div>
+  return `<div class="cp-h1"><h2>${b.id} — ${esc(b.title)}</h2><p>${esc(b.summary)}</p></div>
   <div class="cp-grid2">
   ${card('Chronologie', timeline + (aware ? '' : `${note('La prise de connaissance n\'est pas encore horodatée. Elle correspond au moment où tu as une certitude raisonnable qu\'un incident de sécurité a compromis des données personnelles : une alerte non vérifiée ne suffit pas, mais une brève enquête ne doit pas devenir un prétexte pour retarder.', 'warn')}<div class="cp-actions">${btn('Confirmer la violation (horodater la prise de connaissance)', 'breach-aware:' + b.id, 'cp-primary')}</div>`))}
   ${card('Délais', aware ? table(['Échéance', 'Date limite', 'État'], [clockRow('CNIL — art. 33.1 (72 h)', b.aware + 4320, b.cnil && b.cnil.at), clockRow('NIS2 — alerte précoce (24 h)', b.aware + 1440, b.nis2 && b.nis2.earlyAt), clockRow('NIS2 — notification (72 h)', b.aware + 4320, b.nis2 && b.nis2.notifAt)]) + `<p class="cp-help">${link('Notifications NIS2 →', 'nis2/incidents')}</p>` : note('Les horloges démarrent à la prise de connaissance.', 'info'))}
@@ -429,7 +445,7 @@ function vNcs() {
 function vNc(id) {
   const n = L.ncs.find(x => x.id === id); if (!n) return note('Non-conformité introuvable.', 'err');
   const evs = (n.ev || []).map(e => L.evidence.find(x => x.id === e)).filter(Boolean);
-  return `<div class="cp-h1">${link(ico('back') + ' Non-conformités', 'ncs')}<h2>${n.id} — ${esc(n.title)}</h2><p>${badge(n.grade, n.grade === 'Majeure' ? 'bad' : 'warn')} ${esc(n.clause)} · relevée par ${esc(n.by || 'l\'auditeur')} · réponse attendue le ${esc(n.due)}</p></div>
+  return `<div class="cp-h1"><h2>${n.id} — ${esc(n.title)}</h2><p>${badge(n.grade, n.grade === 'Majeure' ? 'bad' : 'warn')} ${esc(n.clause)} · relevée par ${esc(n.by || 'l\'auditeur')} · réponse attendue le ${esc(n.due)}</p></div>
   ${card('Constat de l\'auditeur', `<blockquote class="cp-quote">${esc(n.finding)}</blockquote><p class="cp-help">Exigence : ${esc(n.req)}</p>`)}
   <div class="cp-grid2">
   ${card('Réponse d\'Aurora', `<div class="cp-form">${ta('cause', 'Analyse de la cause racine', n.cause, 3, 'placeholder="Pourquoi l\'écart a-t-il pu se produire ? (pas « oubli » : quel processus a manqué ?)"')}${ta('correction', 'Correction immédiate', n.correction, 2)}${ta('action', 'Action corrective (empêcher la récurrence)', n.action, 3)}${sel('owner', 'Responsable', ownerOpts, n.owner || '')}${inp('due', 'Échéance', n.dueAction || U.iso(L.now + 30 * 1440), 'date')}<div class="cp-actions">${btn('Enregistrer', 'nc-save:' + n.id)}</div></div>`)}

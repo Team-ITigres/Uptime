@@ -458,17 +458,27 @@ BASH.stat = (S, a) => {
 BASH.ls = (S, a, i, root) => {
   const fl = flags(a, { l: 0, a: 0, A: 0, h: 0, d: 0, t: 0, r: 0, '1': 0 }); if (fl.bad) return badOpt('ls', fl);
   const h = H(S); const targets = fl.rest.length ? fl.rest : ['.']; const out = [], errs = [];
-  const line = (name, p, d) => { if (!fl.f.l) return name; const f = h.fs[p]; const m = d ? '755' : f.m, o = d ? (userDir(p) ? 'quentin' : 'root') : f.o, g = d ? (userDir(p) ? 'quentin' : 'root') : f.g; const sz = d ? 4096 : U.sizeOf(f.c); return `${modeStr(m, d)} ${d ? 2 : 1} ${o.padEnd(7)} ${g.padEnd(7)} ${String(fl.f.h && sz > 1024 ? (sz / 1024).toFixed(1) + 'K' : sz).padStart(6)} ${lsDate(S.L.now)} ${name}`; };
+  // colonnes de « ls -l » : largeurs calculées sur le lot affiché, comme coreutils
+  const meta = (name, p, d) => { const f = h.fs[p]; const m = d ? '755' : f.m, o = d ? (userDir(p) ? 'quentin' : 'root') : f.o, g = d ? (userDir(p) ? 'quentin' : 'root') : f.g; const sz = d ? 4096 : U.sizeOf(f.c); return { name, mode: modeStr(m, d), n: String(d ? 2 : 1), o, g, sz: String(fl.f.h && sz >= 1024 ? (sz / 1024).toFixed(1).replace(/\.0$/, '') + 'K' : sz) }; };
+  const long = rows => { const w = k => Math.max(...rows.map(r => r[k].length)); const wn = w('n'), wo = w('o'), wg = w('g'), ws = w('sz'); return rows.map(r => `${r.mode} ${r.n.padStart(wn)} ${r.o.padEnd(wo)} ${r.g.padEnd(wg)} ${r.sz.padStart(ws)} ${lsDate(S.L.now)} ${r.name}`); };
+  const files = [];
   targets.forEach(t => { const p = rp(S, t);
-    if (h.fs[p]) { out.push(line(t, p, false)); return; }
+    if (h.fs[p]) { files.push(meta(t, p, false)); return; }
     if (!isDir(S, p)) { errs.push(`ls: cannot access '${t}': No such file or directory`); return; }
+    if (fl.f.d) { files.push(meta(t, p, true)); return; }
+  });
+  if (files.length) out.push(...(fl.f.l ? long(files) : files.map(r => r.name)));
+  targets.forEach(t => { const p = rp(S, t);
+    if (h.fs[p] || !isDir(S, p) || fl.f.d) return;
     if ((p === '/root' || p === '/var/log/audit') && !root) { errs.push(`ls: cannot open directory '${t}': Permission denied`); return; }
-    if (fl.f.d) { out.push(line(t, p, true)); return; }
     const kids = new Set(); Object.keys(h.fs).concat(h.dirs).forEach(x => { if (x !== p && parentOf(x) === p) kids.add(x); });
-    const items = [...kids].sort(); if (targets.length > 1) out.push(t + ':');
-    if (fl.f.l) out.push(`total ${items.length * 4}`);
-    items.forEach(x => out.push(line(x.slice(p === '/' ? 1 : p.length + 1), x, isDir(S, x)))); });
-  return { out: fl.f.l || fl.f['1'] ? out.join('\n') : out.join('  '), err: errs.join('\n'), code: errs.length ? 2 : 0 };
+    const items = [...kids].sort().map(x => meta(x.slice(p === '/' ? 1 : p.length + 1), x, isDir(S, x))).filter(r => fl.f.a || fl.f.A || !r.name.startsWith('.'));
+    if (fl.f.a) items.unshift(meta('.', p, true), meta('..', parentOf(p) || '/', true));
+    if (targets.length > 1) { if (out.length) out.push(''); out.push(t + ':'); }
+    if (fl.f.l) { out.push(`total ${items.filter(r => r.name !== '.' && r.name !== '..').length * 4 + (fl.f.a ? 8 : 0)}`); out.push(...long(items)); }
+    else out.push(fl.f['1'] ? items.map(r => r.name).join('\n') : items.map(r => r.name).join('  '));
+  });
+  return { out: out.join('\n'), err: errs.join('\n'), code: errs.length ? 2 : 0 };
 };
 BASH.find = (S, a, i, root) => {
   const dir = a[0] && !a[0].startsWith('-') ? a[0] : '.'; const rest = a[0] && !a[0].startsWith('-') ? a.slice(1) : a; const o = {};
@@ -967,6 +977,7 @@ function psFormat(res) {
   const objs = res.objs || []; if (!objs.length) return '';
   if (objs.every(o => typeof o !== 'object')) return objs.map(vstr).join('\n');
   const view = objs[0]._view || (Object.keys(objs[0]).filter(k => !k.startsWith('_')).length > 4 ? 'list' : 'table');
+  if (view === 'bl') return blTable(objs);
   return '\n' + (view === 'list' ? fmtList(objs) : fmtTable(objs, objs[0]._cols)) + '\n';
 }
 const csvOf = (objs, noType) => { if (!objs.length) return ''; const ks = Object.keys(objs[0]).filter(k => !k.startsWith('_')); return (noType ? '' : `#TYPE ${objs[0]._t || 'System.Management.Automation.PSCustomObject'}\r\n`) + ks.map(k => `"${k}"`).join(',') + '\r\n' + objs.map(o => ks.map(k => `"${vstr(o[k]).replace(/"/g, '""')}"`).join(',')).join('\r\n') + '\r\n'; };
@@ -1043,7 +1054,7 @@ reg('Get-ADObject', (S, a, i, line) => {
 // ---------- BitLocker (local ou distant)
 const blHost = S => S.target ? WP(S).computers[S.target] : { bl: { status: 'FullyEncrypted', prot: 'On', method: 'XtsAes256', pct: 100, kp: ['Tpm', 'RecoveryPassword'] }, cap: 126.45, srv: true };
 const blTick = (S, c) => { if (c.bl.encAt != null && S.L.now - c.bl.encAt >= 1) { c.bl.status = 'FullyEncrypted'; c.bl.pct = 100; c.bl.prot = c.bl.kp.length ? 'On' : 'Off'; c.bl.encAt = null; } };
-const blObj = (S, c) => { blTick(S, c); return { ComputerName: S.target || AD, MountPoint: 'C:', EncryptionMethod: c.bl.method, AutoUnlockEnabled: '', AutoUnlockKeyStored: false, MetadataVersion: 2, VolumeStatus: c.bl.status, ProtectionStatus: c.bl.prot, LockStatus: 'Unlocked', EncryptionPercentage: c.bl.pct, WipePercentage: 0, VolumeType: 'OperatingSystem', CapacityGB: c.cap, KeyProtector: c.bl.kp.map(k => k === 'RecoveryPassword' ? 'RecoveryPassword' : k), _view: 'list', _bl: true }; };
+const blObj = (S, c) => { blTick(S, c); return { ComputerName: S.target || AD, MountPoint: 'C:', EncryptionMethod: c.bl.method, AutoUnlockEnabled: '', AutoUnlockKeyStored: false, MetadataVersion: 2, VolumeStatus: c.bl.status, ProtectionStatus: c.bl.prot, LockStatus: 'Unlocked', EncryptionPercentage: c.bl.pct, WipePercentage: 0, VolumeType: 'OperatingSystem', CapacityGB: c.cap, KeyProtector: c.bl.kp.map(k => k === 'RecoveryPassword' ? 'RecoveryPassword' : k), _view: 'bl', _bl: true }; };
 const blTable = objs => `\n   ComputerName: ${objs[0].ComputerName}\n\nVolumeType      Mount CapacityGB VolumeStatus           Encryption KeyProtector              AutoUnlock Protection\n                Point                                   Percentage                           Enabled    Status\n----------      ----- ---------- ------------           ---------- ------------              ---------- ----------\n${objs.map(o => `${o.VolumeType.padEnd(15)} ${o.MountPoint.padEnd(5)} ${String(o.CapacityGB.toFixed(2)).padStart(10)} ${o.VolumeStatus.padEnd(22)} ${String(o.EncryptionPercentage).padEnd(10)} ${('{' + o.KeyProtector.join(', ') + '}').padEnd(25)} ${''.padEnd(10)} ${o.ProtectionStatus}`).join('\n')}\n`;
 const mpOk = a => !a.named.mountpoint || /^"?C:\\?"?$/i.test(String(a.named.mountpoint)) || /^C:$/i.test(a.pos[0] || '');
 reg('Get-BitLockerVolume', (S, a, i, line) => { if (!mpOk(a)) return { err: psErr('Get-BitLockerVolume', line, `Cannot find the volume ${a.named.mountpoint}.`, 'ObjectNotFound: (:) [Get-BitLockerVolume], FileNotFoundException', 'FileNotFound,Get-BitLockerVolume') }; const c = blHost(S); const o = blObj(S, c); CPL.ev(S.L, 'blcheck', { pc: S.target || AD, status: o.VolumeStatus }); return { objs: [o], bl: true }; });
@@ -1082,7 +1093,7 @@ reg('Backup-BitLockerKeyProtector', (S, a, i, line) => {
   WP(S).escrow[S.target] = true; c.bl.escAt = S.L.now; CPL.ev(S.L, 'blescrow', { pc: S.target });
   return { text: blTable([blObj(S, c)]) };
 });
-reg('manage-bde', (S, a) => { const c = blHost(S); blTick(S, c); return { text: `BitLocker Drive Encryption: Configuration Tool version 10.0.${S.target ? '26100' : '20348'}\nCopyright (C) 2013 Microsoft Corporation. All rights reserved.\n\nVolume C: [Windows]\n[OS Volume]\n\n    Size:                 ${c.cap.toFixed(2)} GB\n    BitLocker Version:    ${c.bl.status === 'FullyDecrypted' ? 'None' : '2.0'}\n    Conversion Status:    ${c.bl.status === 'FullyEncrypted' ? 'Used Space Only Encrypted' : c.bl.status === 'FullyDecrypted' ? 'Fully Decrypted' : 'Encryption in Progress'}\n    Percentage Encrypted: ${c.bl.pct.toFixed(1)}%\n    Encryption Method:    ${c.bl.method === 'None' ? 'None' : 'XTS-AES ' + (/256/.test(c.bl.method) ? '256' : '128')}\n    Protection Status:    Protection ${c.bl.prot}\n    Lock Status:          Unlocked\n    Identification Field: Unknown\n    Key Protectors:\n${c.bl.kp.length ? c.bl.kp.map(k => '        ' + (k === 'Tpm' ? 'TPM' : 'Numerical Password')).join('\n') : '        None Found'}\n` }; });
+reg('manage-bde', (S, a) => { const c = blHost(S); blTick(S, c); return { text: `BitLocker Drive Encryption: Configuration Tool version 10.0.${S.target ? '26100' : '20348'}\nCopyright (C) 2013 Microsoft Corporation. All rights reserved.\n\nDisk volumes that can be protected with\nBitLocker Drive Encryption:\nVolume C: [Windows]\n[OS Volume]\n\n    Size:                 ${c.cap.toFixed(2)} GB\n    BitLocker Version:    ${c.bl.status === 'FullyDecrypted' ? 'None' : '2.0'}\n    Conversion Status:    ${c.bl.status === 'FullyEncrypted' ? 'Used Space Only Encrypted' : c.bl.status === 'FullyDecrypted' ? 'Fully Decrypted' : 'Encryption in Progress'}\n    Percentage Encrypted: ${c.bl.pct.toFixed(1)}%\n    Encryption Method:    ${c.bl.method === 'None' ? 'None' : 'XTS-AES ' + (/256/.test(c.bl.method) ? '256' : '128')}\n    Protection Status:    Protection ${c.bl.prot}\n    Lock Status:          Unlocked\n    Identification Field: Unknown\n    Key Protectors:\n${c.bl.kp.length ? c.bl.kp.map(k => '        ' + (k === 'Tpm' ? 'TPM' : 'Numerical Password')).join('\n') : '        None Found'}\n` }; });
 reg('Restart-Computer', (S, a, i, line) => { const n = a.named.computername || a.pos[0]; if (!n) return { err: psErr('Restart-Computer', line, 'Redémarrer le contrôleur de domaine pendant les heures ouvrées : refusé par le simulateur.', 'InvalidOperation: (:) [Restart-Computer], InvalidOperationException', 'SimulatorScope') }; const k = Object.keys(WP(S).computers).find(x => lc(x) === lc(n)); if (!k) return { err: psErr('Restart-Computer', line, `Failed to restart the computer ${n} with the following error message: The RPC server is unavailable.`, `OperationStopped: (${n}:String) [Restart-Computer], InvalidOperationException`, 'RestartcomputerFailed,Microsoft.PowerShell.Commands.RestartComputerCommand') }; if (!a.named.force) return { err: psErr('Restart-Computer', line, `Failed to restart the computer ${k} with the following error message: The system shutdown cannot be initiated because there are other users logged on to the computer.`, `OperationStopped: (${k}:String) [Restart-Computer], InvalidOperationException`, 'RestartcomputerFailed,Microsoft.PowerShell.Commands.RestartComputerCommand') }; const c = WP(S).computers[k]; if (c.bl.pendingTest) { c.bl.pendingTest = false; c.bl.status = 'EncryptionInProgress'; c.bl.pct = 0; c.bl.encAt = S.L.now; } CPL.ev(S.L, 'restart', { pc: k }); return { objs: [] }; });
 // ---------- exécution distante
 reg('Invoke-Command', (S, a, i, line) => {
