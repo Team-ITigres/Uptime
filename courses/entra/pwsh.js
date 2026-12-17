@@ -423,13 +423,13 @@ const VIEWS = {
   MicrosoftGraphApplication: ['DisplayName', 'Id', 'AppId', 'SignInAudience'],
   MicrosoftGraphLicenseDetails: ['Id', 'SkuId', 'SkuPartNumber'],
   CommandInfo: ['CommandType', 'Name', 'Version', 'Source'],
-  ModuleInfo: ['ModuleType', 'Version', 'PreRelease', 'Name', 'ExportedCommands'],
+  ModuleInfo: ['ModuleType', 'Version', 'PreRelease', 'Name', 'PSEdition', 'ExportedCommands'],
   GroupInfo: ['Count', 'Name', 'Group'],
   FileInfo: ['UnixMode', 'User', 'Group', 'LastWriteTime', 'Size', 'Name'],
   HistoryInfo: ['Id', 'Duration', 'CommandLine'],
 };
 const LISTVIEW = new Set(['AuthContext', 'MicrosoftGraphOrganization', 'MicrosoftGraphAuthenticationMethodsPolicy', 'MicrosoftGraphIdentitySecurityDefaultsEnforcementPolicy', 'MeasureInfo', 'MicrosoftGraphFido2AuthenticationMethodConfiguration', 'TimeSpan']);
-const W = 118;
+const W = 104; // largeur utile du volet terminal (≈ 108 colonnes à 1280 px)
 const cell = v => { if (v == null) return ''; if (Array.isArray(v)) return '{' + v.map(x => isObj(x) ? TYPE_FULL(x.__t) : toStr(x)).join(', ') + '}'; if (isObj(v)) return v.__t === 'PSCustomObject' ? toStr(v) : v.__t === 'Hashtable' ? '{' + Object.keys(v).join(', ') + '}' : TYPE_FULL(v.__t); return toStr(v); };
 function fmtTable(objs, cols) {
   if (!objs.length) return '';
@@ -438,6 +438,8 @@ function fmtTable(objs, cols) {
   let w = cols.map((c, i) => Math.max(c.length, ...rows.map(r => r[i].length)));
   // ajustement à la largeur de la console (comme PowerShell : on tronque avec …)
   const total = () => w.reduce((a, b) => a + b, 0) + w.length - 1;
+  // PowerShell tronque d'abord la dernière colonne, puis seulement les autres
+  if (total() > W) { const n = w.length - 1, lo = Math.max(cols[n].length, 10); if (w[n] - (total() - W) >= lo) w[n] -= total() - W; }
   while (total() > W) { const mx = Math.max(...w.slice(0, -1).concat([0])); const j = w.lastIndexOf(mx, w.length - 2 >= 0 ? w.length - 2 : 0); if (mx <= 8 || j < 0) { w[w.length - 1] = Math.max(8, W - (total() - w[w.length - 1])); break; } w[j] = Math.max(8, w[j] - Math.ceil((total() - W) / 2)); }
   const fit = (s, n, i) => s.length > n ? s.slice(0, Math.max(1, n - 1)) + '…' : (nums[i] ? s.padStart(n) : s.padEnd(n));
   const lines = ['', cols.map((c, i) => fit(c, w[i], i)).join(' ').trimEnd(), cols.map((c, i) => fit('-'.repeat(c.length), w[i], i)).join(' ').trimEnd()];
@@ -646,7 +648,7 @@ def('Connect-MgGraph', { syn: 'Connect-MgGraph [-Scopes <String[]>] [-TenantId <
   if (pget(b, 'Identity')) throw new PSError('ManagedIdentityCredential authentication unavailable. No Managed Identity endpoint found.', { cmd: 'Connect-MgGraph' });
   const out = [];
   if (pget(b, 'UseDeviceCode')) out.push('To sign in, use a web browser to open the page https://microsoft.com/devicelogin and enter the code SIMU-LAB0 to authenticate.', '[Simulation] Code saisi automatiquement : aucune page de connexion dans ce labo.');
-  else out.push('[Simulation] Fenêtre de connexion interactive ignorée : session ouverte en tant que ' + S.L.users.find(u => u.id === S.L.me).upn + ' (aucun identifiant demandé).');
+  else out.push('[Simulation] Connexion interactive ignorée : session ouverte pour ' + S.L.users.find(u => u.id === S.L.me).upn + '.');
   const fresh = scopes.filter(s => !S.L.ps.scopes.some(x => x.toLowerCase() === s.toLowerCase()));
   try { act(S, 'ps.connect', { scopes }, 'Connect-MgGraph'); }
   catch (e) { throw new PSError((e.message || '').replace(/^Connect-MgGraph: /, '') + '\nLa connexion a été refusée : consulte les journaux de connexion (application « Microsoft Graph Command Line Tools »).', { cmd: 'Connect-MgGraph' }); }
@@ -913,7 +915,7 @@ def('Get-Command', { syn: 'Get-Command [[-Name] <String>] [-Module <String>] [-V
   if (noun) { const re = new RegExp('^' + toStr(noun).replace(/\*/g, '.*') + '$', 'i'); list = list.filter(x => re.test(x.c.split('-')[1])); }
   return list.map(x => T('CommandInfo', { CommandType: x.core ? 'Cmdlet' : 'Function', Name: x.c, Version: x.core ? '7.0.0.0' : SDKV, Source: x.m }));
 });
-def('Get-Module', { syn: 'Get-Module [-ListAvailable] [[-Name] <String>]', d: 'Modules chargés ou installés.' }, (S, b) => { const list = pget(b, 'ListAvailable') ? ['Microsoft.Graph.Authentication', ...Object.keys(MODULES).slice(1)] : Object.keys(MODULES).filter((m, i) => i === 0 || S.L.ps.connected); return list.map(m => T('ModuleInfo', { ModuleType: 'Script', Version: SDKV, PreRelease: '', Name: m, ExportedCommands: MODULES[m] })); });
+def('Get-Module', { syn: 'Get-Module [-ListAvailable] [[-Name] <String>]', d: 'Modules chargés ou installés.' }, (S, b) => { const list = pget(b, 'ListAvailable') ? ['Microsoft.Graph.Authentication', ...Object.keys(MODULES).slice(1)] : Object.keys(MODULES).filter((m, i) => i === 0 || S.L.ps.connected); return list.map(m => T('ModuleInfo', { ModuleType: 'Script', Version: SDKV, PreRelease: '', Name: m, PSEdition: 'Core,Desk', ExportedCommands: MODULES[m] })); });
 def('Import-Module', { syn: 'Import-Module <Nom>', d: 'Charge un module (les modules Graph se chargent automatiquement).' }, (S, b) => { const n = toStr(pget(b, 'Name') ?? b.pos[0] ?? ''); if (/^microsoft\.graph/i.test(n)) return []; throw new PSError(`The specified module '${n}' was not loaded because no valid module file was found in any module directory.`, { cmd: 'Import-Module' }); });
 def('Install-Module', { syn: 'Install-Module <Nom> [-Scope CurrentUser]', d: 'Installe un module depuis PowerShell Gallery.' }, (S, b) => { const n = toStr(pget(b, 'Name') ?? b.pos[0] ?? ''); if (/^microsoft\.graph/i.test(n)) return [fmtObj(`WARNING: Version '${SDKV}' of module '${n}' is already installed at '/home/aurora/.local/share/powershell/Modules/${n}/${SDKV}'. To reinstall this version '${SDKV}', run Install-Module or Updated-Module cmdlet with -Force parameter.`)]; throw new PSError('Pas d\'accès à PowerShell Gallery dans ce labo : seuls les modules Microsoft.Graph sont installés.', { cmd: 'Install-Module' }); });
 def('Get-Help', { syn: 'Get-Help [[-Name] <String>] [-Examples] [-Full]', d: 'Aide d\'une commande. Ex. : Get-Help Get-MgUser -Examples.' }, (S, b) => {

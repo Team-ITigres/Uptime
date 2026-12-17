@@ -21,7 +21,7 @@ G.ENGINE = {
   classify: (line) => X.ps.classify(line),
   noHelpKey: true,
   tabInfo: (L, name) => ({ ok: !!(L.ps && L.ps.connected), label: L.ps && L.ps.connected ? 'PowerShell 7.5 · Graph connecté' : 'PowerShell 7.5 · Microsoft Graph' }),
-  termBanner: 'PowerShell 7.5.4 · module Microsoft.Graph 2.41 (simulé). Commence par Connect-MgGraph -Scopes "…". Tab complète, ↑↓ historique, Get-Help <commande> -Examples.',
+  termBanner: 'PowerShell 7.5.4 · Microsoft Graph PowerShell 2.41 (simulé).\nCommence par Connect-MgGraph -Scopes "…".\nTab complète, ↑↓ historique, Get-Help <commande> -Examples.',
   // ---------- console graphique
   consoles: (L) => [{
     id: 'entra', label: 'Centre d\'administration Microsoft Entra', icon: 'shield',
