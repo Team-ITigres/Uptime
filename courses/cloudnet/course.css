@@ -8,7 +8,7 @@ svg.tsvg { --cn-aws: #b45309; --cn-aws-bg: #fff7ed; --cn-az: #1d4ed8; --cn-az-bg
 :root[data-theme=dark] svg.tsvg { --cn-aws: #fbbf24; --cn-aws-bg: #2a1d08; --cn-az: #93c5fd; --cn-az-bg: #0d1b33; --cn-onp: #6ee7b7; --cn-onp-bg: #0b2219; --cn-ink: #e5e7eb; --cn-mut: #9ca3af; --cn-line: #64748b; --cn-up: #34d399; --cn-down: #f87171; --cn-warn: #fbbf24; --cn-pcx: #c4b5fd; --cn-card: #111827; --cn-sel: #60a5fa; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) svg.tsvg { --cn-aws: #fbbf24; --cn-aws-bg: #2a1d08; --cn-az: #93c5fd; --cn-az-bg: #0d1b33; --cn-onp: #6ee7b7; --cn-onp-bg: #0b2219; --cn-ink: #e5e7eb; --cn-mut: #9ca3af; --cn-line: #64748b; --cn-up: #34d399; --cn-down: #f87171; --cn-warn: #fbbf24; --cn-pcx: #c4b5fd; --cn-card: #111827; --cn-sel: #60a5fa; } }
 svg .cn-zone { stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .cn-zone.aws { fill: var(--cn-aws-bg); stroke: var(--cn-aws); }
+svg .cn-zone.cn-aws { fill: var(--cn-aws-bg); stroke: var(--cn-aws); }
 svg .cn-zone.az { fill: var(--cn-az-bg); stroke: var(--cn-az); }
 svg .cn-zone.onp { fill: var(--cn-onp-bg); stroke: var(--cn-onp); }
 svg .cn-zl { font: 600 12px/1 system-ui, sans-serif; fill: var(--cn-ink); }
@@ -20,6 +20,7 @@ svg .cn-vpc.ghost rect, svg .cn-tgw.ghost circle { stroke-dasharray: 4 3; opacit
 svg .cn-vpc.ghost text, svg .cn-tgw.ghost text { fill: var(--cn-mut); font-weight: 400; }
 svg .cn-tgw circle { fill: var(--cn-card); stroke: var(--cn-aws); stroke-width: 2.4; }
 svg .cn-tgw text { font: 700 11px/1 system-ui, sans-serif; fill: var(--cn-aws); text-anchor: middle; }
+svg .cn-vpc text.cn-sm, svg .cn-tgw text.cn-sm { font: 400 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; fill: var(--cn-mut); }
 svg .cn-lk { fill: none; stroke: var(--cn-line); stroke-width: 2; transition: stroke .3s; }
 svg .cn-lk.up { stroke: var(--cn-up); }
 svg .cn-lk.down { stroke: var(--cn-down); stroke-dasharray: 5 4; }
@@ -47,7 +48,7 @@ svg .cn-pcl { stroke: var(--cn-mut); stroke-width: 2; stroke-linecap: round; }
 /* ---------------------------------------------------------------- schémas inline des leçons */
 .cn-diag { display: block; width: 100%; max-width: 680px; height: auto; margin: .6rem auto 1rem; color: var(--cn-ink); }
 .cn-diag .b { fill: var(--cn-card); stroke: var(--cn-line); stroke-width: 1.4; }
-.cn-diag .aws { fill: var(--cn-aws-bg); stroke: var(--cn-aws); }
+.cn-diag .cn-aws { fill: var(--cn-aws-bg); stroke: var(--cn-aws); }
 .cn-diag .az { fill: var(--cn-az-bg); stroke: var(--cn-az); }
 .cn-diag .onp { fill: var(--cn-onp-bg); stroke: var(--cn-onp); }
 .cn-diag .l { fill: none; stroke: var(--cn-line); stroke-width: 2; }

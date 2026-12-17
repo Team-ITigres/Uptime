@@ -491,5 +491,5 @@ write memory`,
   },
 },
 ];
-G.LABS = LABS;
+G.LABS = LABS; CN.LABS = LABS; // référence durable pour createLab (G.LABS est supprimé par le chargeur)
 })(typeof window !== 'undefined' ? window : globalThis);

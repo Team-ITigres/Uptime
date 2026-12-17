@@ -590,7 +590,7 @@ function iosExec(S, raw) {
     const t = line.trim().split(/\s+/);
     if (e.kind === 'incomplete') out = '% Incomplete command.\n';
     else if (e.kind === 'ambiguous') out = `% Ambiguous command:  "${line.trim()}"`;
-    else if (e.kind === 'unknown') out = `Translating "${t[0]}"\n\nTranslating "${t[0]}"\n% Bad IP address or host name\n% Unknown command or computer name, or unable to find computer address`;
+    else if (e.kind === 'unknown') out = `Translating "${t[0]}"...domain server (255.255.255.255)\n (255.255.255.255)\nTranslating "${t[0]}"...domain server (255.255.255.255)\n\n% Bad IP address or host name\n% Unknown command or computer name, or unable to find computer address`;
     else if (e.kind === 'msg') out = e.msg;
     else { const pre = t.slice(0, e.pos || 0).join(' '); const pos = iosPrompt(S).length + pre.length + (e.pos ? 1 : 0); out = ' '.repeat(Math.max(0, pos)) + '^\n% Invalid input detected at \'^\' marker.\n'; }
   }

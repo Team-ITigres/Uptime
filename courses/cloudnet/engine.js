@@ -968,7 +968,7 @@ function toolTrace(S, from, args) {
   const p = CN.ping(L, from, ip); const f = p.fwd; L.ev.push({ k: 'traceroute', from: from.name, dst: ip, ok: p.ok, via: f.via });
   const lines = [`traceroute to ${host} (${ip}), 30 hops max, 60 byte packets`]; let n = 1; let t = 0.4;
   for (const h of f.hops) { if (/^TGW|^peering|^IGW|^point/.test(h.n)) { lines.push(`${String(n++).padStart(2)}  * * *`); continue; } if (!h.ip) continue; t += RTT(h.ip, ip) / 2; lines.push(`${String(n++).padStart(2)}  ${h.ip} (${h.ip})  ${t.toFixed(3)} ms  ${(t + 0.11).toFixed(3)} ms  ${(t + 0.07).toFixed(3)} ms`); }
-  if (!p.ok) for (let k = 0; k < 3; k++) lines.push(`${String(n++).padStart(2)}  * * *`);
+  if (!p.ok) while (n <= 30) lines.push(`${String(n++).padStart(2)}  * * *`); // comme le vrai traceroute : jusqu'au TTL max
   return { out: lines.join('\n'), err: 0 };
 }
 function digOut(from, name, srv, r, short, type) {
@@ -1232,12 +1232,13 @@ function buildAzure(L) {
 }
 function runScript(L, name, text) {
   const S = name === 'rt-siege' ? CN.ios.session(L, '__fix') : shSession(L, '__fix');
-  for (const l of String(text || '').split('\n')) G.ENGINE.exec(S, l);
+  for (const l of String(text || '').split('\n')) exec(S, l);
   delete L.R.__fix;
 }
 function createLab(spec) {
   const L = CN.world(); buildAzure(L); runScript(L, 'adm-ql01', WORLD_SH); runScript(L, 'rt-siege', WORLD_IOS);
-  const labs = (G.LABS || []).slice().sort((a, b) => a.n - b.n);
+  // app/loader.js supprime G.LABS après le chargement : labs.js garde sa liste dans CN.LABS.
+  const labs = (CN.LABS || G.LABS || []).slice().sort((a, b) => a.n - b.n);
   for (const lb of labs) { if (lb.n >= spec.n || (spec.pre != null && lb.n > spec.pre)) break; for (const r of (lb.solOrder || Object.keys(lb.solution || {}))) runScript(L, r, lb.solution[r]); }
   if (spec.inject) for (const r of Object.keys(spec.inject)) runScript(L, r, spec.inject[r]);
   L.t += 10; CN.settle(L);
@@ -1282,7 +1283,7 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
   RT = RT || G.ROUTER_SVG; esc = esc || (s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]));
   const c = CN.compute(L); let s = '';
   const vpcs = [['10.20.0.0/16', 'prod', 620, 40], ['10.30.0.0/16', 'shared', 620, 100], ['10.40.0.0/16', 'dev', 620, 160]];
-  s += `<rect x="300" y="8" width="452" height="186" rx="16" class="cn-zone aws"/><text x="314" y="28" class="cn-zl">AWS · eu-west-3 (Paris)</text>`;
+  s += `<rect x="300" y="8" width="452" height="186" rx="16" class="cn-zone cn-aws"/><text x="314" y="28" class="cn-zl">AWS · eu-west-3 (Paris)</text>`;
   s += `<rect x="300" y="204" width="452" height="90" rx="16" class="cn-zone az"/><text x="314" y="222" class="cn-zl">Azure · France Central</text>`;
   s += `<rect x="8" y="60" width="250" height="234" rx="16" class="cn-zone onp"/><text x="22" y="80" class="cn-zl">Siège Aurora (10.10.0.0/16)</text>`;
   const tgw = L.aws.tgws.find(t => t.State === 'available'); const tx = 430, ty = 100;
@@ -1300,11 +1301,11 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
   const rx = 160, ry = 150;
   const vpn = L.aws.vpns[0]; const tel = vpn ? (c.vpnTel[vpn.VpnConnectionId] || []) : [];
   [0, 1].forEach(i => { const st = !vpn ? 'off' : tel[i] && tel[i].Status === 'UP' ? 'up' : 'down'; s += `<path d="M${rx + 24},${ry - 8} Q${(rx + tx) / 2},${ty - 60 + i * 26} ${tx - 26},${ty - 6 + i * 10}" class="cn-lk vpn ${st}"/>`; });
-  if (vpn) s += `<text x="${(rx + tx) / 2}" y="${ty - 36}" class="cn-sm">VPN IPsec · 2 tunnels</text>`;
+  if (vpn) s += `<text x="356" y="52" class="cn-sm">VPN · 2 tunnels</text>`;
   const vif = L.dx.vifs[0]; const dxs = !vif ? 'off' : (c.vifBgp[vif.virtualInterfaceId] || {}).up ? 'up' : 'down';
-  s += `<path d="M${rx + 20},${ry + 12} Q${(rx + tx) / 2 + 20},${ry + 30} ${tx - 8},${ty + 26}" class="cn-lk dx ${dxs}"/><text x="${(rx + tx) / 2 + 10}" y="${ry + 40}" class="cn-sm">Direct Connect 1G (Ondalis, EqPA3)</text>`;
+  s += `<path d="M${rx + 20},${ry + 12} Q${(rx + tx) / 2 + 20},${ry + 30} ${tx - 20},${ty + 18}" class="cn-lk dx ${dxs}"/><text x="392" y="184" class="cn-sm">Direct Connect 1G (Ondalis)</text>`;
   const az = Object.values(c.ios.tuns).find(t => t.peer && t.peer.kind === 'azure'); const ast = az && az.up && Object.values(c.ios.nbrs).some(n => n.peer && n.peer.kind === 'azure' && n.state === 'Established') ? 'up' : 'down';
-  s += `<path d="M${rx + 10},${ry + 22} Q${rx + 120},${250} 360,250" class="cn-lk vpn ${ast}"/>`;
+  s += `<path d="M${rx + 24},${ry + 8} Q${rx + 150},250 330,250" class="cn-lk vpn ${ast}"/>`;
   s += `<g class="cn-azn"><rect x="330" y="234" width="90" height="32" rx="8"/><text x="375" y="254">vpngw-hub</text></g>`;
   const hubv = AZR.vnet(L, 'vnet-hub-frc'), rh = AZR.vnet(L, 'vnet-rh-frc');
   s += `<g class="cn-vpc"><rect x="460" y="232" width="120" height="36" rx="8"/><text x="520" y="248">vnet-hub-frc</text><text x="520" y="261" class="cn-sm">10.60.0.0/16 · afw</text></g><line x1="420" y1="250" x2="460" y2="250" class="cn-lk up"/>`;
@@ -1312,7 +1313,7 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
   s += `<line x1="580" y1="250" x2="620" y2="250" class="cn-lk pcx ${pst}"/><g class="cn-vpc"><rect x="620" y="232" width="120" height="36" rx="8"/><text x="680" y="248">vnet-rh-frc</text><text x="680" y="261" class="cn-sm">10.61.0.0/16 · SIRH</text></g>`;
   const has = r => lab && lab.routers && lab.routers[r];
   s += `<g class="cn-node ${sel === 'rt-siege' ? 'sel' : ''}" ${has('rt-siege') ? 'data-r="rt-siege" tabindex="0" role="button" aria-label="Terminal de rt-siege"' : ''}><circle cx="${rx}" cy="${ry + 6}" r="34" fill="transparent"/>${RT(rx, ry, 24, '')}<text x="${rx}" y="${ry + 36}" class="cn-nm">rt-siege</text><text x="${rx}" y="${ry + 50}" class="cn-sm">AS 65010 · ${Object.values(c.ios.nbrs).filter(n => n.state === 'Established').length} BGP</text></g>`;
-  s += `<g class="cn-node ${sel === 'adm-ql01' ? 'sel' : ''}" ${has('adm-ql01') ? 'data-r="adm-ql01" tabindex="0" role="button" aria-label="Terminal de adm-ql01"' : ''}><rect x="34" y="222" width="76" height="46" rx="6" class="cn-pc"/><path d="M48,234h48M48,244h30" class="cn-pcl"/><text x="72" y="284" class="cn-nm">adm-ql01</text></g><line x1="110" y1="240" x2="${rx - 14}" y2="${ry + 18}" class="cn-lk up"/>`;
+  s += `<g class="cn-node ${sel === 'adm-ql01' ? 'sel' : ''}" ${has('adm-ql01') ? 'data-r="adm-ql01" tabindex="0" role="button" aria-label="Terminal de adm-ql01"' : ''}><rect x="34" y="222" width="76" height="46" rx="6" class="cn-pc"/><path d="M48,234h48M48,244h30" class="cn-pcl"/><text x="72" y="284" class="cn-nm">adm-ql01</text></g><line x1="110" y1="232" x2="${rx - 24}" y2="${ry + 14}" class="cn-lk up"/>`;
   svg.innerHTML = s;
 }
 const legend = '<span class="cn-lg up">opérationnel</span><span class="cn-lg down">en panne</span><span class="cn-lg warn">partiel (non associé)</span><span class="cn-lg pcx">peering</span><span class="cn-lg off">absent</span>';
