@@ -37,7 +37,7 @@ function mission(main, cid, reg, lab) {
       <div class="u-mhd-t"><small>${esc(c.title)} · Mission ${lab.n} · ${esc(lab.level)}</small><b>${esc(lab.title)}</b></div>
       <button type="button" class="u-mobj" aria-label="Objectifs"><span class="u-mobj-t"></span><span class="u-mobj-bar"></span></button>
       <span class="u-mhd-sp"></span>
-      <button type="button" class="btn ghost sm u-mzen" aria-label="Grand écran" title="La fenêtre de travail occupe tout l'écran ; les objectifs restent affichés dans un panneau flottant">${U.icon('expand')}<span>Grand écran</span></button>
+      <button type="button" class="btn ghost sm u-mzen" aria-label="Grand écran" title="La fenêtre de travail occupe tout l'écran ; les objectifs restent affichés dans une colonne à droite">${U.icon('expand')}<span>Grand écran</span></button>
       <button type="button" class="btn ghost sm u-mbrief" aria-label="Brief et indices">${U.icon('list')}<span>Brief</span></button>
       <button type="button" class="btn ghost sm u-mreset" aria-label="Réinitialiser la mission">${U.icon('reset')}<span>Réinitialiser</span></button>
     </header>
@@ -51,14 +51,14 @@ function mission(main, cid, reg, lab) {
         <p class="u-ms-foot mut">${restored === 'snap' ? 'État restauré depuis ta dernière session.' : rec.j.length ? `${U.plural(rec.j.length, 'commande rejouée', 'commandes rejouées')} depuis ta dernière session.` : 'Tout se passe dans le simulateur : rien ne touche un vrai équipement.'}</p>
       </aside>
       <div class="u-mwork"></div>
+      <div class="u-zhud" hidden role="region" aria-label="Objectifs de la mission">
+        <div class="u-zh-bar"><button type="button" class="u-zh-t" aria-expanded="true" aria-controls="u-zh-p" title="Replier ou déplier les objectifs">${U.icon('target')}<span class="u-zh-l">Objectifs</span><b class="u-num"></b><span class="u-zh-mini" aria-hidden="true"></span><i class="u-zh-car">${U.icon('chevron')}</i></button>
+          <button type="button" class="u-iconbtn u-zh-b" data-zh="brief" title="Brief et indices" aria-label="Brief et indices">${U.icon('list')}</button>
+          <button type="button" class="u-iconbtn u-zh-b" data-zh="exit" title="Quitter le grand écran (Échap)" aria-label="Quitter le grand écran">${U.icon('shrink')}</button></div>
+        <div class="u-zh-p" id="u-zh-p"><p class="u-zh-m">${esc(lab.title)}</p><ul class="u-zh-obj"></ul><button type="button" class="btn ghost sm u-zh-more" data-zh="brief">${U.icon('bulb')}<span>Brief et indices</span></button></div>
+      </div>
     </div>
     <div class="u-mscrim" hidden></div>
-    <div class="u-zhud" hidden role="region" aria-label="Objectifs de la mission">
-      <div class="u-zh-bar"><button type="button" class="u-zh-t" aria-expanded="true">${U.icon('target')}<span>Objectifs</span><b class="u-num"></b><i class="u-zh-car">${U.icon('chevron')}</i></button>
-        <button type="button" class="u-iconbtn u-zh-b" data-zh="brief" title="Brief et indices" aria-label="Brief et indices">${U.icon('list')}</button>
-        <button type="button" class="u-iconbtn u-zh-b" data-zh="exit" title="Quitter le grand écran (Échap)" aria-label="Quitter le grand écran">${U.icon('shrink')}</button></div>
-      <div class="u-zh-p"><p class="u-zh-m">${esc(lab.title)}</p><ul class="u-zh-obj"></ul></div>
-    </div>
   </div>`;
   const $ = s => U.$(s, main);
   const side = $('.u-mside'), work = $('.u-mwork');
@@ -113,12 +113,12 @@ function mission(main, cid, reg, lab) {
     U.$('.u-obj', main).innerHTML = lab.objectives.map((o, k) => `<li class="${res[k] ? 'y' : ''} ${res[k] && prev.length && !prev[k] ? 'pop' : ''}"><i>${U.icon('check')}</i><span>${esc(o.t)}</span></li>`).join('');
     const n = res.filter(Boolean).length, tot = res.length;
     $('.u-ocount').textContent = `${n} / ${tot}`;
-    const zo = $('.u-zh-obj'); if (zo) { zo.innerHTML = lab.objectives.map((o, k) => `<li class="${res[k] ? 'y' : ''}"><i>${U.icon('check')}</i><span>${esc(o.t)}</span></li>`).join(''); $('.u-zh-t b').textContent = `${n}/${tot}`; $('.u-zhud').classList.toggle('all', n === tot && tot > 0); }
+    const zo = $('.u-zh-obj'); if (zo) { zo.innerHTML = lab.objectives.map((o, k) => `<li class="${res[k] ? 'y' : ''}"><i>${U.icon('check')}</i><span>${esc(o.t)}</span></li>`).join(''); $('.u-zh-t b').textContent = `${n}/${tot}`; $('.u-zh-t').setAttribute('aria-label', `Objectifs : ${n} sur ${tot} validés`); $('.u-zh-mini').innerHTML = res.map(v => `<i class="${v ? 'y' : ''}"></i>`).join(''); $('.u-zhud').classList.toggle('all', n === tot && tot > 0); }
     $('.u-mobj-t').innerHTML = `${U.icon('target')}<b class="u-num">${n}</b>/${tot}`;
     $('.u-mobj-bar').innerHTML = res.map(v => `<i class="${v ? 'y' : ''}"></i>`).join('');
     let newly = false;
     res.forEach((v, k) => { if (v && !rec.xo[k]) { rec.xo[k] = 1; rec.got[k] = true; newly = true; if (!quiet) { sessionXP += XP_OBJ; S.addXP(XP_OBJ, U.$$('.u-obj li', main)[k], 'objectif'); } } else if (v) rec.got[k] = true; });
-    if (newly && !quiet) { U.sfx.obj(); const hd = $('.u-zhud'); if (hd && !hd.hidden) { hd.classList.remove('ping'); void hd.offsetWidth; hd.classList.add('ping'); if (hd.classList.contains('min')) { hd.classList.add('peek'); clearTimeout(hd._pk); hd._pk = setTimeout(() => hd.classList.remove('peek'), 3500); } } }
+    if (newly && !quiet) { U.sfx.obj(); const hd = $('.u-zhud'); if (hd && !hd.hidden) { hd.classList.remove('ping'); void hd.offsetWidth; hd.classList.add('ping'); } }
     if (n === tot && tot && !wasAll) { wasAll = true; if (!quiet || !rec.done) complete(quiet); }
     if (n < tot) wasAll = false;
     S.save();
@@ -201,10 +201,13 @@ function mission(main, cid, reg, lab) {
   U.listen(document, 'keydown', e => { if (e.key === 'Escape' && main.querySelector('.u-mission.side-open')) { openSide(false); e.preventDefault(); } });
 
   // ---------------------------------------------------------- grand écran (zen) : la fenêtre de travail prend tout l'écran
-  const mroot = main.querySelector('.u-mission'), hud = $('.u-zhud'); let zenFs = false;
+  // Panneau d'objectifs ancré à droite de la fenêtre de travail (jamais par-dessus) ; replié, il devient une colonne étroite avec le compteur
+  const mroot = main.querySelector('.u-mission'), hud = $('.u-zhud'); let zenFs = false, hudMin = null;
+  function setHudMin(m) { hud.classList.toggle('min', m); U.$('.u-zh-t', hud).setAttribute('aria-expanded', String(!m)); }
   function zen(on) {
     mroot.classList.toggle('zen', on); hud.hidden = !on; openSide(false);
-    if (on && innerWidth < 640) { hud.classList.add('min'); U.$('.u-zh-t', hud).setAttribute('aria-expanded', 'false'); } // petit écran : panneau replié, il s'ouvre d'un tap consoles.forEach(b => b.syncMax && b.syncMax(on));
+    if (on) setHudMin(hudMin != null ? hudMin : innerWidth < 640); // petit écran : panneau replié au départ, il s'ouvre d'un tap
+    consoles.forEach(b => b.syncMax && b.syncMax(on));
     $('.u-mzen').innerHTML = `${U.icon(on ? 'shrink' : 'expand')}<span>${on ? 'Quitter le grand écran' : 'Grand écran'}</span>`; $('.u-mzen').setAttribute('aria-label', on ? 'Quitter le grand écran' : 'Grand écran');
     if (on) { zenFs = false; if (!U.fs.el()) U.fs.enter().then(() => { zenFs = true; }, () => { /* repli : grand écran dans la page */ }); }
     else if (zenFs && U.fs.el()) { zenFs = false; U.fs.exit(); }
@@ -213,9 +216,9 @@ function mission(main, cid, reg, lab) {
   }
   $('.u-mzen').addEventListener('click', () => { U.sfx.tap(); zen(!mroot.classList.contains('zen')); });
   hud.addEventListener('click', e => {
-    if (e.target.closest('.u-zh-t')) { const m = hud.classList.toggle('min'); hud.classList.remove('peek'); U.$('.u-zh-t', hud).setAttribute('aria-expanded', !m); return; }
+    if (e.target.closest('.u-zh-t')) { hudMin = !hud.classList.contains('min'); setHudMin(hudMin); U.sfx.tap(); try { wm.layout(); } catch (er) { /* rien */ } return; }
     const b = e.target.closest('[data-zh]'); if (!b) return;
-    if (b.dataset.zh === 'exit') zen(false); else openSide(!mroot.classList.contains('side-open'));
+    if (b.dataset.zh === 'exit') zen(false); else { const o = !mroot.classList.contains('side-open'); openSide(o); if (o) setTimeout(() => { const x = $('.u-mside-x'); x && x.focus({ preventScroll: true }); }, 60); }
   });
   const onFs = () => { if (zenFs && !U.fs.el() && mroot.classList.contains('zen')) { zenFs = false; zen(false); } };
   U.listen(document, 'fullscreenchange', onFs); U.listen(document, 'webkitfullscreenchange', onFs);

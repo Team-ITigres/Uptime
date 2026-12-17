@@ -62,17 +62,26 @@ function create(root, wins, opt = {}) {
   const shell = document.createElement('div'); shell.className = 'u-wm'; root.insertBefore(shell, holder);
   const ensure = w => { if (!w.mounted) { w.mounted = true; try { w.mount(w.el); } catch (e) { console.error(e); w.el.innerHTML = '<div class="u-empty"><p>Cette fenêtre n\'a pas pu s\'ouvrir.</p></div>'; } } };
   const tabsHTML = p => wins.map(w => { const inf = (w.info && w.info()) || {}; const on = panes[p].win === w.id, other = panes.some((x, k) => k !== p && x.win === w.id);
-    return `<button type="button" role="tab" class="u-wt ${on ? 'on' : ''} ${other ? 'other' : ''} ${inf.unread && !on && !other ? 'unread' : ''}" data-w="${w.id}" data-p="${p}" aria-selected="${on}">${U.icon(w.icon || 'browser')}<span>${esc(w.label)}</span>${inf.dot != null ? `<i class="u-wt-dot ${inf.dot ? 'up' : ''}"></i>` : ''}${inf.sub ? `<small>${esc(inf.sub)}</small>` : ''}</button>`; }).join('');
+    return `<button type="button" role="tab" class="u-wt ${w.id.startsWith('t:') ? 'term' : ''} ${on ? 'on' : ''} ${other ? 'other' : ''} ${inf.unread && !on && !other ? 'unread' : ''}" data-w="${w.id}" data-p="${p}" aria-selected="${on}">${U.icon(w.icon || 'browser')}<span>${esc(w.label)}</span>${inf.dot != null ? `<i class="u-wt-dot ${inf.dot ? 'up' : ''}"></i>` : ''}${inf.sub ? `<small>${esc(inf.sub)}</small>` : ''}</button>`; }).join('');
   function layout() {
     if (panes.length > 1 && !canSplit()) panes = [panes[focusP] || panes[0]];
     wins.forEach(w => { if (w.el.parentNode !== holder && !panes.some(p => p.win === w.id)) { w.hide && w.hide(); holder.appendChild(w.el); } });
     shell.className = 'u-wm' + (panes.length > 1 ? ' split ' + orient : '') + (wins.length === 1 ? ' single' : '');
-    shell.innerHTML = panes.map((p, k) => `<section class="u-pane ${k === focusP ? 'focus' : ''}" data-p="${k}"><div class="u-wtabs" role="tablist">${tabsHTML(k)}<span class="u-wtabs-sp"></span>${k === panes.length - 1 && panes.length > 1 ? `<button type="button" class="u-wsplit" data-orient title="${orient === 'rows' ? 'Côte à côte' : 'L\'une au-dessus de l\'autre'}" aria-label="Changer la disposition">${U.icon(orient === 'rows' ? 'split' : 'layers')}</button>` : ''}${k === panes.length - 1 && wins.length > 1 ? `<button type="button" class="u-wsplit" data-split aria-pressed="${panes.length > 1}" title="${panes.length > 1 ? 'Revenir à une seule fenêtre' : 'Vue scindée : deux fenêtres côte à côte'}" aria-label="Vue scindée">${U.icon(panes.length > 1 ? 'close' : 'split')}</button>` : ''}</div><div class="u-pbody"></div></section>`).join('');
+    shell.innerHTML = panes.map((p, k) => `<section class="u-pane ${k === focusP ? 'focus' : ''}" data-p="${k}"><div class="u-wtabs"><div class="u-wtl" role="tablist">${tabsHTML(k)}<span class="u-wtabs-sp"></span></div>${k === panes.length - 1 && panes.length > 1 ? `<button type="button" class="u-wsplit" data-orient title="${orient === 'rows' ? 'Côte à côte' : 'L\'une au-dessus de l\'autre'}" aria-label="Changer la disposition">${U.icon(orient === 'rows' ? 'split' : 'layers')}</button>` : ''}${k === panes.length - 1 && wins.length > 1 ? `<button type="button" class="u-wsplit" data-split aria-pressed="${panes.length > 1}" title="${panes.length > 1 ? 'Revenir à une seule fenêtre' : 'Vue scindée : deux fenêtres côte à côte'}" aria-label="Vue scindée">${U.icon(panes.length > 1 ? 'close' : 'split')}</button>` : ''}</div><div class="u-pbody"></div></section>`).join('');
     panes.forEach((p, k) => { const w = W[p.win]; if (!w) return; ensure(w); U.$(`.u-pane[data-p="${k}"] .u-pbody`, shell).appendChild(w.el); w.show && w.show(); });
-    U.$$('.u-wtabs', shell).forEach(t => { const on = U.$('.u-wt.on', t); if (on && t.scrollWidth > t.clientWidth) t.scrollLeft = Math.max(0, on.offsetLeft - 40); });
+    U.$$('.u-wtl', shell).forEach(t => { t.addEventListener('scroll', () => edges(t), { passive: true }); reveal(t); });
   }
+  // Barre d'onglets trop longue : l'onglet actif est ramené dans la vue, un dégradé signale ce qui dépasse de chaque côté
+  function edges(t) { const max = t.scrollWidth - t.clientWidth; t.classList.toggle('ovl', max > 1 && t.scrollLeft > 1); t.classList.toggle('ovr', max > 1 && t.scrollLeft < max - 1); }
+  function reveal(t) {
+    const on = U.$('.u-wt.on', t);
+    if (on && t.scrollWidth > t.clientWidth) { const a = t.getBoundingClientRect(), b = on.getBoundingClientRect(), pad = 36;
+      if (b.left < a.left + pad) t.scrollLeft += b.left - a.left - pad; else if (b.right > a.right - pad) t.scrollLeft += b.right - a.right + pad; }
+    edges(t);
+  }
+  shell.addEventListener('wheel', e => { const t = e.target.closest('.u-wtl'); if (!t || t.scrollWidth <= t.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; t.scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false });
   // Rafraîchit les onglets (pastilles, non-lus) sans recréer les boutons si rien n'a changé (un tap en cours n'est pas perdu)
-  function tabs() { panes.forEach((p, k) => { const t = U.$(`.u-pane[data-p="${k}"] .u-wtabs`, shell); if (!t) return; const h = tabsHTML(k); if (t._h === h) return; t._h = h; const sp = U.$('.u-wtabs-sp', t); U.$$('.u-wt', t).forEach(b => b.remove()); sp.insertAdjacentHTML('beforebegin', h); }); }
+  function tabs() { panes.forEach((p, k) => { const t = U.$(`.u-pane[data-p="${k}"] .u-wtabs`, shell); if (!t) return; const h = tabsHTML(k); if (t._h === h) return; t._h = h; const sp = U.$('.u-wtabs-sp', t), l = sp.parentNode, sl = l.scrollLeft; U.$$('.u-wt', t).forEach(b => b.remove()); sp.insertAdjacentHTML('beforebegin', h); l.scrollLeft = sl; edges(l); }); }
   function show(id, p = focusP) {
     if (!W[id]) return; p = Math.min(p, panes.length - 1);
     const o = panes.findIndex(x => x.win === id);
@@ -89,7 +98,7 @@ function create(root, wins, opt = {}) {
     const pane = e.target.closest('.u-pane'); if (pane && +pane.dataset.p !== focusP) { focusP = +pane.dataset.p; U.$$('.u-pane', shell).forEach(x => x.classList.toggle('focus', +x.dataset.p === focusP)); }
   });
   shell.addEventListener('focusin', e => { const pane = e.target.closest('.u-pane'); if (pane && +pane.dataset.p !== focusP) { focusP = +pane.dataset.p; U.$$('.u-pane', shell).forEach(x => x.classList.toggle('focus', +x.dataset.p === focusP)); } });
-  const onRs = () => { if (panes.length > 1 && !canSplit()) layout(); };
+  const onRs = () => { if (panes.length > 1 && !canSplit()) layout(); else U.$$('.u-wtl', shell).forEach(reveal); };
   G.addEventListener('resize', onRs);
   layout();
   return {

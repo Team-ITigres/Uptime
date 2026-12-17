@@ -52,6 +52,7 @@ function route() {
   const focus = r.v === 'player' || r.v === 'mission';
   document.body.classList.toggle('u-focus', focus);
   document.body.dataset.view = r.v;
+  U.loader.activate(r.cid); // seule la feuille de style du cours affiché s'applique
   const main = U.$('#u-main');
   main.className = 'u-main v-' + r.v;
   rail();

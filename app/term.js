@@ -19,18 +19,23 @@ U.term = {
     // Coloration : ENGINE.classify(ligne) si le moteur en fournit une (classe ou null), sinon la coloration par défaut
     const cls = x => { if (typeof E.classify === 'function') { try { const r = E.classify(x); if (r) return r; } catch (er) { /* repli */ } } return classify(x); };
     const el = document.createElement('div'); el.className = 'u-term';
-    el.innerHTML = `<div class="u-tscreen" role="log" aria-label="Sortie du terminal ${esc(name)}"></div>
+    el.innerHTML = `<div class="u-tscreen" role="log" tabindex="0" aria-label="Sortie du terminal ${esc(name)}"></div>
       <div class="u-tline"><label class="u-tprompt" for=""></label><input class="u-tin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Commande sur ${esc(name)}"></div>
       <div class="u-tfoot"><span><kbd>Tab</kbd> compléter ${noHelp() ? '' : '<kbd>?</kbd> aide '}<kbd>↑</kbd><kbd>↓</kbd> historique ${noHelp() ? '' : '<kbd>Ctrl</kbd><kbd>Z</kbd> fin de config'}</span><button type="button" class="lnk u-tclr">Effacer l'écran</button></div>`;
     const scr = U.$('.u-tscreen', el), inp = U.$('.u-tin', el), pr = U.$('.u-tprompt', el);
     const iid = 'tin-' + Math.random().toString(36).slice(2, 8); inp.id = iid; pr.htmlFor = iid;
     let buf = [], ask = null, secret = false, hist = [], hpos = -1, visible = false, unread = false;
     const line = l => `<div class="${l.c}">${l.c === 'cmd' ? `<span class="pp">${esc(l.p)}</span>${esc(l.t)}` : (esc(l.t) || '&nbsp;')}</div>`;
-    const render = () => { scr.innerHTML = buf.map(line).join(''); scr.scrollTop = scr.scrollHeight; };
+    // Lignes longues : elles restent sur une ligne (tableaux alignés) ; la zone défile horizontalement et un dégradé signale ce qui dépasse à droite
+    let ovT = 0;
+    const ovx = () => { ovT = 0; const max = scr.scrollWidth - scr.clientWidth; scr.classList.toggle('ovx', max > 1 && scr.scrollLeft < max - 1); };
+    const ovLater = () => { if (!ovT) ovT = requestAnimationFrame(ovx); };
+    scr.addEventListener('scroll', ovLater, { passive: true });
+    const render = () => { scr.innerHTML = buf.map(line).join(''); scr.scrollTop = scr.scrollHeight; ovLater(); };
     const push = (c, t, p) => {
       const ls = String(t).split('\n').map(x => ({ c: c == null ? cls(x) : c, t: x, p }));
       buf.push(...ls); if (buf.length > 3000) { buf.splice(0, buf.length - 3000); render(); }
-      else { scr.insertAdjacentHTML('beforeend', ls.map(line).join('')); scr.scrollTop = scr.scrollHeight; }
+      else { scr.insertAdjacentHTML('beforeend', ls.map(line).join('')); scr.scrollTop = scr.scrollHeight; ovLater(); }
       if (!visible) { unread = true; o.onActivity && o.onActivity(); }
     };
     const promptStr = () => ask || E.prompt(S);
@@ -42,7 +47,7 @@ U.term = {
     // Exécute une ligne (saisie, solution rejouée) ; record=false pour la relecture silencieuse
     const run = (l, { record = true, quiet = false } = {}) => {
       const wasSecret = secret;
-      if (!quiet) push('cmd', wasSecret ? '' : l, promptStr());
+      if (!quiet) { scr.scrollLeft = 0; push('cmd', wasSecret ? '' : l, promptStr()); }
       let res; try { res = E.exec(S, l) || {}; } catch (e) { console.error(e); res = { out: '% Erreur interne du simulateur' }; }
       ask = res.ask || null; setSecret(!!(ask && res.secret));
       if (res.clear) { buf = []; render(); } // exec peut demander d'effacer l'écran (Clear-Host, cls, clear…)
@@ -80,7 +85,7 @@ U.term = {
       get secret() { return secret; },
       get unread() { return unread; },
       setHist: h => { hist = h.slice(-200); },
-      show() { visible = true; unread = false; flush(); setPrompt(); scr.scrollTop = scr.scrollHeight; },
+      show() { visible = true; unread = false; flush(); setPrompt(); scr.scrollTop = scr.scrollHeight; ovLater(); },
       hide() { visible = false; },
       focus() { inp.focus({ preventScroll: true }); },
       type(l) { inp.value = l; },

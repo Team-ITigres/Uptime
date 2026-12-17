@@ -13,9 +13,14 @@ const queue = [];
 const bg = {};            // cid -> true : demandé seulement par le préchargement en arrière-plan
 let busy = false;
 let changed = false;      // un résumé de cours a changé depuis le dernier rendu
+// Feuilles de style des cours : toutes restent chargées (préchargement), seule celle du cours affiché est active.
+// media="not all" plutôt que disabled : la feuille est quand même téléchargée (onload), et la bascule est instantanée.
+const sheets = {};        // cid -> [<link>]
+let active = null;        // cours affiché (null : aucune feuille de cours active)
+const sheetMedia = cid => (cid === active ? 'all' : 'not all');
 
 const dirOf = c => (c.dir || ((U.COURSE_BASE || 'courses/') + c.id + '/'));
-function inject(url) {
+function inject(url, cid) {
   return new Promise((res, rej) => {
     const css = /\.css(\?|$)/.test(url);
     const el = document.createElement(css ? 'link' : 'script');
@@ -24,7 +29,7 @@ function inject(url) {
     el.onerror = () => { if (!done) { done = true; clearTimeout(t); rej(new Error('introuvable : ' + url)); } };
     // même identifiant de version que index.html : les fichiers d'un cours ne sortent jamais d'un cache périmé
     if (window.UPTIME_V) url += (url.includes('?') ? '&' : '?') + 'v=' + window.UPTIME_V;
-    if (css) { el.rel = 'stylesheet'; el.href = url; } else { el.src = url; el.async = false; }
+    if (css) { el.rel = 'stylesheet'; el.media = sheetMedia(cid); el.href = url; (sheets[cid] ||= []).push(el); } else { el.src = url; el.async = false; }
     document.head.appendChild(el);
   });
 }
@@ -47,7 +52,7 @@ async function loadOne(cid) {
   const errs = [];
   const onErr = e => { if (e && e.filename && e.filename.indexOf(dirOf(c)) >= 0) errs.push(e.message); };
   G.addEventListener('error', onErr);
-  try { for (const f of c.files) await inject(dirOf(c) + f); }
+  try { for (const f of c.files) await inject(dirOf(c) + f, cid); }
   finally { G.removeEventListener('error', onErr); }
   if (!Array.isArray(G.CHAPTERS) || !G.CHAPTERS.length) throw new Error('CHAPTERS absent' + (errs.length ? ' (' + errs[0] + ')' : ''));
   const r = { chapters: G.CHAPTERS, labs: G.LABS || [], engine: G.ENGINE || null, course: G.COURSE || {}, games: G.GAMES };
@@ -99,5 +104,7 @@ U.loader = {
   // Charge en arrière-plan tous les cours jouables (après le premier rendu).
   loadAll() { for (const c of U.catalog.courses) if (c.status === 'ready' && (c.files || []).length && !state[c.id] && queue.indexOf(c.id) < 0) { bg[c.id] = true; queue.push(c.id); } pump(); },
   idle: () => !busy && !queue.length,
+  // Active la feuille de style du cours affiché et neutralise celles des autres (appelé à chaque changement de vue)
+  activate(cid) { cid = cid || null; if (cid === active) return; active = cid; for (const k in sheets) { const m = sheetMedia(k); sheets[k].forEach(l => { if (l.media !== m) l.media = m; }); } },
 };
 })(window);
