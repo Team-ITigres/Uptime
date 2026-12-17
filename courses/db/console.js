@@ -1,0 +1,1 @@
+/* Uptime · Bases de données pour l'admin : pas de console web. Tout se fait dans les terminaux simulés (bash + psql sur Debian, PowerShell + sqlcmd + dbatools sur Windows Server), voir sim.js, sim-sql.js et engine.js. */

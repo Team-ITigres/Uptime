@@ -1,0 +1,152 @@
+/* Uptime · Bases de données pour l'admin — styles propres au cours (préfixe .db-) : coloration des terminaux,
+   topologie des missions, mini-jeux. Palette sur .db-g (clair par défaut), surchargée en sombre. */
+
+/* ---------- palette */
+.db-g, .u-tscreen, .db-topo {
+  --db-ok: #157a4a; --db-warn: #9a5b00; --db-ko: #b42318; --db-log: #4a5a6a; --db-full: #2457c5; --db-diff: #7a4bc4; --db-wal: #0f7d8a;
+  --db-okbg: hsl(150 55% 40% / .1); --db-kobg: hsl(4 75% 50% / .09); --db-waitbg: hsl(38 90% 50% / .12);
+}
+:root[data-theme=dark] .db-g, :root[data-theme=dark] .db-topo {
+  --db-ok: #4ee3a1; --db-warn: #f5c25b; --db-ko: #ff8b8b; --db-log: #9fb0c2; --db-full: #8fb2ff; --db-diff: #c7a6ff; --db-wal: #6fd8e3;
+  --db-okbg: hsl(150 55% 45% / .16); --db-kobg: hsl(4 80% 60% / .16); --db-waitbg: hsl(38 90% 55% / .16);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .db-g, :root:not([data-theme=light]) .db-topo {
+    --db-ok: #4ee3a1; --db-warn: #f5c25b; --db-ko: #ff8b8b; --db-log: #9fb0c2; --db-full: #8fb2ff; --db-diff: #c7a6ff; --db-wal: #6fd8e3;
+    --db-okbg: hsl(150 55% 45% / .16); --db-kobg: hsl(4 80% 60% / .16); --db-waitbg: hsl(38 90% 55% / .16);
+  }
+}
+
+/* ---------- coloration des terminaux (classes renvoyées par ENGINE.classify ; fond toujours sombre) */
+.u-tscreen .db-ok { color: #4ee3a1 }
+.u-tscreen .db-warn { color: #f5c25b }
+.u-tscreen .db-log { color: #b9c8d6 }
+.u-tscreen .db-dim { color: var(--term-dim) }
+
+/* ---------- topologie */
+.db-zone { stroke-width: 1.5; stroke-dasharray: 5 5 }
+.db-zone.a { fill: hsl(212 70% 55% / .05); stroke: hsl(212 60% 55% / .45) }
+.db-zone.b { fill: hsl(32 80% 55% / .06); stroke: hsl(32 70% 50% / .45) }
+.db-zl { font: 600 12.5px var(--font); fill: var(--mute) }
+.db-ll { font: 500 11.5px var(--font); fill: var(--mute) }
+.db-link { fill: none; stroke: var(--line2); stroke-width: 2.5 }
+.db-link.on { stroke: var(--signal); stroke-dasharray: 7 5 }
+.db-link.off { stroke: #e5484d; stroke-dasharray: 3 5; opacity: .75 }
+.db-link.arch { stroke: var(--line2); stroke-dasharray: 2 4 }
+@media (prefers-reduced-motion: no-preference) { .db-link.on { animation: db-flow 1.6s linear infinite } }
+@keyframes db-flow { to { stroke-dashoffset: -24 } }
+.db-tn { cursor: default }
+.db-tn[data-r] { cursor: pointer }
+.db-tn:focus { outline: none }
+.db-tbox { fill: var(--card); stroke: var(--line2); stroke-width: 1.5; transition: stroke .2s, fill .2s }
+.db-tn[data-r]:hover .db-tbox, .db-tn[data-r]:focus-visible .db-tbox { stroke: var(--signal) }
+.db-tn[data-r]:focus-visible .db-tbox { stroke-width: 3 }
+.db-tn.sel .db-tbox { stroke: var(--signal); stroke-width: 2.5; fill: var(--mist) }
+.db-tico { fill: var(--term); stroke: none }
+.db-tico-l { fill: none; stroke: var(--term-dim); stroke-width: 1.5 }
+.db-tled { fill: var(--dim) }
+.db-tn.up .db-tled { fill: var(--signal) }
+.db-tn.down .db-tled { fill: #e5484d }
+.db-tn.down .db-tbox { stroke: #e5484d }
+.db-tn.idle { opacity: .55 }
+.db-tn.off { opacity: .32 }
+.db-tnm { font: 600 14px var(--font); fill: var(--ink) }
+.db-tsub { font: 12px var(--font); fill: var(--mute) }
+.db-tip { font: 11.5px var(--mono); fill: var(--mute) }
+@media (prefers-reduced-motion: no-preference) { .db-tn.down .db-tled { animation: db-blink 1.4s ease-in-out infinite } }
+@keyframes db-blink { 50% { opacity: .25 } }
+.tleg .db-lg-down::before { border-color: #e5484d }
+
+/* ---------- mini-jeux : structure commune */
+.db-g { display: grid; gap: 14px }
+.db-g small { display: block; font-size: 12.5px; color: var(--mute); font-weight: 500 }
+.db-g-q { font-size: 15.5px; line-height: 1.5 }
+.db-g-q code, .db-g code { font: 13px var(--mono) }
+.db-g-act { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap }
+.db-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.db-g button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px }
+.db-g-mwrap { overflow-x: auto; border: 1px solid var(--line2); border-radius: 12px; background: var(--card) }
+
+.game.db-g { grid-template-columns: minmax(0, 1fr) }
+/* dbterm */
+.db-g-goal { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line2); background: var(--card) }
+.db-g-goal b { display: block; font-size: 15px; line-height: 1.4 }
+.db-g-goal p { margin: 4px 0 0; font-size: 14px; color: var(--mute) }
+.db-g-dot { flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 50%; border: 2px solid var(--dim) }
+.db-g-goal.y { border-color: var(--signal); background: var(--mist) }
+.db-g-goal.y .db-g-dot { border-color: var(--signal); background: var(--signal) }
+.db-g-tmount { height: min(400px, 60vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term) }
+.db-g-tmount .u-term { flex: 1; min-width: 0 }
+.db-g-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; flex: 1 }
+.db-g-in { font: 13px var(--mono) }
+
+/* dbchain */
+.db-g-cat { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px }
+.db-g-bk { display: grid; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line2); background: var(--card); color: var(--ink); cursor: pointer; font: inherit; transition: border-color .15s, background .15s, transform .1s }
+.db-g-bk:hover { border-color: var(--signal) }
+.db-g-bk:active { transform: scale(.98) }
+.db-g-bk.on { border-color: var(--signal); background: var(--mist) }
+.db-g-when { font: 600 13.5px var(--mono) }
+.db-g-kind { display: inline-block; font: 700 11px var(--mono); letter-spacing: .02em; padding: 2px 7px; border-radius: 6px; color: #fff; background: var(--db-full); justify-self: start }
+.db-g-bk.kD .db-g-kind, .db-g-kind.kD { background: var(--db-diff) }
+.db-g-bk.kL .db-g-kind, .db-g-kind.kL { background: var(--db-wal) }
+.db-g-seq { padding: 12px 16px; border-radius: 12px; border: 1px dashed var(--line2) }
+.db-g-seq ol { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 4px; font: 13.5px var(--mono) }
+.db-g-seq i { font-style: normal; font-weight: 700; color: var(--db-ok) }
+.db-g-empty { list-style: none; margin-left: -22px; color: var(--mute); font: 13.5px var(--font) }
+
+/* dbhba */
+.db-g-file { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: var(--term); border: 1px solid var(--term-line) }
+.db-g-line { display: flex; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 8px; color: var(--term-ink); min-width: 0 }
+.db-g-line code { flex: 1; min-width: 0; font: 12.5px var(--mono); white-space: pre-wrap; word-break: break-word; color: inherit; background: none }
+.db-g-line.off code { text-decoration: line-through; opacity: .45 }
+.db-g-ln { flex: none; width: 18px; text-align: right; font: 12px var(--mono); color: var(--term-dim) }
+.db-g-btns { display: flex; gap: 4px; flex: none }
+.db-g-mv { width: 30px; height: 28px; border-radius: 8px; border: 1px solid var(--term-line); background: transparent; color: var(--term-ink); cursor: pointer; font: 12px var(--font) }
+.db-g-mv:hover:not(:disabled) { border-color: var(--signal) }
+.db-g-mv:disabled { opacity: .3; cursor: default }
+.db-g-del[aria-pressed=true] { border-color: #e5484d; color: #ff8b8b }
+.db-g-tests { width: 100%; border-collapse: collapse; font-size: 14px }
+.db-g-tests th { text-align: left; font-weight: 600; font-size: 12.5px; color: var(--mute); padding: 6px 8px; border-bottom: 1px solid var(--line2) }
+.db-g-tests td { padding: 7px 8px; border-bottom: 1px solid var(--line) }
+.db-g-tests tr.db-r-ok td:last-child { color: var(--db-ok); font-weight: 600 }
+.db-g-tests tr.db-r-ko td:last-child { color: var(--db-ko); font-weight: 600 }
+
+/* dbgrant */
+.db-g-matrix { width: 100%; border-collapse: collapse; font-size: 13.5px }
+.db-g-matrix th, .db-g-matrix td { padding: 8px; text-align: center; border-bottom: 1px solid var(--line) }
+.db-g-matrix thead th { font: 600 12px var(--mono); color: var(--mute) }
+.db-g-matrix tbody th { text-align: left; font-weight: 500; white-space: nowrap }
+.db-g-cell { width: 34px; height: 30px; border-radius: 8px; border: 1.5px solid var(--line2); background: var(--card); color: var(--signal); font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s }
+.db-g-cell:hover { border-color: var(--signal) }
+.db-g-cell.on { background: var(--mist); border-color: var(--signal) }
+.db-g-na { color: var(--dim) }
+.db-g-sql pre { margin: 6px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--term); color: var(--term-ink); font: 12.5px/1.6 var(--mono); white-space: pre-wrap; word-break: break-word }
+
+/* dblock */
+.db-g-act-t { width: 100%; border-collapse: collapse; font: 12.5px var(--mono) }
+.db-g-act-t th { text-align: left; padding: 7px 8px; font: 600 12px var(--mono); color: var(--mute); border-bottom: 1px solid var(--line2); white-space: nowrap }
+.db-g-act-t td { padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap }
+.db-g-act-t td.db-g-qtxt { white-space: normal; min-width: 180px; font-size: 12px; color: var(--mute) }
+.db-g-act-t tr.wait td { background: var(--db-waitbg) }
+.db-g-act-t tr.idle td { background: var(--db-kobg) }
+.db-g-tree { width: 100%; height: auto; max-height: 140px }
+.db-g-edge { fill: none; stroke: var(--line2); stroke-width: 2 }
+.db-g-node rect { fill: var(--card); stroke: var(--line2); stroke-width: 1.5 }
+.db-g-node.h rect { stroke: #e5484d }
+.db-g-node text { font: 600 12px var(--mono); fill: var(--ink); text-anchor: middle }
+
+/* ---------- vue scindée / écrans étroits */
+@container (max-width: 560px) {
+  .db-g-cat { grid-template-columns: 1fr 1fr }
+  .db-g-line { flex-wrap: wrap }
+  .db-g-btns { margin-left: 28px }
+}
+@media (max-width: 560px) {
+  .db-g-cat { grid-template-columns: 1fr 1fr }
+  .db-g-tests { font-size: 13px }
+  .db-g-goal { padding: 10px 12px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .db-g-bk, .db-g-cell, .db-tbox { transition: none }
+}
