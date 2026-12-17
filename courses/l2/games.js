@@ -101,7 +101,7 @@ G.GAMES.l2Elect = (el, opts = {}, solve = () => {}) => K.rounds(el, ELECT, (b, s
     let s = '';
     sc.l.forEach(([a, bb, c]) => { const A = sc.n[a], B = sc.n[bb]; s += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="l2-gl"/><text x="${(A.x + B.x) / 2}" y="${(A.y + B.y) / 2 - 7}" class="l2-gc">coût ${c}</text>`; });
     ends.forEach((e, i) => { s += `<g class="l2-pt ${pickP === i ? 'on' : ''}" data-p="${i}" tabindex="0" role="button" aria-label="Port de ${e.of} sur le lien ${e.k + 1}" aria-pressed="${pickP === i}"><circle cx="${e.x}" cy="${e.y}" r="9"/></g>`; });
-    for (const [n, v] of Object.entries(sc.n)) s += `<g class="l2-nd ${pickR === n ? 'on' : ''}" data-n="${n}" tabindex="0" role="button" aria-label="${n}, priorité ${v.p}" aria-pressed="${pickR === n}"><rect x="${v.x - 62}" y="${v.y - 17}" width="124" height="34" rx="8"/><text x="${v.x}" y="${v.y - 2}">${n}</text><text x="${v.x}" y="${v.y + 11}" class="l2-gs">${v.p} · ${v.m}</text></g>`;
+    for (const [n, v] of Object.entries(sc.n)) s += `<g class="l2-nd ${pickR === n ? 'on' : ''}" data-n="${n}" tabindex="0" role="button" aria-label="${n}, priorité ${v.p}" aria-pressed="${pickR === n}"><rect x="${v.x - 72}" y="${v.y - 17}" width="144" height="34" rx="8"/><text x="${v.x}" y="${v.y - 2}">${n}</text><text x="${v.x}" y="${v.y + 11}" class="l2-gs">${v.p} · ${v.m}</text></g>`;
     $(b, 'svg').innerHTML = s;
   };
   b.innerHTML = `<div class="l2-g"><p>${esc(sc.t)}</p><p>1. Clique la <b>racine</b>. 2. Clique le <b>port bloqué</b> (petit rond au bout d'un lien). 3. Valide.</p><svg viewBox="0 0 640 220" class="l2-gsvg" role="group" aria-label="Topologie à analyser"></svg><div class="l2-row"><button type="button" class="btn l2-ok" disabled>Valider</button></div></div>`;

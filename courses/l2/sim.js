@@ -1547,6 +1547,8 @@ let CMDS = null;
 const cmdList = (S, mode) => { CMDS ||= buildCmds(); return (R(S).kind === 'rt' ? CMDS.rt : CMDS.sw)[mode || S.mode] || []; };
 
 // ---------------------------------------------------------------- exécution d'une ligne
+// mots-clés du mode exec d'un vrai IOS-XE, pour signaler les abréviations ambiguës (« c », « w », « co »…)
+const EXEC_KW = ['archive', 'cd', 'clear', 'clock', 'configure', 'connect', 'copy', 'debug', 'delete', 'dir', 'disable', 'disconnect', 'enable', 'erase', 'exit', 'logout', 'more', 'ping', 'reload', 'send', 'set', 'setup', 'show', 'ssh', 'systat', 'telnet', 'terminal', 'traceroute', 'undebug', 'verify', 'where', 'write'];
 function iosExec(S, line) {
   const L = S.L;
   if (S.pending) { const f = S.pending; S.pending = null; const o = f(line.trim()); if (!L.boot) compute(L); return { out: o || '' }; }
@@ -1559,6 +1561,7 @@ function iosExec(S, line) {
   let neg = false;
   if (toks[0].toLowerCase() === 'no' && isCfg(mode)) { neg = true; toks = toks.slice(1); if (!toks.length) return { out: INC.trim() }; }
   if (toks[0].toLowerCase() === 'default' && isCfg(mode) && toks[1] && /^int/i.test(toks[1])) return { out: defaultIf(S, toks.slice(2)) };
+  if ((mode === 'exec' || mode === 'priv') && toks.length === 1 && EXEC_KW.filter(k => k.startsWith(toks[0].toLowerCase())).length > 1 && !EXEC_KW.includes(toks[0].toLowerCase())) return { out: `% Ambiguous command:  "${line.trim()}"` };
   let res = resolveCmd(cmdList(S, mode), toks);
   if (!res.c && !['exec', 'priv', 'conf'].includes(mode)) {
     const r2 = resolveCmd(cmdList(S, 'conf'), toks); if (r2.c) { if (mode === 'mst') mstApply(S); S.mode = 'conf'; S.ifs = []; S.ctx = null; res = r2; }
@@ -1629,6 +1632,7 @@ function ifState(L, dn, ifn) {
   if (ifn.startsWith('Vl')) { if (i.shut) return ['disabled', 'administratively down', 'down']; return c.svi[PK(dn, ifn)] ? ['connected', 'up', 'up'] : ['notconnect', 'up', 'down']; }
   if (ifn.startsWith('Po')) { const st = c.po[PK(dn, ifn)]; if (i.shut) return ['disabled', 'administratively down', 'down']; return st && st.up ? ['connected', 'up', 'up'] : ['notconnect', 'down', 'down']; }
   if (i.shut) return ['disabled', 'administratively down', 'down'];
+  if (ifn.includes('.')) return ifState(L, dn, ifn.split('.')[0]); // une sous-interface suit l'état de son interface physique
   if (i.err) return ['err-disabled', 'down', 'down'];
   const P = c.P[PK(dn, ifn)]; if (!P || !P.up) return ['notconnect', 'down', 'down'];
   if (P.lacp === 's') return ['suspended', 'up', 'down'];
@@ -2178,6 +2182,7 @@ SHOWS.push(
   C_('show ip interface brief', S => showIpBrief(S)),
   C_('show ip route', S => showRoute(S), { rest: 1 }),
   C_('show ip arp', S => showArp(S)),
+  C_('show arp', S => showArp(S)),
   C_('show ip arp inspection', (S, a) => showDai(S, a), { rest: 1, sub: [['interfaces', 'Dynamic ARP Inspection interface information'], ['vlan', 'Dynamic ARP Inspection VLAN information']] }),
   C_('show ip dhcp snooping', (S, a) => showSnoop(S, a), { rest: 1, sub: [['binding', 'DHCP snooping binding table']] }),
   C_('show ip dhcp binding', S => showDhcpBind(S), { rest: 1 }),

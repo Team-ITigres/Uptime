@@ -1,7 +1,7 @@
 /* Uptime — cours L2 : topologie (commutateurs, postes, mini-commutateur, rôles des ports) et mini-jeux.
    Préfixe unique .l2- ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
 
-.l2-g, .tsvg .l2-swi, .tsvg .l2-hst, .tsvg .l2-dmb, .tsvg .l2-role, .tsvg .l2-storm {
+.l2-g, .tsvg .l2-swi, .tsvg .l2-hst, .tsvg .l2-dmb, .tsvg .l2-role, .tsvg .l2-storm, .tsvg .l2-rootx, .tsvg .l2-cap {
   --l2-ink: #142430;
   --l2-mute: #4d6273;
   --l2-line: #c3d2dd;
@@ -21,7 +21,7 @@
   --l2-focus: #6d45b8;
   --l2-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-:root[data-theme=dark] :is(.l2-g, .tsvg .l2-swi, .tsvg .l2-hst, .tsvg .l2-dmb, .tsvg .l2-role, .tsvg .l2-storm) {
+:root[data-theme=dark] :is(.l2-g, .tsvg .l2-swi, .tsvg .l2-hst, .tsvg .l2-dmb, .tsvg .l2-role, .tsvg .l2-storm, .tsvg .l2-rootx, .tsvg .l2-cap) {
   --l2-ink: #e2ecf4;
   --l2-mute: #a7bac9;
   --l2-line: #33495a;
@@ -41,7 +41,7 @@
   --l2-focus: #b896f2;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) :is(.l2-g, .tsvg .l2-swi, .tsvg .l2-hst, .tsvg .l2-dmb, .tsvg .l2-role, .tsvg .l2-storm) {
+  :root:not([data-theme=light]) :is(.l2-g, .tsvg .l2-swi, .tsvg .l2-hst, .tsvg .l2-dmb, .tsvg .l2-role, .tsvg .l2-storm, .tsvg .l2-rootx, .tsvg .l2-cap) {
     --l2-ink: #e2ecf4;
     --l2-mute: #a7bac9;
     --l2-line: #33495a;
@@ -62,7 +62,7 @@
   }
 }
 
-/* ------------------------------------------------------------ topologie (svg 760×300 dessiné par engine.js) */
+/* ------------------------------------------------------------ topologie (svg 760×400 dessiné par engine.js) */
 .tsvg .l2-swi rect {
   fill: var(--l2-soft);
   stroke: var(--l2-line2);
@@ -146,6 +146,20 @@
   font-weight: 700;
   text-anchor: middle;
   font-size: 13px;
+}
+.tsvg .l2-tbg {
+  fill: var(--card);
+  opacity: .9;
+  pointer-events: none;
+}
+.tsvg .l2-cap {
+  fill: var(--l2-mute);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tsvg .trid .l2-rootx {
+  fill: var(--l2-root);
+  font-weight: 700;
 }
 @media (prefers-reduced-motion: reduce) {
   .tsvg .lk.stuck {
