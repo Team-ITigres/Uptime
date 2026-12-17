@@ -17,14 +17,14 @@ const NAV = [
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(g => g[2]));
 Object.assign(TITLES, { exercise: 'Fiche d’exercice', process: 'Fiche processus', option: 'Option de continuité', reflexd: 'Fiche réflexe', commd: 'Modèle de message', search: 'Recherche' });
-const PARENT = { process: 'bia', option: 'options', reflexd: 'reflex', commd: 'comms', exercise: 'exercises', search: 'home' };
+const PARENT = { process: 'bia', option: 'options', reflexd: 'reflex', commd: 'comms', exercise: 'exercises' };
 const ICON = {
   back: 'M15 18l-6-6 6-6', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4.3-4.3', ok: 'M5 12l4 4 10-10', ko: 'M6 6l12 12M18 6 6 18', warn: 'M12 3 2 21h20zM12 10v5',
   up: 'M12 19V5m-6 6 6-6 6 6', down: 'M12 5v14m-6-6 6 6 6-6', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6 6 18', clock: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
-  refresh: 'M4 10a8 8 0 1 1 1 7M4 4v6h6', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0', file: 'M6 3h9l4 4v14H6z', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
+  refresh: 'M4 10a8 8 0 1 1 1 7M4 4v6h6', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0', file: 'M6 3h9l4 4v14H6z', sortud: 'M8 9l4-4 4 4M8 15l4 4 4-4', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0', chev: 'M6 9l6 6 6-6', help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.3 2-2.3 3.6M12 17v.2', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
 };
 const svg = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-let seq = 0, cbs = {}, forms = {}, notice = null, destroyed = false, lastSeq = L.seq, page = 'home', arg = '', tab = '', modal = null;
+let seq = 0, cbs = {}, forms = {}, notice = null, menu = false, refreshed = L.t, destroyed = false, lastSeq = L.seq, page = 'home', arg = '', tab = '', modal = null;
 const tables = {};
 const root = document.createElement('div'); root.className = 'bc-root'; el.appendChild(root);
 
@@ -51,9 +51,9 @@ function table(id, heads, rows, opts2 = {}) {
   let list = rows.slice();
   if (st.q) { const q = st.q.toLowerCase(); list = list.filter(r => r.text.toLowerCase().includes(q)); }
   if (st.sort >= 0) list.sort((a, b) => { const x = a.keys[st.sort], y = b.keys[st.sort]; return (x < y ? -1 : x > y ? 1 : 0) * st.dir; });
-  const head = heads.map((h, i) => { const k = ++seq; cbs[k] = () => { st.dir = st.sort === i ? -st.dir : 1; st.sort = i; render(); }; return `<th scope="col"><button type="button" class="bc-sort" data-bc="${k}" aria-label="Trier par ${esc(h)}">${esc(h)}${st.sort === i ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`; }).join('');
+  const head = heads.map((h, i) => { const k = ++seq; cbs[k] = () => { st.dir = st.sort === i ? -st.dir : 1; st.sort = i; render(); }; return h ? `<th scope="col"${st.sort === i ? ` aria-sort="${st.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="bc-sort${st.sort === i ? ' bc-sorted' : ''}" data-bc="${k}" aria-label="Trier par ${esc(h)}">${esc(h)}${svg(st.sort === i ? (st.dir > 0 ? ICON.up : ICON.down) : ICON.sortud, 12)}</button></th>` : '<th scope="col"><span class="bc-vh">Actions</span></th>'; }).join('');
   const k = ++seq; cbs[k] = v => { st.q = v; render(); };
-  return `<div class="bc-table">${opts2.search === false ? '' : `<div class="bc-tt"><input type="search" class="bc-in bc-search" placeholder="Filtrer…" aria-label="Filtrer ${esc(opts2.label || 'le tableau')}" value="${esc(st.q)}" data-filter="${k}"><span>${list.length} élément${list.length > 1 ? 's' : ''}</span></div>`}<div class="bc-scroll"><table><thead><tr>${head}</tr></thead><tbody>${list.length ? list.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${heads.length}" class="bc-emptycell">${esc(opts2.empty || 'Aucun élément.')}</td></tr>`}</tbody></table></div></div>`;
+  return `<div class="bc-table">${opts2.search === false ? '' : `<div class="bc-tt"><div class="bc-filter">${svg(ICON.search, 14)}<input type="search" class="bc-in bc-search" placeholder="Filtrer par mot-clé" aria-label="Filtrer ${esc(opts2.label || 'le tableau')}" value="${esc(st.q)}" data-filter="${k}"></div><span>${st.q ? `${list.length} sur ${rows.length} élément${rows.length > 1 ? 's' : ''}` : `${list.length} élément${list.length > 1 ? 's' : ''}`}</span></div>`}<div class="bc-scroll"><table><thead><tr>${head}</tr></thead><tbody>${list.length ? list.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.cells.map(c => `<td${String(c).replace(/<[^>]+>/g, '').length <= 14 ? ' class="bc-nw"' : ''}>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${heads.length}" class="bc-emptycell">${esc(opts2.empty || 'Aucun élément.')}</td></tr>`}</tbody></table></div></div>`;
 }
 const row = (cells, keys, text, cls) => ({ cells, keys: keys || cells.map(c => String(c).replace(/<[^>]+>/g, '')), text: text || cells.join(' ').replace(/<[^>]+>/g, ' '), cls });
 function act(fn, ok, tone = 'ok') {
@@ -64,11 +64,11 @@ function confirmBox(title, body, label, fn) { modal = { title, body, label, fn }
 
 /* ---------------------------------------------------------------------- navigation */
 function parse(route) { const [p, a = '', t = ''] = String(route || 'home').split('/'); return [TITLES[p] ? p : 'home', a, t]; }
-function go(route, silent) {
-  [page, arg, tab] = parse(route); modal = null; notice = silent ? notice : null;
+function go(route, silent, mounting) {
+  [page, arg, tab] = parse(route); modal = null; menu = false; refreshed = L.t; notice = silent ? notice : null;
   L.ui.route = [page, arg, tab].filter(Boolean).join('/');
   ctx.setUrl('continuite.aurora.local/' + L.ui.route);
-  render(true); ctx.changed();
+  render(true); if (!mounting) ctx.changed(); // pas de notification pendant le montage : l'application n'est pas prête
 }
 
 /* ====================================================================== vues : pilotage */
@@ -391,9 +391,10 @@ function journal() {
 }
 function search() {
   const q = (tables.__search || '').toLowerCase();
-  const idx = [...NAV.flatMap(g => g[2].map(([r, l]) => ['Écran', l, r])), ...B.PROC_IDS.map(id => ['Processus', B.PROCS[id].label + ' ' + B.PROCS[id].owner, 'process/' + id]), ...B.OPTION_IDS.map(k => ['Option', B.OPTIONS[k].label, 'option/' + k]), ...Object.entries(B.REFLEX).map(([k, d]) => ['Fiche réflexe', d.label, 'reflexd/' + k]), ...Object.entries(B.COMMS).map(([k, d]) => ['Message', d.label, 'commd/' + k])];
-  const res = q ? idx.filter(x => x[1].toLowerCase().includes(q)) : [];
-  return form('Recherche', field('Rechercher', input('q', tables.__search || '', 'placeholder="billetterie, paie, réflexe…"')), 'Rechercher', f => { tables.__search = f.q; }) + (q ? panel('Résultats', table('sr', ['Type', 'Élément', ''], res.map(([t, l, r]) => row([tag(t, 'info'), esc(l), link(r, 'Ouvrir')])), { search: false, empty: 'Aucun résultat.' })) : '');
+  const idx = [...NAV.flatMap(g => g[2].map(([r, l]) => ['Écran', l, r, g[0]])), ...B.PROC_IDS.map(id => ['Processus', B.PROCS[id].label, 'process/' + id, 'Responsable : ' + B.PROCS[id].owner]), ...B.OPTION_IDS.map(k => ['Option', B.OPTIONS[k].label, 'option/' + k]), ...Object.entries(B.REFLEX).map(([k, d]) => ['Fiche réflexe', d.label, 'reflexd/' + k]), ...Object.entries(B.COMMS).map(([k, d]) => ['Message', d.label, 'commd/' + k])];
+  const res = q ? idx.filter(x => (x[1] + ' ' + (x[3] || '')).toLowerCase().includes(q)) : [];
+  if (!q) return `<p class="bc-lead">Saisis un mot dans la zone de recherche en haut de la console : processus, option de continuité, fiche réflexe, modèle de message ou écran.</p>`;
+  return `<p class="bc-lead">${res.length} résultat${res.length > 1 ? 's' : ''} pour « ${esc(tables.__search)} ».</p>` + panel('Résultats', table('sr', ['Type', 'Élément', 'Contexte'], res.map(([t, l, r, c]) => row([tag(t, 'info'), link(r, l), `<span class="bc-sub">${esc(c || '')}</span>`])), { search: false, empty: 'Aucun résultat. Essaie un autre mot : billetterie, paie, réflexe…' }));
 }
 
 
@@ -533,6 +534,13 @@ function exerciseView() {
 const VIEWS = { annex, kpi, calendar, gaps, suppliers, calltree, resources, risks, sitrep, mco, exercise: exerciseView, home, policy, infra, bia, process: processView, interviews, matrix, deps, options, option: optionView, strategies, decisions, plans, pra, reflex, reflexd: reflexView, contacts, cell, comms, commd: commView, crisis, actions, recovery, retex, exercises, scenarios, iso, reviews, journal, search };
 
 /* ---------------------------------------------------------------------- rendu */
+function topSearch() { const k = ++seq; forms[k] = f => { tables.__search = String(f.q || '').trim(); go('search'); }; return `<form class="bc-gsearch" data-form="${k}" role="search">${svg(ICON.search, 14)}<input name="q" type="search" value="${esc(page === 'search' ? tables.__search || '' : '')}" placeholder="Rechercher dans Continuité" aria-label="Recherche dans Continuité" autocomplete="off" spellcheck="false"></form>`; }
+function account() {
+  const k = ++seq; cbs[k] = () => { menu = !menu; render(); };
+  const j = ++seq; cbs[j] = () => { menu = false; go('journal'); };
+  const p = ++seq; cbs[p] = () => { menu = false; go('policy'); };
+  return `<div class="bc-acct"><button type="button" class="bc-acctb" data-bc="${k}" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Menu du compte"><span class="bc-av" aria-hidden="true">RI</span><span class="bc-acctn"><b>Responsable infrastructure</b><small>Aurora · Contributeur PCA</small></span>${svg(ICON.chev, 14)}</button>${menu ? `<div class="bc-menu" role="menu"><div class="bc-menuh"><span class="bc-av bc-av-l" aria-hidden="true">RI</span><div><b>Responsable infrastructure</b><small>DSI Aurora · Contributeur PCA</small></div></div><button type="button" role="menuitem" data-bc="${j}">Mes actions dans le journal</button><button type="button" role="menuitem" data-bc="${p}">Politique de continuité</button><button type="button" role="menuitem" disabled>Se déconnecter</button></div>` : ''}</div>`;
+}
 function render(navigated) {
   if (destroyed) return;
   const keepScroll = !navigated && root.querySelector('.bc-main')?.scrollTop;
@@ -541,10 +549,14 @@ function render(navigated) {
   const cur = PARENT[page] || page;
   let body; try { body = VIEWS[page](); } catch (e) { body = callout('Erreur d’affichage', esc(e.message), 'bad'); }
   const nav = NAV.map(([g, ic, items]) => `<div class="bc-ng"><p class="bc-ngt">${svg(ic, 15)}<span>${esc(g)}</span></p>${items.map(([r, l]) => { const k = ++seq; cbs[k] = () => go(r); return `<button type="button" class="bc-ni${r === cur ? ' bc-ni-on' : ''}" data-bc="${k}"${r === cur ? ' aria-current="page"' : ''}>${esc(l)}${r === 'crisis' && L.crisis && !L.crisis.closed ? ' <i class="bc-dot" aria-label="crise en cours"></i>' : ''}</button>`; }).join('')}</div>`).join('');
-  const crumbs = cur !== page ? link(cur, TITLES[cur], 'bc-crumb') + ' › ' : '';
-  const sk = ++seq; cbs[sk] = () => go('search');
-  root.innerHTML = `<header class="bc-top"><div class="bc-brand"><span class="bc-logo" aria-hidden="true">${svg('M12 3 4 7v6c0 4.5 3.4 7.7 8 9 4.6-1.3 8-4.5 8-9V7zM9 12l2 2 4-4', 20)}</span><b>Continuité</b><span>Aurora</span></div><div class="bc-topr">${L.crisis && !L.crisis.closed ? tag('CRISE ACTIVE', 'bad') : tag('Veille', 'ok')}<span class="bc-clock">${esc(B.dayFr(L))} · ${esc(B.hhmm(L))}</span><button type="button" class="bc-btn bc-icon" data-bc="${sk}" aria-label="Recherche">${svg(ICON.search)}</button><span class="bc-user">${svg(ICON.user)} Responsable infrastructure</span></div></header>
-  <div class="bc-shell"><nav class="bc-nav" aria-label="Navigation de la console">${nav}</nav><main class="bc-main"><div class="bc-crumbs">${crumbs}</div><h1 class="bc-h1" tabindex="-1">${esc(TITLES[page])}</h1>${notice ? `<div class="bc-notice bc-${notice.tone}" role="status" aria-live="polite">${esc(notice.text)}</div>` : '<div class="bc-notice" aria-live="polite" hidden></div>'}${body}</main></div>
+  const grp = NAV.find(g => g[2].some(([r]) => r === cur));
+  const sep = '<span class="bc-cs" aria-hidden="true">›</span>';
+  const crumbs = page === 'home' ? '' : link('home', 'Accueil', 'bc-crumb') + (grp ? sep + `<span>${esc(grp[0])}</span>` : '') + (cur !== page ? sep + link(cur, TITLES[cur], 'bc-crumb') : '');
+  const rk = ++seq; cbs[rk] = () => { refreshed = L.t; render(); ctx.toast('Données actualisées.'); };
+  const alerts = (L.crisis && !L.crisis.closed ? 1 : 0) + Object.keys(B.MCO).filter(k => B.mcoLate(L, k)).length;
+  const nk = ++seq; cbs[nk] = () => go(L.crisis && !L.crisis.closed ? 'crisis' : 'mco');
+  root.innerHTML = `<header class="bc-top"><div class="bc-brand"><span class="bc-logo" aria-hidden="true">${svg('M12 3 4 7v6c0 4.5 3.4 7.7 8 9 4.6-1.3 8-4.5 8-9V7zM9 12l2 2 4-4', 18)}</span><b>Continuité</b><span>Aurora</span></div>${topSearch()}<div class="bc-topr">${L.crisis && !L.crisis.closed ? tag('Crise active', 'bad') : tag('Veille', 'ok')}<span class="bc-clock">${esc(B.dayFr(L))} · ${esc(B.hhmm(L))}</span><button type="button" class="bc-btn bc-icon bc-bell" data-bc="${nk}" aria-label="Notifications : ${alerts} élément${alerts > 1 ? 's' : ''} à traiter" title="Notifications">${svg(ICON.bell)}${alerts ? `<i>${alerts}</i>` : ''}</button>${account()}</div></header>
+  <div class="bc-shell"><nav class="bc-nav" aria-label="Navigation de la console">${nav}</nav><main class="bc-main">${crumbs ? `<nav class="bc-crumbs" aria-label="Fil d’Ariane">${crumbs}</nav>` : ''}<div class="bc-pagehead"><h1 class="bc-h1" tabindex="-1">${esc(TITLES[page])}</h1><div class="bc-cmdbar"><span class="bc-sub">Données au ${esc(B.hhmm(L, refreshed))}</span>${btn('Actualiser', cbs[rk], 'bc-small bc-ghost', { icon: 'refresh' })}</div></div>${notice ? `<div class="bc-notice bc-${notice.tone}" role="status" aria-live="polite">${esc(notice.text)}</div>` : '<div class="bc-notice" aria-live="polite" hidden></div>'}${body}</main></div>
   ${modal ? `<div class="bc-overlay"><div class="bc-modal" role="dialog" aria-modal="true" aria-labelledby="bc-mt"><h3 id="bc-mt">${esc(modal.title)}</h3><p>${esc(modal.body)}</p><div class="bc-actions">${btn(esc(modal.label), () => { const f = modal.fn; modal = null; f(); }, 'bc-primary')}${btn('Annuler', () => { modal = null; render(); }, '')}</div></div></div>` : ''}`;
   const main = root.querySelector('.bc-main');
   if (keepScroll) main.scrollTop = keepScroll;
@@ -553,6 +565,7 @@ function render(navigated) {
   lastSeq = L.seq;
 }
 function onClick(e) {
+  if (menu && !e.target.closest('.bc-acct')) { menu = false; render(); return; }
   const b = e.target.closest('[data-bc]'); if (!b || b.disabled || !root.contains(b)) return;
   const fn = cbs[b.dataset.bc]; if (fn) fn();
 }
@@ -570,13 +583,13 @@ function onSubmit(e) {
   try { forms[f.dataset.form](data); ctx.changed(); render(); }
   catch (er) { if (err) err.textContent = er.message; ctx.changed(); }
 }
-function onKey(e) { if (e.key === 'Escape' && modal) { modal = null; render(); } }
+function onKey(e) { if (e.key === 'Escape' && (modal || menu)) { modal = null; menu = false; render(); } }
 root.addEventListener('click', onClick);
 root.addEventListener('change', onChange);
 root.addEventListener('input', onInput);
 root.addEventListener('submit', onSubmit);
 root.addEventListener('keydown', onKey);
-go(L.ui.route || 'home', true);
+go(L.ui.route || 'home', true, true);
 const timer = setInterval(() => { if (destroyed || L.seq === lastSeq || modal) return; if (root.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; render(); }, 900);
 return { go: r => go(r, true), destroy() { destroyed = true; clearInterval(timer); root.remove(); } };
 };
