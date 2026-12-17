@@ -1324,9 +1324,9 @@ function evalVar(sc, node) {
       PSVersion: '7.5.4',
       PSEdition: 'Core',
       GitCommitId: '7.5.4',
-      OS: h.os.caption + ' (' + h.os.version + ')',
+      OS: win ? 'Microsoft Windows ' + h.os.version : h.os.caption + ' (' + h.os.version + ')',
       Platform: h.os.platform,
-      PSCompatibleVersions: '{1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0}',
+      PSCompatibleVersions: ['1.0', '2.0', '3.0', '4.0', '5.0', '5.1', '6.0', '7.0'],
       PSRemotingProtocolVersion: '2.3',
       SerializationVersion: '1.1.0.1',
       WSManStackVersion: win ? '3.0' : '3.0',
@@ -2094,18 +2094,12 @@ function validateAndCoerceParam(pm, val, cmdName) {
 const VIEWS = {
   ServiceController: ['Status', 'Name', 'DisplayName', 'StartType'],
   Process: ['Id', 'CPU', 'WS', 'ProcessName'],
-  EventLogRecord: ['TimeCreated', 'Id', 'LevelDisplayName', 'ProviderName', 'Message'],
+  EventLogRecord: ['TimeCreated', 'Id', 'LevelDisplayName', 'Message'],
   FileInfo: ['Mode', 'LastWriteTime', 'Length', 'Name'],
   DirectoryInfo: ['Mode', 'LastWriteTime', 'Length', 'Name'],
-  X509Certificate2: ['Thumbprint', 'Subject', 'NotAfter'],
-  Signature: ['SignerCertificate', 'Status', 'Path'],
+  X509Certificate2: ['Thumbprint', 'Subject', 'EnhancedKeyUsageList'],
+  Signature: ['SignerCertificate', 'Status', 'StatusMessage', 'Path'],
   PSSession: ['Id', 'Name', 'ComputerName', 'ComputerType', 'State', 'ConfigurationName', 'Transport'],
-  PSSessionConfiguration: ['Name', 'PSVersion', 'StartupScript', 'RunAsUser', 'Permission'],
-  ADUser: ['Name', 'SamAccountName', 'Enabled', 'Department', 'DistinguishedName'],
-  ADGroup: ['Name', 'GroupScope', 'GroupCategory', 'DistinguishedName'],
-  ADComputer: ['Name', 'DNSHostName', 'OperatingSystem', 'IPv4Address', 'Enabled'],
-  ADOrganizationalUnit: ['Name', 'DistinguishedName'],
-  ADPrincipal: ['Name', 'SamAccountName', 'objectClass', 'DistinguishedName'],
   MicrosoftGraphUser: ['DisplayName', 'Id', 'Mail', 'UserPrincipalName'],
   MicrosoftGraphGroup: ['DisplayName', 'Id', 'MailNickname', 'Description'],
   MicrosoftGraphSubscribedSku: ['SkuPartNumber', 'SkuId', 'ConsumedUnits', 'PrepaidUnits'],
@@ -2117,22 +2111,30 @@ const VIEWS = {
   SecretInformation: ['Name', 'Type', 'VaultName'],
   ScheduledTask: ['TaskPath', 'TaskName', 'State'],
   CommandInfo: ['CommandType', 'Name', 'Version', 'Source'],
-  ModuleInfo: ['ModuleType', 'Version', 'Name', 'ExportedCommands'],
+  ModuleInfo: ['ModuleType', 'Version', 'PreRelease', 'Name', 'ExportedCommands'],
   GroupInfo: ['Count', 'Name', 'Group'],
   HistoryInfo: ['Id', 'CommandLine'],
   ExecutionPolicyRow: ['Scope', 'ExecutionPolicy'],
-  Win32_OperatingSystem: ['PSComputerName', 'Caption', 'Version', 'BuildNumber'],
-  Win32_LogicalDisk: ['PSComputerName', 'DeviceID', 'VolumeName', 'Size', 'FreeSpace'],
-  Win32_Service: ['PSComputerName', 'Name', 'State', 'StartMode'],
+  // Vues CIM réelles (CimCmdlets) : PSComputerName en dernière colonne
+  Win32_OperatingSystem: ['SystemDirectory', 'Organization', 'BuildNumber', 'RegisteredUser', 'SerialNumber', 'Version', 'PSComputerName'],
+  Win32_LogicalDisk: ['DeviceID', 'DriveType', 'ProviderName', 'VolumeName', 'Size', 'FreeSpace', 'PSComputerName'],
+  Win32_Service: ['ProcessId', 'Name', 'StartMode', 'State', 'Status', 'ExitCode', 'PSComputerName'],
+  Win32_ComputerSystem: ['Name', 'PrimaryOwnerName', 'Domain', 'TotalPhysicalMemory', 'Model', 'Manufacturer', 'PSComputerName'],
 };
 
-const LISTVIEW = new Set(['AuthContext', 'ADDomain', 'MeasureInfo', 'TimeSpan', 'MicrosoftGraphOrganization']);
+const LISTVIEW = new Set(['PSSessionConfiguration', 'AuthContext', 'MeasureInfo', 'TimeSpan', 'MicrosoftGraphOrganization']);
+// Le module ActiveDirectory ne définit aucune vue tableau : ses objets s'affichent en liste, propriétés triées par nom.
+const ADLIST = new Set(['ADDomain', 'ADUser', 'ADGroup', 'ADComputer', 'ADOrganizationalUnit', 'ADPrincipal', 'ADAccount', 'ADObject']);
+const ENUM_LIMIT = 4; // $FormatEnumerationLimit
 const W = 118;
 
 function cell(v) {
   if (v == null) return '';
   if (v instanceof Date) return fmtDate(v);
-  if (Array.isArray(v)) return '{' + v.map(x => isObj(x) ? (x.Name || x.SkuId || typeFull(x.__t)) : toStr(x)).join(', ') + '}';
+  if (Array.isArray(v)) {
+    const items = v.slice(0, ENUM_LIMIT).map(x => isObj(x) ? (x.Name || x.SkuId || typeFull(x.__t)) : toStr(x));
+    return '{' + items.join(', ') + (v.length > ENUM_LIMIT ? '…' : '') + '}';
+  }
   if (isObj(v)) {
     if (v.__t === 'X509Certificate2') return v.Thumbprint;
     if (v.__t === 'MicrosoftGraphLicenseUnitsDetail') return `Enabled=${v.Enabled}`;
@@ -2143,12 +2145,15 @@ function cell(v) {
   return toStr(v);
 }
 
-function fmtTable(objs, cols) {
+// Format-Table : une espace entre colonnes, nombres alignés à droite, troncature « … » au-delà de la largeur.
+function fmtTable(objs, cols, minW, leftOnly) {
   if (!objs.length) return '';
-  const rows = objs.map(o => cols.map(c => cell(o == null ? null : getProp(o, c)).replace(/\r?\n/g, ' ')));
-  const nums = cols.map((c, i) => rows.every(r => r[i] === '' || /^-?\d+(\.\d+)?$/.test(r[i])) && rows.some(r => r[i] !== ''));
-  const w = cols.map((c, i) => Math.max(c.length, ...rows.map(r => r[i].length)));
-  const total = () => w.reduce((a, b) => a + b, 0) + (w.length - 1) * 2;
+  // Chaîne multiligne : seule la première ligne apparaît, suivie de « … » (PowerShell 7).
+  const firstLine = t => { const k = t.search(/\r?\n/); return k < 0 ? t : t.slice(0, k).trimEnd() + '…'; };
+  const rows = objs.map(o => cols.map(c => firstLine(cell(o == null ? null : getProp(o, c))).replace(/\t/g, ' ')));
+  const nums = cols.map((c, i) => !leftOnly && rows.every(r => r[i] === '' || /^-?\d+([.,]\d+)?$/.test(r[i])) && rows.some(r => r[i] !== ''));
+  const w = cols.map((c, i) => Math.max(c.length, (minW && minW[i]) || 0, ...rows.map(r => r[i].length)));
+  const total = () => w.reduce((a, b) => a + b, 0) + (w.length - 1);
   while (total() > W) {
     const mx = Math.max(...w);
     const j = w.lastIndexOf(mx);
@@ -2158,10 +2163,10 @@ function fmtTable(objs, cols) {
   const fit = (s, n, i) => s.length > n ? s.slice(0, Math.max(1, n - 1)) + '…' : (nums[i] ? s.padStart(n) : s.padEnd(n));
   const lines = [
     '',
-    cols.map((c, i) => fit(c, w[i], i)).join('  ').trimEnd(),
-    cols.map((c, i) => fit('-'.repeat(c.length), w[i], i)).join('  ').trimEnd(),
+    cols.map((c, i) => fit(c, w[i], i)).join(' ').trimEnd(),
+    cols.map((c, i) => fit('-'.repeat(c.length), w[i], i)).join(' ').trimEnd(),
   ];
-  for (const r of rows) lines.push(r.map((x, i) => fit(x, w[i], i)).join('  ').trimEnd());
+  for (const r of rows) lines.push(r.map((x, i) => fit(x, w[i], i)).join(' ').trimEnd());
   lines.push('');
   return lines.join('\n');
 }
@@ -2182,6 +2187,53 @@ function fmtList(objs, cols) {
 
 const fmtObj = text => T('Fmt', { __fmt: true, text });
 
+// Vue par défaut de Get-ChildItem (FileSystem.format.ps1xml), culture fr-FR : un bloc par dossier parent.
+function fmtDir(items) {
+  const out = [];
+  let cur = null;
+  for (const it of items) {
+    const full = String(it.FullName || it.Name || '');
+    const k = Math.max(full.lastIndexOf('\\'), full.lastIndexOf('/'));
+    const parent = it.DirectoryName || (k > 0 ? full.slice(0, k) : (k === 0 ? '/' : '')) || '';
+    if (parent !== cur) {
+      cur = parent;
+      out.push('', `    Directory: ${parent}`, '',
+        'Mode'.padEnd(7) + ' ' + 'LastWriteTime'.padStart(26) + ' ' + 'Length'.padStart(14) + ' Name',
+        '----'.padEnd(7) + ' ' + '-------------'.padStart(26) + ' ' + '------'.padStart(14) + ' ----');
+    }
+    const d = it.LastWriteTime instanceof Date ? it.LastWriteTime : toDate(it.LastWriteTime);
+    const when = d ? `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${(pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes())).padStart(8)}` : '';
+    out.push(String(it.Mode || '').padEnd(7) + ' ' + when.padStart(26) + ' ' + (it.Length == null ? '' : String(it.Length)).padStart(14) + ' ' + it.Name);
+  }
+  out.push('');
+  return out.join('\n');
+}
+
+// Vue par défaut de Get-Process (PowerShell 7.4+) : mémoire en Mo, CPU en secondes.
+const SESSION0 = /^(system|idle|svchost|lsass|services|wininit|csrss|smss|spoolsv|sshd|winrm|ntds|dns|dfsrs|ismserv|w3wp|sqlservr|systemd|cron)$/i;
+function fmtProcess(items) {
+  const mb = n => (Number(n || 0) / 1048576).toFixed(2);
+  const head = [['NPM(K)', 7], ['PM(M)', 8], ['WS(M)', 10], ['CPU(s)', 10], ['Id', 7], ['SI', 3]];
+  const remote = items.some(p => p.PSComputerName);
+  const nw = remote ? Math.max(11, ...items.map(p => String(p.ProcessName || p.Name || '').length)) : 0;
+  const out = ['', head.map(([h, n]) => h.padStart(n)).join(' ') + ' ' + (remote ? 'ProcessName'.padEnd(nw) + ' PSComputerName' : 'ProcessName'),
+    head.map(([h, n]) => '-'.repeat(h.length).padStart(n)).join(' ') + ' ' + (remote ? '-----------'.padEnd(nw) + ' --------------' : '-----------')];
+  for (const p of items) {
+    const name = p.ProcessName || p.Name || '';
+    const npm = p.NPM != null ? p.NPM : 8 + (Number(p.Id || 0) % 57);
+    const cpu = p.CPU == null ? '' : Number(p.CPU).toFixed(2);
+    const si = p.SI != null ? p.SI : (SESSION0.test(name) ? 0 : 1);
+    out.push([String(npm).padStart(7), mb(p.PM).padStart(8), mb(p.WS).padStart(10), cpu.padStart(10), String(p.Id).padStart(7), String(si).padStart(3)].join(' ') + ' ' + (remote ? name.padEnd(nw) + ' ' + (p.PSComputerName || '') : name));
+  }
+  out.push('');
+  return out.join('\n');
+}
+
+// Objet DateTime affiché seul : format long de la culture fr-FR (dddd d MMMM yyyy HH:mm:ss).
+const FR_DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const FR_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const fmtLongDate = d => `${FR_DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${FR_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+
 function render(values) {
   const vals = (values || []).filter(v => v !== undefined && v !== null);
   if (!vals.length) return '';
@@ -2190,19 +2242,64 @@ function render(values) {
   while (i < vals.length) {
     const v = vals[i];
     if (isObj(v) && v.__fmt) { out.push(v.text); i++; continue; }
+    if (v instanceof Date) { out.push(fmtLongDate(v)); i++; continue; }
     if (!isObj(v)) { out.push(Array.isArray(v) ? v.map(toStr).join('\n') : toStr(v)); i++; continue; }
+    const fsT = t => t === 'FileInfo' || t === 'DirectoryInfo';
     let j = i;
-    while (j < vals.length && isObj(vals[j]) && !vals[j].__fmt && vals[j].__t === v.__t &&
+    while (j < vals.length && isObj(vals[j]) && !vals[j].__fmt && (vals[j].__t === v.__t || (fsT(v.__t) && fsT(vals[j].__t))) &&
            (v.__t !== 'PSCustomObject' || Object.keys(vals[j]).join(',') === Object.keys(v).join(','))) j++;
     const grp = vals.slice(i, j);
     i = j;
     if (v.__t === 'Hashtable' || v.__t === 'OrderedDictionary') {
-      for (const h of grp) out.push(fmtTable(Object.keys(h).map(k => T('Row', { Name: k, Value: h[k] })), ['Name', 'Value']));
+      for (const h of grp) out.push(fmtTable(Object.keys(h).map(k => T('Row', { Name: k, Value: h[k] })), ['Name', 'Value'], [30, 0], true));
       continue;
     }
-    if (LISTVIEW.has(v.__t)) { out.push(fmtList(grp)); continue; }
-    const cols = VIEWS[v.__t] || Object.keys(v);
-    if (!VIEWS[v.__t] && cols.length > 5) out.push(fmtList(grp, cols));
+    if (fsT(v.__t)) { out.push(fmtDir(grp)); continue; }
+    if (v.__t === 'Process') { out.push(fmtProcess(grp)); continue; }
+    if (v.__t === 'X509Certificate2') {
+      // Vue du fournisseur Cert: : un bloc par magasin, précédé de « PSParentPath: … »
+      const EKU = { CodeSigning: 'Code Signing (1.3.6.1.5.5.7.3.3)', ServerAuthentication: 'Server Authentication (1.3.6.1.5.5.7.3.1)', ClientAuthentication: 'Client Authentication (1.3.6.1.5.5.7.3.2)' };
+      for (let k = 0; k < grp.length;) {
+        const parent = String(grp[k].PSPath || '').replace(/\\[^\\]*$/, '');
+        let m = k;
+        while (m < grp.length && String(grp[m].PSPath || '').replace(/\\[^\\]*$/, '') === parent) m++;
+        const rows = grp.slice(k, m).map(c => T('Row', { Thumbprint: c.Thumbprint, Subject: c.Subject, EnhancedKeyUsageList: (c.EnhancedKeyUsageList || []).map(e => EKU[e] || e) }));
+        out.push((parent ? `\n   PSParentPath: ${parent}\n` : '') + fmtTable(rows, VIEWS.X509Certificate2));
+        k = m;
+      }
+      continue;
+    }
+    if (v.__t === 'EventLogRecord') {
+      // Vue Get-WinEvent : un bloc par fournisseur, précédé de « ProviderName: … »
+      for (let k = 0; k < grp.length;) {
+        let m = k;
+        while (m < grp.length && grp[m].ProviderName === grp[k].ProviderName) m++;
+        out.push(`\n   ProviderName: ${grp[k].ProviderName}\n` + fmtTable(grp.slice(k, m), VIEWS.EventLogRecord));
+        k = m;
+      }
+      continue;
+    }
+    if (LISTVIEW.has(v.__t)) { out.push(fmtList(grp, Object.keys(v).filter(k => k !== 'RunspaceId'))); continue; }
+    if (v.__t === 'Signature') {
+      // Vue Authenticode : un bloc par dossier, chemin réduit au nom du fichier
+      for (let k = 0; k < grp.length;) {
+        const dir = f => { const x = String(f.Path || ''); const i = Math.max(x.lastIndexOf('\\'), x.lastIndexOf('/')); return i > 0 ? x.slice(0, i) : ''; };
+        let m = k;
+        while (m < grp.length && dir(grp[m]) === dir(grp[k])) m++;
+        const rows = grp.slice(k, m).map(g => T('Row', { SignerCertificate: g.SignerCertificate, Status: g.Status, StatusMessage: g.StatusMessage, Path: baseName(String(g.Path || '')) }));
+        out.push((dir(grp[k]) ? `\n    Directory: ${dir(grp[k])}\n` : '') + fmtTable(rows, VIEWS.Signature));
+        k = m;
+      }
+      continue;
+    }
+    if (ADLIST.has(v.__t)) {
+      for (const o of grp) out.push(fmtList([o], Object.keys(o).sort((a, c) => a.toLowerCase().localeCompare(c.toLowerCase()))));
+      continue;
+    }
+    let cols = VIEWS[v.__t] || Object.keys(v);
+    // Résultat distant (Invoke-Command) : PowerShell ajoute la colonne PSComputerName à la vue
+    if (VIEWS[v.__t] && v.PSComputerName && !cols.includes('PSComputerName')) cols = cols.concat('PSComputerName');
+    if (!VIEWS[v.__t] && cols.length >= 5) out.push(fmtList(grp, cols));
     else out.push(fmtTable(grp, cols));
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '\n').replace(/\n+$/, '');
@@ -2521,12 +2618,22 @@ const MODULES_CATALOG = {
   'ScheduledTasks': ['New-ScheduledTaskAction', 'New-ScheduledTaskTrigger', 'New-ScheduledTaskPrincipal', 'New-ScheduledTaskSettingsSet', 'Register-ScheduledTask', 'Get-ScheduledTask', 'Start-ScheduledTask', 'Unregister-ScheduledTask'],
 };
 
+// Versions et types tels que Get-Module / Get-Command les affichent sous PowerShell 7.5.
+const MOD_META = {
+  'Microsoft.PowerShell.Core': ['Manifest', '7.5.4.0'],
+  'Microsoft.PowerShell.SecretManagement': ['Binary', '1.1.2'],
+  'ActiveDirectory': ['Manifest', '1.0.1.0'],
+  'ScheduledTasks': ['Manifest', '1.0.0.0'],
+  'CimCmdlets': ['Binary', '7.0.0.0'],
+};
+const modMeta = m => /^Microsoft\.Graph/.test(m) ? ['Manifest', '2.25.0'] : (MOD_META[m] || ['Manifest', '7.0.0.0']);
+
 def('Get-Command', { syn: 'Get-Command [[-Name] <String>] [-Verb <String>] [-Noun <String>] [-Module <String>]', d: 'Liste les cmdlets, fonctions et alias.' }, (S, b) => {
   const mod = pget(b, 'Module'), name = pget(b, 'Name') ?? b.pos[0], verb = pget(b, 'Verb'), noun = pget(b, 'Noun');
   PW.ev(S.L, 'gcm', { name: name || '', mod: mod || '', verb: verb || '', noun: noun || '' });
   let list = [];
   for (const [m, cmds] of Object.entries(MODULES_CATALOG)) {
-    for (const c of cmds) list.push({ type: /^Microsoft\.Graph|ScheduledTasks/.test(m) ? 'Function' : 'Cmdlet', name: c, ver: /^Microsoft\.Graph/.test(m) ? '2.25.0' : '7.5.4.0', src: m });
+    for (const c of cmds) list.push({ type: /^Microsoft\.Graph|ScheduledTasks/.test(m) ? 'Function' : 'Cmdlet', name: c, ver: modMeta(m)[1], src: m });
   }
   for (const fn of Object.values(S.funcs)) {
     list.push({ type: 'Function', name: fn.name, ver: fn.modVer || '1.0.0', src: fn.modName || '' });
@@ -2567,15 +2674,27 @@ def('Get-Member', { syn: 'Get-Member [[-Name] <String>] [-MemberType <String>]',
     const methods = sample instanceof Date ? ['AddDays', 'AddHours', 'AddMinutes', 'ToString', 'GetType']
       : typeof sample === 'string' ? ['Contains', 'EndsWith', 'Replace', 'Split', 'StartsWith', 'Substring', 'ToLower', 'ToUpper', 'Trim', 'GetType']
       : ['Equals', 'GetHashCode', 'GetType', 'ToString'];
-    for (const m of methods) rows.push(T('MemberRow', { Name: m, MemberType: 'Method', Definition: `${m}()` }));
+    const SIG = {
+      Equals: 'bool Equals(System.Object obj)', GetHashCode: 'int GetHashCode()', GetType: 'type GetType()',
+      ToString: typeof sample === 'string' ? 'string ToString(), string ToString(System.IFormatProvider provider)' : sample instanceof Date ? 'string ToString(), string ToString(string format), string ToString(System.IFormatProvider provider)…' : 'string ToString()',
+      AddDays: 'datetime AddDays(double value)', AddHours: 'datetime AddHours(double value)', AddMinutes: 'datetime AddMinutes(double value)',
+      Contains: 'bool Contains(string value), bool Contains(char value)…', EndsWith: 'bool EndsWith(string value), bool EndsWith(char value)…',
+      Replace: 'string Replace(string oldValue, string newValue), string Replace(char oldChar, char newChar)…',
+      Split: 'string[] Split(char separator, System.StringSplitOptions options), string[] Split(string separator)…',
+      StartsWith: 'bool StartsWith(string value), bool StartsWith(char value)…', Substring: 'string Substring(int startIndex), string Substring(int startIndex, int length)',
+      ToLower: 'string ToLower(), string ToLower(cultureinfo culture)', ToUpper: 'string ToUpper(), string ToUpper(cultureinfo culture)', Trim: 'string Trim(), string Trim(char trimChar)…',
+    };
+    for (const m of methods) rows.push(T('MemberRow', { Name: m, MemberType: 'Method', Definition: SIG[m] || `${m}()` }));
   }
   if (!mt || /property|noteproperty|all/.test(mt)) {
     if (isObj(sample)) {
       const mType = sample.__t === 'PSCustomObject' ? 'NoteProperty' : 'Property';
       for (const k of Object.keys(sample)) {
         const val = sample[k];
-        const vt = val instanceof Date ? 'datetime' : typeof val === 'boolean' ? 'bool' : typeof val === 'number' ? 'int' : Array.isArray(val) ? 'System.Object[]' : isObj(val) ? typeFull(val.__t) : 'string';
-        rows.push(T('MemberRow', { Name: k, MemberType: mType, Definition: `${vt} ${k} {get;set;}` }));
+        const PT = { Status: 'System.ServiceProcess.ServiceControllerStatus', StartType: 'System.ServiceProcess.ServiceStartMode' };
+        const vt = (sample.__t === 'ServiceController' && PT[k]) || (val instanceof Date ? 'datetime' : typeof val === 'boolean' ? 'bool' : typeof val === 'number' ? (Number.isInteger(val) ? (Math.abs(val) > 2147483647 ? 'long' : 'int') : 'double') : Array.isArray(val) ? 'System.Object[]' : isObj(val) ? typeFull(val.__t) : 'string');
+        const def = mType === 'NoteProperty' ? `${vt} ${k}=${cell(val)}` : `${vt} ${k} {get;}`;
+        rows.push(T('MemberRow', { Name: k, MemberType: mType, Definition: def }));
       }
     } else if (typeof sample === 'string') {
       rows.push(T('MemberRow', { Name: 'Length', MemberType: 'Property', Definition: 'int Length {get;}' }));
@@ -2594,8 +2713,8 @@ def('Get-Module', { syn: 'Get-Module [[-Name] <String>] [-ListAvailable]', d: 'L
   const filter = pget(b, 'Name') ?? b.pos[0];
   const re = filter ? new RegExp('^' + toStr(filter).replace(/\./g, '\\.').replace(/\*/g, '.*') + '$', 'i') : null;
   let mods = Object.entries(MODULES_CATALOG).map(([name, cmds]) => ({
-    type: name === 'ActiveDirectory' || /^Microsoft\.Graph/.test(name) ? 'Manifest' : 'Binary',
-    ver: /^Microsoft\.Graph/.test(name) ? '2.25.0' : name === 'ActiveDirectory' ? '1.0.1.0' : '7.5.4.0',
+    type: modMeta(name)[0],
+    ver: modMeta(name)[1],
     name,
     cmds,
   }));
@@ -2958,7 +3077,7 @@ def('Test-Path', { syn: 'Test-Path [-Path] <String> [-PathType <Leaf|Container>]
   return [true];
 });
 
-def('Get-ChildItem', { syn: 'Get-ChildItem [[-Path] <String>] [-Filter <String>] [-Recurse] [-File] [-Directory] [-CodeSigningCert]', d: 'Liste le contenu d\'un dossier ou du lecteur Cert:\\.' }, (S, b) => {
+def('Get-ChildItem', { syn: 'Get-ChildItem [[-Path] <String>] [-Filter <String>] [-Recurse] [-File] [-Directory] [-CodeSigningCert]', d: 'Liste le contenu d\'un dossier ou du lecteur Cert:\\.' }, (S, b, input, sc) => {
   const raw = toStr(pget(b, 'Path') ?? b.pos[0] ?? '.');
   // Fournisseur Cert:\CurrentUser\My ou Cert:\LocalMachine\My
   if (/^cert:/i.test(raw)) {
@@ -2974,6 +3093,9 @@ def('Get-ChildItem', { syn: 'Get-ChildItem [[-Path] <String>] [-Filter <String>]
   if (/[*?]/.test(baseName(raw))) {
     filterPat = baseName(raw);
     targetPath = PW.fs.parentPath(S.L, S.host, normPath(S.L, S.host, raw, S.cwd)) || '.';
+  }
+  if (!fsNode(S.L, S.host, targetPath, S.cwd)) {
+    return handleCmdError(S, b, sc, new PSError(`Cannot find path '${normPath(S.L, S.host, targetPath, S.cwd)}' because it does not exist.`, { cmd: 'Get-ChildItem', id: 'PathNotFound' }));
   }
   const list = fsList(S.L, S.host, targetPath, S.cwd, !!pget(b, 'Recurse'));
   let items = list;
@@ -3462,7 +3584,7 @@ function resolveRemoteHost(L, rawName, transport) {
   if (transport === 'SSH') {
     if (!h.remoting.ssh) throw new PSError(`[${rawName}] The background process reported an error with the following message: ssh: connect to host ${rawName} port 22: Connection refused.`, { id: 'PSSessionOpenFailed' });
   } else {
-    if (!h.remoting.winrm) throw new PSError(`[${rawName}] Connecting to remote server ${rawName} failed: WinRM cannot complete the operation (WS-Man port 5985 closed on ${h.os.platform === 'Unix' ? 'Linux host — use -HostName for SSH remoting' : key}).`, { id: 'PSSessionOpenFailed' });
+    if (!h.remoting.winrm) throw new PSError(`[${rawName}] Connecting to remote server ${rawName} failed with the following error message : WinRM cannot complete the operation. Verify that the specified computer name is valid, that the computer is accessible over the network, and that a firewall exception for the WinRM service is enabled and allows access from this computer. By default, the WinRM firewall exception for public profiles limits access to remote computers within the same local subnet. For more information, see the about_Remote_Troubleshooting Help topic.`, { id: 'PSSessionOpenFailed' });
   }
   return h;
 }
@@ -3916,13 +4038,10 @@ def('Register-PSSessionConfiguration', { syn: 'Register-PSSessionConfiguration [
     roleDefinitions: parsed.RoleDefinitions || {},
   };
   PW.ev(S.L, 'jea-register', { host: S.host, name, path: fp });
-  return [T('PSSessionConfiguration', {
-    Name: name,
-    PSVersion: '7.5',
-    StartupScript: '',
-    RunAsUser: parsed.RunAsVirtualAccount ? 'VirtualAccount' : '',
-    Permission: `${perms} AccessAllowed`,
-  })];
+  // Sortie réelle : l'élément de conteneur WSMan créé pour le point de terminaison
+  void perms;
+  return [fmtObj(`\n   WSManConfig: Microsoft.WSMan.Management\\WSMan::localhost\\Plugin\n\n` +
+    fmtTable([T('Row', { Type: 'Container', Keys: `{Name=${name}}`, Name: name })], ['Type', 'Keys', 'Name'], [15, 35, 0]))];
 });
 
 def('Get-PSSessionConfiguration', { syn: 'Get-PSSessionConfiguration [[-Name] <String>]', d: 'Liste les points de terminaison WinRM/JEA enregistrés.' }, (S, b) => {
@@ -4400,7 +4519,7 @@ def('Get-MgUser', { syn: 'Get-MgUser [-UserId <String>] [-Filter <String>] [-All
 
   if (uid !== undefined) {
     const u = Q.mgUser(S.L, isObj(uid) ? uid.Id : toStr(uid));
-    if (!u) throw graphErr(cmd, `Resource '${uid}' does not exist.`, '404 (NotFound)', 'Request_ResourceNotFound');
+    if (!u) throw graphErr(cmd, `Resource '${uid}' does not exist or one of its queried reference-property objects are not present.`, '404 (NotFound)', 'Request_ResourceNotFound');
     return [mkMgUserObj(u, props)];
   }
   let list = S.L.entra.users.filter(u => !u.deleted);
@@ -4475,7 +4594,7 @@ def('Update-MgUser', { syn: 'Update-MgUser -UserId <String> [-UsageLocation <Str
   for (const t of targets) {
     const key = isObj(t) ? (t.Id || t.UserPrincipalName) : toStr(t);
     const u = Q.mgUser(S.L, key);
-    if (!u) throw graphErr(cmd, `Resource '${key}' does not exist.`, '404 (NotFound)', 'Request_ResourceNotFound');
+    if (!u) throw graphErr(cmd, `Resource '${key}' does not exist or one of its queried reference-property objects are not present.`, '404 (NotFound)', 'Request_ResourceNotFound');
     if (!shouldRun(S, b, sc, u.upn, 'Update-MgUser')) continue;
     if (pget(b, 'UsageLocation') !== undefined) u.usageLocation = toStr(pget(b, 'UsageLocation')).toUpperCase();
     if (pget(b, 'Department') !== undefined) u.department = toStr(pget(b, 'Department'));
@@ -4495,7 +4614,7 @@ def('Remove-MgUser', { syn: 'Remove-MgUser -UserId <String>', d: 'Supprime un ut
   needGraph(S, cmd, MG_SCOPES.userW);
   const uid = pget(b, 'UserId') ?? b.pos[0];
   const u = Q.mgUser(S.L, isObj(uid) ? uid.Id : toStr(uid));
-  if (!u) throw graphErr(cmd, `Resource '${uid}' does not exist.`, '404 (NotFound)', 'Request_ResourceNotFound');
+  if (!u) throw graphErr(cmd, `Resource '${uid}' does not exist or one of its queried reference-property objects are not present.`, '404 (NotFound)', 'Request_ResourceNotFound');
   if (!shouldRun(S, b, sc, u.upn, 'Remove-MgUser')) return [];
   u.deleted = true;
   PW.evalDynamicGroups(S.L);
@@ -4507,7 +4626,7 @@ def('Set-MgUserLicense', { syn: 'Set-MgUserLicense -UserId <String> -AddLicenses
   needGraph(S, cmd, MG_SCOPES.userW);
   const uid = pget(b, 'UserId') ?? b.pos[0] ?? (input && input[0]);
   const u = Q.mgUser(S.L, isObj(uid) ? (uid.Id || uid.UserPrincipalName) : toStr(uid));
-  if (!u) throw graphErr(cmd, `Resource '${uid}' does not exist.`, '404 (NotFound)', 'Request_ResourceNotFound');
+  if (!u) throw graphErr(cmd, `Resource '${uid}' does not exist or one of its queried reference-property objects are not present.`, '404 (NotFound)', 'Request_ResourceNotFound');
   if (!u.usageLocation) {
     throw graphErr(cmd, 'License assignment cannot be done for user with invalid or missing usageLocation.', '400 (BadRequest)', 'Request_BadRequest');
   }
@@ -4538,7 +4657,7 @@ def('Get-MgUserLicenseDetail', { syn: 'Get-MgUserLicenseDetail -UserId <String>'
   needGraph(S, 'Get-MgUserLicenseDetail_List', MG_SCOPES.userR);
   const uid = pget(b, 'UserId') ?? b.pos[0];
   const u = Q.mgUser(S.L, isObj(uid) ? uid.Id : toStr(uid));
-  if (!u) throw graphErr('Get-MgUserLicenseDetail_List', `Resource '${uid}' does not exist.`, '404 (NotFound)', 'Request_ResourceNotFound');
+  if (!u) throw graphErr('Get-MgUserLicenseDetail_List', `Resource '${uid}' does not exist or one of its queried reference-property objects are not present.`, '404 (NotFound)', 'Request_ResourceNotFound');
   return (u.licenses || []).map(l => {
     const s = S.L.entra.skus.find(x => x.skuPartNumber === l || x.skuId === l) || { skuId: l, skuPartNumber: l };
     return T('PSCustomObject', { Id: gid('lic:' + u.id + ':' + s.skuId), SkuId: s.skuId, SkuPartNumber: s.skuPartNumber });
@@ -4549,7 +4668,7 @@ def('Revoke-MgUserSignInSession', { syn: 'Revoke-MgUserSignInSession -UserId <St
   needGraph(S, 'Revoke-MgUserSignInSession_Revoke', MG_SCOPES.userW);
   const uid = pget(b, 'UserId') ?? b.pos[0];
   const u = Q.mgUser(S.L, isObj(uid) ? uid.Id : toStr(uid));
-  if (!u) throw graphErr('Revoke-MgUserSignInSession_Revoke', `Resource '${uid}' does not exist.`, '404 (NotFound)', 'Request_ResourceNotFound');
+  if (!u) throw graphErr('Revoke-MgUserSignInSession_Revoke', `Resource '${uid}' does not exist or one of its queried reference-property objects are not present.`, '404 (NotFound)', 'Request_ResourceNotFound');
   PW.ev(S.L, 'mg-revoke', { upn: u.upn });
   return [T('PSCustomObject', { Value: true })];
 });
@@ -4558,7 +4677,7 @@ def('Get-MgUserMemberOf', { syn: 'Get-MgUserMemberOf -UserId <String> [-All]', d
   needGraph(S, 'Get-MgUserMemberOf_List', MG_SCOPES.userR);
   const uid = pget(b, 'UserId') ?? b.pos[0];
   const u = Q.mgUser(S.L, isObj(uid) ? uid.Id : toStr(uid));
-  if (!u) throw graphErr('Get-MgUserMemberOf_List', `Resource '${uid}' does not exist.`, '404 (NotFound)', 'Request_ResourceNotFound');
+  if (!u) throw graphErr('Get-MgUserMemberOf_List', `Resource '${uid}' does not exist or one of its queried reference-property objects are not present.`, '404 (NotFound)', 'Request_ResourceNotFound');
   return S.L.entra.groups.filter(g => !g.deleted && g.members.includes(u.id)).map(mkMgGroupObj);
 });
 
@@ -4568,7 +4687,7 @@ def('Get-MgGroup', { syn: 'Get-MgGroup [-GroupId <String>] [-Filter <String>] [-
   needGraph(S, cmd, MG_SCOPES.groupR);
   if (gidArg !== undefined) {
     const g = Q.mgGroup(S.L, isObj(gidArg) ? gidArg.Id : toStr(gidArg));
-    if (!g) throw graphErr(cmd, `Resource '${gidArg}' does not exist.`, '404 (NotFound)', 'Request_ResourceNotFound');
+    if (!g) throw graphErr(cmd, `Resource '${gidArg}' does not exist or one of its queried reference-property objects are not present.`, '404 (NotFound)', 'Request_ResourceNotFound');
     return [mkMgGroupObj(g)];
   }
   let list = S.L.entra.groups.filter(g => !g.deleted);
@@ -4995,10 +5114,39 @@ function runCmd(sc, node, input) {
   // Commandes système simples utiles en remoting multi-OS
   if (/^hostname$/i.test(rawName)) return [S.host.toLowerCase()];
   if (/^whoami$/i.test(rawName)) return [isWinHost(S.L, S.host) ? `aurora\\${S.L.me}` : 'quentin'];
+  const notFound = name => new PSError(`The term '${name}' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again.`, { cmd: name, id: 'CommandNotFoundException' });
   if (/^uname$/i.test(rawName)) {
     const h = hostOf(S);
-    if (h.os.platform !== 'Unix') throw new PSError("The term 'uname' is not recognized on Windows.", { cmd: 'uname' });
+    if (h.os.platform !== 'Unix') throw notFound(rawName);
     return [node.args.length ? `Linux ${S.host.toLowerCase()} ${h.os.version}-amd64 GNU/Linux` : 'Linux'];
+  }
+  // systemctl (systemd) sur les hôtes Linux : sortie texte et code de sortie dans $LASTEXITCODE
+  if (/^systemctl$/i.test(rawName)) {
+    const h = hostOf(S);
+    if (h.os.platform !== 'Unix') throw notFound(rawName);
+    const args = (node.args || []).map(a => a.k === 'param' ? '-' + a.n + (a.v !== undefined ? ':' + toStr(evArg(sc, a.v)) : '') : a.k === 'arg' ? toStr(evArg(sc, a.v)) : '');
+    const verb = (args.find(a => !a.startsWith('-')) || '').toLowerCase();
+    const units = args.filter(a => !a.startsWith('-')).slice(1).map(u => u.replace(/\.service$/i, ''));
+    const quiet = args.includes('--quiet') || args.includes('-q');
+    const svc = u => (h.services || []).find(x => x.Name.toLowerCase() === u.toLowerCase());
+    let out = [], code = 0;
+    if (verb === 'is-active' || verb === 'is-enabled') {
+      if (!units.length) { out = ['Too few arguments.']; code = 1; }
+      for (const u of units) {
+        const x = svc(u);
+        const st = verb === 'is-active'
+          ? (x ? (x.Status === 'Running' ? 'active' : 'inactive') : 'inactive')
+          : (x ? (x.StartType === 'Disabled' ? 'disabled' : 'enabled') : 'not-found');
+        if (!/^(active|enabled)$/.test(st)) code = verb === 'is-active' ? 3 : 1;
+        if (!quiet) out.push(st);
+      }
+    } else {
+      out = [`Unknown command verb '${verb}'.`]; code = 1;
+    }
+    PW.ev(S.L, 'native', { host: S.host, cmd: 'systemctl ' + args.join(' '), code });
+    S.rootScope.set('LASTEXITCODE', code);
+    S.lastOk = code === 0;
+    return out;
   }
   if (/^pwsh(\.exe)?$/i.test(rawName)) {
     const b = bindArgs(sc, node);
@@ -5034,16 +5182,19 @@ function runCmd(sc, node, input) {
     }
     throw new PSError(`The term '${rawName}' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again.`, { cmd: rawName, id: 'CommandNotFoundException' });
   }
+  // Cmdlets propres à Windows : absentes de PowerShell 7 sous Linux (WEB01)
+  if (WIN_ONLY.has(key) && !isWinHost(S.L, S.host)) throw notFound(rawName);
   const b = bindArgs(sc, node);
   S.lastOk = true;
   return c.f(S, b, input, sc) || [];
 }
+const WIN_ONLY = new Set(['get-service', 'start-service', 'stop-service', 'restart-service', 'set-service', 'get-ciminstance', 'get-scheduledtask', 'register-scheduledtask']);
 
 function invokeScriptFile(sc, scriptPath, node, input, dotSource) {
   const S = sc.S;
   const fp = normPath(S.L, S.host, scriptPath, S.cwd);
   const txt = fsRead(S.L, S.host, fp, S.cwd);
-  if (txt == null) throw new PSError(`The term '${scriptPath}' is not recognized because '${fp}' does not exist.`, { cmd: scriptPath });
+  if (txt == null) throw new PSError(`The term '${scriptPath}' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again.`, { cmd: scriptPath, id: 'CommandNotFoundException' });
   checkPolicyForFile(S, fp, txt, scriptPath);
   const body = parseScript(txt);
   const extraSw = new Set((body.params || []).filter(p => p.isSwitch).map(p => p.name.toLowerCase()));
@@ -5070,9 +5221,11 @@ function errText(e) {
       '     | ' + e.message,
     ].join('\n');
   }
-  const head = (e && e.cmd ? e.cmd + ': ' : '') + (e && e.message ? e.message : String(e));
+  const exType = { RuntimeException: 'RuntimeException', ScriptHalted: 'Exception' };
+  const prefix = e && e.cmd ? e.cmd + ': ' : (e && exType[e.id] ? exType[e.id] + ': ' : '');
+  const head = prefix + (e && e.message ? e.message : String(e));
   if (e && e.graph && e.status) {
-    return [head, `Status: ${e.status}`, `ErrorCode: ${e.code}`].join('\n');
+    return [head, '', `Status: ${e.status}`, `ErrorCode: ${e.code}`].join('\n');
   }
   return head;
 }
@@ -5231,19 +5384,39 @@ function help(S, line) {
   return 'Utilise Get-Help <Cmdlet> -Examples, Get-Command -Noun AD* ou <Cmdlet> | Get-Member.';
 }
 
-function classify(line) {
-  const t = String(line || '');
-  if (/^(ParserError:|Line \||\s+\d+ \||\s+\||Status: [45]|ErrorCode: |[A-Za-z][\w.-]+: .*(cannot|failed|not recognized|not found|denied|invalid|missing|insufficient|disabled|tampered|expired))/i.test(t)) return 'err';
-  if (/^What if: /i.test(t)) return 'chg';
-  if (/^WARNING: /i.test(t)) return 'chg';
-  if (/^VERBOSE: /i.test(t)) return 'sys';
-  if (/^(Welcome to Microsoft Graph!|Signature verified|Valid\b)/i.test(t)) return 'okk';
-  if (/^\[Simulation\]/.test(t)) return 'sys';
-  return null;
+// Couleurs de $PSStyle (PowerShell 7.2+) : en-têtes de tableau en vert, erreurs en rouge, avertissements en jaune.
+// Les en-têtes sont repérés par decorate() avec un espace sans chasse (U+200B) invisible à l'écran.
+const HD = '\u200b';
+function decorate(out) {
+  if (!out || out.indexOf('\n-') < 0 && out.indexOf('\n ') < 0) return out;
+  const ls = out.split('\n');
+  for (let i = 1; i < ls.length; i++) {
+    const d = ls[i], h = ls[i - 1];
+    if (!/^[ -]*-[ -]*$/.test(d) || !h.trim() || h.startsWith(HD)) continue;
+    // chaque groupe de tirets commence sous un mot de l'en-tête
+    let ok = true;
+    d.replace(/-+/g, (m, k) => { if (!h[k] || h[k] === ' ') ok = ok && h.slice(k, k + m.length).trim().length > 0; return m; });
+    if (ok) { ls[i - 1] = HD + h; ls[i] = HD + d; }
+  }
+  return ls.join('\n');
 }
 
-// Topologie SVG interactive de l'infrastructure hybride Aurora (viewBox="0 0 760 300")
-const TOPO_LEGEND = '<span class="pw-leg"><i class="paw"></i>PAW PowerShell 7.5</span><span class="pw-leg"><i class="win"></i>WinRM / CIM (5985)</span><span class="pw-leg"><i class="ssh"></i>SSH PowerShell 7 (22)</span><span class="pw-leg"><i class="cloud"></i>HTTPS Graph REST (443)</span>';
+function classify(line) {
+  const t = String(line || '');
+  if (t.startsWith(HD)) return 'pshd';
+  if (/^(ParserError:|Line \||\s+\d+ \||\s+\||Status: [45]|ErrorCode: |Check the spelling of the name|[A-Za-z][\w.-]+: .*(cannot|failed|not recognized|not found|denied|invalid|missing|insufficient|disabled|tampered|expired|attempted|must|unable|already exists|does not exist|needed|privileges|unsupported|not supported|not valid))/i.test(t)) return 'pserr';
+  if (/^(RuntimeException|Exception|\[[\w.-]+\] Connecting to remote server|\[[\w.-]+\] The background process)/.test(t)) return 'pserr';
+  if (/^What if: /i.test(t)) return 'chg';
+  if (/^WARNING: /i.test(t)) return 'chg';
+  if (/^VERBOSE: /i.test(t)) return 'chg';
+  if (/^(Welcome to Microsoft Graph!|Signature verified|Valid\b)/i.test(t)) return 'okk';
+  if (/^\[Simulation\]/.test(t)) return 'sys';
+  return 'pso'; // sortie ordinaire : évite la coloration « diff » par défaut des lignes « -a--- »
+}
+
+// Topologie SVG interactive de l'infrastructure hybride Aurora (viewBox="0 0 760 300").
+// Classes préfixées (k-*, l-*) : « cloud », « win »… sont déjà stylés par le kit commun.
+const TOPO_LEGEND = '<span class="pw-leg"><i class="k-paw"></i>PAW PowerShell 7.5</span><span class="pw-leg"><i class="k-win"></i>WinRM / CIM (5985)</span><span class="pw-leg"><i class="k-ssh"></i>SSH PowerShell 7 (22)</span><span class="pw-leg"><i class="k-cloud"></i>HTTPS Graph REST (443)</span>';
 
 function drawTopo(svgEl, lab, L, selectedRouter, ROUTER_SVG, esc) {
   if (!svgEl) return;
@@ -5252,39 +5425,37 @@ function drawTopo(svgEl, lab, L, selectedRouter, ROUTER_SVG, esc) {
   const adLocked = L.ad.users.filter(u => u.lockedOut).length;
   const box = (x, y, w, h, title, sub, kind, rAttr) => {
     const active = rAttr && rAttr.toUpperCase() === sel;
-    return `<g class="pw-tnode ${kind} ${active ? 'sel' : ''}" ${rAttr ? `data-r="${esc(rAttr)}" style="cursor:pointer"` : ''}>
+    return `<g class="pw-tnode k-${kind} ${active ? 'sel' : ''}" ${rAttr ? `data-r="${esc(rAttr)}" style="cursor:pointer"` : ''}>
       <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>
-      <text x="${x + 12}" y="${y + 21}" class="pw-tt">${esc(title)}</text>
-      <text x="${x + 12}" y="${y + 38}" class="pw-ts">${esc(sub)}</text>
+      <text x="${x + 12}" y="${y + 22}" class="pw-tt">${esc(title)}</text>
+      <text x="${x + 12}" y="${y + 39}" class="pw-ts">${esc(sub)}</text>
     </g>`;
   };
   const rKeys = Object.keys((lab && lab.routers) || { 'ADM-QL01': {} });
   const rTag = name => rKeys.find(k => k.toUpperCase() === name.toUpperCase()) || null;
+  const down = h => (L.hosts[h] && L.hosts[h].services || []).filter(s => s.StartType === 'Automatic' && s.Status !== 'Running').length;
+  const subOf = (h, base) => { const n = down(h); return n ? `${base} · ${n} svc arrêté${n > 1 ? 's' : ''}` : base; };
 
   svgEl.innerHTML = `
-    <defs>
-      <marker id="pwArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-        <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/>
-      </marker>
-    </defs>
     <g class="pw-tlinks">
-      <line x1="190" y1="150" x2="310" y2="56" class="win"/>
-      <line x1="190" y1="150" x2="310" y2="124" class="win"/>
-      <line x1="190" y1="150" x2="310" y2="192" class="win"/>
-      <line x1="190" y1="150" x2="310" y2="256" class="ssh"/>
-      <line x1="190" y1="132" x2="555" y2="85" class="cloud ${gOk ? 'on' : ''}"/>
-      <line x1="480" y1="56" x2="555" y2="95" class="sync" stroke-dasharray="4 3"/>
+      <line x1="192" y1="150" x2="300" y2="50" class="l-win"/>
+      <line x1="192" y1="150" x2="300" y2="118" class="l-win"/>
+      <line x1="192" y1="150" x2="300" y2="186" class="l-win"/>
+      <line x1="192" y1="150" x2="300" y2="254" class="l-ssh"/>
+      <path d="M107 118 V12 H662 V40" fill="none" class="l-cloud ${gOk ? 'on' : ''}"/>
+      <line x1="470" y1="50" x2="580" y2="66" class="l-sync"/>
     </g>
-    <text x="236" y="84" class="pw-tlbl">WinRM 5985</text>
-    <text x="236" y="236" class="pw-tlbl">SSH 22</text>
-    <text x="502" y="66" class="pw-tlbl">Entra Connect</text>
-    ${box(22, 115, 168, 68, 'ADM-QL01 (PAW)', `pwsh 7.5 · ${PW.effectiveExecutionPolicy(L, 'ADM-QL01')}`, 'paw', rTag('ADM-QL01'))}
-    ${box(310, 26, 170, 54, 'SRV-AD01', `DC aurora.local · ${L.ad.users.length} cpt${adLocked ? ' (' + adLocked + ' verr.)' : ''}`, 'win', rTag('SRV-AD01'))}
-    ${box(310, 94, 170, 54, 'SRV-FILE01', 'SMB \\\\SRV-FILE01\\IT', 'win', rTag('SRV-FILE01'))}
-    ${box(310, 162, 170, 54, 'SRV-APP01', 'Billetterie & ERP Bridge', 'win', rTag('SRV-APP01'))}
-    ${box(310, 230, 170, 52, 'WEB01 (Debian 13)', 'Intranet · PowerShell SSH', 'ssh', rTag('WEB01'))}
-    ${box(555, 55, 185, 86, 'Entra ID / Graph API', gOk ? `Connecté (${L.graph.scopes.length} scopes)` : 'aurora-sport.fr (déconnecté)', gOk ? 'cloud on' : 'cloud', null)}
-    ${box(555, 175, 185, 76, 'SecretVault & Certs', `${L.vaults.length} coffre(s) · CodeSigning`, 'sec', null)}
+    <text x="200" y="104" class="pw-tlbl">WinRM 5985</text>
+    <text x="218" y="230" class="pw-tlbl">SSH 22</text>
+    <text x="300" y="10" class="pw-tlbl">HTTPS 443 · Microsoft Graph</text>
+    <text x="482" y="44" class="pw-tlbl">Entra Connect</text>
+    ${box(22, 118, 170, 64, 'ADM-QL01 (PAW)', `pwsh 7.5 · ${PW.effectiveExecutionPolicy(L, 'ADM-QL01')}`, 'paw', rTag('ADM-QL01'))}
+    ${box(300, 24, 170, 52, 'SRV-AD01', `DC · ${L.ad.users.length} comptes${adLocked ? ' · ' + adLocked + ' verr.' : ''}`, 'win', rTag('SRV-AD01'))}
+    ${box(300, 92, 170, 52, 'SRV-FILE01', subOf('SRV-FILE01', 'Partages SMB'), 'win', rTag('SRV-FILE01'))}
+    ${box(300, 160, 170, 52, 'SRV-APP01', subOf('SRV-APP01', 'Billetterie · ERP'), 'win', rTag('SRV-APP01'))}
+    ${box(300, 228, 170, 52, 'WEB01', 'Debian 13 · pwsh sur SSH', 'ssh', rTag('WEB01'))}
+    ${box(580, 40, 165, 74, 'Entra ID', gOk ? `Graph connecté · ${L.graph.scopes.length} portée${L.graph.scopes.length > 1 ? 's' : ''}` : 'Graph : non connecté', gOk ? 'cloud on' : 'cloud', null)}
+    ${box(580, 186, 165, 64, 'Coffres et certificats', `${L.vaults.length} coffre(s) · CodeSigning`, 'sec', null)}
   `;
 }
 
@@ -5362,7 +5533,7 @@ PW.engine = G.ENGINE = {
   createLab,
   api,
   session,
-  exec: (S, line) => exec(S, line),
+  exec: (S, line) => { const r = exec(S, line); if (r && r.out) r.out = decorate(r.out); return r; },
   prompt,
   complete,
   help,
@@ -5373,7 +5544,7 @@ PW.engine = G.ENGINE = {
     const g = L.graph && L.graph.connected ? ' · MgGraph OK' : '';
     return { ok: true, label: `pwsh 7.5 · ${ep}${g}` };
   },
-  termBanner: 'PowerShell 7.5.4 (ADM-QL01 · PAW Aurora). Tab pour compléter, ↑↓ historique, Get-Help <Cmdlet> -Examples.',
+  termBanner: 'PowerShell 7.5.4\nTab complète, ↑↓ rappelle l’historique, Get-Help <Cmdlet> -Examples montre des exemples.',
   consoles: L => {
     const all = PW.consoleDefs ? PW.consoleDefs(L) : [];
     const want = L && L.spec && Array.isArray(L.spec.consoles) ? L.spec.consoles : null;

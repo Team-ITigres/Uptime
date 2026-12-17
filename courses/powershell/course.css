@@ -255,28 +255,30 @@
   height: .75em;
   background: var(--pw-accent);
 }
-.pw-leg i[class=paw] { background: var(--pw-warn); }
-.pw-leg i[class=ssh] { background: var(--pw-good); }
-.pw-leg i[class=cloud] { background: var(--pw-purple); }
+.pw-leg i.k-paw { background: var(--pw-warn); }
+.pw-leg i.k-ssh { background: var(--pw-good); }
+.pw-leg i.k-cloud { background: var(--pw-purple); }
 .pw-tnode rect {
   fill: var(--pw-panel);
   stroke: var(--pw-accent);
   stroke-width: 1.4;
 }
-.pw-tnode[class~=paw] rect { stroke: var(--pw-warn); }
-.pw-tnode[class~=ssh] rect { stroke: var(--pw-good); }
-.pw-tnode[class~=cloud] rect { stroke: var(--pw-purple); }
+.pw-tnode.k-paw rect { stroke: var(--pw-warn); }
+.pw-tnode.k-ssh rect { stroke: var(--pw-good); }
+.pw-tnode.k-cloud rect { stroke: var(--pw-purple); stroke-dasharray: 5 4; }
+.pw-tnode.k-cloud.on rect { stroke-dasharray: none; }
+.pw-tnode.k-sec rect { stroke: var(--pw-muted); }
 .pw-tnode[class~=sel] rect, .pw-tnode[data-r]:hover rect {
   stroke-width: 3;
   fill: var(--pw-surface);
 }
 .pw-tnode .pw-tt { fill: var(--pw-ink); font: 700 12px system-ui; }
 .pw-tnode .pw-ts { fill: var(--pw-muted); font: 10px system-ui; }
-.pw-tlinks line { stroke: var(--pw-accent); stroke-width: 1.6; }
-.pw-tlinks [class=ssh] { stroke: var(--pw-good); }
-.pw-tlinks [class~=cloud] { stroke: var(--pw-purple); stroke-dasharray: 6 4; }
-.pw-tlinks [class~=on] { stroke-dasharray: none; stroke-width: 3; }
-.pw-tlinks [class=sync] { stroke: var(--pw-muted); }
+.pw-tlinks :is(line,path) { stroke: var(--pw-accent); stroke-width: 1.6; }
+.pw-tlinks .l-ssh { stroke: var(--pw-good); }
+.pw-tlinks .l-cloud { stroke: var(--pw-purple); stroke-dasharray: 6 4; }
+.pw-tlinks .l-cloud.on { stroke-dasharray: none; stroke-width: 2.6; }
+.pw-tlinks .l-sync { stroke: var(--pw-muted); stroke-dasharray: 4 3; }
 .pw-tlbl {
   font: 600 10px system-ui;
   fill: var(--pw-ink);
@@ -294,3 +296,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pw-game button { transition: none; }
 }
+
+/* Terminal PowerShell 7 : couleurs par défaut de $PSStyle (en-têtes vert vif, erreurs rouge vif) */
+.u-tscreen .pshd { color: #5fe08a; font-weight: 600; }
+.u-tscreen .pserr { color: #ff7a7a; }

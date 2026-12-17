@@ -35,7 +35,7 @@ const SOL_2 = {
     '$incidents | Select-Object PSComputerName, Name, DisplayName, Status, StartType | Export-Csv -Path C:\\Reports\\services-arretes.csv -NoTypeInformation',
     'Invoke-Command -ComputerName SRV-FILE01 -ScriptBlock { Start-Service -Name AuroraSyncAgent }',
     'Invoke-Command -ComputerName SRV-APP01 -ScriptBlock { Start-Service -Name AuroraErpBridge }',
-    '$webStatus = Invoke-Command -Session $sLinux -ScriptBlock { Get-Service nginx, aurora-api }',
+    '$webStatus = Invoke-Command -Session $sLinux -ScriptBlock { systemctl is-active nginx aurora-api }',
     'Get-CimInstance -ClassName Win32_LogicalDisk -ComputerName SRV-AD01, SRV-FILE01, SRV-APP01, SRV-NPS01 | Select-Object PSComputerName, DeviceID, @{Name="FreeGB";Expression={[math]::Round($_.FreeSpace / 1GB, 1)}}, @{Name="FreePct";Expression={[math]::Round(($_.FreeSpace / $_.Size) * 100, 1)}} | Export-Csv -Path C:\\Reports\\disques-infra.csv -NoTypeInformation',
   ].join('\n')
 };
@@ -228,7 +228,8 @@ foreach ($srv in @('SRV-AD01', 'SRV-FILE01', 'SRV-APP01', 'SRV-NPS01')) {
 }
 
 $webSvcs = Invoke-Command -HostName WEB01 -UserName quentin -ScriptBlock {
-    @(Get-Service nginx, aurora-api | Where-Object Status -ne 'Running').Count
+    systemctl is-active --quiet nginx aurora-api
+    $LASTEXITCODE
 }
 $rows += [PSCustomObject]@{
     Composant = 'WEB01'
@@ -396,7 +397,7 @@ G.LABS = [
     hints: [
       'Ouvre un tableau de sessions WinRM réutilisables : <code>$sWin = New-PSSession -ComputerName SRV-AD01,SRV-FILE01,SRV-APP01,SRV-NPS01</code>. Chaque objet retourné par <code>Invoke-Command -Session $sWin</code> porte automatiquement la propriété <code>PSComputerName</code>.',
       'Exporte <code>C:\\Reports\\services-arretes.csv</code> <b>avant</b> de relancer les deux services tombés (<code>AuroraSyncAgent</code> et <code>AuroraErpBridge</code>).',
-      '<code>WEB01</code> tourne sous Debian 13 : WinRM (port 5985) y est fermé. Utilise le paramètre SSH de PowerShell 7 : <code>Invoke-Command -HostName WEB01 -UserName quentin -ScriptBlock { Get-Service nginx, aurora-api }</code>.',
+      '<code>WEB01</code> tourne sous Debian 13 : WinRM (port 5985) y est fermé. Utilise le paramètre SSH de PowerShell 7 : <code>Invoke-Command -HostName WEB01 -UserName quentin -ScriptBlock { systemctl is-active nginx aurora-api }</code>. Get-Service n’existe que sous Windows : sur Debian, c’est systemd qui répond (<code>active</code> ou <code>inactive</code>).',
       'Pour les disques via WS-Man : <code>Get-CimInstance -ClassName Win32_LogicalDisk -ComputerName SRV-AD01,SRV-FILE01,SRV-APP01,SRV-NPS01</code> puis calcule <code>@{Name="FreeGB";Expression={[math]::Round($_.FreeSpace / 1GB, 1)}}</code>. Calcule aussi <code>FreePct</code> en arrondissant <code>($_.FreeSpace / $_.Size) * 100</code> à une décimale.',
     ],
     solution: SOL_2,
@@ -608,7 +609,7 @@ G.LABS = [
       },
     ],
     hints: [
-      'Attention : dans <code>Cert:\\CurrentUser\\My</code>, il y a deux certificats CodeSigning dont un expiré en 2024 ! Filtre avec <code>Where-Object { $_.NotAfter -gt (Get-Date) }</code> avant d\'appeler <code>Set-AuthenticodeSignature</code>.',
+      'Attention : dans <code>Cert:\\CurrentUser\\My</code>, il y a deux certificats CodeSigning, dont un déjà expiré. Affiche <code>Subject,NotAfter</code> pour les distinguer, puis Filtre avec <code>Where-Object { $_.NotAfter -gt (Get-Date) }</code> avant d\'appeler <code>Set-AuthenticodeSignature</code>.',
       'Si tu modifies une seule ligne de <code>Sync-LegacyErp.ps1</code> <i>après</i> l\'avoir signé, son statut passe à <code>HashMismatch</code> et <code>AllSigned</code> bloquera son exécution. Signe toujours en dernier.',
       'Pour JEA sur <code>SRV-AD01</code>, utilise <code>Invoke-Command -ComputerName SRV-AD01 -ScriptBlock { ... }</code> (ou <code>Enter-PSSession SRV-AD01</code>). Crée d\'abord <code>Helpdesk.psrc</code> avec <code>New-PSRoleCapabilityFile</code>, puis <code>AuroraHelpdesk.pssc</code> avec <code>New-PSSessionConfigurationFile</code>.',
       'Dans <code>New-PSSessionConfigurationFile</code>, passe <code>-SessionType RestrictedRemoteServer -RunAsVirtualAccount -TranscriptDirectory C:\\Logs\\JEA -RoleDefinitions @{ "AURORA\\GRP-JEA-Helpdesk" = @{ RoleCapabilities = "Helpdesk" } }</code> puis appelle <code>Register-PSSessionConfiguration -Name AuroraHelpdesk -Path ... -Force</code>.',

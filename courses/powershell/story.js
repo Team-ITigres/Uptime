@@ -3,7 +3,7 @@
 const labs = G.LABS;
 const badges = ['Le bon type','Quatre serveurs et un pingouin','Bienvenue chez Aurora','Fonction de confiance','Périmètre signé','Mémoire de l’annuaire','Cap sur Entra','Le bulletin de 6 h 30'];
 G.COURSE = {
-  termBanner: G.PW.engine.termBanner + ' Pour écrire un script, saisis Set-Content -Path fichier.ps1 -Value @\' puis les lignes du script et enfin \'@ seul sur sa ligne. #annuler abandonne la saisie.',
+  termBanner: G.PW.engine.termBanner + '\nScript : Set-Content -Path x.ps1 -Value @\' , tes lignes, puis \'@ seul (#annuler abandonne).',
   ach: labs.map((l,i) => ['powershell-succes-' + l.n, badges[i], 'Valider la mission « ' + l.title + ' ».']),
   missionAch: Object.fromEntries(labs.map(l => [l.id,'powershell-succes-' + l.n]))
 };
@@ -28,8 +28,8 @@ chapter('Le rapport que personne ne veut refaire',9,
 say('Une capture de trop',ps`<p>Léa t’envoie une capture du Gestionnaire des tâches. « C’était avant ou après le redémarrage ? » Silence. Au même moment, Karim réclame les cinq plus gros consommateurs de mémoire. À la boutique, Thomas attend qu’on débloque sa session. Tu pourrais ouvrir trois outils, recopier cinq nombres et rejoindre la réunion. Demain, la question reviendra.</p>
 <p>Tu prends place sur <b>ADM-QL01</b>, le poste d’administration de Quentin. L’objectif de la matinée est de laisser à Léa une procédure qu’elle pourra relancer, avec le nom de la machine, une unité et un résultat vérifiable. À la fin du parcours, la relève trouvera un bulletin complet à 6 h 30.</p>`),
 quiz('L’écran montre quatre colonnes. Qu’est-ce que la commande suivante peut recevoir après une barre verticale ?',
-['Exactement quatre chaînes','Un objet avec d’autres propriétés','Une image du tableau'],1,
-'Entre commandes PowerShell, le pipeline transporte généralement des objets. La vue choisie pour le terminal masque souvent des propriétés. Une capture fige uniquement les caractères visibles.',true),
+['Des chaînes de texte, une par ligne affichée','Un objet avec d’autres propriétés','Seulement les quatre propriétés visibles'],1,
+'Entre commandes PowerShell, le pipeline transporte des objets complets. La vue du terminal n’en montre que quelques propriétés, mais toutes restent disponibles pour la commande suivante. Le texte n’est produit qu’à l’affichage final.',true),
 say('Lire l’invite avant de commencer',ps`<p><code>PS C:\Scripts&gt;</code> indique le dossier courant. Il ne garantit ni ton identité ni la machine ciblée. Le programme <code>pwsh</code> lance PowerShell 7. Sous Windows, <code>powershell.exe</code> désigne Windows PowerShell, une autre édition qui peut charger des modules différents. Une tâche qui réussit dans ton profil peut donc échouer sur le serveur.</p>
 ${code('$PSVersionTable\nGet-Location\nGet-Command -Noun Service')}
 <p>La table de version permet de vérifier l’édition et la version du moteur. Une commande PowerShell suit souvent le modèle <b>Verbe-Nom</b>. <code>Get</code> lit, <code>Set</code> modifie, <code>New</code> crée. <code>Get-Command</code> cherche dans les commandes disponibles. Un nom trouvé ne garantit pas les droits pour l’exécuter.</p>`),
@@ -40,8 +40,8 @@ term('Première prise en main','Consulte l’aide de Get-Service.','Get-Help Get
 (L,a)=>a.ev(L,'help',e=>/^Get-Service$/i.test(e.target)),'Passe le nom de la commande après Get-Help. Le paramètre -Examples cible les cas d’usage.',
 'Tu as interrogé la bonne fiche. Get-Service seul aurait demandé un inventaire.'),
 quiz('Quelle commande cherche les commandes dont le nom métier est Service ?',
-['Get-Service','Get-Command -Noun Service','Set-Service'],1,
-'Le paramètre -Noun sélectionne la partie située après le tiret. Get-Service interroge le gestionnaire de services et Set-Service modifie une configuration.'),
+['Get-Command -Noun Service','Get-Command -Verb Service','Get-Help Service'],0,
+'Le paramètre -Noun filtre la partie située après le tiret. -Verb filtre la partie située avant, comme Get ou Set. Get-Help cherche des rubriques d’aide, sans filtrer les commandes par leur nom.'),
 recap('Vérifie l’édition de PowerShell et le dossier actif.','Cherche le verbe et le nom avec Get-Command.','Ouvre les exemples avant d’essayer un paramètre inconnu.')
 ],[
 ['Quel exécutable lance PowerShell 7 ?','pwsh ou pwsh.exe sous Windows.'],
@@ -94,8 +94,8 @@ say('Nom, valeur et guillemets',`<p>Une chaîne entre apostrophes conserve le te
 ${code("$site = 'Stade'\n$s = Get-Service -Name WinRM\n'$site'\n\"$site • $($s.Name) • $($s.Status)\"")}
 <p>Le signe <code>=</code> affecte une valeur. Une condition utilise <code>-eq</code>. Pour une valeur absente, écris <code>$null -eq $valeur</code>. Placer la collection à gauche d’une comparaison peut renvoyer les éléments correspondants au lieu du booléen que tu attendais.</p>`),
 quiz('Que fait <code>\'$site\'</code> lorsque $site contient Stade ?',
-['Affiche littéralement $site','Développe la variable','Vide la variable'],0,
-'Les apostrophes protègent le texte. Les guillemets doubles permettent le développement. Aucun de ces deux délimiteurs ne réalise une affectation.'),
+['Affiche littéralement $site','Affiche Stade','Affiche Stade entre apostrophes'],0,
+'Les apostrophes délimitent une chaîne littérale : PowerShell n’y développe aucune variable et n’affiche pas les délimiteurs. Avec des guillemets doubles, $site serait remplacé par Stade.'),
 say('Faire une décision par objet',`<p>Le service manuel d’un outil de sauvegarde peut légitimement être arrêté. Un service automatique arrêté appelle une vérification. Exprime les deux conditions ensemble et conserve le nom technique pour la suite.</p>
 ${code(ps`$n = 0
 foreach ($s in $services) {
@@ -138,8 +138,8 @@ say('Où s’exécute cette accolade ?',ps`<p>Sofiane a besoin d’une vue d’e
 ${code(ps`Invoke-Command -ComputerName SRV-FILE01 -ScriptBlock { Get-Service -Name AuroraSyncAgent }`)}
 <p>Le service est lu sur SRV-FILE01. Le résultat revient sous une forme sérialisée, généralement avec <code>PSComputerName</code>. Il conserve ses propriétés utiles mais perd souvent ses méthodes vivantes. Une opération sur un service doit donc être exécutée sur le serveur qui l’héberge.</p>`),
 quiz('Tu envoies un résultat distant à Start-Service sur ton poste. Où le démarrage risque-t-il d’être tenté ?',
-['Sur le poste local','Sur toutes les machines du domaine','Toujours sur la machine d’origine'],0,
-'La commande locale travaille localement et peut aussi refuser l’objet désérialisé. PSComputerName fournit une provenance, sans créer de routage automatique. Place Start-Service dans le bloc distant.'),
+['Sur le poste local','Sur la machine indiquée par PSComputerName','Sur le serveur de la dernière session ouverte'],0,
+'La commande locale travaille localement et peut aussi refuser l’objet désérialisé. PSComputerName indique une provenance sans créer de routage automatique, et une session ouverte ne sert qu’aux commandes qui la reçoivent. Place Start-Service dans le bloc distant.'),
 quiz('Sur ADM-QL01, $nom contient AuroraSyncAgent. Comment passer sa valeur à Get-Service dans le bloc distant ?',
 ['Écrire $nom dans le bloc et ouvrir une PSSession','Écrire $using:nom dans le bloc','Écrire $global:nom dans le bloc'],1,
 '$using:nom transmet au bloc distant la valeur du poste appelant. Une PSSession conserve les variables créées sur le serveur et un $nom ordinaire y est recherché. $global:nom vise la portée globale de la session distante, où une variable homonyme peut même avoir une autre valeur.',true),
@@ -154,8 +154,8 @@ $ko | Select-Object PSComputerName,Name,Status,StartType | Export-Csv -Path C:\R
 <p>Filtre côté serveur pour limiter le trafic. Vérifie que les quatre cibles ont répondu. Une machine injoignable et une machine sans anomalie peuvent toutes deux produire zéro ligne métier. Ferme les sessions devenues inutiles avec <code>Remove-PSSession -Session $s</code>.</p>`),
 say('WEB01 parle SSH',ps`<p>Pour Debian, emploie <code>-HostName</code> et <code>-UserName</code>. PowerShell Remoting sur SSH suppose le client, le serveur SSH et le sous-système PowerShell configuré sur la cible. Une simple connexion SSH interactive ne prouve pas que le sous-système fonctionne. Vérifie l’identité de l’hôte selon la procédure de l’équipe.</p>
 ${code(ps`$web = New-PSSession -HostName WEB01 -UserName quentin
-Invoke-Command -Session $web -ScriptBlock { Get-Service nginx,aurora-api }`)}
-<div class="tip">Le laboratoire fournit une adaptation de Get-Service sur WEB01. La commande native Get-Service est propre à Windows. Sur Debian avec systemd, utilise par exemple <code>systemctl is-active nginx</code> sur la cible et traite son code de sortie. Le texte d’un utilitaire natif ne fournit pas automatiquement les propriétés d’un service Windows.</div>`),
+Invoke-Command -Session $web -ScriptBlock { systemctl is-active nginx aurora-api; $LASTEXITCODE }`)}
+<div class="tip">Get-Service est propre à Windows : sur Debian, PowerShell ne la connaît pas. Interroge systemd avec <code>systemctl is-active</code>, qui écrit <code>active</code> ou <code>inactive</code> pour chaque unité, et lis son code de sortie dans <code>$LASTEXITCODE</code> (0 si toutes sont actives). Ce texte ne porte pas les propriétés d’un objet service Windows.</div>`),
 term('Le bon transport','Ouvre une session PowerShell sur WEB01 en SSH.','$web = New-PSSession -HostName WEB01 -UserName quentin',
 (L,a)=>a.ev(L,'pssession',e=>e.host==='WEB01'&&e.transport==='SSH'),'Le paramètre -HostName sélectionne SSH. Utilise le compte quentin.',
 'La session SSH est établie. Tu peux conserver sa référence pour un second appel.'),
@@ -245,7 +245,7 @@ $upn = "$sam@aurora-sport.fr"
 Get-ADUser -Filter "SamAccountName -eq '$sam'" -ErrorAction Stop`)}
 <p>Le <b>SamAccountName</b> est l’identifiant court. Le <b>UserPrincipalName</b> inclut le suffixe de connexion. Un <code>-Filter</code> sans correspondance ne produit aucune ligne, alors qu’une identité introuvable passée à <code>-Identity</code> signale une erreur. Les valeurs du lot sont contrôlées. En production, valide les caractères avant toute construction de filtre et traite les homonymes à partir d’un identifiant RH stable.</p>`),
 quiz('Une requête de recherche échoue faute de droits. Que doit faire le traitement de création ?',[
-'Considérer que le compte manque','Poursuivre en masquant le message','Suspendre la ligne et enregistrer l’échec'],2,
+'Considérer que le compte manque','Relancer la recherche avec -ErrorAction SilentlyContinue','Suspendre la ligne et enregistrer l’échec'],2,
 'Une lecture refusée ne permet aucune conclusion sur l’existence du compte. Forcer la création risque une collision. Une erreur masquée rendrait le bilan trompeur.'),
 say('De la ligne RH à la cible AD',ps`<p>L’unité d’organisation est un conteneur. Le groupe porte ici l’accès métier. Ranger Camille sous Logistique ne lui donne aucune adhésion. Déclare une correspondance approuvée et rejette une clé inconnue. Le chemin du conteneur est un nom distinctif, du plus précis jusqu’aux composants du domaine.</p>
 ${code(ps`$groupes = @{ Logistique='GRP-Logistique'; Boutique='GRP-Boutique'; Billetterie='GRP-Billetterie' }
@@ -285,8 +285,8 @@ ${code(ps`function Get-AuroraLabel {
 'SRV-AD01','SRV-NPS01' | Get-AuroraLabel`)}
 <p>Avec <code>ValueFromPipelineByPropertyName</code>, la liaison cherche une propriété portant le nom du paramètre ou un alias compatible. Pour un flux de chaînes, la liaison par valeur suffit. Ajoute un ValidateSet si le mandat est limité à une liste connue de serveurs.</p>`),
 quiz('Une erreur de lecture apparaît en rouge. Le bloc catch s’exécutera-t-il forcément ?',
-['Oui, la couleur suffit','Non, certaines erreurs laissent la commande continuer','Seulement dans une fonction nommée Test'],1,
-'PowerShell distingue les erreurs avec arrêt et les erreurs sans arrêt. catch reçoit les erreurs avec arrêt. Le nom de la fonction et la couleur de la sortie ne changent pas cette règle.',true),
+['Oui, toute erreur affichée déclenche catch','Non, certaines erreurs laissent la commande continuer','Oui, si le bloc try ne contient qu’une commande'],1,
+'PowerShell distingue les erreurs avec arrêt et les erreurs sans arrêt. catch ne reçoit que les erreurs avec arrêt, quel que soit le nombre de commandes dans try. Une erreur sans arrêt s’affiche, puis la commande continue.',true),
 quiz('Tu veux que seule la lecture CIM obligatoire envoie ses erreurs sans arrêt vers catch. Quel réglage choisir ?',
 ['Fixer $ErrorActionPreference à Stop pour tout le script','Passer -ErrorAction SilentlyContinue à la lecture CIM','Passer -ErrorAction Stop à la lecture CIM'],2,
 '-ErrorAction Stop surcharge la préférence pour cette commande et transmet son erreur au bloc catch. Changer $ErrorActionPreference dans le script touche aussi les autres appels de cette portée. SilentlyContinue cache le message et permet à la commande de continuer.',true),
@@ -337,10 +337,10 @@ Set-Secret -Name ErpApiKey -Secret $nouvelleCle -Vault AuroraVault
 $cle = Get-Secret -Name ErpApiKey -Vault AuroraVault`)}
 <p>SecretManagement fournit l’interface et SecretStore le stockage local de cet exercice. La variable <code>$nouvelleCle</code> représente une valeur fournie de manière protégée. Seule la valeur fictive du laboratoire peut être saisie dans sa solution. N’insère aucune donnée réelle dans un historique, un rapport ou une transcription. Évite <code>-AsPlainText</code> sauf nécessité au dernier point d’utilisation.</p>`),
 quiz('Une clé exposée a été déplacée dans un coffre. Quel travail reste indispensable ?',
-['Supprimer la variable locale uniquement','Redémarrer le terminal','Remplacer la valeur exposée et révoquer l’ancienne'],2,
-'Les copies du ticket peuvent toujours donner accès au service. Fermer une session ou effacer une variable ne révoque aucune clé chez le fournisseur.'),
+['Effacer la valeur de l’historique PSReadLine','Restreindre l’accès au coffre à l’équipe IT','Remplacer la valeur exposée et révoquer l’ancienne'],2,
+'Les copies du ticket peuvent toujours donner accès au service. Nettoyer l’historique et durcir le coffre restent utiles, mais ne révoquent aucune clé chez le fournisseur.'),
 quiz('AllSigned est actif sur le poste. Quelle conclusion Hélène peut-elle en tirer ?',
-['Tout script signé est autorisé à administrer les serveurs','PowerShell applique une exigence de signature aux scripts, tandis que les droits restent à vérifier','La signature garantit que le script est sans risque'],1,
+['Tout script signé peut administrer les serveurs','Les scripts doivent être signés, les droits restent à vérifier','La signature garantit que le script est sans risque'],1,
 'AllSigned impose une signature aux scripts locaux comme téléchargés et aide à éviter certaines exécutions accidentelles. Les droits sur les serveurs dépendent de l’identité et de ses autorisations, même pour un script signé. La signature permet de vérifier l’intégrité et d’identifier le signataire, sans valider le comportement du code.',true),
 say('Une politique effective sur Windows',ps`<p>Lis <code>Get-ExecutionPolicy -List</code> pour comprendre les portées. Une stratégie de groupe MachinePolicy ou UserPolicy peut primer sur Process, CurrentUser et LocalMachine. <code>Get-ExecutionPolicy</code> sans argument affiche le résultat effectif. Un paramètre de session ne remplace donc pas une stratégie imposée par l’organisation.</p>
 <div class="duo"><div><h4>RemoteSigned</h4><p>Les scripts marqués comme provenant d’Internet exigent normalement une signature approuvée. Un fichier local peut être non signé.</p></div><div><h4>AllSigned</h4><p>Les scripts locaux sont eux aussi concernés. Un éditeur encore inconnu peut déclencher une demande de confiance.</p></div></div>
@@ -394,8 +394,8 @@ $lot = @($internes) + @($externes)
 $cibles = @($lot | Where-Object { $null -ne $_.LastLogonDate -and $_.LastLogonDate -lt $seuil })`)}
 <p>Une date absente justifie une file de vérification distincte. LastLogonDate représente une valeur issue de lastLogonTimestamp, répliquée avec retard. Elle fournit un indice d’inactivité. Confirme les dossiers sensibles avec les responsables et les autres sources d’activité. La mission utilise trois dossiers déjà approuvés.</p>`),
 quiz('Une nouvelle recrue a un LastLogonDate vide. Où doit aller son dossier ?',[
-'Dans les comptes forcément inactifs','Dans une file de vérification','Dans les suppressions immédiates'],1,
-'Une date absente ne mesure aucune durée. La recrue peut ne jamais avoir ouvert sa première session. La règle des 90 jours exige ici une date connue.'),
+'Dans les inactifs, faute de connexion connue','Dans une file de vérification','Dans les actifs, puisque le compte est récent'],1,
+'Une date absente ne mesure aucune durée. La recrue peut ne jamais avoir ouvert sa première session, et l’âge du compte ne prouve aucune activité. La règle des 90 jours exige ici une date connue.'),
 say('Le nom distinctif va changer',ps`<p>Après un déplacement, l’ancien <code>DistinguishedName</code> ne localise plus l’objet. Écris le CSV pendant que les anciens chemins sont disponibles. En production, ajoute le GUID stable, la description antérieure, le ticket et l’heure de collecte. Protège cet inventaire nominatif et fixe une date de suppression.</p>
 ${code(ps`$cibles | Select-Object Name,SamAccountName,Department,LastLogonDate,DistinguishedName | Export-Csv -Path C:\Reports\ad-inactifs-90j.csv -NoTypeInformation
 Import-Csv -Path C:\Reports\ad-inactifs-90j.csv | Select-Object SamAccountName,DistinguishedName`)}
@@ -444,7 +444,7 @@ ${code(ps`$equipe = Get-MgUser -Filter "department eq 'Événementiel'" -All -Pr
 $equipe | Select-Object DisplayName,UserPrincipalName,UsageLocation`)}
 <p>Inspecte les trois UPN avant de poursuivre. Utilise ensuite Id comme clé des mises à jour. Pour une lecture détaillée en volume, surveille les réponses 429 et respecte le délai Retry-After indiqué par le service. Une relance immédiate en boucle augmente la pression et prolonge le blocage.</p>`),
 quiz('Trois lignes reviennent mais AssignedLicenses manque dans la projection. Quelle conclusion tirer ?',[
-'Les trois personnes sont sans licence','Les licences ont expiré','Il faut demander la propriété avant de décider'],2,
+'Les trois personnes sont sans licence','Graph a tronqué la réponse, il faut ajouter -All','Il faut demander la propriété avant de décider'],2,
 'La projection de Graph peut omettre des champs. -All traite la pagination, tandis que -Property détermine les valeurs à charger. Une donnée absente de la réponse ne justifie aucune attribution.'),
 say('Un emplacement, puis une licence',ps`<p>Le scénario d’écriture utilise <code>User.ReadWrite.All</code>, <code>Group.ReadWrite.All</code>, <code>Organization.Read.All</code> et <code>Application.Read.All</code> dans le modèle de permissions du laboratoire. Pour un déploiement réel, sépare les activités et vérifie les permissions minimales de chaque opération, dont LicenseAssignment.ReadWrite.All pour l’attribution de licences, et les rôles requis.</p>
 ${code(ps`$sku = Get-MgSubscribedSku | Where-Object SkuPartNumber -eq 'SPE_E3'
@@ -500,8 +500,8 @@ $prn = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\SYSTEM' -LogonType Servi
 Register-ScheduledTask -TaskName 'Bilan' -TaskPath '\Aurora\' -Action $act -Trigger $trg -Principal $prn`)}
 <p>Le laboratoire impose SYSTEM sur un poste fictif. En exploitation, choisis une identité de service aux droits limités. SYSTEM dispose de privilèges locaux étendus et se présente généralement au réseau avec le compte ordinateur du domaine. Un lecteur monté dans ta session ne sera pas forcément visible. Utilise un chemin UNC et contrôle les droits de partage et de fichier.</p>`),
 quiz('Le script fonctionne manuellement mais la tâche ne trouve pas le lecteur R:. Quelle vérification faire en premier ?',
-['Contrôler le chemin UNC et les droits de l’identité de tâche','Changer le tri du CSV','Supprimer -NoTypeInformation'],0,
-'Les lecteurs montés appartiennent à un contexte de connexion. Le format ou le tri du fichier ne rendent pas le partage accessible à une autre identité.'),
+['Contrôler le chemin UNC et les droits de l’identité de tâche','Cocher « Exécuter avec les autorisations maximales »','Ajouter -Force à Export-Csv'],0,
+'Les lecteurs montés appartiennent à une session de connexion : l’identité de la tâche ne les voit pas. Élever les privilèges ou forcer l’écriture ne rend pas le partage accessible à cette identité.'),
 quiz('La collecte Graph doit tourner chaque matin sans qu’une personne ouvre de session. Quel accès préparer ?',
 ['Une identité applicative avec les permissions d’application requises et consenties','Les mêmes portées déléguées dans Connect-MgGraph -Scopes, sous SYSTEM','Un certificat pour convertir automatiquement les portées déléguées en permissions d’application'],0,
 'Une permission d’application permet à Graph d’autoriser une requête au nom de l’application sans utilisateur connecté. Les portées déléguées s’exercent au nom d’une personne, dont les droits comptent aussi. Le compte SYSTEM ne reprend pas la session de Quentin. Le certificat authentifie une application mais ne lui accorde aucune permission Graph.',true),
@@ -533,7 +533,7 @@ say('La fiche de relève',ps`<p>La billetterie ouvre dans quelques heures. Léa 
 <ol class="must"><li>Relis la liste des opérations approuvées et les exclusions. Inspecte les symptômes avant de démarrer un service ou de déverrouiller un compte.</li><li>Traite les écarts autorisés, puis réalise une nouvelle collecte. Distingue ce qui a changé de ce qui reste dégradé.</li><li>Publie les deux formats et archive la preuve du passage qui les a réellement produits.</li></ol>
 <p>Une mission repart d’un environnement isolé. Ne présume ni la présence du module écrit plus tôt ni une connexion Graph valide. La stratégie AllSigned est active dès le départ.</p>`),
 quiz('Le HTML est daté de ce matin. Il affiche six composants au lieu des sept attendus. Quel verdict transmettre ?',
-['Conforme si la page s’ouvre','Incomplet, identifier la source absente','Conforme si le CSV existe'],1,
+['Conforme, la date prouve la collecte du matin','Incomplet, identifier la source absente','Conforme si le CSV compte aussi six lignes'],1,
 'La date prouve la fraîcheur du fichier. Le contrôle de couverture exige aussi les sept composants. Un CSV issu de la même collecte peut avoir exactement le même manque.'),
 say('Définir les frontières du script',ps`<p>Déclare <code>SupportsShouldProcess</code> et deux paramètres de destination avec valeurs par défaut. Garde les chemins dans le corps signé ou passe-les explicitement au lancement. Vérifie le contexte Graph avant de lire les abonnements. Dans ce laboratoire, la connexion de lecture peut employer <code>User.Read.All</code> et <code>Organization.Read.All</code>.</p>
 ${code(ps`$bloques = Search-ADAccount -LockedOut -UsersOnly | Where-Object { $_.DistinguishedName -notlike '*OU=Tier0*' }
