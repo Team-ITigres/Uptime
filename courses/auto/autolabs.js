@@ -24,8 +24,8 @@ const SW = (extra = {}) => ({
   SW2: { mgmt: '10.0.0.12', cfg: 'hostname SW2\n' + BASE + (extra.SW2 || '') },
   SW3: { mgmt: '10.0.0.13', cfg: 'hostname SW3\n' + BASE + (extra.SW3 || '') },
 });
-const pos = { CTRL: [150, 150], SW1: [500, 62], SW2: [500, 152], SW3: [500, 242] };
-const ases = [{ label: 'Administration · 10.0.0.0/24', x: 400, y: 4, w: 350, h: 292, cls: 'a1' }];
+const pos = { CTRL: [180, 146], SW1: [500, 64], SW2: [500, 150], SW3: [500, 236] };
+const ases = [{ label: 'Administration · 10.0.0.0/24', x: 420, y: 6, w: 332, h: 288, cls: 'a1' }];
 const V3 = (L, A, ids) => ['SW1', 'SW2', 'SW3'].every(s => ids.every(([id, n]) => A.vlans(L, s)[id] === n));
 const runOk = r => r && !r.check && ['SW1', 'SW2', 'SW3'].every(h => r.hosts[h] && !r.hosts[h].failed && !r.hosts[h].unreachable);
 const VLANSYML = (extra = '') => `---

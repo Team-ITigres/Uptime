@@ -10,10 +10,10 @@ W.toil = (el, o = {}, solve = () => {}) => {
   const N = 300; let done = 0, typo = false, busy = false, auto = false, t0 = null;
   el.innerHTML = `<div class="game toil"><div class="grid">${Array.from({ length: N }, (_, i) => `<button type="button" class="tl" data-i="${i}" aria-label="Switch ${i + 1}"></button>`).join('')}</div><div class="side"><h5>Ajouter le VLAN 30 IMPRIMANTES</h5><div class="loot"><b class="lc">0</b><span>/ 300 switches configurés</span></div><div class="peek mono">Clique un switch pour t'y connecter et taper la config.</div><button type="button" class="btn ghost pb" hidden>ansible-playbook vlans.yml</button></div><div class="gfb"></div></div>`;
   const tiles = [...el.querySelectorAll('.tl')], cnt = $(el, '.lc'), peek = $(el, '.peek');
-  const lines = ['ssh netops@10.0.0.%', 'configure terminal', 'vlan 30', ' name IMPRIMANTES', 'end', 'write memory'];
+  const lines = ['ssh netops@10.0.%', 'configure terminal', 'vlan 30', ' name IMPRIMANTES', 'end', 'write memory'];
   el.querySelector('.grid').addEventListener('click', e => {
     const b = e.target.closest('.tl'); if (!b || busy || auto || b.classList.contains('on')) return; busy = true; t0 ||= performance.now();
-    b.classList.add('wip'); const k = done; let i = 0; const ip = 11 + +b.dataset.i;
+    b.classList.add('wip'); const k = done; let i = 0; const ix = +b.dataset.i, ip = `${Math.floor(ix / 200)}.${11 + ix % 200}`;
     const bad = k === 3; // la faute de frappe humaine
     const step = () => { peek.textContent = lines.slice(0, i + 1).map(l => l.replace('%', ip).replace('IMPRIMANTES', bad ? 'IMPRIMATES' : 'IMPRIMANTES')).join('\n'); i++; if (i < lines.length) setTimeout(step, reduce() ? 0 : 170); else { busy = false; b.classList.remove('wip'); b.classList.add('on'); if (bad) { b.classList.add('bad'); typo = true; } done++; cnt.textContent = done; msg(); } };
     step();
@@ -34,7 +34,7 @@ W.toil = (el, o = {}, solve = () => {}) => {
 // ------------------------------------------------------------ indent : remets l'indentation YAML d'aplomb
 W.indent = (el, o = {}, solve = () => {}) => {
   const rounds = o.rounds; let r = 0, lv = [];
-  el.innerHTML = `<div class="game ind"><div class="ylines"></div><div class="side"><h5>Ce que comprend Ansible</h5><pre class="cfgx yout"></pre><h5>Ce qu'on veut</h5><pre class="cfgx ytgt"></pre></div><div class="gfb"></div></div>`;
+  el.innerHTML = `<div class="game ind"><div class="ylines"></div><div class="side"><h5>Ce que comprend Ansible</h5><pre class="cfgx yout" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><h5>Ce qu'on veut</h5><pre class="cfgx ytgt"></pre></div><div class="gfb"></div></div>`;
   const draw = () => {
     const R = rounds[r]; const txt = R.lines.map((l, i) => '  '.repeat(lv[i]) + l).join('\n');
     $(el, '.ylines').innerHTML = `<p class="mut sm">Manche ${r + 1} / ${rounds.length} · ${R.p}</p>` + R.lines.map((l, i) => `<div class="yl"><button type="button" class="ib" data-i="${i}" data-d="-1" aria-label="Désindenter">‹</button><button type="button" class="ib" data-i="${i}" data-d="1" aria-label="Indenter">›</button><code>${'<i class="sp">··</i>'.repeat(lv[i])}${esc(l)}</code></div>`).join('');
