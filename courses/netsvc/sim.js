@@ -1372,7 +1372,9 @@ function chronyCompute(L, d) {
     if (ip4(s.host) != null) ips = [s.host];
     else { const r = d.inet || d.role === 'poste' ? nss(L, d, s.host) : nss(L, d, s.host); if (r.ip) ips = s.kind === 'pool' ? (PUB[s.host] || [['A', r.ip]]).filter(x => x[0] === 'A').map(x => x[1]).slice(0, s.max) : [r.ip]; }
     if (!ips.length) { srcs.push({ name: s.host, ip: null, st: 0, reach: 0, ok: false, unresolved: true }); continue; }
-    for (const ip of ips) { const a = ntpServe(L, ip, me, d); srcs.push({ name: s.kind === 'pool' || ip4(s.host) == null ? ip : s.host, ip, st: a ? a.st : 0, reach: a ? 255 : 0, ok: !!a, prefer: s.prefer, ref: a && a.ref, soff: a && a.off != null ? a.off : 0 }); }
+    // registre d'accessibilité : un bit par réponse (4 d'un coup avec iburst, puis une toutes les 64 s), plafonné à 8 bits
+    const polls = (s.iburst ? 4 : 1) + Math.floor(Math.max(0, L.t - (d.chr.t0 || 0)) / 64), reach = (1 << Math.min(8, polls)) - 1;
+    for (const ip of ips) { const a = ntpServe(L, ip, me, d); srcs.push({ name: s.kind === 'pool' || ip4(s.host) == null ? ip : s.host, ip, st: a ? a.st : 0, reach: a ? reach : 0, ok: !!a, prefer: s.prefer, ref: a && a.ref, soff: a && a.off != null ? a.off : 0 }); }
   }
   const okS = srcs.filter(x => x.ok); let best = okS.find(x => x.prefer) || okS.slice().sort((a, b) => a.st - b.st)[0] || null;
   d.ntp = { srcs, best: best ? srcs.indexOf(best) : -1, st: best ? best.st + 1 : (d.chr.cfg.local != null ? d.chr.cfg.local : 16), refIp: best ? best.ip : null };
@@ -1409,6 +1411,7 @@ function w32Sync(L, d, force) {
 // ================================================================ services (systemd)
 function svcStart(L, d, u) {
   const s = d.svc[u]; if (!s) return false;
+  s.pid = (d.pid = (d.pid || 1200) + 37); // le nouveau processus existe avant d'écrire ses premières lignes de journal
   const ok = (() => {
     if (u === 'named') return startNamed(L, d);
     if (u === 'kea-dhcp4-server') {
@@ -1422,7 +1425,7 @@ function svcStart(L, d, u) {
     if (u === 'systemd-resolved') { d.res = resolvedParse(d.files); d.rcache = {}; jr(L, d, u, 'Positive Trust Anchors:', 'systemd-resolved'); jr(L, d, u, 'Using system hostname \'' + d.host + '\'.', 'systemd-resolved'); return true; }
     return true;
   })();
-  s.active = ok ? 'active' : 'failed'; s.since = L.t; s.pid = (d.pid = (d.pid || 1200) + 37);
+  s.active = ok ? 'active' : 'failed'; s.since = L.t;
   jsys(L, d, u, ok ? `Started ${u}.service - ${UDESC[u] || u}.` : `${u}.service: Main process exited, code=exited, status=1/FAILURE`);
   if (!ok) jsys(L, d, u, `Failed to start ${u}.service - ${UDESC[u] || u}.`);
   return ok;
@@ -1731,7 +1734,12 @@ function iosPing(S, ip) {
 const BOOT = ['systemd-networkd', 'systemd-resolved', 'isc-dhcp-server', 'named', 'kea-dhcp4-server', 'chrony'];
 function boot(L, d, only) {
   const units = Object.keys(d.svc).filter(u => only ? u === only : u !== 'systemd-networkd').sort((a, b) => (BOOT.indexOf(a) + 1 || 99) - (BOOT.indexOf(b) + 1 || 99));
-  for (const u of units) { const s = d.svc[u]; if (s.active === 'active') { s.active = 'inactive'; svcStart(L, d, u); s.since = -3600 * 26 + units.indexOf(u); } }
+  for (const u of units) { const s = d.svc[u]; if (s.active === 'active') {
+    const n0 = (d.jr[u] || []).length; s.active = 'inactive'; svcStart(L, d, u); s.since = -3600 * 26 + units.indexOf(u);
+    // les lignes du démarrage portent l'heure du démarrage réel (la veille), pas celle de l'ouverture de la mission
+    if (u === 'chrony' && d.chr) d.chr.t0 = s.since;
+    const st = jts({ t: s.since }, d); for (let k = n0; k < (d.jr[u] || []).length; k++) d.jr[u][k] = st + d.jr[u][k].slice(st.length);
+  } }
 }
 function createLab(spec) {
   const net = spec.net || {};

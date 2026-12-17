@@ -224,14 +224,20 @@ CMDS.head = (S, a, stdin) => { let n = 10; const rest = []; for (let k = 0; k < 
 CMDS.tail = (S, a, stdin) => { let n = 10; const rest = []; for (let k = 0; k < a.length; k++) { if (a[k] === '-n') n = +a[++k]; else if (/^-\d+$/.test(a[k])) n = +a[k].slice(1); else if (a[k] !== '-f') rest.push(a[k]); } const src = inputOf(S, rest, stdin, 'tail'); if (src.err) return { err: src.err, code: 1 }; return { out: src.t.replace(/\n$/, '').split('\n').slice(-n).join('\n') }; };
 CMDS.wc = (S, a, stdin) => { const { f, args } = flags(a); const src = inputOf(S, args, stdin, 'wc'); if (src.err) return { err: src.err, code: 1 }; const n = (src.t.match(/\n/g) || []).length; return { out: f.l ? `${n}${args[0] ? ' ' + args[0] : ''}` : `${String(n).padStart(3)} ${String(src.t.split(/\s+/).filter(Boolean).length).padStart(4)} ${String(src.t.length).padStart(5)}${args[0] ? ' ' + args[0] : ''}` }; };
 CMDS.grep = (S, a, stdin) => {
-  const f = {}, rest = []; for (const x of a) { if (/^-[a-zA-Z]+$/.test(x)) for (const ch of x.slice(1)) f[ch] = true; else rest.push(x); }
+  const f = {}, rest = []; let A = 0, B = 0;
+  for (let k = 0; k < a.length; k++) { const x = a[k]; let m;
+    if ((m = x.match(/^-([ABC])(\d*)$/))) { const n = +(m[2] || a[++k]); if (!Number.isFinite(n) || (m[2] === '' && !/^\d+$/.test(a[k] || ''))) return { err: `grep: ${a[k] || ''}: invalid context length argument`, code: 2 }; if (m[1] !== 'B') A = n; if (m[1] !== 'A') B = n; }
+    else if (/^-[a-zA-Z]+$/.test(x)) for (const ch of x.slice(1)) f[ch] = true; else rest.push(x); }
   if (!rest.length) return { err: 'Usage: grep [OPTION]... PATTERNS [FILE]...\nTry \'grep --help\' for more information.', code: 2 };
   let re; try { re = new RegExp(f.F ? rest[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : f.E ? rest[0] : rest[0].replace(/\\\|/g, '|'), f.i ? 'i' : ''); } catch (e) { return { err: 'grep: Unmatched ( or \\(', code: 2 }; }
   const src = inputOf(S, rest.slice(1), stdin, 'grep'); if (src.err) return { err: src.err, code: 2 };
-  const lines = src.t.replace(/\n$/, '').split('\n'); const hits = [];
-  lines.forEach((l, i) => { if (re.test(l) !== !!f.v) hits.push(f.n ? `${i + 1}:${l}` : l); });
+  const lines = src.t.replace(/\n$/, '').split('\n');
+  const match = lines.map(l => re.test(l) !== !!f.v), hits = match.filter(Boolean);
   if (f.c) return { out: String(hits.length), code: hits.length ? 0 : 1 };
-  return { out: hits.join('\n'), code: hits.length ? 0 : 1 };
+  // contexte -A/-B/-C : lignes voisines avec « - » au lieu de « : » sous -n, groupes séparés par « -- »
+  const keep = new Set(); match.forEach((h, i) => { if (h) for (let k = Math.max(0, i - B); k <= Math.min(lines.length - 1, i + A); k++) keep.add(k); });
+  const out = []; let prev = -2; for (const i of [...keep].sort((x, y) => x - y)) { if ((A || B) && prev >= 0 && i > prev + 1) out.push('--'); out.push(f.n ? `${i + 1}${match[i] ? ':' : '-'}${lines[i]}` : lines[i]); prev = i; }
+  return { out: out.join('\n'), code: hits.length ? 0 : 1 };
 };
 function splitSed(sc) {
   const out = []; let i = 0;
@@ -342,13 +348,22 @@ CMDS.systemctl = (S, a) => {
       else if (u === 'systemd-networkd') N.netUp(L, d, 'reload');
       else if (u === 'chrony') { err.push('Failed to reload chrony.service: Job type reload is not applicable for unit chrony.service.'); code = 1; }
     }
-    else if (sub === 'enable' || sub === 'disable') { s.enabled = sub === 'enable'; err.push(sub === 'enable' ? `Synchronizing state of ${u}.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.\nExecuting: /usr/lib/systemd/systemd-sysv-install enable ${u}` : `Synchronizing state of ${u}.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.\nExecuting: /usr/lib/systemd/systemd-sysv-install disable ${u}${u === 'isc-dhcp-server' ? '\nRemoved "/etc/systemd/system/multi-user.target.wants/isc-dhcp-server.service".' : ''}`); if (now) { if (sub === 'enable' && s.active !== 'active') { if (!N.svcStart(L, d, u)) { err.push(failMsg(u, 'start')); code = 1; } } else if (sub === 'disable') N.svcStop(L, d, u); } }
+    else if (sub === 'enable' || sub === 'disable') { const was = s.enabled; s.enabled = sub === 'enable'; err.push(enableMsg(u, sub, was)); if (now) { if (sub === 'enable' && s.active !== 'active') { if (!N.svcStart(L, d, u)) { err.push(failMsg(u, 'start')); code = 1; } } else if (sub === 'disable') N.svcStop(L, d, u); } }
     else if (sub === 'mask') { s.enabled = false; err.push(`Created symlink '/etc/systemd/system/${u}.service' → '/dev/null'.`); }
     else return { err: `Unknown command verb '${sub}'.`, code: 1 };
   }
   return { out: out.join('\n\n'), err: err.join('\n') || null, code };
 };
+// isc-dhcp-server n'existe que sous forme de script SysV (unité générée) ; les autres ont une unité systemd native (systemd 257 : chemins entre apostrophes)
+function enableMsg(u, sub, was) {
+  const wants = `/etc/systemd/system/multi-user.target.wants/${u}.service`;
+  if (u === 'isc-dhcp-server') return `Synchronizing state of ${u}.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.\nExecuting: /usr/lib/systemd/systemd-sysv-install ${sub} ${u}${sub === 'disable' && was ? `\nRemoved '${wants}'.` : ''}`;
+  if (sub === 'enable') return was ? '' : `Created symlink '${wants}' → '/usr/lib/systemd/system/${u}.service'.`;
+  return was ? `Removed '${wants}'.` : '';
+}
 const failMsg = (u, v) => `Job for ${u}.service failed because the control process exited with error code.\nSee "systemctl status ${u}.service" and "journalctl -xeu ${u}.service" for details.`;
+const PROC = { 'kea-dhcp4-server': 'kea-dhcp4', chrony: 'chronyd', 'isc-dhcp-server': 'dhcpd', 'systemd-networkd': 'systemd-network', 'systemd-resolved': 'systemd-resolve', ssh: 'sshd' };
+const CMDLINE = { 'kea-dhcp4-server': '/usr/sbin/kea-dhcp4 -c /etc/kea/kea-dhcp4.conf', chrony: '/usr/sbin/chronyd -F 1', 'isc-dhcp-server': '/usr/sbin/dhcpd -4 -q -cf /etc/dhcp/dhcpd.conf ens18', 'systemd-networkd': '/usr/lib/systemd/systemd-networkd', 'systemd-resolved': '/usr/lib/systemd/systemd-resolved' };
 function statusText(S, u) {
   const L = S.L, d = D(S), s = d.svc[u];
   const dot = s.active === 'active' ? '●' : s.active === 'failed' ? '×' : '○';
@@ -356,9 +371,9 @@ function statusText(S, u) {
   const el = Math.max(1, Math.round(L.t - s.since)); const ago = el < 60 ? `${el}s ago` : el < 3600 ? `${Math.floor(el / 60)}min ${el % 60}s ago` : el < 86400 ? `${Math.floor(el / 3600)}h ${Math.floor(el % 3600 / 60)}min ago` : `${Math.floor(el / 86400)} day ${Math.floor(el % 86400 / 3600)}h ago`;
   const sub = s.active === 'active' ? 'active (running)' : s.active === 'failed' ? 'failed (Result: exit-code)' : 'inactive (dead)';
   const unitf = { named: '/usr/lib/systemd/system/named.service', 'kea-dhcp4-server': '/usr/lib/systemd/system/kea-dhcp4-server.service', chrony: '/usr/lib/systemd/system/chrony.service', 'isc-dhcp-server': '/etc/init.d/isc-dhcp-server' }[u] || `/usr/lib/systemd/system/${u}.service`;
-  const head = [`${dot} ${u}.service - ${N.UDESC[u] || u}`, `     Loaded: loaded (${unitf}; ${s.enabled ? 'enabled' : 'disabled'}; preset: enabled)`, `     Active: ${sub} since ${since}; ${ago}`];
+  const head = [`${dot} ${u}.service - ${N.UDESC[u] || u}`, `     Loaded: loaded (${unitf}; ${u === 'isc-dhcp-server' ? 'generated' : `${s.enabled ? 'enabled' : 'disabled'}; preset: enabled`})`, `     Active: ${sub} since ${since}; ${ago}`];
   if (u === 'named') head.push(...(s.active === 'active' ? [`       Docs: man:named(8)`, `   Main PID: ${s.pid} (named)`, `     Status: "running"`, `      Tasks: 8 (limit: 4652)`, `     Memory: 31.2M (peak: 34.0M)`, `        CPU: 412ms`, `     CGroup: /system.slice/named.service`, `             └─${s.pid} /usr/sbin/named -f -u bind`] : []));
-  else if (s.active === 'active') head.push(`   Main PID: ${s.pid} (${u === 'kea-dhcp4-server' ? 'kea-dhcp4' : u === 'chrony' ? 'chronyd' : u})`, `      Tasks: ${u === 'kea-dhcp4-server' ? 7 : 2} (limit: 4652)`, `     Memory: ${u === 'kea-dhcp4-server' ? '6.1M' : '2.4M'}`, `     CGroup: /system.slice/${u}.service`);
+  else if (s.active === 'active') head.push(`   Main PID: ${s.pid} (${PROC[u] || u})`, `      Tasks: ${u === 'kea-dhcp4-server' ? 7 : 2} (limit: 4652)`, `     Memory: ${u === 'kea-dhcp4-server' ? '6.1M' : '2.4M'}`, `     CGroup: /system.slice/${u}.service`, ...(CMDLINE[u] ? [`             └─${s.pid} ${CMDLINE[u]}`] : []));
   const j = (d.jr[u] || []).slice(-8);
   return head.join('\n') + (j.length ? '\n\n' + j.join('\n') : '');
 }
@@ -416,7 +431,7 @@ function netStatus(S) {
   const dns = N.linkDns(d); if (dns.length) lines.push(`                         DNS: ${dns[0]}`, ...dns.slice(1).map(x => `                              ${x}`));
   const dom = N.linkDom(d); if (dom.length) lines.push(`              Search Domains: ${dom.join(' ')}`);
   const ntp = l && l.ntp.length ? l.ntp : (d.net && d.net.ntp) || []; if (ntp.length) lines.push(`                         NTP: ${ntp[0]}`, ...ntp.slice(1).map(x => `                              ${x}`));
-  if (l) lines.push(`             DHCPv4 Client ID: IAID:0x9a1f3c21/DUID`, `           DHCP6 Client DUID: DUID-EN/Vendor:0000ab11c3f1b2e4a8d6b0e4`);
+  if (l) lines.push(`            DHCPv4 Client ID: IAID:0x9a1f3c21/DUID`, `           DHCP6 Client DUID: DUID-EN/Vendor:0000ab11c3f1b2e4a8d6b0e4`);
   lines.push(`           Activation Policy: up`, `         Required For Online: yes`, '', ...(d.jr['systemd-networkd'] || []).slice(-4));
   return lines.join('\n');
 }
@@ -471,6 +486,8 @@ CMDS.resolvectl = only((S, a) => {
 // ================================================================ DNS : dig, host, nslookup
 const QTYPES = ['A', 'AAAA', 'NS', 'CNAME', 'MX', 'TXT', 'PTR', 'SOA', 'SRV', 'CAA', 'ANY', 'AXFR', 'IXFR', 'DS', 'DNSKEY'];
 const DIGV = 'DiG 9.20.15-1~deb13u1-Debian';
+// dig aligne la classe de la question sur la colonne 32 (tabulations de 8), comme le champ TTL + classe des réponses
+function qLine(q, t) { const n = `;${q === '.' ? '' : q}.`; let col = n.length, pad = ''; if (col >= 32) pad = ' '; while (col < 32) { pad += '\t'; col = (Math.floor(col / 8) + 1) * 8; } return `${n}${pad}IN\t${t}`; }
 const rrLine = r => `${nodot(r.name)}.${' '.repeat(Math.max(1, 24 - nodot(r.name).length - 1))}${r.ttl}\tIN\t${r.type}\t${r.data}`;
 function defaultServer(S) { const d = D(S); if (d.role === 'poste') return '127.0.0.53'; const rc = N.resolvConf(readFile(S, '/etc/resolv.conf')); return rc.ns[0] || '127.0.0.1'; }
 function serverArg(S, s) { if (ip4(s) != null) return s; if (s === 'localhost') return '127.0.0.1'; const r = N.nss(S.L, D(S), s); return r.ip || null; }
@@ -521,7 +538,7 @@ CMDS.dig = (S, a) => {
   if (!o.noall) {
     out.push('', cmd, server ? '; (1 server found)' : null, ';; global options: +cmd', ';; Got answer:');
     if (!o.norec && !r.ra) out.push(';; WARNING: recursion requested but not available');
-    out.push(`;; ->>HEADER<<- opcode: QUERY, status: ${r.rcode}, id: ${id}`, `;; flags: ${fl}; QUERY: 1, ANSWER: ${r.an.length}, AUTHORITY: ${r.ns.length}, ADDITIONAL: ${(r.ad || []).length + 1}`, '', ';; OPT PSEUDOSECTION:', `; EDNS: version: 0, flags:; udp: ${srv === '127.0.0.53' ? 65494 : 1232}`, srv === '127.0.0.53' ? null : `; COOKIE: ${(0x9a3c41e7 + L.seq * 977 >>> 0).toString(16).padStart(8, '0')}c1d2e3f40102030465a1b2c3d4e5f607 (good)`, ';; QUESTION SECTION:', `;${q}.\t\t\tIN\t${t}`);
+    out.push(`;; ->>HEADER<<- opcode: QUERY, status: ${r.rcode}, id: ${id}`, `;; flags: ${fl}; QUERY: 1, ANSWER: ${r.an.length}, AUTHORITY: ${r.ns.length}, ADDITIONAL: ${(r.ad || []).length + 1}`, '', ';; OPT PSEUDOSECTION:', `; EDNS: version: 0, flags:; udp: ${srv === '127.0.0.53' ? 65494 : 1232}`, srv === '127.0.0.53' ? null : `; COOKIE: ${(0x9a3c41e7 + L.seq * 977 >>> 0).toString(16).padStart(8, '0')}c1d2e3f40102030465a1b2c3d4e5f607 (good)`, ';; QUESTION SECTION:', qLine(q, t));
   }
   const showAn = !o.noall || o.answer, showNs = !o.noall || o.auth, showAd = !o.noall || o.add;
   if (showAn && r.an.length) out.push(o.noall ? null : '', o.noall ? null : ';; ANSWER SECTION:', ...r.an.map(rrLine));
@@ -596,7 +613,9 @@ CMDS['named-checkzone'] = only((S, a) => {
 CMDS['named-compilezone'] = only((S, a) => ({ err: '(simulateur) utilise « named-checkzone » pour vérifier une zone, ou « rndc zonestatus » pour une zone secondaire.', code: 1 }), isDns);
 function zoneStatus(S, z) {
   const d = D(S), out = [];
-  for (const v of d.bind.views) { const Z = v.zones[z]; if (!Z) continue; out.push(`name: ${z}`, `type: ${Z.type}`, `files: ${Z.file || `/var/cache/bind/${z}.db`}`, `serial: ${Z.serial == null ? 0 : Z.serial}`, `nodes: ${new Set(Z.recs.map(r => r.name)).size}`, `last loaded: ${N.dateStr(S.L, d).replace(/^(\w+) (\w+) (\d+) ([\d:]+) CET (\d+)$/, '$1, $3 $2 $5 $4 GMT')}`, ...(Z.type === 'secondary' ? [`next refresh: ${N.dateStr(S.L, d).replace(/^(\w+) (\w+) (\d+) ([\d:]+) CET (\d+)$/, '$1, $3 $2 $5 $4 GMT')}`, `expires: Wed, 30 Dec 2026 08:12:00 GMT`] : []), 'secure: no', 'dynamic: no', 'reconfigurable via modzone: no'); if (d.bind.views.length > 1) out.push(`view: ${v.name}`); out.push(''); }
+  // rndc affiche ses dates en GMT (RFC 1123) ; refresh et expire viennent du SOA de la copie locale
+  const now = N.ms(S.L, d), gmt = t => new Date(t).toUTCString();
+  for (const v of d.bind.views) { const Z = v.zones[z]; if (!Z) continue; const soa = (Z.recs.find(r => r.type === 'SOA') || { data: '' }).data.split(/\s+/); const soaF = k => +soa[2 + k] || [0, 3600, 900, 1209600][k]; out.push(`name: ${z}`, `type: ${Z.type}`, `files: ${Z.file || `/var/cache/bind/${z}.db`}`, `serial: ${Z.serial == null ? 0 : Z.serial}`, `nodes: ${new Set(Z.recs.map(r => r.name)).size}`, `last loaded: ${gmt(now)}`, ...(Z.type === 'secondary' ? [`next refresh: ${gmt(now + soaF(1) * 1000)}`, `expires: ${gmt(now + soaF(3) * 1000)}`] : []), 'secure: no', 'dynamic: no', 'reconfigurable via modzone: no'); if (d.bind.views.length > 1) out.push(`view: ${v.name}`); out.push(''); }
   return out.length ? { out: out.join('\n').replace(/\n$/, '') } : { err: `rndc: 'zonestatus' failed: not found\nno matching zone '${z}' in any view`, code: 1 };
 }
 CMDS.rndc = only((S, a) => {
@@ -640,7 +659,7 @@ CMDS['kea-dhcp4'] = only((S, a) => {
   const r = N.keaCheck(t, f, d.files); N.ev(S.L, 'kea-t', { d: d.name, ok: !r.err });
   if (r.err) return { err: `Syntax check failed with: ${r.err}`, code: 1 };
   const T = N.keaTs(S.L, d);
-  return { out: [`${T} INFO  [kea-dhcp4.hosts/${d.pid}.139931] HOSTS_BACKENDS_REGISTERED the following host backend types are available: mysql postgresql`, `${T} INFO  [kea-dhcp4.dhcpsrv/${d.pid}.139931] DHCPSRV_CFGMGR_SOCKET_TYPE_DEFAULT "dhcp-socket-type" not specified , using default socket type raw`, ...r.cfg.subs.map(s => `${T} INFO  [kea-dhcp4.dhcpsrv/${d.pid}.139931] DHCPSRV_CFGMGR_NEW_SUBNET4 a new subnet has been added to configuration: ${s.net} with params: valid-lifetime=${s.valid != null ? s.valid : r.cfg.valid}`), ...(r.cfg.ha ? [`${T} INFO  [kea-dhcp4.hooks/${d.pid}.139931] HOOKS_LIBRARY_LOADED hooks library /usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_ha.so successfully loaded`] : [])].join('\n') };
+  return { out: [`${T} INFO  [kea-dhcp4.hosts/${d.pid}.140245829887872] HOSTS_BACKENDS_REGISTERED the following host backend types are available: mysql postgresql`, `${T} INFO  [kea-dhcp4.dhcpsrv/${d.pid}.140245829887872] DHCPSRV_CFGMGR_SOCKET_TYPE_DEFAULT "dhcp-socket-type" not specified , using default socket type raw`, ...r.cfg.subs.map(s => `${T} INFO  [kea-dhcp4.dhcpsrv/${d.pid}.140245829887872] DHCPSRV_CFGMGR_NEW_SUBNET4 a new subnet has been added to configuration: ${s.net} with params: valid-lifetime=${s.valid != null ? s.valid : r.cfg.valid}`), ...(r.cfg.ha ? [`${T} INFO  [kea-dhcp4.hooks/${d.pid}.140245829887872] HOOKS_LIBRARY_LOADED hooks library /usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_ha.so successfully loaded`] : [])].join('\n') };
 }, isDhcp);
 function keaCmd(S, json) {
   const L = S.L, d = D(S); let j; try { j = JSON.parse(json); } catch (e) { return { result: 1, text: 'invalid first character ' + (String(json).trim()[0] || '') }; }
@@ -677,7 +696,8 @@ function chronySources(S, verbose) {
     const st = !s.ok ? '?' : i === n.best ? '*' : '+';
     const err = (d.off || 0) - (s.soff || 0);
     const sample = s.ok ? `${sOff(-err * 0.3 + 0.000128 * (i + 1)).padStart(7)}[${sOff(-err * 0.3 + 0.000201 * (i + 1)).padStart(7)}] +/- ${(11 + i * 2) + 'ms'}`.padStart(5) : '    +0ns[   +0ns] +/-    0ns';
-    o.push(`^${st} ${s.name.padEnd(27)}${String(s.ok ? s.st : 0).padStart(2)}   6   ${s.ok ? '377' : '  0'}   ${s.ok ? String(17 + i * 5).padStart(4) : '   -'}  ${sample}`);
+    const rx = s.ok ? Math.min(17 + i * 5, Math.max(1, Math.round(S.L.t - ((d.chr && d.chr.t0) || 0)) - i)) : 0;
+    o.push(`^${st} ${s.name.padEnd(27)}${String(s.ok ? s.st : 0).padStart(2)}   6   ${(s.ok ? (s.reach || 255).toString(8) : '0').padStart(3)}   ${s.ok ? String(rx).padStart(4) : '   -'}  ${sample}`);
   }
   return o.join('\n');
 }
@@ -855,7 +875,7 @@ function render(objs) {
 const W = S => D(S);
 function zoneObj(z) { return { __t: 'DnsZone', ZoneName: z.name, ZoneType: z.type, IsAutoCreated: z.auto, IsDsIntegrated: z.ds, IsReverseLookupZone: z.rev, IsSigned: false }; }
 const RTNUM = { A: 1, NS: 2, CNAME: 5, SOA: 6, PTR: 12, MX: 15, TXT: 16, AAAA: 28, SRV: 33 };
-function recObj(z, r) { return { __t: 'DnsRec', HostName: r.name, RecordType: r.type, Type: RTNUM[r.type] || 0, Timestamp: r.ts ? N.frDate(r.ts).replace(/:\d\d$/, ':00').replace(/ (\d\d):\d\d:00$/, ' $1:00:00') : '', TimeToLive: tsFmt(r.ttl), RecordData: r.type === 'SOA' ? r.data : r.data, __z: z.name, __r: r }; }
+function recObj(z, r) { return { __t: 'DnsRec', HostName: r.name, RecordType: r.type, Type: RTNUM[r.type] || 0, Timestamp: r.ts ? N.frDate(r.ts).replace(/:\d\d$/, ':00').replace(/ (\d\d):\d\d:00$/, ' $1:00:00') : '0' /* enregistrement statique */, TimeToLive: tsFmt(r.ttl), RecordData: r.type === 'SOA' ? r.data : r.data, __z: z.name, __r: r }; }
 function findZone(d, n) { return Object.values(d.dns.zones).find(z => lc(z.name) === lc(n || '')); }
 const zErr = (cmd, line, n, d) => ({ err: psErr(line, cmd, `The zone ${n} was not found on server ${d.name}.`, cim(cmd, 'ObjectNotFound', n), `WIN32 9601,${cmd}`) });
 const PS = {};
@@ -1002,7 +1022,7 @@ psCmd('Add-DhcpServerv4Reservation', { p: ['ScopeId', 'IPAddress', 'ClientId', '
 psCmd('Get-DhcpServerv4Reservation', { p: ['ScopeId', 'IPAddress'], pos: ['ScopeId'] }, (S, P, line) => { const d = W(S); const s = findScope(d, P.ScopeId); if (!s) return sErr('Get-DhcpServerv4Reservation', line, P.ScopeId, d); return { objs: s.res.map(r => ({ __t: 'Resv', IPAddress: r.ip, ScopeId: s.id, ClientId: r.cid, Name: r.name, Type: 'Both', Description: r.desc })) }; });
 psCmd('Add-DhcpServerv4ExclusionRange', { p: ['ScopeId', 'StartRange', 'EndRange'], s: ['PassThru'], pos: ['ScopeId', 'StartRange', 'EndRange'], req: ['ScopeId', 'StartRange', 'EndRange'] }, (S, P, line) => { const d = W(S); const s = findScope(d, P.ScopeId); if (!s) return sErr('Add-DhcpServerv4ExclusionRange', line, P.ScopeId, d); s.excl.push([P.StartRange, P.EndRange]); return { objs: [] }; });
 psCmd('Get-DhcpServerv4Lease', { p: ['ScopeId', 'IPAddress'], s: ['AllLeases'], pos: ['ScopeId'] }, (S, P, line) => { const d = W(S); const s = P.ScopeId && findScope(d, P.ScopeId); if (P.ScopeId && !s) return sErr('Get-DhcpServerv4Lease', line, P.ScopeId, d); return { objs: d.dhcp.leases.filter(l => !s || l.scope === s.id).map(l => ({ __t: 'Lease', IPAddress: l.ip, ScopeId: l.scope, ClientId: l.mac.match(/../g).join('-'), HostName: l.host, AddressState: l.res ? 'ActiveReservation' : 'Active', LeaseExpiryTime: N.frDate(N.BASE + l.exp * 1000) })) }; });
-psCmd('Get-DhcpServerv4ScopeStatistics', { p: ['ScopeId'], s: ['Failover'], pos: ['ScopeId'] }, (S, P) => { const d = W(S); return { objs: Object.values(d.dhcp.scopes).filter(s => !P.ScopeId || s.id === P.ScopeId).map(s => { const tot = ip4(s.end) - ip4(s.start) + 1 - s.excl.reduce((n, [a, b]) => n + ip4(b) - ip4(a) + 1, 0); const used = d.dhcp.leases.filter(l => l.scope === s.id).length; return { __t: 'Stats', ScopeId: s.id, Free: tot - used, InUse: used, PercentageInUse: Math.round(used / tot * 100), Reserved: s.res.length, Pending: 0, SuperscopeName: '' }; }) }; });
+psCmd('Get-DhcpServerv4ScopeStatistics', { p: ['ScopeId'], s: ['Failover'], pos: ['ScopeId'] }, (S, P) => { const d = W(S); return { objs: Object.values(d.dhcp.scopes).filter(s => !P.ScopeId || s.id === P.ScopeId).map(s => { const tot = ip4(s.end) - ip4(s.start) + 1 - s.excl.reduce((n, [a, b]) => n + ip4(b) - ip4(a) + 1, 0); const used = d.dhcp.leases.filter(l => l.scope === s.id).length; return { __t: 'Stats', ScopeId: s.id, Free: tot - used, InUse: used, PercentageInUse: Number((used / tot * 100).toPrecision(7)) /* System.Single */, Reserved: s.res.length, Pending: 0, SuperscopeName: '' }; }) }; });
 const foObj = (f, d) => ({ __t: 'Fo', Name: f.name, PartnerServer: f.partner.toLowerCase() + '.aurora.local', Mode: f.mode, LoadBalancePercent: f.mode === 'LoadBalance' ? f.lb : 0, ServerRole: f.role || '', ReservePercent: f.mode === 'HotStandby' ? 5 : 0, MaxClientLeadTime: '01:00:00', StateSwitchInterval: f.ssi ? tsFmt(f.ssi) : '', State: 'Normal', ScopeId: f.scopes.length === 1 ? f.scopes[0] : f.scopes, AutoStateTransition: !!f.ssi, EnableAuth: !!f.secret });
 psCmd('Add-DhcpServerv4Failover', { p: ['Name', 'PartnerServer', 'ScopeId', 'LoadBalancePercent', 'SharedSecret', 'MaxClientLeadTime', 'ServerRole', 'ReservePercent', 'StateSwitchInterval', 'AutoStateTransition'], s: ['Force', 'PassThru'], pos: ['Name', 'PartnerServer', 'ScopeId'], req: ['Name', 'PartnerServer', 'ScopeId'] }, (S, P, line) => {
   const L = S.L, d = W(S), cmd = 'Add-DhcpServerv4Failover';
@@ -1084,9 +1104,10 @@ function w32tm(S, raw) {
     const ip = ip4(c) != null ? c : N.nss(L, d, c).ip; const R = ip && N.devByIp(L, ip); const ok = R && (R.kind === 'linux' ? N.svcOn(R, 'chrony') && R.chr && R.chr.cfg.allow.some(x => N.inNet(d.ip, x.n, x.l)) : R.kind === 'win');
     N.ev(L, 'w32tm-strip', { d: d.name, ip, ok: !!ok });
     const head = `Tracking ${c} [${ip || c}:123].\nCollecting ${n} samples.\nThe current time is ${N.frDate(N.ms(L, d))}.`;
-    if (!ok) return head + '\n' + Array.from({ length: n }, (_, i) => `${N.hms(L, d)}, error: 0x800705B4`).join('\n');
+    if (!ok) return head + '\n' + Array.from({ length: n }, (_, i) => `${N.hms(L, Object.assign({}, d, { off: (d.off || 0) + 2 * i }))}, error: 0x800705B4`).join('\n');
     const off = (R.off || 0) - (d.off || 0);
-    return head + '\n' + Array.from({ length: n }, (_, i) => `${N.hms(L, d)}, ${off >= 0 ? '+' : '-'}${Math.abs(off + i * 0.0000123).toFixed(7)}s`).join('\n');
+    // un échantillon toutes les 2 s, décalage au format « +00.0004100s » de w32tm
+    return head + '\n' + Array.from({ length: n }, (_, i) => { const v = off + i * 0.0000123; return `${N.hms(L, Object.assign({}, d, { off: (d.off || 0) + 2 * i }))}, ${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(7).padStart(10, '0')}s`; }).join('\n');
   }
   return 'w32tm [/? | /register | /unregister ]\n  ? - this help screen.\n  register - register to run as a service and add default\n    configuration to the registry.\n  unregister - unregister service and remove all configuration\n    information from the registry.\n\nw32tm /monitor [/domain:<domain name>]\n  [/computers:<name>[,<name>[,<name>...]]]\n\nw32tm /resync [/computer:<computer>] [/nowait] [/rediscover] [/soft]\n\nw32tm /stripchart /computer:<target> [/period:<refresh>]\n  [/dataonly] [/samples:<count>] [/packetinfo]\n\nw32tm /config [/computer:<target>] [/update]\n  [/manualpeerlist:<peers>] [/syncfromflags:<source>]\n  [/LocalClockDispersion:<seconds>]\n  [/reliable:(YES|NO)]\n  [/largephaseoffset:<milliseconds>]\n\nw32tm /query [/computer:<target>]\n  {/source | /configuration | /peers | /status}\n  [/verbose]';
 }
@@ -1231,6 +1252,10 @@ function devSub(L, d) {
   if (d.role === 'dhcp') return N.svcOn(d, 'kea-dhcp4-server') ? d.ip : 'DHCP arrêté';
   const ip = N.hostIp(d); return ip ? `${ip}${d.lease ? ' (DHCP)' : ''}` : 'sans adresse';
 }
+// Un lien part sous l'étiquette d'un nœud placé au-dessus de son segment, ou du haut de l'icône d'un nœud placé dessous :
+// il ne traverse jamais le nom ni l'adresse affichés sous l'icône.
+const nodeEnd = (x, y, sy) => sy > y ? [x, y + 60] : [x, y - 24];
+const segW = label => Math.max(120, String(label).length * 7 + 28);
 function drawTopo(svg, lab, L, sel, RT, esc) {
   RT = RT || G.ROUTER_SVG; esc = esc || SVG_ESC;
   const pos = lab.pos || {}, segs = lab.segs || {}; let s = '';
@@ -1246,12 +1271,12 @@ function drawTopo(svg, lab, L, sel, RT, esc) {
   for (const [dn, [x, y]] of Object.entries(pos)) {
     const d = L.D[dn]; if (!d) continue;
     const mySegs = d.kind === 'ios' ? Object.values(d.ifs).map(i => i.seg).filter(g => g && segOf[g]) : [d.seg].filter(g => segOf[g]);
-    for (const g of [...new Set(mySegs)]) { const [sx, sy] = segOf[g]; s += `<line x1="${sx}" y1="${sy}" x2="${x}" y2="${y}" class="lk ${linkCls(dn, g)}"/>`; }
+    for (const g of [...new Set(mySegs)]) { const [sx, sy] = segOf[g]; const [ex, ey] = nodeEnd(x, y, sy); s += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" class="lk ${linkCls(dn, g)}"/>`; }
   }
   if (pos['rt-siege'] && pos['rt-stade'] && L.D['rt-siege'] && L.D['rt-stade']) { const [x1, y1] = pos['rt-siege'], [x2, y2] = pos['rt-stade']; const a = L.D['rt-siege'].ifs['GigabitEthernet0/0/4'], b = L.D['rt-stade'].ifs['GigabitEthernet0/0/0']; s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="lk ${a.shut || b.shut ? 'down' : 'full'}"/><text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 8}" class="tsn">transit /31</text>`; }
-  if (pos['sw-acces01'] && segOf.v10) { const [x, y] = pos['sw-acces01']; const [sx, sy] = segOf.v10; s += `<line x1="${sx}" y1="${sy}" x2="${x}" y2="${y}" class="lk ${L.D['sw-acces01'] ? 'full' : 'idle'}"/>`; }
-  for (const r of L.rogue || []) { const p = (lab.rpos || {})[r.id]; if (!p || !segOf[r.seg]) continue; const sw = L.D['sw-acces01']; const port = sw && sw.ifs[r.port]; const dead = port && port.shut; const muzzled = sw && sw.snoop.on && sw.snoop.vlans.includes(10) && !(port && port.trust); const [sx, sy] = segOf[r.seg]; s += `<line x1="${sx}" y1="${sy}" x2="${p[0]}" y2="${p[1]}" class="lk ${dead ? 'down' : muzzled ? 'idle' : 'stuck'}"/><g class="ns-rogue ${dead || muzzled ? 'ns-off' : ''}">${pcIcon(p[0], p[1], 'bad')}<text x="${p[0]}" y="${p[1] + 36}" class="tnm sm">${esc(r.id)}</text><text x="${p[0]}" y="${p[1] + 50}" class="trid">${dead ? 'port coupé' : muzzled ? 'bloqué par le snooping' : 'DHCP non autorisé ?'}</text></g>`; }
-  for (const [g, [x, y]] of Object.entries(segOf)) s += `<g class="ns-seg"><rect x="${x - 74}" y="${y - 13}" width="148" height="26" rx="13"/><text x="${x}" y="${y + 4}">${esc((N.SEGS[g] || {}).label || g)}</text></g>`;
+  if (pos['sw-acces01'] && segOf.v10) { const [x0, y0] = pos['sw-acces01']; const [sx, sy] = segOf.v10; const [x, y] = nodeEnd(x0, y0, sy); s += `<line x1="${sx}" y1="${sy}" x2="${x}" y2="${y}" class="lk ${L.D['sw-acces01'] ? 'full' : 'idle'}"/>`; }
+  for (const r of L.rogue || []) { const p = (lab.rpos || {})[r.id]; if (!p || !segOf[r.seg]) continue; const sw = L.D['sw-acces01']; const port = sw && sw.ifs[r.port]; const dead = port && port.shut; const muzzled = sw && sw.snoop.on && sw.snoop.vlans.includes(10) && !(port && port.trust); const [sx, sy] = segOf[r.seg]; const [ex, ey] = nodeEnd(p[0], p[1], sy); s += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" class="lk ${dead ? 'down' : muzzled ? 'idle' : 'stuck'}"/><g class="ns-rogue ${dead || muzzled ? 'ns-off' : ''}">${pcIcon(p[0], p[1], 'bad')}<text x="${p[0]}" y="${p[1] + 36}" class="tnm sm">${esc(r.id)}</text><text x="${p[0]}" y="${p[1] + 50}" class="trid">${dead ? 'port coupé' : muzzled ? 'bloqué par le snooping' : 'DHCP non autorisé ?'}</text></g>`; }
+  for (const [g, [x, y]] of Object.entries(segOf)) { const lb = (N.SEGS[g] || {}).label || g, w = segW(lb); s += `<g class="ns-seg"><rect x="${x - w / 2}" y="${y - 13}" width="${w}" height="26" rx="13"/><text x="${x}" y="${y + 4}">${esc(lb)}</text></g>`; }
   for (const [dn, [x, y]] of Object.entries(pos)) {
     const d = L.D[dn]; if (!d) continue; const term = !!(lab.routers || {})[dn];
     let icon;
