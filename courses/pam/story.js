@@ -40,7 +40,7 @@ Dans la liste, tu reconnais ton propre compte d’administration, celui de Sofia
   q('Selon toi, lequel de ces comptes pèse le plus lourd dans le risque relevé par l’auditeur ?', [
     'Le compte d’administration du domaine de Quentin, utilisé chaque jour pour les tâches courantes',
     'Le mot de passe d’administrateur local identique sur tous les serveurs depuis 2021',
-    'Le compte du copieur de l’accueil, membre d’un groupe d’opérateurs du domaine',
+    'Le compte de service du copieur de l’accueil, membre depuis 2019 d’un groupe d’opérateurs du domaine',
   ], 1, 'Le mot de passe local partagé est le pire : volé sur un seul serveur, il ouvre tous les autres sans laisser de trace d’authentification de domaine, c’est le mouvement latéral décrit par MITRE ATT&amp;CK T1078.003. Le compte de Quentin est très privilégié mais nominatif et surveillé. Le copieur est un vrai problème, mais il ne donne pas d’emblée tous les serveurs. Tout le chapitre LAPS part de là.', true),
   say('Qu’est-ce qu’un compte à privilèges ?', `<p>Un compte est <b>à privilèges</b> dès qu’il peut modifier la sécurité d’autres comptes, de systèmes ou de données au-delà de son propre périmètre. Ce n’est pas une question d’intitulé : <code>svc-scan</code>, membre du groupe <i>Account Operators</i>, en est un.</p>
 <div class="idgrid"><div><b>Comptes humains d’administration</b><span>adm-ql01, adm-sb01 : nominatifs, séparés du compte quotidien.</span></div><div><b>Comptes partagés</b><span>Administrateur local, root, admin du pare-feu, sa SQL : plusieurs personnes, un seul secret.</span></div><div><b>Comptes de service</b><span>svc-billet, svc-backup : utilisés par des programmes, rarement surveillés, mots de passe éternels.</span></div><div><b>Comptes cloud</b><span>Rôles Entra ID, comptes d’urgence, identités d’applications.</span></div></div>
@@ -104,7 +104,7 @@ dsacls "CN=Thomas Morel,OU=Commerce,OU=Personnel,DC=aurora,DC=local" /P:N</pre>`
 <div class="tip">Enterprise Admins et Schema Admins doivent être <b>vides</b> en temps normal : on y ajoute un compte le temps d’une opération de forêt, puis on le retire.</div>`),
   q('Pendant le ménage, que faire du compte Administrator, inactif depuis 162 jours et membre de Domain Admins ?', [
     'Le laisser actif et membre : c’est le compte de secours sous enveloppe',
-    'Le désactiver, puisque personne ne s’en sert au quotidien',
+    'Le désactiver, puisque personne ne s’en sert au quotidien depuis plus de cinq mois',
     'Le retirer de Domain Admins et lui donner un rôle délégué',
   ], 0, 'Un compte de secours dort par conception : on surveille ses connexions, on teste l’enveloppe, mais on ne le désactive pas. Le désactiver ou le dépouiller de ses droits supprime la seule issue si l’authentification des comptes nominatifs se bloque (silo mal réglé, panne de PKI). Un rôle délégué n’a aucun sens pour un compte de dernier recours.'),
   game('order', 'Le ménage, dans l’ordre', 'Remets les étapes dans un ordre qui ne casse rien.', {
@@ -178,7 +178,7 @@ Set-LapsADReadPasswordPermission  -Identity "OU=Serveurs,DC=aurora,DC=local" -Al
 <pre class="cfgx">Set-GPRegistryValue -Name LAPS-Serveurs -Key "HKLM\\Software\\Microsoft\\Policies\\LAPS" \`
   -ValueName PasswordLength -Type DWord -Value 20</pre>`),
   q('Tu as lié LAPS-Serveurs à l’OU Serveurs, mais SRV-VENTE01 journalise l’événement 10017 « Access is denied ». Quelle étape manque ?', [
-    'La lecture n’a pas été déléguée au groupe LAPS-Serveurs-Lecture',
+    'La lecture n’a pas été déléguée au groupe LAPS-Serveurs-Lecture sur l’OU',
     'L’OU n’a pas reçu Set-LapsADComputerSelfPermission',
     'Le schéma n’a pas été étendu par Update-LapsADSchema',
   ], 1, 'L’échec d’écriture vient du droit d’auto-écriture de l’ordinateur, accordé par <code>Set-LapsADComputerSelfPermission</code> sur l’OU. La délégation de lecture concerne les humains, pas le client LAPS. Un schéma non étendu produirait une erreur différente sur les attributs <code>msLAPS-*</code> absents ; ici, le schéma est prêt depuis le cours précédent.'),
@@ -199,7 +199,7 @@ Set-LapsADReadPasswordPermission  -Identity "OU=Serveurs,DC=aurora,DC=local" -Al
 <p>Pour forcer une rotation immédiate, deux voies : <code>Set-LapsADPasswordExpirationTime</code> depuis la PAW (la machine change au prochain cycle) ou <code>Reset-LapsPassword</code> <b>sur la machine elle-même</b>, par exemple via <code>Invoke-Command</code>.</p>`),
   q('Quentin, Tier 0, lance Get-LapsADPassword sur SRV-VENTE01 et obtient DecryptionStatus : Unauthorized. Faut-il corriger ?', [
     'Oui : un administrateur du domaine doit pouvoir déchiffrer tous les mots de passe',
-    'Oui : le chiffrement a échoué, il faut relancer Invoke-GPUpdate',
+    'Oui : le chiffrement a échoué côté client, il faut relancer Invoke-GPUpdate sur le serveur',
     'Non : les serveurs sont Tier 1, seul LAPS-Serveurs-Lecture déchiffre',
   ], 2, 'C’est le cloisonnement voulu : les comptes Tier 0 n’ont pas à manipuler des secrets Tier 1, et le statut prouve justement que le chiffrement fonctionne. Un Domain Admin pourrait s’ajouter au groupe, mais ce serait tracé ; ce n’est pas un droit implicite. Relancer la stratégie ne changerait rien au déchiffreur désigné.'),
   mission(2),
@@ -367,10 +367,10 @@ New-ADServiceAccount -Name gmsa-billet -DNSHostName gmsa-billet.aurora.local \`
   say('Et les dMSA ?', `<p>Windows Server 2025 introduit les <b>comptes de service administrés délégués</b> (dMSA) : ils permettent de migrer un compte de service classique en héritant de ses droits, puis de le désactiver.</p>
 <p>En mai 2025, des chercheurs d’Akamai ont montré qu’un utilisateur capable de créer un objet dans une OU pouvait abuser de ce mécanisme de migration pour hériter des privilèges de n’importe quel compte, y compris un administrateur du domaine (« BadSuccessor »). Microsoft l’a corrigé en août 2025 (CVE-2025-53779). Leçon PAM : surveiller qui peut <b>créer</b> des objets dans les OU, pas seulement qui est membre des groupes protégés.</p>`),
   q('Tu as ajouté SRV-BILLET01$ au groupe autorisé, mais Test-ADServiceAccount renvoie False sur ce serveur. Que fais-tu en premier ?', [
-    'Recréer le gMSA avec -RestrictToSingleComputer',
+    'Recréer le gMSA avec -RestrictToSingleComputer pour ce serveur',
     'Purger les tickets du compte système avec klist purge -li 0x3e7',
-    'Ajouter le compte de service au groupe Domain Admins',
-  ], 1, 'Le jeton de l’ordinateur date d’avant l’ajout au groupe : la purge force un nouveau jeton avec la bonne appartenance, sans redémarrer. Recréer le compte n’y changerait rien, et <code>-RestrictToSingleComputer</code> crée un MSA autonome. Donner Domain Admins à un compte de service est exactement ce qu’on combat.'),
+    'Relancer Install-ADServiceAccount, qui réessaie de lire le mot de passe',
+  ], 1, 'Le jeton de l’ordinateur date d’avant l’ajout au groupe : la purge force un nouveau jeton avec la bonne appartenance, sans redémarrer. Recréer le compte n’y changerait rien, et <code>-RestrictToSingleComputer</code> crée un MSA autonome. Relancer <code>Install-ADServiceAccount</code> échouerait pour la même raison : le serveur présente toujours son ancien jeton, sans le groupe.'),
   mission(5),
   recap(['Un SPN sur un compte utilisateur au mot de passe humain = Kerberoasting.', 'gMSA : secret calculé depuis la clé KDS, récupéré par les seules machines autorisées.', 'Purger le jeton de l’ordinateur, utiliser sc.exe, surveiller les droits de création (dMSA).']),
 ], [
@@ -406,7 +406,7 @@ chapter('Entra PIM : éligible et juste à temps', 34, 'Le rôle le plus puissan
     ],
   }),
   q('Les deux comptes d’urgence doivent-ils être éligibles plutôt qu’actifs au rôle Administrateur général ?', [
-    'Oui : le juste à temps s’applique à tous les comptes sans exception',
+    'Oui : le juste à temps s’applique à tous les comptes privilégiés, sans aucune exception',
     'Oui, avec une approbation de Karim pour éviter tout abus',
     'Non : ils restent actifs, car ils servent quand PIM ou la MFA est indisponible',
   ], 2, 'Un compte d’urgence sert précisément quand l’activation est impossible (panne MFA, approbateur injoignable, stratégie d’accès conditionnel cassée) : il doit être actif en permanence, protégé par une clé FIDO2 et surveillé. Le rendre éligible, a fortiori avec approbation, le rend inutile le jour où on en a besoin.'),
@@ -470,7 +470,7 @@ chapter('Linux : sudo et certificats SSH', 42, 'Des commandes exactes pour sudo,
   q('Tu écris ta règle dans /etc/sudoers.d/10-web-ops.conf. visudo -c répond « parsed OK » et pourtant Hugo n’a aucun droit. Pourquoi ?', [
     'Les fichiers de sudoers.d doivent porter l’extension .sudoers pour être lus',
     'Un nom de fichier contenant un point est ignoré par @includedir',
-    'Le fichier a été créé en 0644 et sudo refuse de le charger',
+    'Le fichier a été créé en 0644 au lieu de 0440 et sudo refuse de le charger',
   ], 1, '<code>@includedir</code> ignore les fichiers dont le nom contient un point ou se termine par un tilde : le fichier n’est simplement pas lu, et visudo -c ne le liste pas. Il n’existe pas d’extension .sudoers. Un mode 0644 provoque un avertissement de visudo mais n’explique pas l’absence de règle.'),
   say('Valider avant de fermer', `<p>Une erreur de syntaxe dans un fichier inclus rend <b>tout</b> sudoers invalide : plus personne n’utilise sudo, y compris toi. Sur un serveur sans mot de passe root, la seule issue est la console ou, chez Aurora, l’emprunt du compte root dans le coffre.</p>
 <pre class="cfgx">sudo tee /etc/sudoers.d/10-web-ops &lt;&lt;'EOF'

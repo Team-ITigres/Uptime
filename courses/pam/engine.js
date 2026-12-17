@@ -1,6 +1,6 @@
 (function (G) {
 'use strict';
-/* Interpréteurs : PowerShell 7.4 sur PAW-QL01 (modules ActiveDirectory, GroupPolicy, LAPS, Microsoft.Graph)
+/* Interpréteurs : PowerShell 7.6 sur PAW-QL01 (modules ActiveDirectory, GroupPolicy, LAPS, Microsoft.Graph)
    et bash sur bastion / web01 (sudo, OpenSSH, pamctl). Adaptateur officiel G.ENGINE en fin de fichier. */
 const P = G.PAM;
 const { low, same, uniq } = P;
@@ -1474,15 +1474,21 @@ function writeTo(S, p, content, append, asRoot) {
 }
 const R = (out = '', code = 0, err = '') => ({ out, code, err });
 const E = (err, code = 1) => ({ out: '', code, err: err.endsWith('\n') ? err : err + '\n' });
-function lsLong(S, p, name) {
+function lsFields(S, p, name) {
   const H = S.L.lx[S.name], f = H.files[p];
   const isDir = !f && P.dirExists(S.L, S.name, p);
   const mode = isDir ? 'drwxr-xr-x' : (f.meta && f.meta.kind === 'priv' ? '-rw-------' : '-' + f.mode.padStart(4, '0').slice(1).split('').map(d => ['---', '--x', '-w-', '-wx', 'r--', 'r-x', 'rw-', 'rwx'][+d]).join(''));
   const own = isDir ? (p.startsWith('/home/') ? p.split('/')[2] : 'root') : f.owner;
   const grp = isDir ? own : f.group;
   const size = isDir ? 4096 : (f.c || '').length;
-  return `${mode} 1 ${own.padEnd(7)} ${grp.padEnd(7)} ${String(size).padStart(5)} ${P.syslog(S.L.now).slice(0, 12)} ${name}`;
+  return [mode, '1', own, grp, String(size), P.syslog(S.L.now).slice(0, 12), name];
 }
+/* Comme ls -l : chaque colonne prend la largeur de sa plus longue valeur dans le listing */
+const lsFmt = rows => {
+  const w = i => Math.max(...rows.map(r => r[i].length));
+  return rows.map(r => `${r[0]} ${r[1].padStart(w(1))} ${r[2].padEnd(w(2))} ${r[3].padEnd(w(3))} ${r[4].padStart(w(4))} ${r[5]} ${r[6]}`).join('\n');
+};
+const lsLong = (S, p, name) => lsFmt([lsFields(S, p, name)]);
 function shCmd(S, words, stdin, asRoot) {
   const L = S.L, H = L.lx[S.name];
   const [cmd, ...args] = words;
@@ -1548,7 +1554,7 @@ function shCmd(S, words, stdin, asRoot) {
         let names = P.ls(L, S.name, p);
         if (!all) names = names.filter(n => !n.startsWith('.'));
         if (targets.length > 1) out += t + ':\n';
-        if (long) out += `total ${names.length * 4}\n` + names.map(n => lsLong(S, (p === '/' ? '' : p) + '/' + n, n)).join('\n') + (names.length ? '\n' : '');
+        if (long) out += `total ${names.length * 4}\n` + (names.length ? lsFmt(names.map(n => lsFields(S, (p === '/' ? '' : p) + '/' + n, n))) : '') + (names.length ? '\n' : '');
         else out += names.join('  ') + (names.length ? '\n' : '');
       }
       return { out, err, code: err ? 2 : 0 };
@@ -1937,11 +1943,24 @@ function sshKeygen(S, args, asRoot, stdin) {
   const gen = () => {
     const comment = opt('-C') || `${asRoot ? 'root' : S.user}@${S.name}`;
     const fp = P.fp(p + L.now);
-    H.files[p] = { c: '-----BEGIN OPENSSH PRIVATE KEY-----\n' + P.b64('priv' + p + L.now, 64) + '\n-----END OPENSSH PRIVATE KEY-----\n', mode: '0600', owner: isRoot(S, asRoot) ? 'root' : S.user, group: isRoot(S, asRoot) ? 'root' : S.user, meta: { kind: 'priv', type, fp, comment, pass: !!opt('-N') } };
+    H.files[p] = { c: '-----BEGIN OPENSSH PRIVATE KEY-----\n' + (P.b64('priv' + p + L.now, 324).match(/.{1,70}/g).join('\n')) + '\n-----END OPENSSH PRIVATE KEY-----\n', mode: '0600', owner: isRoot(S, asRoot) ? 'root' : S.user, group: isRoot(S, asRoot) ? 'root' : S.user, meta: { kind: 'priv', type, fp, comment, pass: !!opt('-N') } };
     H.files[p + '.pub'] = { c: P.keyLine(type === 'rsa' ? 'rsa' : 'ed25519', p + L.now, comment) + '\n', mode: '0644', owner: isRoot(S, asRoot) ? 'root' : S.user, group: isRoot(S, asRoot) ? 'root' : S.user, meta: { kind: 'pub', type, fp, comment } };
     P.log(L, 'keygen', { host: S.name, path: p });
-    const r = P.rng(fp);
-    const art = Array.from({ length: 9 }, () => '|' + Array.from({ length: 17 }, () => (r() < 0.62 ? ' ' : '.o+=*BOX@%&#/^E'[Math.floor(r() * r() * 15)])).join('') + '|');
+    /* Dessin « drunken bishop » d'OpenSSH (sshkey_fingerprint_randomart) calculé sur l'empreinte */
+    const AUG = ' .o+=*BOX@%&#/^SE', bytes = [];
+    const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    let acc = 0, nb = 0;
+    for (const ch of fp.slice(7)) { acc = (acc << 6) | B.indexOf(ch); nb += 6; if (nb >= 8) { nb -= 8; bytes.push((acc >> nb) & 255); } }
+    const grid = Array.from({ length: 9 }, () => Array(17).fill(0));
+    let x = 8, y = 4;
+    for (const by of bytes) for (let b = 0; b < 4; b++) {
+      const v = by >> (2 * b);
+      x = Math.max(0, Math.min(16, x + (v & 1 ? 1 : -1)));
+      y = Math.max(0, Math.min(8, y + (v & 2 ? 1 : -1)));
+      if (grid[y][x] < 14) grid[y][x]++;
+    }
+    grid[4][8] = 15; grid[y][x] = 16;
+    const art = grid.map(row => '|' + row.map(c => AUG[c]).join('') + '|');
     return `Generating public/private ${type} key pair.\nYour identification has been saved in ${p}\nYour public key has been saved in ${p}.pub\nThe key fingerprint is:\n${fp} ${comment}\nThe key's randomart image is:\n+--[${type === 'rsa' ? 'RSA 3072' : 'ED25519 256'}]--+\n${art.join('\n')}\n+----[SHA256]-----+\n`;
   };
   if (H.files[p]) {
@@ -2079,12 +2098,12 @@ G.ENGINE = {
     return null;
   },
   tabInfo(L, name) {
-    if (name === 'paw-ql01') return { ok: true, label: 'PowerShell 7.4 · PAW-QL01 (aurora\\adm-ql01)' };
+    if (name === 'paw-ql01') return { ok: true, label: 'PowerShell 7.6 · PAW-QL01 (aurora\\adm-ql01)' };
     const H = L.lx[name];
     const broken = P.sudoParse(L, name).errors.length > 0;
     return { ok: !broken && H.services.ssh === 'active', label: `bash · ${name}.aurora.local (Debian 13)${broken ? ' · sudoers invalide' : ''}` };
   },
-  termBanner: 'PAW-QL01 : PowerShell 7.4 (ActiveDirectory, GroupPolicy, LAPS, Microsoft.Graph). bastion et web01 : bash Debian 13 (sudo, OpenSSH, pamctl). Get-Help ou help pour démarrer, Tab pour compléter.',
+  termBanner: 'PowerShell 7.6 sur PAW-QL01, bash Debian 13 sur bastion et web01 (simulés). Tab complète, ↑↓ historique.',
   consoles: L => [
     { id: 'vault', label: 'Coffre-fort PAM', url: 'https://pam.aurora.local/' + (L.ui.route || ''), icon: 'shield', mount: (el, ctx) => P.mountVault(el, ctx) },
     { id: 'pim', label: 'Microsoft Entra · PIM', url: 'https://entra.microsoft.com/#view/Microsoft_Azure_PIMCommon/' + (L.ui.pim || 'Overview'), icon: 'cloud', mount: (el, ctx) => P.mountPim(el, ctx) },

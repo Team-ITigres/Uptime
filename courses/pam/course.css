@@ -191,7 +191,7 @@
 .pm-persona select option { color: #111; }
 
 /* ---------- Mise en page ---------- */
-.pm-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100% - 48px); }
+.pm-layout { display: grid; grid-template-columns: 208px minmax(0, 1fr); min-height: calc(100% - 48px); }
 .pm-nav { background: var(--pm-nav); padding: 10px 8px; border-right: 1px solid var(--pm-line); }
 .pm-nav ul, .pm-blade-menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .pm-ver { color: var(--pm-nav-text); opacity: .6; font-size: 11.5px; margin: 14px 6px 0; }
@@ -272,7 +272,7 @@
 .pm-tablewrap { overflow-x: auto; border: 1px solid var(--pm-line); border-radius: var(--pm-radius); background: var(--pm-panel); }
 .pm-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .pm-table th { text-align: left; padding: 8px 10px; background: var(--pm-panel2); border-bottom: 1px solid var(--pm-line); white-space: nowrap; }
-.pm-table td { padding: 8px 10px; border-bottom: 1px solid var(--pm-line2); vertical-align: top; overflow-wrap: anywhere; }
+.pm-table td { padding: 8px 10px; border-bottom: 1px solid var(--pm-line2); vertical-align: top; overflow-wrap: break-word; }
 .pm-table tbody tr:last-child td { border-bottom: 0; }
 .pm-table tbody tr:hover td { background: var(--pm-accent2); }
 .pm-table .pm-none { text-align: center; color: var(--pm-muted); padding: 16px; }
@@ -413,3 +413,11 @@
 .pm-metric strong { line-height: 1.15; }
 .pm-entra .pm-tag { border-radius: 4px; }
 .pm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Coffre : intitulés de groupes dans la navigation sombre */
+.pm-vault .pm-nav .pm-navgroup { color: var(--pm-nav-text); opacity: .62; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; padding: 12px 10px 3px; }
+.pm-vault .pm-nav .pm-btn.pm-nav { padding: 6px 10px; }
+.pm-vault .pm-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container (max-width: 620px) { .pm-vault .pm-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pm-envelope .pm-kv > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.pm-envelope .pm-kv dt { font-size: 12px; }

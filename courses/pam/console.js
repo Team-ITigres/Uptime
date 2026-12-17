@@ -143,9 +143,13 @@ function shell(el, ctx, cls, render) {
 /* =====================================================================
    COFFRE-FORT PAM — pam.aurora.local
    ===================================================================== */
+/* Regroupement à la manière des consoles PAM du marché : comptes, politiques (coffres et plateformes), surveillance */
 const VNAV = [
-  ['dashboard', 'Tableau de bord', 'home'], ['safes', 'Coffres', 'safe'], ['accounts', 'Comptes', 'key'], ['platforms', 'Plateformes', 'plat'],
-  ['discovery', 'Découverte', 'search'], ['requests', 'Demandes', 'req'], ['sessions', 'Sessions', 'ses'], ['bg', 'Bris de glace', 'bg'], ['audit', 'Journal d’audit', 'audit'], ['reports', 'Rapports', 'rep'], ['runbooks', 'Procédures', 'list'],
+  ['dashboard', 'Tableau de bord', 'home'],
+  ['§', 'Comptes'], ['accounts', 'Comptes', 'key'], ['discovery', 'Découverte', 'search'], ['requests', 'Demandes', 'req'],
+  ['§', 'Politiques'], ['safes', 'Coffres', 'safe'], ['platforms', 'Plateformes', 'plat'],
+  ['§', 'Surveillance'], ['sessions', 'Sessions', 'ses'], ['audit', 'Journal d’audit', 'audit'], ['reports', 'Rapports', 'rep'],
+  ['§', 'Urgence'], ['bg', 'Bris de glace', 'bg'], ['runbooks', 'Procédures', 'list'],
 ];
 const PERMLABEL = Object.fromEntries(P.PERMS);
 const who = k => (k[0] === 'g' ? 'Groupe ' + k.slice(2) : P.PERSONAS[k.slice(2)] || k.slice(2));
@@ -197,7 +201,7 @@ P.mountVault = function (el, ctx) {
 
   function render() {
     const [page, arg] = [route.split('/')[0], decodeURIComponent(route.split('/').slice(1).join('/'))];
-    const nav = VNAV.map(([r, l, i]) => `<li>${ui.btn(l, () => go(r), page === r || (page === 'safe' && r === 'safes') || (page === 'account' && r === 'accounts') || (page === 'platform' && r === 'platforms') || (page === 'session' && r === 'sessions') || (page === 'onboard' && r === 'accounts') || (page === 'safe-new' && r === 'safes') ? 'nav pm-on' : 'nav', { icon: i })}</li>`).join('');
+    const nav = VNAV.map(([r, l, i]) => r === '§' ? `<li class="pm-navgroup" role="presentation">${esc(l)}</li>` : `<li>${ui.btn(l, () => go(r), page === r || (page === 'safe' && r === 'safes') || (page === 'account' && r === 'accounts') || (page === 'platform' && r === 'platforms') || (page === 'session' && r === 'sessions') || (page === 'onboard' && r === 'accounts') || (page === 'safe-new' && r === 'safes') ? 'nav pm-on' : 'nav', { icon: i })}</li>`).join('');
     const pending = L.vault.requests.filter(r => r.status === 'En attente' && canApprove(r)).length;
     const open = Object.values(L.vault.bg).filter(b => !b.sealed).length;
     const head = `<header class="pm-top"><div class="pm-brand">${icon('safe')}<b>Coffre</b><span>PAM · Aurora</span></div><div class="pm-topsearch">${icon('search')}<input data-filter="global" placeholder="Rechercher un compte, un coffre…" aria-label="Recherche globale" value="${esc((ui.tables.global || {}).q || '')}"></div><div class="pm-topright"><span class="pm-bell" title="Demandes à approuver">${icon('bell')}${pending ? `<b>${pending}</b>` : ''}</span>${open ? tag(open + ' enveloppe ouverte', 'bad') : ''}<label class="pm-persona">${icon('user')}<select data-persona aria-label="Identité active">${Object.entries(P.PERSONAS).map(([k, v]) => `<option value="${k}"${k === me() ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label></div></header>`;
@@ -258,7 +262,7 @@ P.mountVault = function (el, ctx) {
   function safesPage() {
     const rows = Object.values(L.vault.safes).map(s => ({ cells: [ui.cell(ui.link(s.name, () => go('safe/' + s.name)), s.name), s.desc, ui.cell(String(Object.values(L.vault.accounts).filter(a => a.safe === s.name).length), null, Object.values(L.vault.accounts).filter(a => a.safe === s.name).length), ui.cell(s.approval ? tag('Double contrôle', 'ok') : tag('Libre service', 'neutral'), s.approval ? 'Double contrôle' : 'Libre service'), ui.cell(String(s.members.length), null, s.members.length), ui.cell(P.vPerms(L, me(), s.name).map(p => PERMLABEL[p]).join(', ') || tag('Aucun accès', 'neutral'))] }));
     return title('Coffres', 'Un coffre regroupe des comptes de même sensibilité et porte les droits d’accès.', ui.btn('Nouveau coffre', () => go('safe-new'), 'primary', { icon: 'plus' })) +
-      ui.table('safes', ['Nom', 'Description', 'Comptes', 'Accès', 'Membres', 'Tes droits'], rows, { ph: 'Filtrer les coffres…' });
+      ui.table('safes', ['Nom', 'Description', 'Comptes', 'Accès', 'Membres', 'Mes autorisations'], rows, { ph: 'Filtrer les coffres…' });
   }
   function safeNewPage() {
     return crumbs(['Coffres', 'safes'], ['Nouveau coffre']) + title('Nouveau coffre', 'Le créateur reçoit tous les droits ; ajoute ensuite les membres.') +
@@ -342,16 +346,19 @@ P.mountVault = function (el, ctx) {
     if (mine || (a.checkout && perms.includes('manage'))) actions.push(ui.btn('Restituer', () => { P.vCheckin(L, me(), a.id); revealed[a.id] = false; ui.say(p.oneTime ? `Restitué : rotation à usage unique effectuée (v${a.ver}).` : 'Compte restitué.'); }, '', { icon: 'check' }));
     if (perms.includes('use')) actions.push(ui.btn('Se connecter', () => { const x = P.vConnect(L, me(), a.id); ui.say(`Session ${x.id} ouverte vers ${x.target}${x.recorded ? ', enregistrée' : ''}.`); go('session/' + x.id); }, '', { icon: 'play' }));
     if (s.approval && perms.includes('list') && !approved) actions.push(ui.btn('Demander l’accès', () => requestModal(a), '', { icon: 'req' }));
-    if (perms.includes('manage')) actions.push(ui.btn('Changer maintenant', () => { P.vRotate(L, a.id, me(), 'manuel'); ui.say(`Secret changé sur ${a.address} puis vérifié (v${a.ver}).`); }, '', { icon: 'hist' }), ui.btn('Vérifier', () => { a.verified = L.now; if (a.status !== 'failed') a.status = 'ok'; P.log(L, 'vault-verify', { account: a.id, by: me(), ok: a.status === 'ok' }); ui.say(a.status === 'ok' ? 'Vérification réussie : le secret du coffre ouvre bien la cible.' : 'Échec : le secret ne correspond plus. Lance « Changer maintenant » pour réconcilier.', a.status === 'ok' ? 'ok' : 'bad'); }, 'quiet'));
+    if (perms.includes('manage')) actions.push(ui.btn('Changer maintenant', () => { P.vRotate(L, a.id, me(), 'manuel'); ui.say(`Secret changé sur ${a.address} puis vérifié (v${a.ver}).`); }, '', { icon: 'hist' }), ui.btn('Vérifier', () => { a.verified = L.now; if (a.status !== 'failed') a.status = 'ok'; P.log(L, 'vault-verify', { account: a.id, by: me(), ok: a.status === 'ok' }); ui.say(a.status === 'ok' ? 'Vérification réussie : le secret du coffre ouvre bien la cible.' : 'Échec : le secret ne correspond plus. Lance « Changer maintenant » pour réconcilier.', a.status === 'ok' ? 'ok' : 'bad'); }, '', { icon: 'check' }));
     const secret = mine && perms.includes('retrieve') ? card('Secret', `<div class="pm-secret"><code>${revealed[a.id] ? esc(pwdOf(a)) : '•'.repeat(18)}</code>${ui.btn(revealed[a.id] ? 'Masquer' : 'Afficher', () => { revealed[a.id] = !revealed[a.id]; if (revealed[a.id]) P.log(L, 'vault-reveal', { account: a.id, by: me() }); }, 'small')}${ui.btn('Copier', () => { P.log(L, 'vault-reveal', { account: a.id, by: me(), copy: true }); ui.say('Secret copié dans le presse-papiers pour 30 secondes.', 'info'); }, 'small')}</div><p class="pm-help">Emprunt jusqu’au ${P.fr(a.checkout.until)}${p.oneTime ? ' · le secret changera à la restitution' : ''}.</p>`) : '';
     const hist = a.history.length ? ui.table('hist-' + a.id, ['Version', 'Remplacée le'], a.history.map(h => ({ cells: ['v' + h.ver, P.fr(h.at)] })), { filter: false }) : empty('Pas d’historique', 'Les versions précédentes apparaîtront après la première rotation.');
-    const evs = L.ev.filter(e => e.account === a.id).slice(-8).reverse();
+    const evs = L.ev.filter(e => e.account === a.id).slice(-12).reverse();
+    const acts = evs.length ? `<ol class="pm-timeline">${evs.map(e => `<li><time>${P.frShort(e.t)}</time><span>${esc(AUDIT_LABEL[e.kind] || e.kind)}</span><small>${esc(persona(e.by || e.who || ''))}</small></li>`).join('')}</ol>` : empty('Aucune activité');
+    const at = tab.account || 'overview';
+    const atabs = [['overview', 'Vue d’ensemble'], ['versions', 'Versions'], ['activity', 'Activités']].map(([k, l]) => ui.btn(l, () => { tab.account = k; }, k === at ? 'tab pm-on' : 'tab', { pressed: k === at })).join('');
     return crumbs(['Comptes', 'accounts'], [a.safe, 'safe/' + a.safe], [a.user + '@' + a.address]) +
       title(a.user + '@' + a.address, `${esc(p.name)} · coffre ${esc(a.safe)} · v${a.ver}`, actions.join('')) +
       (s.approval && !approved && !mine ? note(`Coffre à double contrôle : dépose une demande, un approbateur (${esc(s.approvers.map(persona).join(', '))}) doit la valider avant l’emprunt.`, 'info') : '') +
-      secret +
-      `<div class="pm-grid2">${card('Propriétés', kv([['Adresse', esc(a.address)], ['Utilisateur', `<code>${esc(a.user)}</code>`], ['Plateforme', esc(p.name)], ['Dernière rotation', P.fr(a.rotated)], ['Prochaine échéance', P.frDate(nextDue(L, a))], ['Dernière vérification', P.fr(a.verified)], ['État', statusTag(a)], ['Emprunt', a.checkout ? `${esc(persona(a.checkout.by))} depuis ${P.frShort(a.checkout.at)}` : 'Libre'], ['Tes droits', esc(perms.map(x => PERMLABEL[x]).join(', ') || 'aucun')]]))}${card('Demandes récentes', req.length ? `<ul class="pm-plain">${req.map(r => `<li>${tag(r.status, r.status === 'Approuvée' ? 'ok' : r.status === 'Refusée' ? 'bad' : 'warn')} ${esc(r.id)} · ${esc(persona(r.who))} · ${esc(r.ticket)} <small>${esc(r.reason)}</small></li>`).join('')}</ul>` : empty('Aucune demande'))}</div>` +
-      `<div class="pm-grid2">${card('Versions du secret', hist)}${card('Activité du compte', evs.length ? `<ol class="pm-timeline">${evs.map(e => `<li><time>${P.frShort(e.t)}</time><span>${esc(AUDIT_LABEL[e.kind] || e.kind)}</span><small>${esc(persona(e.by || e.who || ''))}</small></li>`).join('')}</ol>` : empty('Aucune activité'))}</div>`;
+      secret + `<div class="pm-tabs" role="toolbar" aria-label="Onglets du compte">${atabs}</div>` + (at === 'versions' ? card('Versions du secret', hist) : at === 'activity' ? card('Activités du compte', acts) :
+      `<div class="pm-grid2">${card('Propriétés', kv([['Adresse', esc(a.address)], ['Utilisateur', `<code>${esc(a.user)}</code>`], ['Plateforme', esc(p.name)], ['Dernière rotation', P.fr(a.rotated)], ['Prochaine échéance', P.frDate(nextDue(L, a))], ['Dernière vérification', P.fr(a.verified)], ['État', statusTag(a)], ['Emprunt', a.checkout ? `${esc(persona(a.checkout.by))} depuis ${P.frShort(a.checkout.at)}` : 'Libre'], ['Mes autorisations', esc(perms.map(x => PERMLABEL[x]).join(', ') || 'aucun')]]))}${card('Demandes récentes', req.length ? `<ul class="pm-plain">${req.map(r => `<li>${tag(r.status, r.status === 'Approuvée' ? 'ok' : r.status === 'Refusée' ? 'bad' : 'warn')} ${esc(r.id)} · ${esc(persona(r.who))} · ${esc(r.ticket)} <small>${esc(r.reason)}</small></li>`).join('')}</ul>` : empty('Aucune demande'))}</div>`);
+
   }
   function requestModal(a) {
     ui.open('Demander l’accès à ' + a.user + '@' + a.address, () => ui.form(
@@ -712,13 +719,13 @@ P.mountPim = function (el, ctx) {
     if (!editing) {
       const yes = v => (v ? 'Oui' : 'Non');
       return crumbs(['Paramètres', 'settings'], [P.roleFr(r)]) + head('Détails du paramètre de rôle – ' + P.roleFr(r), '', ui.btn('Modifier', () => { tab.edit = r; }, 'cmd', { icon: 'gear' })) +
-        card('Activation', kv([['Durée maximale d’activation (heures)', String(P.isoDur(s.maxDur) / HOUR)], ['À l’activation, exiger', s.mfa ? 'Authentification multifacteur Azure' : 'Aucun'], ['Exiger une justification lors de l’activation', yes(s.justif)], ['Exiger des informations sur le ticket lors de l’activation', yes(s.ticket)], ['Exiger une approbation pour activer', yes(s.approval)], ['Approbateurs', esc(s.approvers.map(id => U(id).name).join(', ') || 'Aucun')]])) +
+        card('Activation', kv([['Durée maximale d’activation (heures)', String(P.isoDur(s.maxDur) / HOUR)], ['À l’activation, exiger', s.mfa ? 'Authentification multifacteur Microsoft Entra' : 'Aucun'], ['Exiger une justification lors de l’activation', yes(s.justif)], ['Exiger des informations sur le ticket lors de l’activation', yes(s.ticket)], ['Exiger une approbation pour activer', yes(s.approval)], ['Approbateurs', esc(s.approvers.map(id => U(id).name).join(', ') || 'Aucun')]])) +
         card('Attribution', kv([['Autoriser l’attribution éligible permanente', yes(s.permElig)], ['Faire expirer les attributions éligibles après', s.permElig ? '—' : P.durLabel(P.isoDur(s.eligMax))], ['Autoriser l’attribution active permanente', yes(s.permActive)], ['Faire expirer les attributions actives après', s.permActive ? '—' : P.durLabel(P.isoDur(s.activeMax))], ['Exiger l’authentification multifacteur sur l’attribution active', yes(s.activeMfa)], ['Exiger une justification sur l’attribution active', yes(s.activeJustif)]])) +
         card('Notification', kv([['Envoyer des notifications lorsque des membres sont activés', yes(s.notifyAdmins)]]));
     }
     let fields = '';
     if (t === 'activation') fields = ui.field('Durée maximale d’activation (heures)', ui.select('maxH', Array.from({ length: 24 }, (_, i) => [String(i + 1), String(i + 1)]), String(P.isoDur(s.maxDur) / HOUR))) +
-      `<fieldset class="pm-fieldset pm-wide"><legend>À l’activation, exiger</legend>${ui.radio('mfa', 'none', 'Aucun', !s.mfa)}${ui.radio('mfa', 'mfa', 'Authentification multifacteur Azure', s.mfa)}</fieldset>` +
+      `<fieldset class="pm-fieldset pm-wide"><legend>À l’activation, exiger</legend>${ui.radio('mfa', 'none', 'Aucun', !s.mfa)}${ui.radio('mfa', 'mfa', 'Authentification multifacteur Microsoft Entra', s.mfa)}</fieldset>` +
       `<fieldset class="pm-fieldset pm-wide"><legend>Exigences</legend>${ui.check('justif', '1', 'Exiger une justification lors de l’activation', s.justif)}${ui.check('ticket', '1', 'Exiger des informations sur le ticket lors de l’activation', s.ticket)}${ui.check('approval', '1', 'Exiger une approbation pour activer', s.approval)}</fieldset>` +
       `<fieldset class="pm-fieldset pm-wide"><legend>Sélectionner des approbateurs</legend>${Object.values(E.users).filter(u => !/urgence/.test(u.upn)).map(u => ui.check('approvers', u.id, u.name + ' — ' + u.upn, s.approvers.includes(u.id))).join('')}</fieldset>`;
     else if (t === 'assignment') fields = `<fieldset class="pm-fieldset pm-wide"><legend>Attributions éligibles</legend>${ui.check('permElig', '1', 'Autoriser l’attribution éligible permanente', s.permElig)}${ui.field('Faire expirer les attributions éligibles après', ui.select('eligMax', [['P15D', '15 jours'], ['P30D', '1 mois'], ['P90D', '3 mois'], ['P180D', '6 mois'], ['P365D', '1 an']], s.eligMax))}</fieldset>` +

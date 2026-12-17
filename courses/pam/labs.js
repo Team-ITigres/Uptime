@@ -147,13 +147,13 @@ const m3 = {
   hints: [
     'Dans la console, <b>Coffres › Nouveau coffre</b>. Coche « Double contrôle » et choisis l’approbateur avant d’enregistrer : le coffre refuse le double contrôle sans approbateur.',
     'Dans la fiche du coffre, onglet <b>Membres</b> : ajoute le groupe <code>Ops-T1</code> avec trois cases seulement. Puis <b>Comptes › Intégrer un compte</b> : adresse <code>srv-sql01.aurora.local</code>, utilisateur <code>sa</code>, plateforme mssql.',
-    '<b>Plateformes › mssql › Modifier</b> : 30 jours, « Mot de passe à usage unique » et « Emprunt exclusif ». Ensuite change d’identité (Hugo) pour demander l’accès avec le ticket, puis Sofiane pour approuver.',
+    '<b>Plateformes › mssql</b> : 30 jours, « Mot de passe à usage unique » et « Emprunt exclusif ». Ensuite change d’identité (Hugo) pour demander l’accès avec le ticket, puis Sofiane pour approuver.',
     'Hugo emprunte puis restitue depuis la fiche du compte : la version passe à v2. Dans <b>Coffres › Reseau › Membres</b>, remplace la ligne d’Ondalis par « Utiliser » avec une expiration de 8 h, et active l’enregistrement dans <b>Plateformes › panos</b>.',
   ],
   solutionSteps: [
     'Coffres › Nouveau coffre : nom T1-Bases, description « Bases de données Tier 1 », double contrôle activé, approbateur Sofiane Benali.',
     'T1-Bases › Membres › Ajouter : groupe Ops-T1, droits Lister + Utiliser + Afficher le secret.',
-    'Plateformes › mssql › Modifier : rotation 30 jours, mot de passe à usage unique, emprunt exclusif.',
+    'Plateformes › mssql : rotation 30 jours, mot de passe à usage unique, emprunt exclusif.',
     'Comptes › Intégrer un compte : coffre T1-Bases, plateforme mssql, adresse srv-sql01.aurora.local, utilisateur sa.',
     'Identité Hugo : fiche du compte › Demander l’accès (motif, ticket CHG-20431). Identité Sofiane : Demandes › Approuver avec un commentaire.',
     'Identité Hugo : Emprunter, puis Restituer : la rotation à usage unique fait passer le secret en v2.',
@@ -384,10 +384,10 @@ const m8 = {
     o('Enveloppe urgence02 : secret renouvelé, rescellée par deux dépositaires, rapport rédigé', L => { const b = L.vault.bg.urgence02; return b.sealed && b.ver > L.init.bg.urgence02.ver && (b.sealedBy || []).length >= 2 && b.report.length >= 30; }),
   ],
   hints: [
-    'Commence par ce qui agit en ce moment : dans le coffre, <b>Sessions</b> › la session d’Ondalis sur fw01 › Terminer, puis Rotation du compte <code>fw01-admin</code>. Dans PIM (en tant que Karim), <b>Approuver les demandes</b> › Refuser avec une justification, puis retire l’attribution éligible d’Ondalis.',
+    'Commence par ce qui agit en ce moment : dans le coffre, <b>Sessions</b> › la session d’Ondalis sur fw01 › Terminer la session, puis « Changer maintenant » sur le compte <code>fw01-admin</code>. Dans PIM (en tant que Karim), <b>Approuver les demandes</b> › Refuser avec une justification, puis retire l’attribution éligible d’Ondalis.',
     'Sur web01 : une liste de révocation. <code>echo \'serial: 2002\' &gt; /tmp/krl.spec</code>, <code>sudo ssh-keygen -k -f /etc/ssh/revoked_keys -s /etc/ssh/user_ca.pub /tmp/krl.spec</code>, <code>RevokedKeys /etc/ssh/revoked_keys</code> dans un fichier de <code>/etc/ssh/sshd_config.d/</code>, <code>sudo sshd -t</code>, <code>sudo systemctl reload ssh</code>. Le fichier doit exister avant le rechargement, sinon plus personne n’entre par clé.',
     'Sur PAW-QL01 : <code>Invoke-Command -ComputerName SRV-BILLET01 -ScriptBlock { Reset-LapsPassword }</code>, puis <code>Disable-ADAccount ondalis-adm</code> et <code>Remove-ADGroupMember Ops-T1 -Members ondalis-adm -Confirm:$false</code>.',
-    'Coffre › <b>Bris de glace</b> › urgence02 : Renouveler le secret, rédige le rapport post-incident, puis deux dépositaires (Karim et Quentin, via le sélecteur d’identité) scellent l’enveloppe.',
+    'Coffre › <b>Bris de glace</b> › urgence02 : « Renouveler maintenant », rédige le rapport post-incident, puis deux dépositaires (Karim et Quentin, via le sélecteur d’identité) scellent l’enveloppe.',
   ],
   solutionSteps: [
     'Coffre (Quentin) › Sessions : terminer la session SES d’Ondalis sur fw01, puis Comptes › fw01-admin › Restituer et Changer maintenant.',
