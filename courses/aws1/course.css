@@ -261,7 +261,6 @@
 .aws-g-total{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;background:var(--mist,#eafaf2);font-size:15px}.aws-g-total b{font-family:var(--mono,monospace);font-size:20px}
 .aws-g-total.over b{color:var(--down,#d8424a)}
 .aws-g-meter{height:10px;border-radius:5px;background:var(--card2,#eee);overflow:hidden}.aws-g-meter i{display:block;height:100%;background:var(--signal,#00a862);transition:width .3s}.aws-g-meter.over i{background:var(--down,#d8424a)}
-.aws-g-shared{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (prefers-reduced-motion:reduce){.aws-g-seg,.aws-g-meter i{transition:none}}
 .aws .aws-csi:focus,.aws .aws-csi:focus-visible{outline:none;box-shadow:none;border:0}
 .aws .aws-gs input:focus,.aws .aws-gs input:focus-visible{outline:none;box-shadow:none}
