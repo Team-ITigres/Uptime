@@ -958,22 +958,32 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
    reflet spéculaire en haut, liseré lumineux, ombre douce. Un halo coloré derrière la page
    donne au verre quelque chose à réfracter. Limité à .u-home. */
 .u-home{
-  --lg-fill:rgba(255,255,255,.52);--lg-fill2:rgba(255,255,255,.22);
-  --lg-hi:rgba(255,255,255,.95);--lg-edge:rgba(255,255,255,.62);--lg-low:rgba(255,255,255,.28);
-  --lg-blur:blur(22px) saturate(1.8);
-  --lg-shadow:0 1px 2px rgba(11,20,16,.05),0 18px 40px -22px rgba(11,20,16,.28);
-  --lg-blob1:rgba(0,168,98,.26);--lg-blob2:rgba(64,140,255,.20);--lg-blob3:rgba(255,170,60,.18);
+  --lg-fill:rgba(255,255,255,.80);--lg-fill2:rgba(255,255,255,.58);
+  --lg-hi:rgba(255,255,255,1);--lg-edge:rgba(16,58,38,.13);--lg-low:rgba(255,255,255,.7);
+  --lg-blur:blur(24px) saturate(1.9);
+  --lg-shadow:0 0 0 .5px rgba(16,58,38,.05),0 2px 4px -1px rgba(16,40,28,.07),0 22px 44px -24px rgba(16,40,28,.32);
+  --lg-blob1:rgba(0,168,98,.22);--lg-blob2:rgba(64,140,255,.16);--lg-blob3:rgba(255,170,60,.14);
+  --lg-base:linear-gradient(180deg,#eef4f0,#f3f7f5 40%,#eef3f1);
+  --lg-spec:.18;
+  --lg-row:rgba(16,58,38,.035);--lg-row-line:rgba(16,58,38,.07);--lg-row-hover:rgba(255,255,255,.9);
+  --lg-track:rgba(16,58,38,.09);--lg-meta:var(--mute);
   position:relative;isolation:isolate}
 :root[data-theme=dark] .u-home{
   --lg-fill:rgba(20,44,32,.42);--lg-fill2:rgba(10,26,18,.30);
   --lg-hi:rgba(200,255,225,.22);--lg-edge:rgba(170,255,210,.14);--lg-low:rgba(170,255,210,.05);
   --lg-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 44px -22px rgba(0,0,0,.85);
-  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07)}
+  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07);
+  --lg-base:none;--lg-spec:.35;
+  --lg-row:color-mix(in srgb,var(--card) 38%,transparent);--lg-row-line:var(--lg-low);--lg-row-hover:color-mix(in srgb,var(--card) 70%,transparent);
+  --lg-track:var(--bg3);--lg-meta:var(--dim);}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .u-home{
   --lg-fill:rgba(20,44,32,.42);--lg-fill2:rgba(10,26,18,.30);
   --lg-hi:rgba(200,255,225,.22);--lg-edge:rgba(170,255,210,.14);--lg-low:rgba(170,255,210,.05);
   --lg-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 44px -22px rgba(0,0,0,.85);
-  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07)}}
+  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07);
+  --lg-base:none;--lg-spec:.35;
+  --lg-row:color-mix(in srgb,var(--card) 38%,transparent);--lg-row-line:var(--lg-low);--lg-row-hover:color-mix(in srgb,var(--card) 70%,transparent);
+  --lg-track:var(--bg3);--lg-meta:var(--dim);}}
 .u-home::before{content:'';position:absolute;z-index:-1;inset:-40px -6vw 0;pointer-events:none;
   background:radial-gradient(circle 420px at 6% 120px,var(--lg-blob1),transparent 70%),
     radial-gradient(circle 380px at 96% 760px,var(--lg-blob2),transparent 70%),
@@ -981,7 +991,7 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
     radial-gradient(circle 460px at 85% 1700px,var(--lg-blob1),transparent 70%),
     radial-gradient(circle 420px at 10% 2500px,var(--lg-blob2),transparent 70%),
     radial-gradient(circle 420px at 90% 3300px,var(--lg-blob3),transparent 70%),
-    radial-gradient(circle 460px at 15% 4100px,var(--lg-blob1),transparent 70%)}
+    radial-gradient(circle 460px at 15% 4100px,var(--lg-blob1),transparent 70%),var(--lg-base)}
 
 /* le verre */
 .u-home :is(.u-card,.u-goal-r,.u-streak,.u-nt-f,.u-nt-b,.u-cc:not(.soon)){
@@ -992,15 +1002,22 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
 .u-home .u-card{position:relative}
 /* reflet spéculaire : une lueur courbe sur le haut de la carte */
 .u-home :is(.u-card,.u-cc:not(.soon),.u-nt-f,.u-nt-b)::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(120% 60% at 15% -10%,var(--lg-hi),transparent 45%);opacity:.35;mix-blend-mode:soft-light}
+  background:radial-gradient(120% 60% at 15% -10%,var(--lg-hi),transparent 45%);opacity:var(--lg-spec);mix-blend-mode:soft-light}
 .u-home :is(.u-nt-f,.u-nt-b){position:relative}
 .u-home .u-nt-f{background:radial-gradient(120% 120% at 100% 0%,var(--mist2),transparent 55%),linear-gradient(155deg,var(--lg-fill),var(--lg-fill2))}
 .u-home .u-cc.done{background:linear-gradient(155deg,var(--lg-fill),var(--lg-fill2));border-color:color-mix(in srgb,var(--dom) 45%,var(--lg-edge))}
 .u-home a.u-cc:hover{border-color:color-mix(in srgb,var(--dom) 60%,var(--lg-edge));box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-low),0 24px 48px -24px rgba(11,20,16,.38)}
 .u-home .u-cc.soon{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 /* éléments intérieurs : verre plus léger, pour ne pas retomber sur des aplats opaques */
-.u-home .u-pl{background:color-mix(in srgb,var(--card) 38%,transparent);border-color:var(--lg-low)}
-.u-home .u-pl:hover{background:color-mix(in srgb,var(--card) 70%,transparent);border-color:var(--lg-edge)}
+.u-home .u-pl{background:var(--lg-row);border-color:var(--lg-row-line)}
+.u-home .u-pl:hover{background:var(--lg-row-hover);border-color:var(--lg-edge)}
+.u-home .u-pl-ic{border-color:var(--lg-row-line)}
+/* pistes (barres, anneaux, traits d'activité) : visibles sur le verre */
+.u-home :is(.u-card,.u-cc) .u-ticks i:not(.y):not(.y2):not(.y3):not(.p){background:var(--lg-track)}
+.u-home :is(.u-card,.u-cc,.u-goal-r) .u-ring-bg{stroke:var(--lg-track)}
+.u-home .u-card .u-bar,.u-home .u-plan-fb{background:var(--lg-track)}
+.u-home .u-week i:not(.y){background:var(--lg-track)}
+.u-home :is(.u-cc-meta,.u-cc-lock){color:var(--lg-meta)}
 .u-home .u-pl.primary{background:color-mix(in srgb,var(--mist) 70%,transparent)}
 .u-home .u-pl-ic{background:color-mix(in srgb,var(--card) 60%,transparent)}
 .u-home .u-pl.u-h .u-pl-ic{background:var(--dom-soft)}
