@@ -52,6 +52,11 @@ des exemples vécus, un peu d'humour quand il sert, jamais de mur de texte.
   `page.addInitScript(() => { localStorage.setItem('uptime-v2', JSON.stringify({ v: 2, onboarded: true, name: 'Test' })); localStorage.setItem('uptime-dev', '1'); })`) :
   joue chaque écran que tu as ajouté ou modifié (clique, réponds, manipule le mini-jeu jusqu'à sa réussite), en clair et
   en sombre, regarde les captures, corrige ce qui déborde ou se lit mal ; aucune erreur JavaScript.
+- **Joue TOUS les mini-jeux et quiz du cours jusqu'à leur réussite**, pas seulement ceux que tu as touchés (écris un
+  script qui parcourt chaque chapitre). Un jeu impossible à réussir est un bogue bloquant à corriger. Cas déjà rencontré :
+  l'application applique une typographie française aux textes affichés (espace insécable avant « : », « ; », « ? »,
+  « ! »), si bien qu'une vérification qui compare le TEXTE affiché à la bonne réponse échoue toujours : compare un
+  index ou un identifiant, jamais un libellé.
   Scripts et captures dans `/tmp`, jamais dans le dépôt.
 
 ## Réponse finale (≤ 15 lignes)
