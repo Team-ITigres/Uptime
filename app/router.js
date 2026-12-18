@@ -9,9 +9,22 @@ const NAV = [
 ];
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 
+// ------------------------------------------------------------ fond « trame réseau »
+// Grille de points sur un calque fixe, halo qui suit le pointeur, paquets lumineux qui circulent.
+// Tout est animé par translation et opacité (composées par la carte graphique) : rien n'est redessiné.
+const bgHTML = () => '<div class="u-bg" aria-hidden="true"><span class="u-bg-spot"></span><span class="u-bg-dots"></span><i></i><i></i><i></i></div>';
+function bgInit() {
+  // halo du projecteur : suit le pointeur souris, une seule écriture par image ; rien sur écran tactile
+  if (!G.matchMedia || !G.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  let raf = 0, px = 0, py = 0;
+  document.addEventListener('pointermove', e => {
+    px = e.clientX; py = e.clientY; if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; const s = U.$('.u-bg-spot'); if (s) s.style.transform = `translate3d(${px - 300}px,${py - 300}px,0)`; });
+  }, { passive: true });
+}
 function shellHTML() {
   return `<header class="u-topbar"><a href="#home" class="u-brand" aria-label="Uptime, accueil">${U.logo()}<span class="u-word">uptime</span></a><span class="u-tb-stats"></span><button type="button" class="u-tb-search" aria-label="Rechercher">${U.icon('search')}</button></header>
-  <div class="u-shell${U.account && U.account.active() ? ' has-acct' : ''}"><aside class="u-rail" aria-label="Navigation principale"></aside>${U.account ? U.account.shellBar() : ''}<main class="u-main" id="u-main" tabindex="-1"></main></div>
+  <div class="u-shell${U.account && U.account.active() ? ' has-acct' : ''}">${bgHTML()}<aside class="u-rail" aria-label="Navigation principale"></aside>${U.account ? U.account.shellBar() : ''}<main class="u-main" id="u-main" tabindex="-1"></main></div>
   <nav class="u-tabbar" aria-label="Navigation"></nav>`;
 }
 function navKey() { const h = (location.hash.slice(1) || 'home'); if (h.startsWith('c-')) return 'roadmap'; return h; }
@@ -167,6 +180,7 @@ function boot() {
   root.innerHTML = shellHTML();
   applySettings();
   railEvents();
+  bgInit();
   document.addEventListener('click', e => {
     if (e.target.closest('[data-search]') || e.target.closest('.u-tb-search')) { e.preventDefault(); U.search && U.search.open(); }
     const cp = e.target.closest('.copy');
