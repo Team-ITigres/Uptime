@@ -74,10 +74,27 @@ const STATS_ROUNDS = [
     w: '« UP 2/3 » (jaune) : web01 est encore UP mais a déjà raté une sonde sur trois tolérées. « DOWN 1/2 » (orange) : web02 remonte, une sonde réussie sur les deux exigées. Les compteurs Chk et Dwn élevés montrent un battement : sur deux serveurs à la fois, cherche une cause commune (base, réseau, saturation). Espacer les sondes ne soigne rien, cela retarde seulement la détection.' },
   { p: 'Après un rechargement, le frontal stats montre ceci. Ondalis affirme que web03 « tourne ». Qui a raison ?',
     px: [{ name: 'be_web', rows: [SRV('web01', 'UP', 30, 12044, 'L7OK/200 in 1ms'), SRV('web02', 'UP', 31, 12039, 'L7OK/200 in 1ms'), SRV('web03', 'DOWN', 0, 0, 'L4CON in 0ms', { cf: 1, dw: 1, dt: '2m40s', w: 1 }), BACK('UP', 61, 24083, 2, 2)] }],
-    o: ['Ondalis : web03 ne reçoit rien car le cookie de persistance l’exclut', 'Personne : DOWN juste après un rechargement est normal, il faut attendre', 'La page : L4CON signifie « connexion refusée » sur le port sondé, rien n’écoute sur web03:80'], a: 2,
-    w: 'L4CON est une erreur de couche 4 : la connexion TCP elle-même est refusée. Le service web de web03 est arrêté, ou écoute sur un autre port ou une autre adresse. Un serveur démarre UP après rechargement et tombe à la première sonde ratée : ici, il est DOWN depuis 2 min 40, ce n’est plus transitoire.' },
+    o: ['Ondalis : la page n’est mise à jour qu’au prochain rechargement, web03 tourne sûrement', 'Personne : DOWN juste après un rechargement est normal, il faut attendre', 'La page : L4CON signifie « connexion refusée » sur le port sondé, rien n’écoute sur web03:80'], a: 2,
+    w: 'L4CON est une erreur de couche 4 : la connexion TCP elle-même est refusée. Le service web de web03 est arrêté, ou écoute sur un autre port ou une autre adresse. Un serveur démarre UP après rechargement et tombe à la première sonde ratée : ici, il est DOWN depuis 2 min 40, ce n’est plus transitoire. Et la page montre l’état en direct : elle n’attend aucun rechargement.' },
 ];
-G.GAMES.haStats = (el, o = {}, solve = () => {}) => rounds(el, o.rounds || STATS_ROUNDS, (b, r, done) => {
+// Manches supplémentaires : une panne applicative vue par une sonde HTTP, une machine qui ne répond plus, un DRAIN vidé.
+STATS_ROUNDS.push(
+  { p: 'Le lendemain de la mission, la sonde HTTP est en place. Quelle est la situation de web02 ?',
+    px: [{ name: 'be_web', rows: [SRV('web01', 'UP', 58, 1204411, 'L7OK/200 in 1ms'), SRV('web02', 'DOWN', 0, 1199870, 'L7STS/502 in 2ms', { rate: 0, cf: 3, dw: 1, dt: '1m12s' }), BACK('UP', 58, 2404281, 1, 1)] }],
+    o: ['web02 répond, mais par une erreur 502 : la sonde HTTP l’a retiré, web01 porte tout le trafic', 'web02 est éteint : la connexion TCP est refusée', 'web02 est simplement trop lent : la sonde a dépassé son délai'], a: 0,
+    w: 'L7STS : la sonde de niveau 7 a reçu une réponse, mais avec un mauvais statut (502). nginx tourne, l’application derrière lui non. Une connexion refusée afficherait L4CON ; un délai dépassé, L7TOUT. web02 est rouge et web01 sert tout : il faut réparer, et vérifier que web01 tient la charge.' },
+  { p: 'Pendant le match, web01 passe au rouge. Que t’apprend sa colonne LastChk ?',
+    px: [{ name: 'be_web', rows: [SRV('web01', 'DOWN', 0, 1204411, 'L4TOUT in 2001ms', { rate: 0, cf: 3, dw: 1, dt: '45s' }), SRV('web02', 'UP', 61, 1199870, 'L7OK/200 in 2ms'), SRV('web03', 'UP', 60, 431002, 'L7OK/200 in 1ms'), BACK('UP', 121, 2835283, 2, 2)] }],
+    o: ['L’application de web01 renvoie une erreur 500', 'Rien ne répond, même pas la connexion TCP : machine éteinte, figée ou filtrée', 'web01 a été mis en maintenance par le socket'], a: 1,
+    w: 'L4TOUT : la sonde n’a même pas obtenu de connexion TCP dans le délai. Ce n’est pas l’application (ce serait L7STS) ni un port fermé (L4CON, refus immédiat) : la machine ne répond plus du tout, ou un pare-feu avale les paquets. Commence par la console de l’hyperviseur.' },
+  { p: 'web02 est en DRAIN depuis trois minutes. Que fais-tu maintenant ?',
+    px: [{ name: 'be_web', rows: [SRV('web01', 'UP', 44, 1204411, 'L7OK/200 in 1ms'), SRV('web02', 'DRAIN', 0, 1199870, 'L7OK/200 in 2ms', { rate: 0, last: '41s' }), SRV('web03', 'UP', 43, 431002, 'L7OK/200 in 1ms'), BACK('UP', 87, 2835283, 2, 2)] }],
+    o: ['J’attends encore : un serveur en DRAIN doit y rester au moins cinq minutes', 'Ses sessions sont à zéro : je le passe en MAINT, puis j’interviens', 'Je le remets en ready : DRAIN signifie qu’il est réparé'], a: 1,
+    w: 'Plus aucune session en cours (Cur = 0) : les derniers clients persistants sont partis. On passe en MAINT, plus de trafic ni de sondes, et on intervient. Il n’y a pas de durée minimale : c’est le compteur de sessions qui décide. DRAIN n’a rien à voir avec une réparation : c’est un état d’attente avant l’intervention.' },
+);
+// Les manches d'un chapitre ne portent que sur ce qu'il a déjà enseigné.
+const STATS_SETS = { c3: [0, 4, 3], c5: [2, 5], c6: [1, 6] };
+G.GAMES.haStats = (el, o = {}, solve = () => {}) => rounds(el, o.rounds || (STATS_SETS[o.set] || [0, 1, 2, 3]).map(i => STATS_ROUNDS[i]), (b, r, done) => {
   b.innerHTML = `<div class="rcard ha-g-card"><p class="ha-g-q">${esc(r.p)}</p><div class="ha-sp" role="region" aria-label="Page de statistiques HAProxy simulée" tabindex="0"><div class="ha-sp-top"><h1>HAProxy version 3.0.11-1, released 2025/06/09</h1><h2>Statistics Report for pid 2451 on lb01</h2></div>${statsPage(r.px)}${o.legend === false ? '' : LEGEND}</div><div class="ha-g-opts">${opts(r)}</div></div>`;
   choose(b, r.a, r.w, done);
 }, solve, 'Lis la couleur et la colonne LastChk avant de conclure.');

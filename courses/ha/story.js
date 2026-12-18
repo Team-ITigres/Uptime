@@ -39,7 +39,7 @@ ch(0, 'Le soir où web01 était seul', 9,
     2, 'Un serveur plus gros repousse la saturation mais reste un point unique : la moindre panne (mémoire, disque, mise à jour) arrête tout. Plusieurs serveurs derrière un répartiteur absorbent la charge <b>et</b> survivent à la perte de l’un d’eux. La sauvegarde, elle, sert à reconstruire après coup : elle ne rend pas le service pendant la panne.', true),
   say('Trois disciplines voisines', `<p>On mélange souvent trois choses. Fixons-les tout de suite, elles ne répondent pas à la même question.</p>
 <div class="idgrid"><div><b>Haute disponibilité</b><span>Le service continue <b>malgré</b> la panne d’un composant, sans intervention humaine ou presque : redondance, détection, bascule automatique. Échelle de temps : secondes à minutes.</span></div>
-<div><b>Continuité d’activité (PCA/PRA)</b><span>L’entreprise continue ou reprend <b>après un sinistre</b> majeur (perte du siège, rançongiciel) : site de secours, procédures, décision humaine. Échelle : heures à jours. C’est le cours « Continuité d’activité ».</span></div>
+<div><b>Continuité d’activité (PCA/PRA)</b><span>L’entreprise continue ou reprend <b>après un sinistre</b> majeur (perte du siège, rançongiciel) : site de secours, procédures, décision humaine. Échelle : heures à jours. Le cours « Sauvegarde et PRA » en a posé les bases ; tu y reviendras dans « Continuité d’activité ».</span></div>
 <div><b>Sauvegarde</b><span>On peut <b>reconstruire</b> des données perdues ou corrompues. Elle ne rend aucun service pendant la panne, mais rien ne la remplace quand la donnée elle-même est fausse.</span></div></div>
 <div class="tip">La haute disponibilité réplique fidèlement… y compris l’erreur. Un <code>DROP TABLE</code> sur le primaire est rejoué sur la réplique en quelques millisecondes. La HA ne dispense jamais de la sauvegarde.</div>`),
   game('sort', 'Quelle discipline répond ?', 'Range chaque situation dans la discipline qui la traite d’abord.', {
@@ -99,7 +99,7 @@ ${cfg(`Série     A = A1 × A2 × … × An
 Parallèle A = 1 − (1 − A1) × (1 − A2)        <span class="cm">(pannes indépendantes)</span>
           deux frontaux à 0,995 : 1 − 0,005² = 0,999975`)}
 <p>Deux leçons. Une chaîne est <b>toujours moins disponible que son maillon le plus faible</b>. Et doubler un maillon médiocre rapporte énormément, tant que les pannes des deux exemplaires sont vraiment indépendantes et que la bascule elle-même fonctionne.</p>`),
-  game('haNines', 'Le budget des neuf', 'Atteins 99,90 % de bout en bout pour la billetterie, avec 20 k€ par an.', { target: 0.999, budget: 20 }),
+  game('haNines', 'Le budget des neuf', 'Atteins 99,90 % de bout en bout pour la billetterie, avec 25 k€ par an.', { target: 0.999, budget: 25 }),
   say('MTBF, MTTR et ce qu’on peut vraiment acheter', `<p>Deux durées gouvernent la disponibilité d’un composant :</p>
 ${cfg(`MTBF  temps moyen entre deux pannes     (Mean Time Between Failures)
 MTTR  temps moyen de remise en service  (Mean Time To Repair / Restore)
@@ -108,7 +108,7 @@ A = MTBF / (MTBF + MTTR)
 web01 : une panne tous les 120 jours, 4 h pour réparer → 2880 / 2884 = 99,86 %
 même serveur, bascule automatique en 6 s              → 99,99998 %`)}
 <p>On ne pilote presque jamais le MTBF (il dépend du matériel et du logiciel). On pilote le <b>MTTR</b> : détection rapide, bascule automatique, procédure écrite, pièce de rechange. La haute disponibilité, c’est d’abord l’art de réduire le MTTR à quelques secondes.</p>
-<p>Le cours <i>Continuité d’activité</i> a fixé pour la billetterie un <b>RTO</b> de 2 h et un <b>RPO</b> de 15 min en cas de sinistre. Ici, on vise beaucoup plus court pour les pannes ordinaires : quelques secondes, sans perte de commande.</p>`),
+<p>Tu connais déjà, depuis le cours <i>Sauvegarde et PRA</i>, le <b>RTO</b> (durée d’arrêt admise) et le <b>RPO</b> (perte de données admise) : pour un sinistre, on parle en heures et en minutes de données. Ici, on vise beaucoup plus court pour les pannes ordinaires : quelques secondes, sans perte de commande.</p>`),
   quiz('Deux options pour la base de la billetterie : (A) un serveur plus fiable, MTBF de 2 ans, MTTR de 6 h ; (B) le serveur actuel, MTBF de 6 mois, avec une réplique et une bascule automatique éprouvée en 30 s. Laquelle donne la meilleure disponibilité ?',
     ['A : il tombe quatre fois moins souvent, donc il est plus disponible', 'Les deux se valent : un MTBF plus long compense un MTTR plus long', 'B : quatre pannes de 30 s par an pèsent bien moins qu’une panne de 6 h'],
     2, 'A : 6 h d’arrêt tous les deux ans, soit 3 h par an en moyenne (99,966 %). B : 4 × 30 s = 2 min par an (99,9996 %). Réduire le temps de remise en service rapporte bien plus que raréfier les pannes. À condition que la bascule soit testée : une bascule qui échoue transforme B en panne longue.'),
@@ -131,10 +131,20 @@ même serveur, bascule automatique en 6 s              → 99,99998 %`)}
 ch(2, 'Le répartiteur, pièce par pièce', 38,
   'HAProxy reçoit, choisit, transmet. Avant de l’installer devant la billetterie, il faut savoir lire sa configuration ligne par ligne.',
   ['Distinguer la répartition de niveau 4 et de niveau 7', 'Lire les sections global, defaults, frontend et backend', 'Valider une configuration et piloter le service avec systemd', 'Placer un premier répartiteur devant deux frontaux'], [
-  say('Niveau 4 ou niveau 7', `<p>Un répartiteur se place entre les clients et les serveurs. Il peut travailler à deux niveaux :</p>
+  say('Niveau 4 ou niveau 7', `<p>Un répartiteur se place entre les clients et les serveurs. Celui d’Aurora sera <b>HAProxy</b>, le logiciel libre de répartition le plus répandu sous Linux. Il peut travailler à deux niveaux du modèle OSI :</p>
 <div class="duo"><div><h4>Niveau 4 (<code>mode tcp</code>)</h4><p>Il voit des connexions TCP : adresse, port. Il choisit un serveur à l’ouverture de la connexion et recopie les octets dans les deux sens. Rapide, universel (PostgreSQL, SMTP, LDAP, TLS non déchiffré), mais aveugle au contenu : pas de routage par URL, pas de cookie.</p></div>
 <div><h4>Niveau 7 (<code>mode http</code>)</h4><p>Il comprend HTTP : méthode, chemin, en-têtes, cookies. Il peut router <code>/api/</code> ailleurs, insérer un cookie, ajouter <code>X-Forwarded-For</code>, terminer TLS, répondre lui-même une erreur propre. Un peu plus de travail par requête, énormément plus de possibilités.</p></div></div>
 <p>Pour la billetterie, ce sera le niveau 7. On garde le niveau 4 pour les protocoles que HAProxy ne comprend pas, ou quand on ne veut pas déchiffrer.</p>`),
+  game('sort', 'Niveau 4 ou niveau 7 ?', 'Range chaque besoin d’Aurora selon le niveau dont le répartiteur a besoin pour le satisfaire.', {
+    cats: ['Niveau 4 (mode tcp)', 'Niveau 7 (mode http)'],
+    items: [
+      ['Envoyer les adresses qui commencent par /api/ vers d’autres serveurs', 1, 'Le chemin fait partie de la requête HTTP : il faut la lire, donc le niveau 7.'],
+      ['Répartir les connexions vers deux serveurs PostgreSQL (port 5432)', 0, 'HAProxy ne comprend pas le protocole de PostgreSQL : il relaie la connexion TCP sans l’ouvrir.'],
+      ['Garder un supporter sur le même serveur grâce à un cookie', 1, 'Un cookie est un en-tête HTTP : il n’existe qu’au niveau 7.'],
+      ['Relayer du HTTPS sans le déchiffrer, le serveur gardant sa clé privée', 0, 'Sans déchiffrer, HAProxy ne voit que des octets chiffrés : niveau 4.'],
+      ['Répartir l’annuaire LDAP interne', 0, 'Protocole non HTTP : relais de connexions TCP.'],
+      ['Ajouter à chaque requête un en-tête qui donne l’adresse du client', 1, 'Ajouter un en-tête, c’est modifier la requête HTTP : niveau 7.'],
+    ] }),
   say('L’anatomie de haproxy.cfg', `<p>Le fichier a quatre types de sections. Les mots-clés sont toujours en anglais ; l’indentation est libre.</p>
 ${cfg(`global                         <span class="cm"># le processus : journaux, socket d'admin, utilisateur, TLS par défaut</span>
 	log /dev/log local0
@@ -157,7 +167,7 @@ backend be_web                 <span class="cm"># le groupe de serveurs et la fa
 	balance roundrobin
 	server web01 10.10.20.80:80 check
 	server web02 10.10.20.81:80 check`)}
-<p>Une section <code>listen</code> combine frontal et backend (pratique pour la page de statistiques). Le mot-clé <code>check</code> active la sonde : sans lui, HAProxy enverra des clients à un serveur éteint.</p>`),
+<p>Une section <code>listen</code> combine frontal et backend (pratique pour la page de statistiques). Les <code>timeout</code> bornent les attentes : <code>connect</code> pour joindre un serveur, <code>client</code> et <code>server</code> pour le silence toléré de chaque côté. Le mot-clé <code>check</code> active la sonde : sans lui, HAProxy enverra des clients à un serveur éteint.</p>`),
   game('match', 'Qui fait quoi ?', 'Associe chaque mot-clé à son rôle.', { pairs: [
     ['bind', 'Adresse et port sur lesquels le frontal écoute'], ['default_backend', 'Backend utilisé quand aucune règle ne s’applique'], ['balance', 'Algorithme de choix du serveur'], ['server … check', 'Un serveur du backend, avec sonde de santé'], ['timeout client', 'Inactivité tolérée côté client'], ['stats socket', 'Socket d’administration à chaud'] ] }),
   say('Valider, démarrer, lire', `<p>Sur Debian 13, HAProxy 3.0 (branche maintenue jusqu’en 2029) tourne sous systemd en mode <b>maître-ouvrier</b> : un processus maître lit la configuration et lance un ouvrier qui sert le trafic.</p>
@@ -170,6 +180,7 @@ haproxy -c -f /etc/haproxy/haproxy.cfg
 
 systemctl enable haproxy        <span class="cm"># au démarrage de la machine</span>
 systemctl reload haproxy        <span class="cm"># nouvelle configuration, sans couper les connexions</span>
+systemctl restart haproxy       <span class="cm"># arrêt complet, puis démarrage : à réserver au premier lancement</span>
 journalctl -u haproxy -n 20 --no-pager`)}
 <p>La configuration par défaut de Debian ne contient aucun frontal : <code>haproxy -c</code> répond alors « Configuration file has no error but will not start (no listener) ». Rien n’est cassé, il n’y a simplement rien à servir.</p>`),
   quiz('Tu modifies <code>haproxy.cfg</code> et lances directement <code>systemctl restart haproxy</code>. La nouvelle configuration contient une faute. Que se passe-t-il ?',
@@ -188,7 +199,18 @@ echo "show stat" | socat stdio /run/haproxy/admin.sock | cut -d, -f1,2,18
 # pxname,svname,status
 be_web,web01,UP
 be_web,web02,UP`)}
-<p>Remarque les noms d’en-têtes en minuscules : depuis HAProxy 2.x, la représentation interne (HTX) normalise les en-têtes, et HTTP/1.1 ne distingue pas la casse. Un client qui dépend de <code>Server</code> avec une majuscule est un client fautif.</p>`),
+<p>La troisième ligne parle au <b>socket d’administration</b> déclaré dans <code>global</code> : un fichier spécial par lequel on dialogue avec HAProxy en marche. <code>echo</code> écrit la commande <code>show stat</code>, <code>socat</code> la porte jusqu’au socket et affiche la réponse (un tableau CSV), <code>cut -d, -f1,2,18</code> n’en garde que trois colonnes : backend, serveur, état.</p>
+<p>Remarque aussi les noms d’en-têtes en minuscules : HAProxy les normalise, et HTTP ne distingue pas la casse.</p>`),
+  say('Écrire dans haproxy.cfg', `<p>Deux façons de modifier le fichier. La plus courante sur un serveur Debian : l’éditeur plein écran <b>nano</b>. <code>nano /etc/haproxy/haproxy.cfg</code> ouvre le fichier ; flèches pour te déplacer, tu tapes directement ; <kbd>Ctrl</kbd>+<kbd>O</kbd> puis Entrée enregistre, <kbd>Ctrl</kbd>+<kbd>X</kbd> quitte (nano demande d’enregistrer si tu as oublié).</p>
+<p>L’autre, vue dans le cours Linux et pratique pour coller un bloc entier : ajouter les sections à la fin du fichier avec un heredoc.</p>
+${cfg(`cat >> /etc/haproxy/haproxy.cfg <<'EOF'
+frontend fe_billetterie
+	bind 10.10.20.91:80
+	default_backend be_web
+EOF`)}
+<div class="tip"><code>&gt;&gt;</code> ajoute à la fin ; <code>&gt;</code> écraserait tout le fichier, sections <code>global</code> et <code>defaults</code> comprises. Relis avec <code>cat</code> avant de valider.</div>`),
+  game('order', 'Mettre lb01 en service', 'Remets dans l’ordre les gestes de la première mise en service du répartiteur.', { items: [
+    'Lire la configuration existante : cat /etc/haproxy/haproxy.cfg', 'Ajouter les sections frontend et backend (avec nano, ou cat >> … <<\'EOF\')', 'Valider : haproxy -c -f /etc/haproxy/haproxy.cfg', 'Activer au démarrage et lancer : systemctl enable haproxy, puis systemctl restart haproxy', 'Vérifier l’écoute : ss -tlnp', 'Interroger deux fois la billetterie avec curl -sI et comparer x-served-by' ] }),
   mission(1, 'lb01 est installé, vide. Place-le devant web01 et web02, valide, démarre, et prouve que les deux frontaux servent.'),
   quiz('Après la mission, Quentin veut aussi faire passer les connexions SSH d’administration par lb01, vers les frontaux. Quel mode HAProxy faudrait-il pour ce flux ?',
     ['mode http, avec une ACL sur l’en-tête Host pour choisir le frontal', 'Aucun : HAProxy ne relaie que HTTP et HTTPS, pas les autres protocoles', 'mode tcp : HAProxy ne comprend pas SSH, il ne peut que relayer la connexion'],
@@ -217,27 +239,37 @@ http-check send meth GET uri /health ver HTTP/1.1 hdr Host billetterie.aurora-sp
 http-check expect status 200                     <span class="cm"># sinon L7STS (mauvais statut)</span>`)}
 <p>Avec HTTP/1.1, l’en-tête <code>Host</code> est obligatoire : sans lui, beaucoup de serveurs répondent 400, et ton frontal sain sera déclaré mort. Sans <code>http-check expect</code>, HAProxy accepte tout statut 2xx et 3xx : une redirection vers une page d’erreur passerait pour un succès.</p>
 <p>Les états d’une sonde se lisent dans <code>LastChk</code> : <b>L4OK</b>, <b>L4CON</b> (connexion refusée), <b>L4TOUT</b> (pas de réponse : machine éteinte ou filtrée), <b>L7OK/200</b>, <b>L7STS/502</b>, <b>L7TOUT</b> (requête sans réponse dans le délai).</p>`),
-  say('Concevoir /health', `<p>Ce que renvoie <code>/health</code> décide de qui reçoit du trafic. Deux écoles :</p>
-<div class="duo"><div><h4>Sonde superficielle</h4><p>« Le processus répond. » Rapide, sans effet de bord. Mais un serveur dont la connexion à la base est cassée reste dans la rotation.</p></div>
-<div><h4>Sonde profonde</h4><p>« Je peux servir une vraie requête » : connexion à la base, au cache, au service de paiement. Fidèle… et dangereuse : si la <b>base</b> tombe, <b>tous</b> les frontaux échouent leur sonde en même temps, HAProxy les retire tous et répond 503 partout, même pour les pages qui n’avaient pas besoin de la base.</p></div></div>
-<div class="tip">Bon compromis : /health vérifie ce qui est <b>propre au serveur</b> (processus, mémoire, disque, connexion locale) et signale les dépendances communes sans échouer pour elles. La panne d’une dépendance partagée se surveille ailleurs (supervision), elle ne doit pas vider le backend.</div>`),
-  game('diff', 'La sonde qui ment', 'Dans chaque paire, trouve la ligne qui explique l’écart entre les deux répartiteurs.', {
-    heads: ['Paramètre', 'lb01', 'lb02'], rounds: [
-      { p: 'Sur lb01, web02 est DOWN pendant la panne applicative ; sur lb02, il reste UP.', f: [['balance', 'roundrobin', 'roundrobin'], ['option httpchk', 'oui', 'non'], ['inter', '2s', '2s'], ['fall', '3', '3']], a: 1, w: 'Sans option httpchk, lb02 ne fait qu’une sonde TCP : nginx accepte la connexion, web02 paraît sain.' },
-      { p: 'Les deux sondent /health, mais lb02 déclare tous les serveurs DOWN avec « L7STS/400 ».', f: [['uri', '/health', '/health'], ['ver', 'HTTP/1.1', 'HTTP/1.1'], ['hdr Host', 'billetterie.aurora-sport.fr', '(absent)'], ['expect', 'status 200', 'status 200']], a: 2, w: 'HTTP/1.1 sans en-tête Host est une requête invalide : nginx répond 400 Bad Request, et la sonde échoue sur des serveurs parfaitement sains.' },
-      { p: 'Une panne de web03 est détectée en 6 s sur lb01, en 90 s sur lb02.', f: [['inter', '2s', '30s'], ['fall', '3', '3'], ['rise', '2', '2'], ['timeout check', '1s', '1s']], a: 0, w: 'Temps de détection ≈ inter × fall : 2 s × 3 = 6 s contre 30 s × 3 = 90 s. Pendant 90 s, un tiers des clients tombe sur un serveur mort.' },
-    ] }),
-  say('inter, fall, rise : le temps de détection', `<p>Trois réglages, souvent posés une fois pour toutes avec <code>default-server</code> :</p>
+  say('inter, fall, rise : le temps de détection', `<p>Trois réglages, souvent posés une fois pour toutes avec <code>default-server</code>, une ligne du backend qui donne des valeurs par défaut à toutes ses lignes <code>server</code> :</p>
 ${cfg(`default-server inter 2s fall 3 rise 2
 <span class="cm">#  inter : une sonde toutes les 2 s
 #  fall  : 3 échecs consécutifs pour passer DOWN  → détection en ≈ 6 s
 #  rise  : 2 succès consécutifs pour revenir UP   → retour en ≈ 4 s</span>`)}
 <p>Plus court, on détecte plus vite mais on risque le <b>battement</b> (un serveur chargé qui rate une sonde sort, revient, ressort). Plus long, les clients subissent la panne plus longtemps. Pour une billetterie, 2 s × 3 est un bon point de départ ; pour une API lente, augmente plutôt <code>timeout check</code> que <code>inter</code>.</p>
 <p>Au démarrage ou après un rechargement, un serveur est considéré UP, mais la <b>première</b> sonde ratée le fait tomber directement : un frontal en panne ne reçoit donc qu’une seconde de trafic.</p>`),
+  game('diff', 'La sonde qui ment', 'Dans chaque paire, trouve la ligne qui explique l’écart entre les deux répartiteurs.', {
+    heads: ['Paramètre', 'lb01', 'lb02'], rounds: [
+      { p: 'Sur lb01, web02 est DOWN pendant la panne applicative ; sur lb02, il reste UP.', f: [['balance', 'roundrobin', 'roundrobin'], ['option httpchk', 'oui', 'non'], ['inter', '2s', '2s'], ['fall', '3', '3']], a: 1, w: 'Sans option httpchk, lb02 ne fait qu’une sonde TCP : nginx accepte la connexion, web02 paraît sain.' },
+      { p: 'Les deux sondent /health, mais lb02 déclare tous les serveurs DOWN avec « L7STS/400 ».', f: [['uri', '/health', '/health'], ['ver', 'HTTP/1.1', 'HTTP/1.1'], ['hdr Host', 'billetterie.aurora-sport.fr', '(absent)'], ['expect', 'status 200', 'status 200']], a: 2, w: 'HTTP/1.1 sans en-tête Host est une requête invalide : nginx répond 400 Bad Request, et la sonde échoue sur des serveurs parfaitement sains.' },
+      { p: 'Une panne de web03 est détectée en 6 s sur lb01, en 90 s sur lb02.', f: [['inter', '2s', '30s'], ['fall', '3', '3'], ['rise', '2', '2'], ['timeout check', '1s', '1s']], a: 0, w: 'Temps de détection ≈ inter × fall : 2 s × 3 = 6 s contre 30 s × 3 = 90 s. Pendant 90 s, un tiers des clients tombe sur un serveur mort.' },
+    ] }),
   quiz('Avec <code>inter 2s fall 3 rise 2</code>, web02 répond 502 depuis 7 secondes. Combien de temps faut-il, au pire, pour qu’il sorte de la rotation après le début de la panne ?',
     ['Environ 6 secondes (trois sondes ratées à 2 s d’intervalle)', 'Environ 4 secondes (deux sondes, valeur de rise)', '2 secondes : la première sonde ratée suffit toujours'],
     0, 'fall règle le passage à DOWN : trois échecs consécutifs, espacés de inter, soit environ 6 s (un peu plus selon l’instant où tombe la première sonde). rise ne sert qu’au retour. La sortie à la première sonde ratée n’arrive qu’au démarrage ou après un rechargement, quand le serveur n’a encore jamais été vérifié.'),
-  game('haStats', 'Lire la page de statistiques', 'La page de HAProxy dit tout, à condition de la lire : couleur, colonne Status et colonne LastChk.', {}),
+  say('Concevoir /health', `<p>Ce que renvoie <code>/health</code> décide de qui reçoit du trafic. Deux écoles :</p>
+<div class="duo"><div><h4>Sonde superficielle</h4><p>« Le processus répond. » Rapide, sans effet de bord. Mais un serveur dont la connexion à la base est cassée reste dans la rotation.</p></div>
+<div><h4>Sonde profonde</h4><p>« Je peux servir une vraie requête » : connexion à la base, au cache, au service de paiement. Fidèle… et dangereuse : si la <b>base</b> tombe, <b>tous</b> les frontaux échouent leur sonde en même temps, HAProxy les retire tous et répond 503 partout, même pour les pages qui n’avaient pas besoin de la base.</p></div></div>
+<div class="tip">Bon compromis : /health vérifie ce qui est <b>propre au serveur</b> (processus, mémoire, disque, connexion locale) et signale les dépendances communes sans échouer pour elles. La panne d’une dépendance partagée se surveille ailleurs (supervision), elle ne doit pas vider le backend.</div>`),
+  game('haStats', 'Lire la page de statistiques', 'La page de HAProxy dit tout, à condition de la lire : couleur, colonne Status et colonne LastChk.', { set: 'c3' }),
+  say('Retoucher une section', `<p>Pour la mission, il faudra <b>remplacer</b> le backend existant. Dans nano, tu ajoutes simplement les lignes dans la section. En ligne de commande, la méthode la plus sûre : repérer la section, la supprimer jusqu’à la fin du fichier, puis la réécrire complète.</p>
+${cfg(`<span class="cm"># où est la section, que contient-elle ?</span>
+grep -n -A4 "^backend be_web" /etc/haproxy/haproxy.cfg
+<span class="cm"># supprime de cette ligne jusqu'à la fin du fichier ($)</span>
+sed -i '/^backend be_web/,$d' /etc/haproxy/haproxy.cfg
+<span class="cm"># réécrit le backend complet</span>
+cat >> /etc/haproxy/haproxy.cfg <<'EOF'
+…
+EOF`)}
+<p>Ça ne marche que si <code>be_web</code> est la <b>dernière</b> section : vérifie-le avec le <code>grep</code>. Pour compter les erreurs vues par les clients, demande à <code>curl</code> le seul code HTTP : <code>curl -s -o /dev/null -w "%{http_code}\\n" http://10.10.20.91/</code>.</p>`),
   mission(2, 'La moitié des clients reçoit 502, et pourtant tout est vert. Donne au répartiteur une sonde qui dit la vérité.'),
   recap('Une sonde TCP ne prouve que l’ouverture du port ; seule une sonde HTTP sur une URL applicative voit un frontal malade.', 'HTTP/1.1 exige l’en-tête Host dans la sonde ; expect fixe ce qui compte comme succès.', 'Détection ≈ inter × fall ; retour ≈ inter × rise.', '/health vérifie ce qui est propre au serveur : une dépendance commune ne doit pas vider tout le backend.'),
 ], [
@@ -290,8 +322,6 @@ real_ip_header X-Forwarded-For;
 server web01 10.10.20.80:80 send-proxy-v2     <span class="cm"># côté HAProxy</span>
 listen 80 proxy_protocol;                     <span class="cm"># côté nginx (le serveur DOIT l'attendre)</span>`)}
 <div class="tip"><code>set_real_ip_from 0.0.0.0/0</code> est une faille : n’importe quel client peut alors écrire <code>X-Forwarded-For: 10.10.10.42</code> et se faire passer pour le réseau d’administration. On ne fait confiance qu’aux répartiteurs.</div>`),
-  game('order', 'Le trajet d’une requête', 'Remets dans l’ordre ce que fait HAProxy pour une requête HTTP.', { items: [
-    'Accepter la connexion sur le bind du frontal', 'Évaluer les règles http-request (redirection, refus, en-têtes)', 'Choisir le backend (use_backend, sinon default_backend)', 'Appliquer la persistance (cookie) ou l’algorithme pour choisir le serveur', 'Ajouter X-Forwarded-For et transmettre la requête au serveur', 'Appliquer les règles http-response et renvoyer la réponse au client' ] }),
   say('Router par chemin', `<p>Le niveau 7 permet d’envoyer une partie du site ailleurs, avec des réglages propres :</p>
 ${cfg(`frontend fe_billetterie
 	acl is_api path_beg /api/
@@ -304,7 +334,10 @@ backend be_api
 	http-check send meth GET uri /health ver HTTP/1.1 hdr Host billetterie.aurora-sport.fr
 	server web01 10.10.20.80:80 check
 	server web02 10.10.20.81:80 check`)}
-<p>Les règles <code>use_backend</code> sont évaluées dans l’ordre, la première qui correspond gagne. Une ACL se nomme une fois et se réutilise ; une condition peut aussi s’écrire en ligne entre accolades : <code>if { path_beg /api/ }</code>.</p>`),
+<p>Les règles <code>use_backend</code> sont évaluées dans l’ordre, la première qui correspond gagne. Une ACL se nomme une fois et se réutilise ; une condition peut aussi s’écrire en ligne entre accolades : <code>if { path_beg /api/ }</code>.</p>
+<p>Avant ce choix, le frontal peut aussi appliquer des règles <code>http-request</code> à la requête (la refuser, la rediriger, lui ajouter un en-tête) ; après, des règles <code>http-response</code> retouchent la réponse. Tu en écriras au chapitre suivant.</p>`),
+  game('order', 'Le trajet d’une requête', 'Remets dans l’ordre ce que fait HAProxy pour une requête HTTP.', { items: [
+    'Accepter la connexion sur le bind du frontal', 'Évaluer les règles http-request (redirection, refus, en-têtes)', 'Choisir le backend (use_backend, sinon default_backend)', 'Appliquer la persistance (cookie) ou l’algorithme pour choisir le serveur', 'Ajouter X-Forwarded-For et transmettre la requête au serveur', 'Appliquer les règles http-response et renvoyer la réponse au client' ] }),
   mission(3, 'Les paniers se vident et l’anti-fraude bloque tout le monde. Rends la répartition persistante et rends leur adresse aux clients.'),
   recap('roundrobin par défaut, leastconn pour les durées variables, hachage cohérent pour les caches ; méfiance envers source derrière du NAT.', 'Le cookie insert indirect nocache colle un client à son serveur ; la vraie solution reste des frontaux sans état.', 'X-Forwarded-For (niveau 7) ou PROXY (niveau 4) rendent l’adresse du client ; on ne fait confiance qu’aux répartiteurs.', 'Les ACL et use_backend routent par chemin vers des backends réglés différemment.'),
 ], [
@@ -337,7 +370,7 @@ frontend fe_billetterie
 	http-request redirect scheme https code 301 unless { ssl_fc }
 	http-request set-header X-Forwarded-Proto https if { ssl_fc }
 	http-response set-header Strict-Transport-Security "max-age=31536000"`)}
-<p>Si la clé manque dans le PEM, la validation échoue clairement : « unable to load SSL private key from PEM file ». <code>alpn h2,http/1.1</code> propose HTTP/2 aux navigateurs, HTTP/1.1 aux autres. <code>crt</code> accepte aussi un répertoire : HAProxy choisit alors le certificat d’après le SNI.</p>
+<p><code>{ ssl_fc }</code> est une condition vraie quand le client est arrivé en TLS : on redirige <code>unless</code> (sauf si) elle est vraie, on pose <code>X-Forwarded-Proto</code> <code>if</code> elle l’est. Si la clé manque dans le PEM, la validation échoue clairement : « unable to load SSL private key from PEM file ». <code>alpn h2,http/1.1</code> propose HTTP/2 aux navigateurs, HTTP/1.1 aux autres. <code>crt</code> accepte aussi un répertoire : HAProxy choisit alors le certificat d’après le SNI.</p>
 <div class="tip">HSTS dit au navigateur : « pendant un an, ne me parle plus qu’en HTTPS ». Commence par une durée courte si tu n’es pas sûr de tous tes sous-domaines ; un max-age d’un an ne se rattrape pas en cas d’erreur.</div>`),
   game('pick', 'Diagnostic TLS', 'Pour chaque symptôme, choisis la cause la plus probable.', { rounds: [
     { p: '<code>haproxy -c</code> : « unable to load SSL private key from PEM file \'/etc/haproxy/certs/billetterie.pem\' ».', o: ['Le PEM ne contient que le certificat', 'Le certificat a expiré', 'Le port 443 est déjà utilisé'], a: 0, w: 'Le fichier doit contenir le certificat, les intermédiaires et la clé. Un certificat expiré se charge (le client le refusera) ; un port occupé est une erreur au démarrage, pas à la validation.' },
@@ -353,11 +386,11 @@ ${cfg(`frontend stats
 	stats uri /stats
 	stats refresh 10s
 	stats admin if adm              <span class="cm"># boutons d'action (drain, maint) pour le réseau d'admin</span>`)}
-<p>Les couleurs ont un sens précis : <b>vert</b> UP, <b>jaune</b> UP mais en train de tomber (des sondes ont échoué, pas encore assez), <b>orange</b> DOWN mais en train de remonter, <b>rouge</b> DOWN, <b>brun</b> MAINT, <b>bleu</b> DRAIN. Ajoute <code>;csv</code> à l’URL pour la même chose en texte, exploitable par la supervision.</p>`),
+<p>Les couleurs ont un sens précis : <b>vert</b> UP, <b>jaune</b> UP mais en train de tomber (des sondes ont échoué, pas encore assez), <b>orange</b> DOWN mais en train de remonter, <b>rouge</b> DOWN, <b>brun</b> MAINT, <b>bleu</b> DRAIN (ces deux états d’exploitation sont l’objet du chapitre suivant). Pendant une transition, la colonne Status affiche un compteur : avec <code>fall 3</code>, « UP 2/3 » après un échec, « UP 1/3 » après deux (encore un et c’est DOWN) ; « DOWN 1/2 » veut dire qu’il manque encore une sonde réussie sur les deux exigées par <code>rise 2</code>. Ajoute <code>;csv</code> à l’URL pour la même chose en texte, exploitable par la supervision.</p>`),
   quiz('La page de statistiques montre web02 en <b>jaune</b>, « UP 1/3 ». Que faut-il en conclure ?',
     ['web02 est en maintenance programmée : il ne reçoit plus que les sessions persistantes', 'web02 a raté deux sondes sur les trois tolérées : il reçoit encore du trafic mais va peut-être tomber', 'web02 vient d’être ajouté par le socket et attend encore sa première sonde de santé'],
     1, '« UP 1/3 » : encore UP, mais il ne reste qu’une sonde ratée avant de passer DOWN (fall 3). C’est le moment de regarder le serveur, avant que le trafic ne bascule. La maintenance est en brun (MAINT) ; un serveur qui attend sa première sonde affiche « * INI » dans LastChk.'),
-  game('haStats', 'Lire la page en incident', 'Quatre captures de la page de statistiques, quatre décisions.', {}),
+  game('haStats', 'Lire la page en incident', 'Deux captures de la page de statistiques, deux diagnostics.', { set: 'c5' }),
   mission(4, 'Le certificat est arrivé. Termine TLS sur lb01, redirige HTTP, pose HSTS, et publie une page de statistiques réservée à l’administration.'),
   recap('Terminaison, rechiffrement ou passage direct : un choix entre visibilité de niveau 7 et chiffrement de bout en bout.', 'HAProxy veut un PEM unique : certificat, intermédiaires, clé, en 600.', 'Redirection 301, HSTS et X-Forwarded-Proto vont ensemble quand TLS se termine au répartiteur.', 'La page de statistiques se protège par ACL et se lit par ses couleurs et sa colonne LastChk.'),
 ], [
@@ -380,7 +413,10 @@ ${cfg(`echo "show servers state be_web" | socat stdio /run/haproxy/admin.sock
 3 be_web 1 web01 10.10.20.80 2 0 1 1 1832 6 3 4 6 0 0 0 - 80 - 0 0 - - 0
 3 be_web 2 web02 10.10.20.81 2 8 1 1   41 6 3 4 6 0 0 0 - 80 - 0 0 - - 0
 
-<span class="cm"># srv_op_state 2 = en marche ; srv_admin_state 0 = prêt, 1 = MAINT forcée, 8 = DRAIN forcé</span>`)}
+<span class="cm"># srv_op_state 2 = en marche ; srv_admin_state 0 = prêt, 1 = MAINT forcée, 8 = DRAIN forcé</span>
+
+echo "set server be_web/web02 weight 50%" | socat stdio /run/haproxy/admin.sock
+<span class="cm"># poids changé à chaud : web02 reçoit moitié moins de nouveaux clients</span>`)}
 <p>Le niveau <code>admin</code> autorise les changements ; <code>operator</code> en autorise une partie, <code>user</code> seulement la lecture. Ce socket donne la main sur toute la production : droits du fichier stricts, et jamais exposé en TCP sur le réseau.</p>`),
   say('DRAIN, MAINT, READY', `<div class="idgrid"><div><b>set server be_web/web02 state drain</b><span>Plus aucun nouveau client. Ceux qui ont son cookie de persistance continuent d’y aller, les connexions en cours se terminent normalement. Les sondes continuent.</span></div>
 <div><b>set server be_web/web02 state maint</b><span>Le serveur sort complètement : plus de trafic du tout, plus de sondes. C’est l’état pour intervenir.</span></div>
@@ -392,6 +428,7 @@ ${cfg(`echo "show servers state be_web" | socat stdio /run/haproxy/admin.sock
   quiz('Tu as mis web02 en DRAIN il y a une minute. <code>show stat</code> indique encore 7 sessions en cours. Que fais-tu ?',
     ['Je passe en MAINT : ces 7 sessions seront redirigées automatiquement', 'Je redémarre l’application : le DRAIN protège les clients', 'J’attends, ou je regarde qui elles sont : des sessions persistantes encore actives'],
     2, 'Ces 7 sessions sont des clients en cours (souvent un panier persistant). MAINT n’interrompt pas une connexion établie, mais redémarrer l’application la cassera. Et une fois en MAINT, leurs requêtes suivantes partent ailleurs sans leur panier. On attend, ou on décide en connaissance de cause. Le DRAIN ne protège rien si on coupe le serveur sous les clients.'),
+  game('haStats', 'DRAIN ou MAINT sur la page', 'Retour à la page de statistiques, pendant une maintenance.', { set: 'c6' }),
   say('Ajouter un serveur à chaud', `<p>Depuis la branche 2.4, HAProxy accepte des serveurs dynamiques, si le backend utilise un algorithme dynamique (roundrobin, leastconn, first, random) :</p>
 ${cfg(`echo "add server be_web/web03 10.10.20.82:80 check cookie w3" | socat stdio /run/haproxy/admin.sock
 New server registered.
@@ -431,8 +468,18 @@ echo "show servers state" | socat stdio /run/haproxy/admin.sock > /var/lib/hapro
 ch(7, 'Une adresse pour deux : VRRP et keepalived', 42,
   'Le répartiteur est devenu le nouveau point unique. Deux nœuds, une adresse virtuelle, et un protocole pour décider qui la porte.',
   ['Expliquer l’élection VRRP et le délai de bascule', 'Écrire une configuration keepalived en unicast avec suivi de HAProxy', 'Permettre à HAProxy de lier une adresse qu’il ne porte pas', 'Choisir entre préemption, nopreempt et preempt_delay'], [
-  say('Rappel : VRRP', `<p>Le cours <i>Continuité d’activité</i> a présenté VRRP pour les frontaux du site de secours. Allons plus loin.</p>
-<p>VRRP (RFC 3768 pour la version 2, RFC 5798 pour la version 3) fait porter une <b>adresse virtuelle</b> par un seul nœud d’un groupe identifié par son <b>VRID</b>. Le <b>maître</b> envoie une annonce (protocole IP 112) toutes les <code>advert_int</code> secondes, par défaut en multicast vers 224.0.0.18. Les nœuds de secours écoutent.</p>
+  say('Une adresse qui se déplace', `<p>Aujourd’hui, la billetterie répond sur 10.10.20.91, l’adresse de lb01. Si lb01 s’éteint, l’adresse disparaît avec lui, et lb02 aura beau tourner, personne ne lui enverra rien.</p>
+<p>L’idée : une troisième adresse, <b>10.10.20.90</b>, la <b>VIP</b> (adresse IP virtuelle). Elle n’appartient à aucune machine en propre : un seul nœud la porte à un instant donné, et si ce nœud tombe, l’autre la prend. fw01 et les clients ne connaissent que la VIP.</p>
+<p>Pour décider qui la porte, les nœuds parlent <b>VRRP</b> (<i>Virtual Router Redundancy Protocol</i>). Chacun a une <b>priorité</b> : le plus prioritaire est <b>maître</b>, l’autre <b>secours</b>. Sous Linux, c’est le démon <b>keepalived</b> qui parle VRRP.</p>`),
+  game('exchange', 'Une élection VRRP', 'Suis la vie de la paire lb01/lb02, annonce par annonce.', { names: ['lb01', 'lb02'], intro: 'lb01 (priorité 120) porte la VIP 10.10.20.90 ; lb02 (priorité 100) est son secours. Clique sur « Message suivant ».', steps: [
+    { from: 0, label: 'Annonce VRRP · vrid 90 · prio 120', detail: 'chaque seconde (advert_int 1)', text: 'Le maître rappelle chaque seconde qu’il est vivant et quelle est sa priorité. Le groupe est identifié par un numéro, le <b>VRID</b> (90 ici), identique sur les deux nœuds.' },
+    { from: 0, label: 'Annonce · prio 120', detail: 'et encore une seconde plus tard', text: 'Tant que les annonces arrivent avec une priorité plus haute que la sienne, lb02 reste secours : il écoute, il ne porte pas la VIP.' },
+    { from: 0, label: '(plus aucune annonce)', detail: 'lb01 vient de s’éteindre', text: 'Plus aucune annonce. lb02 ne conclut pas tout de suite : il attend environ trois intervalles, pour ne pas basculer sur une seule annonce perdue.' },
+    { from: 1, label: 'Annonce · prio 100 + ARP gratuit', detail: 'lb02 se déclare maître', text: 'lb02 devient maître, ajoute la VIP sur son interface et envoie un <b>ARP gratuit</b> : « 10.10.20.90, c’est désormais ma carte réseau ». fw01 et le commutateur mettent à jour leur table ARP, le trafic arrive sur lb02.' },
+    { from: 0, label: 'Annonce · prio 120', detail: 'lb01 a redémarré', text: 'lb01 revient et annonce 120, plus que 100. Par défaut, VRRP applique la <b>préemption</b> : le nœud le plus prioritaire reprend la VIP. Seconde bascule.' },
+    { from: 1, label: 'Retour en secours', detail: 'lb02 rend la VIP', text: 'lb02 entend plus prioritaire que lui et redevient secours. Avec l’option <code>nopreempt</code> de keepalived, lb01 n’aurait pas repris la VIP : elle serait restée sur lb02 jusqu’à une décision humaine.' },
+  ] }),
+  say('Le délai de bascule', `<p>Les annonces VRRP (RFC 3768 pour la version 2, RFC 5798 pour la version 3) forment un protocole IP à part entière, le numéro <b>112</b>, envoyé toutes les <code>advert_int</code> secondes, par défaut en multicast vers 224.0.0.18. Le secours se déclare maître après un délai calculé :</p>
 ${cfg(`Délai avant de se déclarer maître = 3 × advert_int + décalage
 décalage = (256 − priorité) / 256 × advert_int
 lb02, priorité 100, advert_int 1 → 3 + 0,61 ≈ 3,6 s`)}
@@ -471,6 +518,7 @@ vrrp_instance VI_BIL {
         chk_haproxy
     }
 }`)}
+<p>Lis-le de bas en haut : <code>vrrp_instance</code> décrit le groupe (VRID, priorité, VIP) ; <code>vrrp_script</code> définit un test lancé toutes les 2 s, et <code>track_script</code> le rattache à l’instance. <code>unicast_src_ip</code> et <code>unicast_peer</code> remplacent le multicast par des annonces envoyées directement à l’autre nœud : plus simple à filtrer, et indispensable quand le réseau ne transmet pas le multicast. On valide le fichier avec <code>keepalived -t</code>.</p>
 <p>Sur lb02 : <code>state BACKUP</code>, priorité 100, <code>unicast_src_ip</code> et <code>unicast_peer</code> inversés. Le même VRID des deux côtés, sinon ce sont deux groupes distincts… et deux maîtres.</p>`),
   say('Poids, FAULT et chemin complet', `<p>Le suivi est ce qui rend la VIP utile : une adresse portée par un nœud dont HAProxy est mort ne sert à rien.</p>
 <ul><li><b>weight négatif</b> : l’échec retire des points. Il faut que la priorité de lb01 moins le poids passe <b>sous</b> celle de lb02 : 120 − 30 = 90 &lt; 100. Avec <code>weight -10</code>, lb01 resterait à 110 et garderait la VIP, HAProxy mort.</li>
@@ -504,6 +552,12 @@ sysctl --system`)}
 ch(8, 'Quand deux maîtres se disputent', 30,
   'Le pire mode de défaillance d’une paire n’est pas la panne : c’est le double maître. Il se diagnostique au paquet près.',
   ['Reconnaître un double maître (split-brain) VRRP et ses causes', 'Utiliser tcpdump en sachant ce qu’il voit et ce qu’il ne voit pas', 'Surveiller l’état VRRP et les bascules', 'Comparer keepalived et HAProxy avec nginx comme répartiteur'], [
+  say('tcpdump, un témoin sur le câble', `<p>Hier soir, après le durcissement de lb02 par Ondalis, la supervision a vu la VIP sur <b>les deux</b> répartiteurs. Pour comprendre, il faut voir les annonces VRRP elles-mêmes. C’est le rôle de <code>tcpdump</code> : il affiche les paquets tels qu’ils arrivent sur une interface réseau, comme un témoin posé sur le câble.</p>
+${cfg(`<span class="cm"># -i interface, -n sans résolution de noms, filtre vrrp, -c 2 paquets</span>
+tcpdump -ni ens18 vrrp -c 2
+10.10.20.91 > 10.10.20.92: VRRPv2, Advertisement, vrid 90, prio 120, intvl 1s
+10.10.20.91 > 10.10.20.92: VRRPv2, Advertisement, vrid 90, prio 120, intvl 1s`)}
+<p>Chaque ligne : qui envoie, à qui, le VRID et la priorité annoncée. Ici, lb01 parle bien à lb02.</p>`),
   quiz('La VIP apparaît sur lb01 <b>et</b> sur lb02. Sur lb02, <code>tcpdump -ni ens18 vrrp</code> montre bien les annonces de lb01 qui arrivent. Où chercher ?',
     ['Dans le pare-feu local de lb02 : tcpdump capture avant le filtrage nftables', 'Nulle part : si tcpdump voit les annonces, keepalived les reçoit forcément', 'Dans le commutateur : il bloque le multicast'],
     0, 'tcpdump écoute l’interface, <b>avant</b> que netfilter (nftables) décide de laisser passer le paquet vers les applications. Des annonces visibles dans tcpdump mais ignorées par keepalived pointent vers le pare-feu de l’hôte. Si le commutateur bloquait, tcpdump ne verrait rien.', true),
@@ -559,7 +613,7 @@ ch(9, 'Clusters : quorum, clôture, contraintes', 44,
   say('Quand un répartiteur ne suffit pas', `<p>Les frontaux web sont interchangeables : HAProxy en met plusieurs en parallèle. La passerelle de paiement d’Aurora, elle, tient une connexion unique et authentifiée avec le prestataire de paiement, et un journal local des transactions : <b>une seule instance</b> doit tourner, toujours, quelque part.</p>
 <p>Il faut alors un gestionnaire de cluster qui :</p>
 <ol class="must"><li>sait quels nœuds sont vivants et se parlent (<b>Corosync</b>, la messagerie et l’appartenance) ;</li><li>décide qui a le droit d’agir (<b>quorum</b>) ;</li><li>s’assure qu’un nœud perdu ne fait plus rien (<b>clôture</b>, STONITH) ;</li><li>démarre, surveille et déplace les ressources selon des règles (<b>Pacemaker</b>).</li></ol>
-<p>Le cluster <code>cl-pay</code> a trois nœuds (<code>pay01</code> à <code>pay03</code>) et deux ressources : <code>vip-pay</code> (agent OCF IPaddr2, adresse 10.10.20.100) et <code>psp-gw</code> (le service systemd de la passerelle).</p>`),
+<p>Le cluster <code>cl-pay</code> a trois nœuds (<code>pay01</code> à <code>pay03</code>) et deux <b>ressources</b>, c’est-à-dire deux choses que Pacemaker démarre, surveille et déplace : <code>vip-pay</code>, l’adresse 10.10.20.100, et <code>psp-gw</code>, le service systemd de la passerelle. Chaque ressource est pilotée par un <b>agent</b>, un petit programme qui sait la démarrer, l’arrêter et vérifier qu’elle tourne : <code>ocf:heartbeat:IPaddr2</code> pour une adresse, <code>systemd:…</code> pour un service. Tout s’administre avec la commande <code>pcs</code>.</p>`),
   say('Le quorum', `<p>Quand le réseau se coupe, chaque morceau du cluster (une <b>partition</b>) ne voit plus que lui-même. Le <b>quorum</b> est la règle qui désigne la seule partition autorisée à agir : celle qui a la <b>majorité stricte</b> des voix.</p>
 ${cfg(`3 nœuds : quorum = 2   → une partition de 2 continue, le nœud isolé s'arrête
 5 nœuds : quorum = 3
@@ -614,6 +668,20 @@ Failed Resource Actions:
       ['Serveurs DNS récursifs internes', 0, 'Plusieurs serveurs actifs ; les clients en connaissent deux, ou un répartiteur de niveau 4 en UDP.'],
       ['Serveur NFS avec un volume DRBD répliqué', 2, 'Un seul nœud doit monter et écrire le volume : quorum et clôture sont indispensables.'],
     ] }),
+  say('Éprouver le cluster', `<p>Pour vérifier qu’un cluster bascule sans éteindre de machine, on met le nœud actif en <b>veille</b> (<i>standby</i>) : il reste membre du cluster, mais ne doit plus porter aucune ressource. Pacemaker les déplace aussitôt, exactement comme après une panne, mais proprement.</p>
+${cfg(`pcs node standby pay01              <span class="cm"># vide pay01 : ses ressources partent ailleurs</span>
+pcs status                          <span class="cm"># où sont vip-pay et psp-gw maintenant ?</span>
+crm_resource --locate -r psp-gw     <span class="cm"># réponse courte : le nœud qui la fait tourner</span>
+pcs node unstandby pay01            <span class="cm"># pay01 peut de nouveau recevoir des ressources</span>
+
+<span class="cm"># avant de toucher à quoi que ce soit</span>
+crm_mon -1rf                        <span class="cm"># état, avec les compteurs d'échec</span>
+pcs constraint                      <span class="cm"># contraintes existantes</span>
+pcs property config                 <span class="cm"># propriétés du cluster (stonith-enabled…)</span>
+crm_verify -L -V                    <span class="cm"># la configuration en place est-elle cohérente ?</span>`)}
+<p>Avec un collant de 100, les ressources restent où elles sont après <code>unstandby</code> : pas de second déplacement.</p>`),
+  game('match', 'La boîte à outils du cluster', 'Associe chaque commande à ce qu’elle fait.', { pairs: [
+    ['pcs node standby pay01', 'Vider pay01 de ses ressources sans l’éteindre'], ['pcs resource cleanup psp-gw', 'Effacer le compteur d’échecs, une fois la cause corrigée'], ['pcs constraint order vip-pay then psp-gw', 'Démarrer l’adresse avant le service'], ['pcs property set stonith-enabled=true', 'Activer la clôture dans tout le cluster'], ['crm_mon -1rf', 'Voir l’état et les compteurs d’échec'], ['crm_verify -L -V', 'Vérifier la cohérence de la configuration en place'] ] }),
   mission(7, 'Le cluster de paiement n’a jamais basculé. Rends-le sûr : clôture, contraintes, dépendance cachée, puis éprouve-le.'),
   recap('Corosync dit qui se parle, le quorum (majorité stricte) dit qui peut agir, la clôture garantit que l’autre n’agit plus, Pacemaker place les ressources.', 'Deux nœuds sans arbitre, c’est une course à la clôture ; on préfère trois voix (qdevice).', 'Colocation + ordre (ou groupe) lient une adresse et son service ; le collant évite les allers-retours.', 'On nettoie un échec après en avoir corrigé la cause ; un service du cluster n’est jamais activé dans systemd.'),
 ], [
@@ -646,7 +714,7 @@ traffic group, floating self IP    VIP`)}
     ['Virtual server', 'frontend avec son bind'], ['Pool', 'backend'], ['Pool member', 'ligne server'], ['Monitor HTTP', 'option httpchk et http-check'], ['SNAT automap', 'connexion vers le serveur avec l’adresse du répartiteur'], ['Floating self IP', 'adresse virtuelle portée par le nœud actif'] ] }),
   say('Répartir entre sites : GSLB et DNS', `<p>Un répartiteur, même redondant, vit dans un site. Pour répartir ou basculer <b>entre sites</b>, on passe le plus souvent par le DNS : c’est le <b>GSLB</b> (<i>Global Server Load Balancing</i>), que proposent BIG-IP DNS, les services DNS des clouds (avec sondes) ou des serveurs DNS spécialisés.</p>
 <ul><li>Le serveur DNS sonde chaque site et ne répond qu’avec les adresses des sites sains.</li><li>Le <b>TTL</b> fixe combien de temps les résolveurs gardent la réponse : un TTL de 60 s permet une bascule en une à deux minutes pour la plupart des clients, au prix de plus de requêtes DNS.</li><li>Certains clients et résolveurs <b>ignorent</b> les TTL courts, et une connexion déjà ouverte ne relit pas le DNS : il y a toujours une traîne.</li></ul>
-<p>Alternative pour les très gros acteurs : l’<b>anycast</b> (la même adresse annoncée par BGP depuis plusieurs sites, le cours BGP en parle). Pour Aurora, le cours <i>Continuité d’activité</i> a retenu une bascule DNS manuelle vers le site de secours, avec des TTL abaissés à l’avance.</p>`),
+<p>Alternative pour les très gros acteurs : l’<b>anycast</b> (la même adresse annoncée par BGP depuis plusieurs sites, le cours BGP en parle). Pour Aurora, la bascule vers le site de secours se fera par le DNS, manuellement, avec des TTL abaissés à l’avance ; tu bâtiras ce plan dans le cours <i>Continuité d’activité</i>.</p>`),
   quiz('Pendant un exercice, le site principal est déclaré en panne à 14 h 00. L’enregistrement DNS de la billetterie a un TTL de 3 600 s. À quoi faut-il s’attendre ?',
     ['Tous les clients basculent en moins d’une minute grâce aux sondes du GSLB', 'Aucun client ne bascule tant que le TTL n’est pas expiré pour tout le monde', 'Une partie des clients continue d’aller vers le site en panne jusqu’à une heure, et parfois plus'],
     2, 'Chaque résolveur garde la réponse jusqu’à une heure selon le moment où il l’a obtenue : la bascule s’étale entre tout de suite et une heure, avec une traîne au-delà pour les clients qui ignorent le TTL. C’est pourquoi on abaisse le TTL bien avant une bascule prévue, et pourquoi le DNS seul ne fait pas de la haute disponibilité à la seconde.'),
