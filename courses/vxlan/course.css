@@ -219,3 +219,15 @@
   .vx-layer, .vx-game .vx-f.vx-ko { animation: none; }
   :where(.vx-game) button { transition: none; }
 }
+
+/* ------------------------------------------------------------------ passe pédagogique : intro de jeu, schémas de topologie */
+.vx-intro { padding: 10px 12px; border-left: 3px solid var(--vx-accent); background: var(--vx-panel); border-radius: 0 8px 8px 0; font-size: .95em; }
+.vx-intro p { margin: 0 0 6px; } .vx-intro p:last-child { margin: 0; }
+.vx-topo { --t-ink: #102235; --t-mut: #4a5d70; --t-box: #eef3f8; --t-on: #0b6b45; --t-off: #a5321c; display: block; width: 100%; max-width: 520px; height: auto; margin: 8px auto; color: var(--t-ink); }
+:root[data-theme=dark] .vx-topo { --t-ink: #e3edf8; --t-mut: #a6b9cd; --t-box: #172839; --t-on: #74dfae; --t-off: #ffa48c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .vx-topo { --t-ink: #e3edf8; --t-mut: #a6b9cd; --t-box: #172839; --t-on: #74dfae; --t-off: #ffa48c; } }
+.vx-topo rect { fill: var(--t-box); stroke: var(--t-mut); stroke-width: 1.2; }
+.vx-topo text { fill: var(--t-ink); font: 600 12px system-ui, sans-serif; text-anchor: middle; }
+.vx-topo .on { stroke: var(--t-on); stroke-width: 2.4; }
+.vx-topo .off { stroke: var(--t-off); stroke-width: 2; stroke-dasharray: 5 4; }
+.vx-topo .lg { font-weight: 400; font-size: 11px; fill: var(--t-mut); text-anchor: start; }

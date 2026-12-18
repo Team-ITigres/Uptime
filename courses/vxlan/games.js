@@ -122,7 +122,7 @@ const ROUTE_ROUNDS = [
 ];
 W.vxRoute = (el, o = {}, solve = () => {}) => {
   const R = o.rounds || ROUTE_ROUNDS; let i = 0, miss = 0;
-  const ui = frame(el, 'Lire une route EVPN', 'NLRI · RFC 7432 / 9136', '<div class="vx-rq"></div><div class="vx-nlri" role="group" aria-label="Champs de la route"></div>');
+  const ui = frame(el, 'Lire une route EVPN', 'NLRI · RFC 7432 / 9136', `${o.intro ? `<div class="vx-intro">${o.intro}</div>` : ''}<div class="vx-rq"></div><div class="vx-nlri" role="group" aria-label="Champs de la route"></div>`);
   const draw = () => {
     const x = R[i]; const parts = x.r.replace(/\/\d+$/, '').split(':'); const len = x.r.match(/\/\d+$/)[0];
     ui.q('.vx-rq').innerHTML = steps(i, R.length) + `<p>${x.q}</p>`;
@@ -132,7 +132,7 @@ W.vxRoute = (el, o = {}, solve = () => {}) => {
     const b = e.target.closest('[data-k]'); if (!b) return; const x = R[i];
     if (+b.dataset.k !== x.a) { miss++; b.classList.add('vx-ko'); ui.fb('Ce champ-là ne répond pas à la question. Repère d\'abord le type entre crochets en tête, puis compte les champs.', false); return; }
     b.classList.add('vx-ok'); ui.fb(x.w, true); i++;
-    if (i >= R.length) { ui.fb(x.w + `<br><b>Six routes lues${miss ? ` (${miss} erreur${miss > 1 ? 's' : ''})` : ' sans faute'}.</b> Tu sais maintenant lire « show bgp l2vpn evpn » sans traducteur.`, true); solve(); return; }
+    if (i >= R.length) { ui.fb(x.w + `<br><b>${R.length} routes lues${miss ? ` (${miss} erreur${miss > 1 ? 's' : ''})` : ' sans faute'}.</b> Tu sais maintenant lire « show bgp l2vpn evpn » sans traducteur.`, true); solve(); return; }
     setTimeout(draw, K.reduce() ? 0 : 1100);
   });
   draw();
