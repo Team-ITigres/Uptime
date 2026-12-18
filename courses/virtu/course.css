@@ -65,7 +65,7 @@
 .vz-vm small { display: block; color: var(--vz-muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .vz-vm select { min-height: 34px; width: 5.9em; padding: .25em .5em; }
 .vz-bars { display: grid; gap: 6px; }
-.vz-bar { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) 6.5em; align-items: center; gap: 8px; font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; }
+.vz-bar { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) 8.5em; align-items: center; gap: 8px; font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; }
 .vz-track { height: 14px; background: var(--vz-panel); border: 1px solid var(--vz-line); border-radius: 7px; overflow: hidden; }
 .vz-track i { display: block; height: 100%; background: var(--vz-good); transition: width .25s; }
 .vz-track i.vz-over { background: var(--vz-bad); }
@@ -139,3 +139,14 @@
 @media (prefers-reduced-motion: reduce) {
   .vz-game *, .vz-game button { transition: none !important; animation: none !important; }
 }
+/* cluster : migration à chaud et HA */
+.vz-clu { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.vz-hcol { display: grid; align-content: start; gap: 6px; padding: 8px; background: var(--vz-panel); border: 2px solid var(--vz-good); border-radius: 10px; }
+.vz-hcol > small { color: var(--vz-muted); margin-top: -4px; }
+.vz-hcol.vz-hdown { border-color: var(--vz-bad); border-style: dashed; }
+.vz-game .vz-chip { display: grid; gap: 1px; text-align: start; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; color: var(--vz-ink); }
+.vz-game .vz-chip small { font-family: system-ui, sans-serif; font-weight: 400; color: var(--vz-muted); }
+.vz-game .vz-chip.vz-run { border-inline-start: 4px solid var(--vz-good); }
+.vz-game .vz-chip.vz-off { border-inline-start: 4px solid var(--vz-bad); color: var(--vz-bad); }
+.vz-game .vz-chip.vz-sel { border-color: var(--vz-accent); outline: 2px solid var(--vz-accent); }
+.vz-san { padding: 6px 10px; border: 1px dashed var(--vz-line); border-radius: 8px; color: var(--vz-muted); font-size: .92em; }

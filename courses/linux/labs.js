@@ -66,7 +66,8 @@ G.LABS = [
   after(L) { const H = L.H.web01; const t = L.now; L.now = L.t0 - 66 * 6e4; Hp.log(L, H, 'sudo', 'nicolas : TTY=pts/1 ; PWD=/srv/intranet ; USER=root ; COMMAND=/usr/bin/python3 -m http.server 80', 5); Hp.proc(H, { user: 'root', cmd: 'python3 -m http.server 80', comm: 'python3', tty: 'pts/1', ports: [{ proto: 'tcp', addr: '0.0.0.0', port: 80 }], start: L.now, rss: 21000, mem: 0.5 }); L.now = t; },
   brief: `<p>8 h 52. Le support t'appelle : « <i>l'intranet ne répond plus depuis ce matin</i> ». La supervision Centreon sur mon01 est rouge sur la sonde HTTPS de web01.</p>
   <p>Hier soir, Nicolas (alternant) a « juste corrigé une faute » dans la configuration du site, puis il a fait un test rapide en lançant un petit serveur web Python sur la machine.</p>
-  <p>Diagnostique avec <code>systemctl</code> et <code>journalctl</code>, répare, et assure-toi que l'intranet répond en HTTPS <b>et</b> qu'il redémarrera tout seul au prochain reboot.</p>`,
+  <p>Diagnostique avec <code>systemctl</code> et <code>journalctl</code>, répare, et assure-toi que l'intranet répond en HTTPS <b>et</b> qu'il redémarrera tout seul au prochain reboot.</p>
+  <p>Ta boîte à outils : <code>systemctl status</code> et <code>journalctl -u … -n 20</code> (chapitres 4 et 5) ; <code>sudo nginx -t</code> teste la configuration ; <code>sudo sed -i</code> corrige un fichier (chapitre 2) ; <code>sudo ss -tlnp</code> montre qui occupe un port (mission 1) ; <code>sudo kill PID</code> ou <code>sudo pkill -f motif</code> arrête un processus (chapitre 4) ; <code>systemctl is-enabled</code> vérifie le démarrage automatique.</p>`,
   objectives: [
     { t: 'La configuration de nginx est valide (nginx -t)', c: L => A.nginxOk(L, 'web01') },
     { t: 'Le port 80 n\'est plus occupé par l\'intrus', c: L => !hasPy80(L) },

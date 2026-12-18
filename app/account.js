@@ -191,7 +191,7 @@ function done(title, sub) {
 function refresh() {
   if (!booted) return;
   U.applySettings && U.applySettings(); U.emit('cards');
-  if (!document.querySelector('.u-welcome')) { const y = G.scrollY; U.route(); G.scrollTo(0, y); }
+  if (!document.querySelector('.u-welcome')) U.refreshRoute();
   else paint();
 }
 

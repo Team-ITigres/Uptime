@@ -300,3 +300,34 @@
 /* Terminal PowerShell 7 : couleurs par défaut de $PSStyle (en-têtes vert vif, erreurs rouge vif) */
 .u-tscreen .pshd { color: #5fe08a; font-weight: 600; }
 .u-tscreen .pserr { color: #ff7a7a; }
+/* Fiche d’objet : vue en colonnes cliquable puis détail des propriétés */
+.pw-tbl {
+  display: grid;
+  border: 1px solid var(--pw-line);
+  border-radius: 9px;
+  overflow: hidden;
+  font: 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.pw-tbl .pw-th, .pw-game .pw-tbl button {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr) 5em 4.5em;
+  gap: 8px;
+  padding: 6px 12px;
+  text-align: start;
+}
+.pw-tbl .pw-th { background: var(--pw-panel); color: var(--pw-muted); font-weight: 700; }
+.pw-game .pw-tbl button {
+  border: 0;
+  border-top: 1px solid var(--pw-line);
+  border-radius: 0;
+  font: inherit;
+  color: var(--pw-ink);
+  background: var(--pw-surface);
+  justify-self: stretch;
+}
+.pw-tbl span:nth-child(3), .pw-tbl span:nth-child(4) { text-align: end; }
+.pw-game .pw-card { color: var(--pw-ink); }
+.pw-game .pw-ask { font-weight: 700; }
+@container (max-width: 420px) {
+  .pw-tbl .pw-th, .pw-game .pw-tbl button { grid-template-columns: 3.6em minmax(0, 1fr) 3.6em 3.4em; gap: 4px; padding: 6px 8px; }
+}

@@ -1,0 +1,171 @@
+/* Uptime — cours VPN IPsec : mini-jeux (négociation IKEv2, MTU ESP, certificats, guide ANSSI, choix de route)
+   et serveur de la DMZ sur la topologie. Préfixe unique .vpn- ; palette claire par défaut, surchargée en thème
+   sombre (attribut data-theme et préférence système). Les styles de topologie communs (routeurs, liens, tunnels,
+   nuage Internet, CGNAT) viennent de l'application. */
+
+.vpn-g, .tsvg .vpn-srv {
+  --vpn-ink: #14212c;
+  --vpn-mute: #4f6170;
+  --vpn-line: #c9d5df;
+  --vpn-line2: #9fb3c3;
+  --vpn-card: #ffffff;
+  --vpn-soft: #eef3f7;
+  --vpn-accent: #1f5ea8;
+  --vpn-accent-soft: #dde9f7;
+  --vpn-ok: #0e6a3d;
+  --vpn-ok-bg: #dcf2e5;
+  --vpn-ko: #9a2836;
+  --vpn-ko-bg: #f8e0e4;
+  --vpn-warn: #8a5300;
+  --vpn-warn-bg: #fbedd0;
+  --vpn-focus: #6f47c2;
+  --vpn-mono-f: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* couches du paquet ESP */
+  --vpn-l-ip: #dbe6f1;
+  --vpn-l-udp: #e9e1f5;
+  --vpn-l-esp: #fbe6c8;
+  --vpn-l-iv: #f4dcd0;
+  --vpn-l-data: #d8efe2;
+  --vpn-l-icv: #f6d6dc;
+}
+:root[data-theme=dark] :is(.vpn-g, .tsvg .vpn-srv) {
+  --vpn-ink: #e3edf5;
+  --vpn-mute: #a8bac9;
+  --vpn-line: #34485a;
+  --vpn-line2: #4d6579;
+  --vpn-card: #16222c;
+  --vpn-soft: #1c2a36;
+  --vpn-accent: #74b2f2;
+  --vpn-accent-soft: #18334e;
+  --vpn-ok: #82ddab;
+  --vpn-ok-bg: #12352a;
+  --vpn-ko: #f4a2ad;
+  --vpn-ko-bg: #3e1b22;
+  --vpn-warn: #f2c56c;
+  --vpn-warn-bg: #3a2b10;
+  --vpn-focus: #b99af3;
+  --vpn-l-ip: #1f3346;
+  --vpn-l-udp: #2d2540;
+  --vpn-l-esp: #3b2d14;
+  --vpn-l-iv: #3c261e;
+  --vpn-l-data: #173326;
+  --vpn-l-icv: #3d1e25;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.vpn-g, .tsvg .vpn-srv) {
+    --vpn-ink: #e3edf5;
+    --vpn-mute: #a8bac9;
+    --vpn-line: #34485a;
+    --vpn-line2: #4d6579;
+    --vpn-card: #16222c;
+    --vpn-soft: #1c2a36;
+    --vpn-accent: #74b2f2;
+    --vpn-accent-soft: #18334e;
+    --vpn-ok: #82ddab;
+    --vpn-ok-bg: #12352a;
+    --vpn-ko: #f4a2ad;
+    --vpn-ko-bg: #3e1b22;
+    --vpn-warn: #f2c56c;
+    --vpn-warn-bg: #3a2b10;
+    --vpn-focus: #b99af3;
+    --vpn-l-ip: #1f3346;
+    --vpn-l-udp: #2d2540;
+    --vpn-l-esp: #3b2d14;
+    --vpn-l-iv: #3c261e;
+    --vpn-l-data: #173326;
+    --vpn-l-icv: #3d1e25;
+  }
+}
+
+/* ------------------------------------------------------------------ socle des jeux */
+.vpn-g { color: var(--vpn-ink); container-type: inline-size; min-width: 0; }
+.vpn-g :where(code, .vpn-mono) { font-family: var(--vpn-mono-f); font-size: .86em; background: var(--vpn-soft); border: 1px solid var(--vpn-line); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
+.vpn-q { margin: 0 0 14px; line-height: 1.55; }
+.vpn-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 14px; }
+.vpn-opts.vpn-col { grid-template-columns: 1fr; }
+.vpn-opts .opt { text-align: left; line-height: 1.45; overflow-wrap: anywhere; }
+.vpn-opts.vpn-code .opt { font-family: var(--vpn-mono-f); font-size: 13.5px; }
+.vpn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.vpn-row label { font-weight: 600; }
+.vpn-in { width: 9em; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--vpn-line2); background: var(--vpn-card); color: var(--vpn-ink); font: 600 15px/1.2 var(--vpn-mono-f); }
+.vpn-in:focus-visible, .vpn-chip:focus-visible { outline: 2.5px solid var(--vpn-focus); outline-offset: 2px; }
+.vpn-in.vpn-wide { width: min(34em, 100%); font-size: 14px; }
+.vpn-in.vpn-okk { border-color: var(--vpn-ok); background: var(--vpn-ok-bg); }
+.vpn-in.vpn-ko { border-color: var(--vpn-ko); background: var(--vpn-ko-bg); }
+
+/* ------------------------------------------------------------------ 1. propositions IKEv2 */
+.vpn-props { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@container (max-width: 560px) { .vpn-props { grid-template-columns: 1fr; } }
+.vpn-prop { border: 1px solid var(--vpn-line); background: var(--vpn-card); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.vpn-prop > b { display: block; font-size: 12.5px; letter-spacing: .02em; color: var(--vpn-accent); margin-bottom: 8px; }
+.vpn-propl { display: grid; gap: 4px; margin-top: 8px; }
+.vpn-propl > span { font-size: 12px; color: var(--vpn-mute); }
+
+/* ------------------------------------------------------------------ 2. paquet ESP */
+.vpn-pk { display: flex; flex-wrap: wrap; border-radius: 10px; overflow: hidden; border: 1px solid var(--vpn-line2); font: 600 12.5px/1.3 var(--vpn-mono-f); }
+.vpn-pk span { padding: 9px 10px; color: var(--vpn-ink); border-right: 1px solid var(--vpn-line); white-space: nowrap; }
+.vpn-pk span:last-child { border-right: 0; }
+.vpn-pk .o { background: var(--vpn-l-ip); }
+.vpn-pk .u { background: var(--vpn-l-udp); }
+.vpn-pk .e { background: var(--vpn-l-esp); }
+.vpn-pk .iv { background: var(--vpn-l-iv); }
+.vpn-pk .d { background: var(--vpn-l-data); flex: 1 1 12em; white-space: normal; }
+.vpn-pk .icv { background: var(--vpn-l-icv); }
+
+/* ------------------------------------------------------------------ 3. certificat */
+.vpn-cert { border: 1px solid var(--vpn-line2); border-radius: 12px; background: var(--vpn-card); overflow: hidden; }
+.vpn-certh { background: var(--vpn-accent-soft); color: var(--vpn-accent); font-weight: 700; font-size: 13px; padding: 8px 14px; }
+.vpn-cert dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; padding: 12px 14px; }
+.vpn-cert dt { color: var(--vpn-mute); font-size: 13px; }
+.vpn-cert dd { margin: 0; min-width: 0; }
+.vpn-tag { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--vpn-ko); background: var(--vpn-ko-bg); border-radius: 999px; padding: 1px 9px; }
+.vpn-ctx { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.vpn-ctx > span { background: var(--vpn-soft); border: 1px solid var(--vpn-line); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+
+/* ------------------------------------------------------------------ 4. classement ANSSI */
+.vpn-anl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vpn-anl li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--vpn-line); border-radius: 12px; background: var(--vpn-card); }
+@container (max-width: 640px) { .vpn-anl li { grid-template-columns: 1fr; } }
+.vpn-ant { font-weight: 600; }
+.vpn-anb { display: flex; flex-wrap: wrap; gap: 6px; }
+.vpn-chip { border: 1.5px solid var(--vpn-line2); background: var(--vpn-soft); color: var(--vpn-ink); border-radius: 999px; padding: 5px 11px; font: 600 12.5px/1.2 inherit; cursor: pointer; }
+.vpn-chip:hover { border-color: var(--vpn-accent); }
+.vpn-chip[aria-pressed=true] { background: var(--vpn-accent-soft); border-color: var(--vpn-accent); color: var(--vpn-accent); }
+.vpn-anw { grid-column: 1 / -1; font-size: 13px; color: var(--vpn-mute); }
+.vpn-anw:empty { display: none; }
+.vpn-anl li.vpn-good { border-color: var(--vpn-ok); background: var(--vpn-ok-bg); }
+.vpn-anl li.vpn-bad { border-color: var(--vpn-ko); background: var(--vpn-ko-bg); }
+.vpn-anl li.vpn-bad .vpn-anw, .vpn-anl li.vpn-good .vpn-anw { color: var(--vpn-ink); }
+
+/* ------------------------------------------------------------------ 5. table de routage */
+.vpn-rt { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--vpn-card); border: 1px solid var(--vpn-line); border-radius: 12px; overflow: hidden; }
+.vpn-rt th, .vpn-rt td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--vpn-line); }
+.vpn-rt th { font-size: 12px; color: var(--vpn-mute); font-weight: 700; background: var(--vpn-soft); }
+.vpn-rt tr:last-child td { border-bottom: 0; }
+.vpn-rt tr.vpn-off td { color: var(--vpn-mute); text-decoration: line-through; text-decoration-color: var(--vpn-ko); }
+.vpn-rt tr.vpn-off td:last-child { text-decoration: none; color: var(--vpn-ko); font-weight: 700; }
+@container (max-width: 420px) { .vpn-rt th:nth-child(4), .vpn-rt td:nth-child(4) { display: none; } }
+
+/* ------------------------------------------------------------------ 6. traces de debug, 7. configuration WireGuard */
+.vpn-dbg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@container (max-width: 700px) { .vpn-dbg { grid-template-columns: 1fr; } }
+.vpn-dbg > div { min-width: 0; }
+.vpn-dbg b { display: block; font-size: 12.5px; color: var(--vpn-accent); margin-bottom: 4px; }
+.vpn-pre { margin: 0; padding: 10px 12px; border-radius: 10px; background: #0f1a23; color: #d6e4ef; border: 1px solid var(--vpn-line2); font: 12px/1.5 var(--vpn-mono-f); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; }
+
+/* ------------------------------------------------------------------ 9. flux du pare-feu */
+.vpn-flows { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.vpn-flow { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1.5px solid var(--vpn-line); border-radius: 10px; background: var(--vpn-card); cursor: pointer; font-size: 14px; }
+.vpn-flow input { width: 18px; height: 18px; accent-color: var(--vpn-accent); }
+.vpn-flow:has(input:focus-visible) { outline: 2.5px solid var(--vpn-focus); outline-offset: 2px; }
+.vpn-flow.vpn-need { border-color: var(--vpn-ok); background: var(--vpn-ok-bg); }
+.vpn-flow.vpn-extra { border-color: var(--vpn-ko); background: var(--vpn-ko-bg); }
+.vpn-flow.vpn-none { opacity: .7; }
+
+/* ------------------------------------------------------------------ topologie : serveur de la DMZ (NTP, NDES, CRL) */
+.tsvg .vpn-srv rect { fill: var(--vpn-card); stroke: var(--vpn-accent); stroke-width: 1.6; }
+.tsvg .vpn-srv path { stroke: var(--vpn-accent); stroke-width: 1.6; stroke-linecap: round; fill: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vpn-chip, .vpn-anl li { transition: none; }
+}

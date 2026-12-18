@@ -59,6 +59,8 @@ Dans la liste, tu reconnais ton propre compte d’administration, celui de Sofia
   }),
   say('Une démarche en quatre temps', `<ol class="must"><li><b>Inventorier</b> : qui détient quoi, réellement, en suivant les imbrications et les droits indirects.</li><li><b>Réduire</b> : retirer, désactiver, remplacer un compte de service par un gMSA, un mot de passe local par LAPS.</li><li><b>Encadrer l’usage</b> : privilège juste à temps (PIM), emprunt sous double contrôle (coffre), postes d’administration dédiés, silos.</li><li><b>Tracer et réviser</b> : sessions enregistrées, revues d’accès, procédure de bris de glace testée.</li></ol>
 <div class="tip">Le PAM (<i>Privileged Access Management</i>) n’est pas un produit : c’est l’ensemble de ces contrôles. Le coffre-fort n’en est qu’une brique, et pas la première.</div>`),
+  say('La boîte à outils, en une ligne chacun', `<p>LAPS et les gMSA (cours AD), PIM (cours Entra) : tu les connais. Trois outils sont nouveaux.</p>
+<div class="idgrid"><div><b>Coffre-fort PAM</b><span>Garde les mots de passe partagés et les change lui-même après usage : la rotation. Un secret vu hier ne vaut plus rien.</span></div><div><b>Bastion</b><span>Serveur de passage obligé vers les équipements sensibles. Il ouvre la session sans te montrer le secret et l’enregistre, comme une caméra.</span></div><div><b>Certificat SSH</b><span>Clé SSH signée par l’autorité d’Aurora, valable huit heures. À l’échéance, elle n’ouvre plus rien.</span></div></div>`),
   game('match', 'À chaque problème son outil', 'Associe chaque situation d’Aurora à la mesure qui la traite à la racine.', {
     pairs: [
       ['Même mot de passe d’administrateur local partout', 'Windows LAPS'],
@@ -77,6 +79,7 @@ Chaque mission vérifie l’état réel du système. Une commande qui affiche «
   ['Quelles sont les quatre familles de comptes à privilèges ?', 'Comptes humains d’administration, comptes partagés, comptes de service, rôles et comptes cloud.'],
   ['Le PAM est-il un produit ?', 'Non : c’est un ensemble de contrôles (inventaire, réduction, encadrement, traçabilité) dont le coffre-fort n’est qu’une brique.'],
   ['Account Operators est-il un groupe sensible ?', 'Oui : il crée et modifie des comptes du domaine. Il doit rester vide.'],
+  ['Qu’est-ce qu’un bastion ?', 'Un serveur de passage obligé vers les systèmes sensibles, qui ouvre la session sans révéler le secret et l’enregistre.'],
 ]);
 
 /* ===================================================================== CHAPITRE 1 */
@@ -142,7 +145,7 @@ chapter('Moins de privilège, moins longtemps', 28, 'Le privilège permanent est
   say('Tiers, PAW et modèle d’accès', `<p>Le cours AD a posé le <b>modèle en tiers</b> : Tier 0 (ce qui contrôle l’identité : contrôleurs, PKI, Entra Connect), Tier 1 (serveurs et applications), Tier 2 (postes). Microsoft l’a fait évoluer en <b>modèle d’accès d’entreprise</b> (plan de contrôle, plan de gestion, plan de données), et l’ANSSI le décline dans ses recommandations sur l’administration sécurisée des SI.</p>
 <p>Un principe ne change pas : un compte d’un niveau ne s’authentifie jamais sur un système d’un niveau inférieur, et on administre depuis un <b>poste d’administration dédié</b> (PAW). C’est pour cela que ta console PowerShell tourne sur <code>PAW-QL01</code> et non sur ton portable de bureau.</p>`),
   game('pmJit', 'Heures-privilège', 'Choisis la forme d’attribution de chaque titulaire.'),
-  say('Juste assez, pas seulement juste à temps', `<p>Le JIT borne la <b>durée</b>. Il faut aussi borner l’<b>étendue</b> :</p><ul><li>un rôle Entra précis plutôt qu’Administrateur général (Administrateur du support technique pour réinitialiser des mots de passe) ;</li><li>une délégation sur une OU plutôt que Domain Admins ;</li><li>sous Windows, <b>JEA</b> (<i>Just Enough Administration</i>) publie un point de terminaison PowerShell qui n’expose que quelques cmdlets, exécutées sous un compte virtuel ;</li><li>sous Linux, une règle sudo limitée à des commandes exactes.</li></ul>
+  say('Juste assez, pas seulement juste à temps', `<p>Le JIT borne la <b>durée</b>. Il faut aussi borner l’<b>étendue</b> : c’est le principe du <b>moindre privilège</b>, chacun reçoit le minimum de droits qu’exige sa tâche. Concrètement :</p><ul><li>un rôle Entra précis plutôt qu’Administrateur général (Administrateur du support technique pour réinitialiser des mots de passe) ;</li><li>une délégation sur une OU plutôt que Domain Admins ;</li><li>sous Windows, <b>JEA</b> (<i>Just Enough Administration</i>) publie un point de terminaison PowerShell qui n’expose que quelques cmdlets, exécutées sous un compte virtuel ;</li><li>sous Linux, une règle sudo limitée à des commandes exactes.</li></ul>
 <div class="tip">JIT + étendue minimale : c’est la combinaison qui ramène un vol d’identifiants à un incident gérable.</div>`),
   q('Hugo doit seulement réinitialiser des mots de passe d’utilisateurs dans Entra ID. Quelle attribution choisir ?', [
     'Administrateur d’utilisateurs, actif en permanence pour ne pas le ralentir',
@@ -152,7 +155,7 @@ chapter('Moins de privilège, moins longtemps', 28, 'Le privilège permanent est
   game('pick', 'Juste assez ?', 'Pour chaque besoin, retiens la mesure qui borne à la fois la durée et l’étendue.', {
     rounds: [
       { p: 'Sofiane doit redémarrer le service d’impression de SRV-FICHIERS01 deux fois par mois.', o: ['Membre de Server Operators', 'Point de terminaison JEA exposant Restart-Service sur ce service', 'Administrateur local permanent du serveur'], a: 1, w: 'JEA n’expose que la cmdlet nécessaire. Server Operators est un groupe protégé du domaine, et l’administration locale permanente ouvre bien plus que le spouleur.' },
-      { p: 'Ondalis intervient sur fw01 deux nuits par mois.', o: ['Accès « Utiliser » au coffre Reseau, valable 8 h, session enregistrée', 'Compte nominatif permanent sur fw01', 'Mot de passe admin transmis par courriel avant chaque intervention'], a: 0, w: 'Le coffre ouvre la session sans révéler le secret, pour une durée bornée et avec enregistrement. Les deux autres laissent un secret permanent entre les mains d’un tiers.' },
+      { p: 'Ondalis intervient sur fw01 deux nuits par mois.', o: ['Session ouverte par le bastion du coffre, sans voir le mot de passe, valable 8 h et enregistrée', 'Compte nominatif permanent sur fw01', 'Mot de passe admin transmis par courriel avant chaque intervention'], a: 0, w: 'Le coffre ouvre la session sans révéler le secret, pour une durée bornée et avec enregistrement. Les deux autres laissent un secret permanent entre les mains d’un tiers.' },
       { p: 'Karim, DSI, veut « pouvoir tout voir » dans Entra pour ses comités.', o: ['Administrateur général éligible', 'Lecteur général sur son compte quotidien', 'Lecteur général sur un compte dédié, éligible'], a: 2, w: 'Lecteur général voit tout sans rien modifier ; sur un compte dédié et éligible, il ne traîne pas dans la messagerie. Administrateur général est disproportionné, et un rôle sur le compte quotidien reste exposé à l’hameçonnage.' },
     ],
   }),
@@ -182,9 +185,12 @@ Set-LapsADReadPasswordPermission  -Identity "OU=Serveurs,DC=aurora,DC=local" -Al
     'L’OU n’a pas reçu Set-LapsADComputerSelfPermission',
     'Le schéma n’a pas été étendu par Update-LapsADSchema',
   ], 1, 'L’échec d’écriture vient du droit d’auto-écriture de l’ordinateur, accordé par <code>Set-LapsADComputerSelfPermission</code> sur l’OU. La délégation de lecture concerne les humains, pas le client LAPS. Un schéma non étendu produirait une erreur différente sur les attributs <code>msLAPS-*</code> absents ; ici, le schéma est prêt depuis le cours précédent.'),
-  say('Chiffrement, historique et DSRM', `<p>Avec un niveau fonctionnel de domaine <b>Windows Server 2016</b> au moins, <code>ADPasswordEncryptionEnabled=1</code> chiffre la sauvegarde. <code>ADPasswordEncryptionPrincipal</code> désigne qui peut la <b>déchiffrer</b> (Domain Admins par défaut). Lire l’attribut ne suffit plus : sans être déchiffreur autorisé, <code>Get-LapsADPassword</code> renvoie <code>DecryptionStatus : Unauthorized</code>.</p>
+  say('Chiffrement, historique et DSRM', `<p>Avec un niveau fonctionnel de domaine <b>Windows Server 2016</b> au moins, <code>ADPasswordEncryptionEnabled=1</code> chiffre la sauvegarde. <code>ADPasswordEncryptionPrincipal</code> désigne qui peut la <b>déchiffrer</b> (Domain Admins par défaut ; pour ses serveurs Tier 1, Aurora désigne <code>LAPS-Serveurs-Lecture</code>). Lire l’attribut ne suffit plus : sans être déchiffreur autorisé, <code>Get-LapsADPassword</code> renvoie <code>DecryptionStatus : Unauthorized</code>.</p>
 <p><code>ADEncryptedPasswordHistorySize</code> (jusqu’à 12) garde les anciens mots de passe chiffrés : précieux pour restaurer une sauvegarde de serveur antérieure à une rotation.</p>
 <p>Sur un contrôleur de domaine, il n’y a pas de compte local… sauf le compte de <b>mode de restauration des services d’annuaire</b> (DSRM). <code>ADBackupDSRMPassword=1</code> le fait gérer par LAPS ; le chiffrement est alors obligatoire.</p>`),
+  say('Après chaque usage', `<p>Un mot de passe LAPS lu par un technicien est un mot de passe <b>vu</b>. Les actions post-authentification règlent ce qui se passe quand quelqu’un s’est connecté avec le compte géré :</p>
+<ul><li><code>PostAuthenticationResetDelay</code> : délai en heures (0 à 24, 24 par défaut) avant l’action ;</li><li><code>PostAuthenticationActions</code> : 1 = changer le mot de passe, 3 = changer et fermer les sessions du compte, 5 = changer et redémarrer, 11 = changer, fermer les sessions et terminer les processus restants (Windows 11 24H2, Server 2025).</li></ul>
+<p>Pour forcer une rotation immédiate, deux voies : <code>Set-LapsADPasswordExpirationTime</code> depuis la PAW (la machine change au prochain cycle) ou <code>Reset-LapsPassword</code> <b>sur la machine elle-même</b>, par exemple via <code>Invoke-Command</code>.</p>`),
   game('match', 'Lire une stratégie LAPS', 'Associe chaque valeur de registre à son effet.', {
     pairs: [
       ['BackupDirectory = 2', 'Sauvegarde dans Active Directory'],
@@ -194,9 +200,6 @@ Set-LapsADReadPasswordPermission  -Identity "OU=Serveurs,DC=aurora,DC=local" -Al
       ['ADEncryptedPasswordHistorySize = 6', 'Six anciens mots de passe conservés chiffrés'],
     ],
   }),
-  say('Après chaque usage', `<p>Un mot de passe LAPS lu par un technicien est un mot de passe <b>vu</b>. Les actions post-authentification règlent ce qui se passe quand quelqu’un s’est connecté avec le compte géré :</p>
-<ul><li><code>PostAuthenticationResetDelay</code> : délai en heures (0 à 24, 24 par défaut) avant l’action ;</li><li><code>PostAuthenticationActions</code> : 1 = changer le mot de passe, 3 = changer et fermer les sessions du compte, 5 = changer et redémarrer, 11 = changer, fermer les sessions et terminer les processus restants (Windows 11 24H2, Server 2025).</li></ul>
-<p>Pour forcer une rotation immédiate, deux voies : <code>Set-LapsADPasswordExpirationTime</code> depuis la PAW (la machine change au prochain cycle) ou <code>Reset-LapsPassword</code> <b>sur la machine elle-même</b>, par exemple via <code>Invoke-Command</code>.</p>`),
   q('Quentin, Tier 0, lance Get-LapsADPassword sur SRV-VENTE01 et obtient DecryptionStatus : Unauthorized. Faut-il corriger ?', [
     'Oui : un administrateur du domaine doit pouvoir déchiffrer tous les mots de passe',
     'Oui : le chiffrement a échoué côté client, il faut relancer Invoke-GPUpdate sur le serveur',
@@ -308,13 +311,24 @@ Set-ADAccountAuthenticationPolicySilo -Identity adm-ql01 -AuthenticationPolicySi
   say('La condition sur l’appareil', `<p>La restriction s’exprime en SDDL conditionnel : « l’appareil doit appartenir au silo T0-Silo ».</p>
 <pre class="cfgx">Set-ADAuthenticationPolicy -Identity T0-Admins -UserAllowedToAuthenticateFrom \`
   'O:SYG:SYD:(XA;OICI;CR;;;WD;(@USER.ad://ext/AuthenticationSilo == "T0-Silo"))'</pre>
-<p>Pour évaluer l’appareil, le KDC a besoin de ses <b>revendications</b>, transmises dans une requête <b>blindée</b> (Kerberos armoring, FAST). Deux paramètres de stratégie de groupe, réglés via <code>EnableCbacAndArmor</code> :</p><ul><li>côté contrôleurs : « Prise en charge des revendications, de l’authentification composée et du blindage Kerberos par le KDC » ;</li><li>côté clients (PAW <b>et</b> contrôleurs) : « Prise en charge des revendications, de l’authentification composée et du blindage Kerberos par le client Kerberos ».</li></ul>
-<p>Un refus apparaît sur le DC sous l’événement <b>4820</b> : TGT refusé, l’appareil ne respecte pas les restrictions.</p>`),
+<p>Pour évaluer cette condition, le KDC doit savoir <b>depuis quel appareil</b> la demande arrive. Une demande Kerberos ordinaire ne le dit pas : il faut un échange un peu différent, que tu vas dérouler.</p>`),
+  game('exchange', 'La requête blindée', 'adm-ql01 ouvre sa session sur PAW-QL01, membre du silo. Avance message par message.', {
+    names: ['PAW-QL01', 'SRV-AD01 · KDC'],
+    intro: 'Le silo est appliqué. Clique sur « Message suivant ».',
+    steps: [
+      { from: 0, label: 'TGT de l’ordinateur', detail: 'PAW-QL01$ s’authentifie, comme chaque machine du domaine', text: 'Au démarrage, la PAW obtient son propre TGT avec le compte ordinateur <code>PAW-QL01$</code>. Ce ticket prouve que la demande vient bien de cette machine.' },
+      { from: 0, label: 'Demande blindée de adm-ql01', detail: 'enveloppée dans le TGT de la PAW (FAST)', text: 'La demande de TGT d’adm-ql01 voyage <b>à l’intérieur</b> d’un tunnel chiffré avec le ticket de la PAW : c’est le <b>blindage Kerberos</b> (<i>armoring</i>, ou FAST). Elle porte les <b>revendications</b> de l’appareil : des attributs certifiés par le domaine, dont « je suis dans T0-Silo ».' },
+      { from: 1, label: 'TGT de 240 minutes', detail: 'revendication AuthenticationSilo == T0-Silo : condition remplie', text: 'Le KDC lit les revendications, évalue la condition de T0-Admins et délivre un TGT de quatre heures. Depuis <code>PC-LEA</code>, hors silo, ou depuis une PAW sans blindage, la revendication manque : TGT refusé, événement <b>4820</b> sur le contrôleur.' },
+    ],
+  }),
+  say('Activer le blindage des deux côtés', `<p>Revendications et blindage s’activent par deux paramètres de stratégie de groupe, réglés via <code>EnableCbacAndArmor</code> :</p><ul><li>côté contrôleurs : « Prise en charge des revendications, de l’authentification composée et du blindage Kerberos par le KDC » ;</li><li>côté clients (PAW <b>et</b> contrôleurs) : « Prise en charge des revendications, de l’authentification composée et du blindage Kerberos par le client Kerberos ».</li></ul>
+<p>Un client oublié n’envoie pas de demande blindée : le KDC refuse et journalise l’événement <b>4820</b>, même depuis une PAW du silo.</p>`),
   q('Après avoir appliqué le silo, adm-ql01 ne peut plus se connecter à PAW-QL01, pourtant membre du silo. Quelle est la cause la plus probable ?', [
     'Le client Kerberos de la PAW ne fournit pas de requête blindée',
     'Protected Users interdit les connexions sur les postes Windows 11',
     'Le TGT de 240 minutes est trop court pour ouvrir une session',
   ], 0, 'Sans blindage côté client, le KDC ne reçoit pas les revendications de l’appareil et ne peut pas prouver qu’il est dans le silo : il refuse (4820). Protected Users n’empêche pas les connexions sur Windows 11, et une durée de TGT de 240 minutes n’empêche pas l’ouverture de session.'),
+  say('Garder une porte', `<p>Un silo mal réglé bloque les administrateurs du domaine : précisément ceux qui pourraient le corriger. D’où trois précautions :</p><ol class="must"><li>commencer <b>sans</b> <code>-Enforce</code> : le KDC journalise ce qu’il aurait refusé sans bloquer ;</li><li>garder <code>Administrator</code> hors de Protected Users et hors du silo, sous enveloppe ;</li><li>tester depuis chaque PAW et chaque contrôleur avant de déclarer le chantier terminé.</li></ol>`),
   game('order', 'Déployer un silo sans s’enfermer dehors', 'Remets les étapes dans un ordre prudent.', {
     items: [
       'Vérifier que le compte de secours Administrator reste hors du silo',
@@ -324,7 +338,6 @@ Set-ADAccountAuthenticationPolicySilo -Identity adm-ql01 -AuthenticationPolicySi
       'Lire les événements d’audit puis appliquer stratégie et silo',
     ],
   }),
-  say('Garder une porte', `<p>Un silo mal réglé bloque les administrateurs du domaine : précisément ceux qui pourraient le corriger. D’où trois précautions :</p><ol class="must"><li>commencer <b>sans</b> <code>-Enforce</code> : le KDC journalise ce qu’il aurait refusé sans bloquer ;</li><li>garder <code>Administrator</code> hors de Protected Users et hors du silo, sous enveloppe ;</li><li>tester depuis chaque PAW et chaque contrôleur avant de déclarer le chantier terminé.</li></ol>`),
   mission(4),
   recap(['Protected Users : ni NTLM, ni délégation, ni RC4, TGT de 4 h.', 'Stratégie + silo : le KDC refuse un TGT demandé depuis un appareil hors du silo (4820).', 'Revendications et blindage sur DC et clients ; mode audit d’abord ; compte de secours hors du silo.']),
 ], [
@@ -352,6 +365,8 @@ chapter('Comptes de service', 34, 'Un compte de service n’a pas besoin d’un 
 New-ADServiceAccount -Name gmsa-billet -DNSHostName gmsa-billet.aurora.local \`
   -PrincipalsAllowedToRetrieveManagedPassword gMSA-Billet-Hotes -KerberosEncryptionType AES256</pre>
 <p>La clé KDS n’est utilisable que 10 heures après sa date d’effet, le temps de la réplication. En laboratoire, on la date dans le passé ; en production, on attend.</p>`),
+  say('Deux pièges de terrain', `<p><b>Le jeton de l’ordinateur.</b> Ajouter <code>SRV-BILLET01$</code> au groupe ne suffit pas : le serveur garde le jeton obtenu au démarrage. Sans redémarrage, <code>klist purge -li 0x3e7</code> vide les tickets du compte système et force un nouveau jeton ; <code>Test-ADServiceAccount</code> renvoie alors <code>True</code>.</p>
+<p><b>sc contre sc.exe.</b> Dans PowerShell, <code>sc</code> est un alias de <code>Set-Content</code> : <code>sc qc BilletSync</code> écrit un fichier nommé « qc ». Il faut taper <code>sc.exe</code>. Pour un gMSA, le mot de passe est vide : <code>sc.exe config BilletSync obj= 'AURORA\\gmsa-billet$' password= ''</code>.</p>`),
   game('order', 'Basculer un service sur un gMSA', 'Remets la bascule de BilletSync dans l’ordre.', {
     items: [
       'Ajouter SRV-BILLET01$ au groupe autorisé à récupérer le secret',
@@ -362,8 +377,6 @@ New-ADServiceAccount -Name gmsa-billet -DNSHostName gmsa-billet.aurora.local \`
       'Désactiver svc-billet après vérification',
     ],
   }),
-  say('Deux pièges de terrain', `<p><b>Le jeton de l’ordinateur.</b> Ajouter <code>SRV-BILLET01$</code> au groupe ne suffit pas : le serveur garde le jeton obtenu au démarrage. Sans redémarrage, <code>klist purge -li 0x3e7</code> vide les tickets du compte système et force un nouveau jeton ; <code>Test-ADServiceAccount</code> renvoie alors <code>True</code>.</p>
-<p><b>sc contre sc.exe.</b> Dans PowerShell, <code>sc</code> est un alias de <code>Set-Content</code> : <code>sc qc BilletSync</code> écrit un fichier nommé « qc ». Il faut taper <code>sc.exe</code>. Pour un gMSA, le mot de passe est vide : <code>sc.exe config BilletSync obj= 'AURORA\\gmsa-billet$' password= ''</code>.</p>`),
   say('Et les dMSA ?', `<p>Windows Server 2025 introduit les <b>comptes de service administrés délégués</b> (dMSA) : ils permettent de migrer un compte de service classique en héritant de ses droits, puis de le désactiver.</p>
 <p>En mai 2025, des chercheurs d’Akamai ont montré qu’un utilisateur capable de créer un objet dans une OU pouvait abuser de ce mécanisme de migration pour hériter des privilèges de n’importe quel compte, y compris un administrateur du domaine (« BadSuccessor »). Microsoft l’a corrigé en août 2025 (CVE-2025-53779). Leçon PAM : surveiller qui peut <b>créer</b> des objets dans les OU, pas seulement qui est membre des groupes protégés.</p>`),
   q('Tu as ajouté SRV-BILLET01$ au groupe autorisé, mais Test-ADServiceAccount renvoie False sur ce serveur. Que fais-tu en premier ?', [
@@ -464,14 +477,21 @@ Update-MgPolicyRoleManagementPolicyRule -UnifiedRoleManagementPolicyId $pol.Poli
 /* ===================================================================== CHAPITRE 10 */
 chapter('Linux : sudo et certificats SSH', 42, 'Des commandes exactes pour sudo, des certificats de huit heures pour SSH.',
   ['Écrire et valider une règle sudo sans évasion', 'Créer une autorité de certification SSH et signer une clé', 'Configurer sshd : AC de confiance, principaux, révocation'], [
+  say('Lire une règle sudo', `<p>Sur web01, Hugo tape <code>sudo systemctl reload nginx</code>. sudo cherche alors, dans <code>/etc/sudoers</code>, une règle qui l’autorise. Une règle se lit comme une phrase : <b>qui</b>, <b>sur quelle machine</b>, <b>en tant que qui</b>, <b>quelle commande</b>.</p>
+<pre class="cfgx">%web-ops  ALL=(root)  /usr/bin/systemctl reload nginx</pre>
+<p>Le <code>%</code> désigne un groupe. Pour voir ce qu’un compte a le droit de faire : <code>sudo -l -U hugo</code>.</p>`),
+  game('match', 'Décortiquer la règle', 'Associe chaque morceau d’une règle sudo à son sens.', {
+    pairs: [
+      ['%web-ops', 'Qui : les membres du groupe web-ops'],
+      ['ALL (avant le signe =)', 'Sur quelles machines la règle vaut'],
+      ['(root)', 'Sous quelle identité la commande s’exécute'],
+      ['/usr/bin/systemctl reload nginx', 'La commande exacte, chemin complet et arguments'],
+      ['NOPASSWD:', 'Sans redemander le mot de passe de l’utilisateur'],
+    ],
+  }),
   say('sudo, le privilège Linux', `<p><code>sudo</code> lit <code>/etc/sudoers</code> puis les fichiers de <code>/etc/sudoers.d</code> inclus par <code>@includedir</code>. Quelques règles à connaître par cœur :</p><ul><li>pour une même commande, <b>la dernière règle qui correspond l’emporte</b> ;</li><li>les fichiers dont le nom contient un <b>point</b> ou se termine par <b>~</b> sont ignorés : <code>10-web-ops.conf</code> ne sera jamais lu ;</li><li>un éditeur, un pager ou un interpréteur lancé en root donne un shell root (<code>vim</code> puis <code>:!/bin/sh</code>, <code>less</code> puis <code>!sh</code>) ;</li><li>un joker dans les arguments ouvre plus qu’on ne croit : <code>/usr/bin/systemctl * nginx</code> autorise <code>systemctl edit nginx</code>.</li></ul>
 <p>Pour éditer un fichier, <code>sudoedit</code> fait travailler l’éditeur sur une copie avec les droits de l’utilisateur, puis recopie le résultat.</p>`),
   game('pmSudo', 'La règle de web-ops', 'Compose une règle sudo qui couvre les besoins sans ouvrir de shell.'),
-  q('Tu écris ta règle dans /etc/sudoers.d/10-web-ops.conf. visudo -c répond « parsed OK » et pourtant Hugo n’a aucun droit. Pourquoi ?', [
-    'Les fichiers de sudoers.d doivent porter l’extension .sudoers pour être lus',
-    'Un nom de fichier contenant un point est ignoré par @includedir',
-    'Le fichier a été créé en 0644 au lieu de 0440 et sudo refuse de le charger',
-  ], 1, '<code>@includedir</code> ignore les fichiers dont le nom contient un point ou se termine par un tilde : le fichier n’est simplement pas lu, et visudo -c ne le liste pas. Il n’existe pas d’extension .sudoers. Un mode 0644 provoque un avertissement de visudo mais n’explique pas l’absence de règle.'),
   say('Valider avant de fermer', `<p>Une erreur de syntaxe dans un fichier inclus rend <b>tout</b> sudoers invalide : plus personne n’utilise sudo, y compris toi. Sur un serveur sans mot de passe root, la seule issue est la console ou, chez Aurora, l’emprunt du compte root dans le coffre.</p>
 <pre class="cfgx">sudo tee /etc/sudoers.d/10-web-ops &lt;&lt;'EOF'
 Defaults log_output
@@ -480,12 +500,21 @@ Cmnd_Alias WEB_SVC = /usr/bin/systemctl reload nginx, /usr/bin/systemctl status 
 EOF
 sudo chmod 0440 /etc/sudoers.d/10-web-ops
 sudo visudo -c</pre>
-<p><code>Defaults log_output</code> enregistre la sortie des commandes sudo (journal d’entrées/sorties). Garde toujours une seconde session root ouverte pendant la modification. Côté versions, garde sudo à jour : la CVE-2025-32463, corrigée dans sudo 1.9.17p1 en juin 2025, permettait une élévation locale via l’option <code>--chroot</code>.</p>`),
+<p><code>Cmnd_Alias</code> donne un nom à une liste de commandes, réutilisé dans la règle. <code>Defaults log_output</code> enregistre la sortie des commandes sudo (journal d’entrées/sorties). Garde toujours une seconde session root ouverte pendant la modification. Côté versions, garde sudo à jour : la CVE-2025-32463, corrigée dans sudo 1.9.17p1 en juin 2025, permettait une élévation locale via l’option <code>--chroot</code>.</p>`),
+  q('Tu écris ta règle dans /etc/sudoers.d/10-web-ops.conf. visudo -c répond « parsed OK » et pourtant Hugo n’a aucun droit. Pourquoi ?', [
+    'Les fichiers de sudoers.d doivent porter l’extension .sudoers pour être lus',
+    'Un nom de fichier contenant un point est ignoré par @includedir',
+    'Le fichier a été créé en 0644 au lieu de 0440 et sudo refuse de le charger',
+  ], 1, '<code>@includedir</code> ignore les fichiers dont le nom contient un point ou se termine par un tilde : le fichier n’est simplement pas lu, et visudo -c ne le liste pas. Il n’existe pas d’extension .sudoers. Un mode 0644 provoque un avertissement de visudo mais n’explique pas l’absence de règle.'),
   say('Les certificats SSH', `<p>Une clé publique posée dans <code>authorized_keys</code> vaut pour toujours, sur un serveur précis, et personne ne sait qui la détient vraiment. Un <b>certificat SSH</b> est une clé publique signée par une <b>autorité de certification</b> (AC) que les serveurs reconnaissent. Il porte :</p><ul><li>un identifiant (<code>-I</code>) et un numéro de série (<code>-z</code>), journalisés à chaque connexion ;</li><li>des <b>principaux</b> (<code>-n web-ops</code>) qui décident des comptes accessibles ;</li><li>une période de validité (<code>-V +8h</code>) : à expiration, plus rien à révoquer.</li></ul>
 <pre class="cfgx">sudo ssh-keygen -t ed25519 -f /etc/ssh/ca/user_ca -C "Aurora user CA 2026"
 sudo ssh-keygen -s /etc/ssh/ca/user_ca -I quentin-web-ops -n web-ops -V +8h -z 1001 ~/.ssh/id_ed25519.pub
 ssh-keygen -L -f ~/.ssh/id_ed25519-cert.pub</pre>
-<p>Côté serveur : <code>TrustedUserCAKeys</code> désigne la clé <b>publique</b> de l’AC, <code>AuthorizedPrincipalsFile /etc/ssh/auth_principals/%u</code> liste les principaux admis pour chaque compte, <code>RevokedKeys</code> pointe une liste de révocation (KRL).</p>`),
+<p>Tu connais l’AC depuis le cours PKI : ici, c’est une simple paire de clés gardée sur le bastion.</p>`),
+  say('Côté serveur : trois directives', `<p>Sur web01, sshd ne connaît aucun certificat à l’avance. Il lui faut :</p>
+<div class="idgrid"><div><b>TrustedUserCAKeys</b><span>La clé publique de l’AC : tout certificat signé par elle est examiné.</span></div><div><b>AuthorizedPrincipalsFile</b><span>Ici <code>/etc/ssh/auth_principals/%u</code> : pour chaque compte (<code>%u</code>), la liste des principaux admis : <code>quentin</code> contient <code>web-ops</code>.</span></div><div><b>RevokedKeys</b><span>La liste de révocation (KRL) : les numéros de série refusés avant expiration.</span></div></div>
+<pre class="cfgx">echo 'serial: 2002' &gt; /tmp/krl.spec
+sudo ssh-keygen -k -f /etc/ssh/revoked_keys -s /etc/ssh/user_ca.pub /tmp/krl.spec</pre>`),
   game('pmCert', 'Le videur SSH', 'Rends le verdict de sshd pour chaque certificat.'),
   q('Tu ajoutes « RevokedKeys /etc/ssh/revoked_keys » dans un fichier de sshd_config.d et recharges sshd, mais le fichier KRL n’existe pas encore. Que se passe-t-il ?', [
     'sshd ignore la directive tant que le fichier n’a pas été créé',

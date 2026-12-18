@@ -135,9 +135,15 @@ function route() {
   const view = U.views[r.v];
   try { view ? view(main, r) : (main.innerHTML = ''); }
   catch (e) { console.error(e); main.innerHTML = `<div class="u-page"><div class="u-empty"><h3>Cette page n'a pas pu s'afficher.</h3><p>${esc(e.message)}</p><a class="btn" href="#home">Revenir à l'accueil</a></div></div>`; }
-  if (!focus) G.scrollTo(0, 0);
+  if (!focus) { main.scrollTop = 0; G.scrollTo(0, 0); }
 }
 U.route = route;
+U.refreshRoute = () => {
+  const main = U.$('#u-main'), top = main.scrollTop, y = G.scrollY;
+  route();
+  main.scrollTop = top;
+  G.scrollTo(0, y);
+};
 U.currentRoute = () => current;
 U.on('route', route);
 // Rafraîchissements globaux
@@ -190,7 +196,7 @@ function boot() {
     if (!d || !d.changed || !current || document.querySelector('.u-modal')) return;
     if (!['home', 'roadmap', 'codex', 'profile', 'review', 'course'].includes(current.v)) return;
     if (U.views.busy && U.views.busy()) return;
-    const y = G.scrollY; route(); G.scrollTo(0, y);
+    U.refreshRoute();
   });
 }
 U.boot = boot;

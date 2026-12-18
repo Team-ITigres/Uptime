@@ -144,8 +144,10 @@ function mission(main, cid, reg, lab) {
     setTimeout(() => { const b = U.$('.go', ov); b && b.focus(); }, 500);
   }
   let snapT = 0;
-  function snap() { if (!(E.snapshot && E.restore)) { S.save(); return; } clearTimeout(snapT); snapT = setTimeout(() => { try { rec.snap = E.snapshot(L); } catch (e) { console.warn('[uptime] snapshot', e); } S.save(); }, 250); }
-  const flushSnap = () => { if (E.snapshot && E.restore) { clearTimeout(snapT); try { rec.snap = E.snapshot(L); } catch (e) { /* rien */ } } S.save(true); };
+  // rec.t : dernière activité sur cette mission ; S.trimLabs() ne garde que les sauvegardes d'état les plus récentes.
+  const keep = () => { rec.t = Date.now(); S.trimLabs(); };
+  function snap() { if (!(E.snapshot && E.restore)) { keep(); S.save(); return; } clearTimeout(snapT); snapT = setTimeout(() => { try { rec.snap = E.snapshot(L); } catch (e) { console.warn('[uptime] snapshot', e); } keep(); S.save(); }, 250); }
+  const flushSnap = () => { if (E.snapshot && E.restore) { clearTimeout(snapT); try { rec.snap = E.snapshot(L); } catch (e) { /* rien */ } } keep(); S.save(true); };
   U.onLeave(flushSnap);
   U.listen(G, 'pagehide', flushSnap); // rechargement ou fermeture juste après une commande : ne pas perdre le dernier état
   function after() { Object.values(terms).forEach(t => t.flush()); drawTopo(); wm.tabs(); check(); }

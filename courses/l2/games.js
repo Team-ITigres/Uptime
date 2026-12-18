@@ -150,18 +150,140 @@ G.GAMES.l2Nego = (el, opts = {}, solve = () => {}) => K.rounds(el, NEGO.filter(r
 
 // ------------------------------------------------------------------ 5. triage des ports err-disabled
 const ERR_R = [
-  { log: ['%SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port GigabitEthernet1/0/20 with BPDU Guard enabled. Disabling port.', '%PM-4-ERR_DISABLE: bpduguard error detected on Gi1/0/20, putting Gi1/0/20 in err-disable state'], c: 0, a: 1, w: 'Une BPDU est arrivée sur un port de poste : un commutateur y est branché. On retire la cause (le câble, le mini-commutateur) avant de relancer le port par shutdown puis no shutdown.' },
-  { log: ['%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address 0050.56aa.0102 on port GigabitEthernet1/0/5.', '%PM-4-ERR_DISABLE: psecure-violation error detected on Gi1/0/5, putting Gi1/0/5 in err-disable state'], c: 1, a: 0, w: 'Une adresse MAC de trop sur un port limité, en violation shutdown. Si le matériel a légitimement changé (PC remplacé), on efface l\'adresse sticky (clear port-security sticky interface) puis on relance le port.' },
-  { log: ['%UDLD-4-UDLD_PORT_DISABLED: UDLD disabled interface Te1/1/3, aggressive mode failure detected', '%PM-4-ERR_DISABLE: udld error detected on Te1/1/3, putting Te1/1/3 in err-disable state'], c: 2, a: 2, w: 'UDLD agressif a vu un lien qui ne fonctionne que dans un sens. Le relancer ne sert à rien tant que la fibre ou l\'optique n\'est pas changée : sinon le spanning tree peut ouvrir une boucle.' },
-  { log: ['%SPANTREE-2-CHNL_MISCFG: Detected loop due to etherchannel misconfiguration of Po1 Te1/1/7', '%PM-4-ERR_DISABLE: channel-misconfig (STP) error detected on Po1, putting Te1/1/7 in err-disable state'], c: 3, a: 3, w: 'Un côté en mode on, l\'autre qui ne s\'agrège pas : EtherChannel guard coupe le côté on. On aligne les deux côtés (LACP actif partout), puis on relance.' },
+  { id: 'bpdu', log: ['%SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port GigabitEthernet1/0/20 with BPDU Guard enabled. Disabling port.', '%PM-4-ERR_DISABLE: bpduguard error detected on Gi1/0/20, putting Gi1/0/20 in err-disable state'], c: 0, a: 1, w: 'Une BPDU est arrivée sur un port de poste : un commutateur y est branché. On retire la cause (le câble, le mini-commutateur) avant de relancer le port par shutdown puis no shutdown.' },
+  { id: 'psec', log: ['%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address 0050.56aa.0102 on port GigabitEthernet1/0/5.', '%PM-4-ERR_DISABLE: psecure-violation error detected on Gi1/0/5, putting Gi1/0/5 in err-disable state'], c: 1, a: 0, w: 'Une adresse MAC de trop sur un port limité, en violation shutdown. Si le matériel a légitimement changé (PC remplacé), on efface l\'adresse sticky (clear port-security sticky interface) puis on relance le port.' },
+  { id: 'udld', log: ['%UDLD-4-UDLD_PORT_DISABLED: UDLD disabled interface Te1/1/3, aggressive mode failure detected', '%PM-4-ERR_DISABLE: udld error detected on Te1/1/3, putting Te1/1/3 in err-disable state'], c: 2, a: 2, w: 'UDLD agressif a vu un lien qui ne fonctionne que dans un sens. Le relancer ne sert à rien tant que la fibre ou l\'optique n\'est pas changée : sinon le spanning tree peut ouvrir une boucle.' },
+  { id: 'ec', log: ['%SPANTREE-2-CHNL_MISCFG: Detected loop due to etherchannel misconfiguration of Po1 Te1/1/7', '%PM-4-ERR_DISABLE: channel-misconfig (STP) error detected on Po1, putting Te1/1/7 in err-disable state'], c: 3, a: 3, w: 'Un côté en mode on, l\'autre qui ne s\'agrège pas : EtherChannel guard coupe le côté on. On aligne les deux côtés (LACP actif partout), puis on relance.' },
+  { id: 'storm', log: ['%STORM_CONTROL-3-SHUTDOWN: A packet storm was detected on Gi1/0/8. The interface has been disabled.', '%PM-4-ERR_DISABLE: storm-control error detected on Gi1/0/8, putting Gi1/0/8 in err-disable state'], c: 4, a: 4, w: 'Le storm control, en action shutdown, a mesuré un débit de diffusion au-delà du seuil. Relancer sans chercher, c\'est rouvrir la porte à la tempête : on trouve d\'abord la boucle ou l\'équipement bavard derrière Gi1/0/8.' },
 ];
-const CAUSES = ['Un commutateur branché sur un port PortFast', 'Une adresse MAC non autorisée', 'Un lien unidirectionnel', 'Une agrégation incohérente'];
-const ACTIONS = ['Effacer l\'adresse apprise si le changement est légitime, puis shutdown / no shutdown', 'Débrancher l\'équipement fautif, puis shutdown / no shutdown', 'Faire remplacer l\'optique ou la fibre avant toute relance', 'Aligner les modes channel-group des deux côtés, puis relancer'];
-G.GAMES.l2Errdis = (el, opts = {}, solve = () => {}) => K.rounds(el, ERR_R, (b, r, done) => {
-  b.innerHTML = `<div class="l2-g"><pre class="l2-log">${r.log.map(esc).join('\n')}</pre><div class="l2-sel"><label>Cause <select class="l2-c"><option value="">Choisir…</option>${CAUSES.map((x, k) => `<option value="${k}">${esc(x)}</option>`).join('')}</select></label><label>Première action <select class="l2-a"><option value="">Choisir…</option>${ACTIONS.map((x, k) => `<option value="${k}">${esc(x)}</option>`).join('')}</select></label><button type="button" class="btn l2-ok" disabled>Valider</button></div></div>`;
+// causes et actions : les 5 premières correspondent aux manches, les deux dernières sont des pièges fréquents
+const CAUSES = ['Un commutateur branché sur un port PortFast', 'Une adresse MAC non autorisée', 'Un lien unidirectionnel', 'Une agrégation incohérente', 'Un débit de diffusion anormal (tempête)', 'Un câble simplement débranché'];
+const ACTIONS = ['Effacer l\'adresse apprise si le changement est légitime, puis shutdown / no shutdown', 'Débrancher l\'équipement fautif, puis shutdown / no shutdown', 'Faire remplacer l\'optique ou la fibre avant toute relance', 'Aligner les modes channel-group des deux côtés, puis relancer', 'Chercher la boucle ou l\'équipement bavard derrière le port, puis relancer', 'Relancer le port tout de suite par shutdown / no shutdown'];
+// opts.only : liste d'identifiants de manches (on ne propose que les causes déjà vues dans le cours)
+G.GAMES.l2Errdis = (el, opts = {}, solve = () => {}) => {
+  const R = opts.only ? ERR_R.filter(r => opts.only.includes(r.id)) : ERR_R;
+  const keep = new Set(R.map(r => r.c).concat([5]));
+  const keepA = new Set(R.map(r => r.a).concat([5]));
+  return K.rounds(el, R, (b, r, done) => {
+  b.innerHTML = `<div class="l2-g"><pre class="l2-log">${r.log.map(esc).join('\n')}</pre><div class="l2-sel"><label>Cause <select class="l2-c"><option value="">Choisir…</option>${CAUSES.map((x, k) => keep.has(k) ? `<option value="${k}">${esc(x)}</option>` : '').join('')}</select></label><label>Première action <select class="l2-a"><option value="">Choisir…</option>${ACTIONS.map((x, k) => keepA.has(k) ? `<option value="${k}">${esc(x)}</option>` : '').join('')}</select></label><button type="button" class="btn l2-ok" disabled>Valider</button></div></div>`;
   const sc = $(b, '.l2-c'), sa = $(b, '.l2-a'), ok = $(b, '.l2-ok');
   const upd = () => { ok.disabled = !(sc.value && sa.value) || !!b.dataset.lock; };
   sc.addEventListener('change', upd); sa.addEventListener('change', upd);
   ok.addEventListener('click', () => { if (b.dataset.lock) return; b.dataset.lock = 1; sc.disabled = sa.disabled = ok.disabled = true; const good = +sc.value === r.c && +sa.value === r.a; done(good, `<b>${esc(CAUSES[r.c])}</b> → ${esc(ACTIONS[r.a])}. ${r.w}`); });
-}, solve, 'Un port err-disabled n\'est pas en panne : le commutateur s\'est protégé. Lis la raison, traite la cause, puis seulement relance.');
+}, solve, 'Un port err-disabled n\'est pas en panne : le commutateur s\'est protégé. Lis la raison, traite la cause, puis seulement relance. Un câble débranché ne donne jamais err-disabled, mais notconnect.');
+};
+
+// ------------------------------------------------------------------ 6. anatomie d'une trame (prologue du chapitre 1)
+// Une vraie trame de adm-ql01 vers l'imprimante RH : on clique le champ qui répond à la question.
+const FRM = [
+  { k: 'dst', n: 'MAC destination', v: '0017.c8a2.3f10', z: '6 o' },
+  { k: 'src', n: 'MAC source', v: 'bc24.115e.7a01', z: '6 o' },
+  { k: 'typ', n: 'EtherType', v: '0x0800', z: '2 o' },
+  { k: 'dat', n: 'Données', v: 'paquet IPv4 10.10.10.21 → 10.10.10.50', z: '46 à 1500 o' },
+  { k: 'fcs', n: 'FCS', v: '0x5c1e9a07', z: '4 o' },
+];
+const FRM_R = [
+  { p: 'sw-acces01 doit décider vers quel port envoyer cette trame. Clique le champ qu\'il lit pour savoir <b>à qui</b> elle est destinée.', a: 'dst', w: 'La MAC destination, <code>0017.c8a2.3f10</code>, est celle de l\'imprimante imp-rh01. Elle est placée en tête exprès : le commutateur peut décider dès les 6 premiers octets reçus.' },
+  { p: 'Le commutateur retient au passage <b>qui a émis</b> la trame, et derrière quel port. Quel champ lit-il pour cela ?', a: 'src', w: 'La MAC source, <code>bc24.115e.7a01</code>, est celle d\'adm-ql01, le poste de Quentin. C\'est grâce à ce champ que le commutateur remplit sa table : tu vas voir comment juste après.' },
+  { p: 'À l\'arrivée, l\'imprimante doit savoir quel protocole se trouve dans la trame. Quel champ le lui dit ?', a: 'typ', w: 'L\'EtherType <code>0x0800</code> annonce un paquet IPv4. <code>0x0806</code> annoncerait de l\'ARP, <code>0x86DD</code> de l\'IPv6. Le commutateur, lui, n\'a pas besoin de regarder plus loin que les adresses.' },
+  { p: 'Un parasite électrique a inversé un bit pendant le trajet. Quel champ permet au récepteur de s\'en apercevoir ?', a: 'fcs', w: 'Le FCS est un code de contrôle (CRC) calculé sur toute la trame. Le récepteur le recalcule : s\'il ne correspond pas, la trame est jetée en silence et le compteur d\'erreurs CRC de l\'interface augmente.' },
+  { p: 'Pour demander « qui a l\'adresse 10.10.10.1 ? », adm-ql01 doit écrire à <b>toutes</b> les machines de son réseau à la fois. Quelle MAC destination met-il ?', o: ['<code>ffff.ffff.ffff</code>', '<code>0000.0000.0000</code>', 'La MAC de la passerelle, qu\'il connaît déjà'], a: 0, w: '<code>ffff.ffff.ffff</code> (48 bits à 1) est l\'adresse de <b>diffusion</b> : toutes les cartes réseau du réseau local acceptent la trame. Le poste ne connaît pas encore la MAC de la passerelle : c\'est justement ce qu\'il demande (une requête ARP).' },
+];
+G.GAMES.l2Trame = (el, opts = {}, solve = () => {}) => K.rounds(el, FRM_R, (b, r, done) => {
+  b.innerHTML = `<div class="l2-g"><p>${r.p}</p>${r.o ? '' : `<div class="l2-frm" role="group" aria-label="Trame Ethernet de adm-ql01 vers imp-rh01">${FRM.map(f => `<button type="button" class="l2-fld l2-f-${f.k}" data-k="${f.k}"><b>${esc(f.n)}</b><span class="l2-mono">${esc(f.v)}</span><small>${esc(f.z)}</small></button>`).join('')}</div>`}</div>`;
+  const g = $(b, '.l2-g');
+  if (r.o) { const box = choices(g, r.o, k => { mark(box, r.a); done(k === r.a, r.w); }); return; }
+  const fr = $(b, '.l2-frm');
+  fr.addEventListener('click', e => {
+    const t = e.target.closest('.l2-fld'); if (!t || fr.dataset.lock) return; fr.dataset.lock = 1;
+    fr.querySelectorAll('.l2-fld').forEach(x => { x.disabled = true; if (x.dataset.k === r.a) x.classList.add('l2-good'); });
+    if (t.dataset.k !== r.a) t.classList.add('l2-picked');
+    done(t.dataset.k === r.a, r.w);
+  });
+}, solve, 'Voici une vraie trame envoyée par adm-ql01, le poste de Quentin, à l\'imprimante RH. Chaque champ a un rôle précis.');
+
+// ------------------------------------------------------------------ 7. premiers pas dans l'invite IOS
+// Mini-terminal autonome : modes utilisateur, privilégié, configuration globale et interface.
+const IOS_HOST = 'sw-acces01';
+const IOS_PROMPT = { user: '>', exec: '#', conf: '(config)#', 'if': '(config-if)#' };
+const IOS_STEPS = [
+  { t: 'Tu es en mode <b>utilisateur</b> (invite <code>&gt;</code>) : on peut regarder un peu, rien changer. Passe en mode <b>privilégié</b>.', h: 'enable', ok: S => S.m === 'exec' },
+  { t: 'L\'invite finit par <code>#</code> : tu as tous les droits de consultation. Affiche la table des adresses MAC du commutateur.', h: 'show mac address-table', ok: S => S.seen.mac },
+  { t: 'Pour modifier quelque chose, il faut entrer en mode <b>configuration globale</b>.', h: 'configure terminal', ok: S => S.m === 'conf' },
+  { t: 'Les réglages d\'un port se font dans son propre sous-mode. Entre dans l\'interface du poste de Quentin, <code>Gi1/0/2</code>.', h: 'interface g1/0/2', ok: S => S.m === 'if' && S.ifn === 'GigabitEthernet1/0/2' },
+  { t: 'Décris le port, pour le collègue qui passera après toi : <code>description Poste Quentin</code>.', h: 'description Poste Quentin', ok: S => !!S.desc },
+  { t: 'Reviens d\'un coup au mode privilégié (<code>exit</code> ne remonte que d\'un niveau).', h: 'end', ok: S => S.m === 'exec' && !!S.desc },
+  { t: 'Ta modification vit dans la <b>running-config</b>, en mémoire vive : elle disparaîtrait au prochain redémarrage. Enregistre-la dans la <b>startup-config</b>.', h: 'write memory', ok: S => S.saved },
+];
+// chaque mot tapé doit être un début de mot de la commande attendue (IOS accepte les abréviations : conf t, sh mac add…)
+const iosIs = (w, ...canon) => w.length === canon.length && w.every((x, i) => canon[i].toLowerCase().startsWith(x.toLowerCase()) && x.length >= (i ? 1 : Math.min(2, canon[i].length)));
+function iosIf(w) {
+  const s = w.slice(1).join('').toLowerCase();
+  const m = s.match(/^(g|gi|gig|gigabitethernet)(1\/0\/([1-9]|[1-4][0-9]))$/) || s.match(/^(te|ten|tengigabitethernet)(1\/1\/[1-8])$/);
+  if (!m) return null;
+  return (m[1].startsWith('g') ? 'GigabitEthernet' : 'TenGigabitEthernet') + m[2];
+}
+G.GAMES.l2Ios = (el, opts = {}, solve = () => {}) => {
+  const S = { m: 'user', ifn: '', desc: '', seen: {}, saved: false, step: 0 };
+  el.innerHTML = `<div class="l2-g"><p class="l2-task" aria-live="polite"></p><div class="l2-term"><pre class="l2-scr" aria-live="polite"></pre><label class="l2-line"><span class="l2-pr"></span><input type="text" class="l2-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Commande IOS"></label></div><div class="l2-row"><button type="button" class="btn ghost l2-hint">Indice</button><span class="l2-steps"></span></div></div>`;
+  const scr = $(el, '.l2-scr'), inp = $(el, '.l2-in'), pr = $(el, '.l2-pr'), task = $(el, '.l2-task'), steps = $(el, '.l2-steps');
+  const P = () => IOS_HOST + IOS_PROMPT[S.m];
+  const out = t => { scr.textContent += t + '\n'; scr.scrollTop = scr.scrollHeight; };
+  const draw = () => {
+    pr.textContent = P();
+    steps.textContent = `Étape ${Math.min(S.step + 1, IOS_STEPS.length)} sur ${IOS_STEPS.length}`;
+    task.innerHTML = S.step < IOS_STEPS.length ? IOS_STEPS[S.step].t : '<b>Bravo.</b> Tu sais circuler dans IOS : <code>&gt;</code> regarder, <code>#</code> tout voir, <code>(config)#</code> modifier, <code>(config-if)#</code> régler un port, et <code>write memory</code> pour que ça tienne au redémarrage.';
+  };
+  const bad = (line, why) => { out(`${' '.repeat(P().length + Math.max(0, line.search(/\S/)))}^\n% Invalid input detected at '^' marker.`); if (why) out(`  (${why})`); };
+  const run = line => {
+    out(P() + line);
+    const w = line.trim().split(/\s+/).filter(Boolean);
+    if (!w.length) return;
+    if (w[0] === '?') { out({ user: '  enable   Passer en mode privilégié\n  show     Afficher des informations\n  exit     Quitter', exec: '  configure  Entrer en configuration\n  show       Afficher des informations\n  write      Enregistrer la configuration\n  disable    Revenir au mode utilisateur', conf: '  interface  Choisir une interface à configurer\n  hostname   Nommer le commutateur\n  exit       Remonter d\'un niveau\n  end        Revenir au mode privilégié\n  do         Lancer une commande du mode privilégié', 'if': '  description  Décrire l\'interface\n  shutdown     Éteindre l\'interface\n  switchport   Réglages de commutation\n  exit         Remonter d\'un niveau\n  end          Revenir au mode privilégié' }[S.m]); return; }
+    let cmd = w;
+    if (/^do$/i.test(w[0]) && (S.m === 'conf' || S.m === 'if')) cmd = w.slice(1);
+    if (iosIs(cmd.slice(0, 3), 'show', 'mac', 'address-table') && cmd.length === 3) {
+      if ((S.m === 'conf' || S.m === 'if') && cmd === w) return bad(line, 'en configuration, les commandes show se lancent précédées de do : do show mac address-table');
+      S.seen.mac = true;
+      out('          Mac Address Table\n-------------------------------------------\nVlan    Mac Address       Type        Ports\n----    -----------       --------    -----\n  10    7c21.0e4a.c14a    DYNAMIC     Te1/1/1\n  10    bc24.115e.7a01    DYNAMIC     Gi1/0/2\n  10    0017.c8a2.3f10    DYNAMIC     Gi1/0/10\nTotal Mac Addresses for this criterion: 3');
+      return;
+    }
+    if (S.m === 'user') {
+      if (iosIs(w, 'enable')) { S.m = 'exec'; return; }
+      if (iosIs(w.slice(0, 1), 'configure')) return bad(line, 'configure n\'existe pas en mode utilisateur : commence par enable');
+      if (iosIs(w, 'exit')) { out('(la session se fermerait : reste encore un peu !)'); return; }
+      return bad(line);
+    }
+    if (S.m === 'exec') {
+      if (iosIs(w, 'configure', 'terminal')) { out('Enter configuration commands, one per line.  End with CNTL/Z.'); S.m = 'conf'; return; }
+      if (iosIs(w, 'write', 'memory') || iosIs(w, 'write') || iosIs(w, 'copy', 'running-config', 'startup-config')) { out('Building configuration...\n[OK]'); S.saved = true; return; }
+      if (iosIs(w, 'disable')) { S.m = 'user'; return; }
+      if (iosIs(w, 'enable')) return;
+      if (iosIs(w.slice(0, 1), 'interface')) return bad(line, 'interface se tape en mode configuration : configure terminal d\'abord');
+      return bad(line);
+    }
+    if (iosIs(w, 'end')) { S.m = 'exec'; S.ifn = ''; return; }
+    if (iosIs(w, 'exit')) { if (S.m === 'if') { S.m = 'conf'; S.ifn = ''; } else S.m = 'exec'; return; }
+    if (iosIs(w.slice(0, 1), 'interface') && w.length >= 2) { const n = iosIf(w); if (!n) return bad(line, 'sur ce commutateur : g1/0/1 à g1/0/48, te1/1/1 à te1/1/8'); S.m = 'if'; S.ifn = n; return; }
+    if (S.m === 'conf' && iosIs(w.slice(0, 1), 'write')) return bad(line, 'write est une commande du mode privilégié : end, puis write memory (ou do write memory)');
+    if (S.m === 'if' && iosIs(w.slice(0, 1), 'description') && w.length >= 2) { S.desc = w.slice(1).join(' '); return; }
+    if (cmd !== w && (iosIs(cmd, 'write', 'memory') || iosIs(cmd, 'write'))) { out('Building configuration...\n[OK]'); S.saved = true; return; }
+    if (iosIs(w.slice(0, 1), 'configure')) return bad(line, 'tu es déjà en configuration');
+    return bad(line);
+  };
+  const adv = () => {
+    while (S.step < IOS_STEPS.length && IOS_STEPS[S.step].ok(S)) S.step++;
+    draw();
+    if (S.step >= IOS_STEPS.length && !el.dataset.done) { el.dataset.done = 1; solve(); }
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); const v = inp.value; inp.value = '';
+    try { run(v); } catch (err) { out('% erreur'); }
+    adv();
+  });
+  $(el, '.l2-hint').addEventListener('click', () => { if (S.step < IOS_STEPS.length) { out(`(indice : tape ${IOS_STEPS[S.step].h})`); inp.focus(); } });
+  out('User Access Verification\n\nsw-acces01 — Catalyst 9200L, IOS-XE 17.12');
+  draw();
+};
 })(typeof window !== 'undefined' ? window : globalThis);
