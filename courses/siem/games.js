@@ -55,7 +55,7 @@ G.GAMES.eventid = (el, opts = {}, solve = () => {}) => {
       w: '<b>Sysmon Event ID 10</b> trace les ouvertures de handle sur un autre processus. Un accès vers <code>lsass.exe</code> avec droits de lecture mémoire est le marqueur de <code>T1003.001</code>.',
     },
   ];
-  K.rounds(el, rounds, (r, box, done) => {
+  K.rounds(el, rounds, (box, r, done) => {
     box.innerHTML = `
       <div class="sm-g-wrap">
         <pre class="sm-g-log">${esc(r.log)}</pre>
@@ -71,12 +71,11 @@ G.GAMES.eventid = (el, opts = {}, solve = () => {}) => {
       if (ok) {
         locked = true;
         b.classList.add('is-ok');
-        K.fb(box.querySelector('.sm-g-fb'), true, r.w);
-        done(true);
+        done(true, r.w);
       } else {
         b.classList.add('is-ko');
         b.disabled = true;
-        K.fb(box.querySelector('.sm-g-fb'), false, 'Ce n\'est pas le bon Event ID. Relis les champs clés dans l\'extrait ci-dessus.');
+        K.fb(box.parentNode, false, 'Ce n\'est pas le bon Event ID. Relis les champs clés dans l\'extrait ci-dessus.');
       }
     }));
   }, solve, opts.intro || 'Identifie l\'Event ID correspondant à chaque extrait de journal Aurora.');
@@ -110,7 +109,7 @@ G.GAMES.kqlbuild = (el, opts = {}, solve = () => {}) => {
       why: 'On filtre d\'abord exactement sur <code>EventID == 4769</code> et <code>0x17</code>, puis <code>project</code> ne conserve que les colonnes utiles à l\'analyste.',
     },
   ];
-  K.rounds(el, rounds, (r, box, done) => {
+  K.rounds(el, rounds, (box, r, done) => {
     const pool = K.shuffle(r.answer.concat(r.distractors));
     const chosen = [];
     const draw = () => {
@@ -136,8 +135,8 @@ G.GAMES.kqlbuild = (el, opts = {}, solve = () => {}) => {
       const chk = box.querySelector('[data-check]');
       if (chk) chk.addEventListener('click', () => {
         const ok = chosen.length === r.answer.length && chosen.every((v, i) => v === r.answer[i]);
-        if (ok) { K.fb(box.querySelector('.sm-g-fb'), true, r.why); done(true); }
-        else { K.fb(box.querySelector('.sm-g-fb'), false, 'L\'ordre ou un bloc ne correspond pas. Pense : Table → filtre where → agrégation/jointure → tri/projection.'); }
+        if (ok) { done(true, r.why); }
+        else { K.fb(box.parentNode, false, 'L\'ordre ou un bloc ne correspond pas. Pense : Table → filtre where → agrégation/jointure → tri/projection.'); }
       });
     };
     draw();
@@ -156,7 +155,7 @@ G.GAMES.ecsmap = (el, opts = {}, solve = () => {}) => {
     { src: 'Linux sshd (bastion)', field: 'Failed password for invalid user root', ecs: 'event.outcome', why: 'Un échec SSH sur Linux se traduit en <code>event.outcome: "failure"</code>, exactement comme un 4625 Windows ou un 50126 Entra ID.' },
   ];
   const targets = ['source.ip', 'user.name', 'event.outcome', 'process.command_line', 'url.domain'];
-  K.rounds(el, items, (r, box, done) => {
+  K.rounds(el, items, (box, r, done) => {
     box.innerHTML = `
       <div class="sm-g-wrap">
         <div class="sm-g-card-src"><span class="sm-tag">${esc(r.src)}</span><code>${esc(r.field)}</code></div>
@@ -169,10 +168,10 @@ G.GAMES.ecsmap = (el, opts = {}, solve = () => {}) => {
       if (locked) return;
       if (b.dataset.v === r.ecs) {
         locked = true; b.classList.add('is-ok');
-        K.fb(box.querySelector('.sm-g-fb'), true, r.why); done(true);
+        done(true, r.why);
       } else {
         b.classList.add('is-ko'); b.disabled = true;
-        K.fb(box.querySelector('.sm-g-fb'), false, 'Non, regarde la nature sémantique de la valeur (IP, utilisateur, résultat, commande ou domaine).');
+        K.fb(box.parentNode, false, 'Non, regarde la nature sémantique de la valeur (IP, utilisateur, résultat, commande ou domaine).');
       }
     }));
   }, solve, opts.intro || 'Associe chaque champ propriétaire au bon champ normalisé ECS.');
@@ -226,7 +225,7 @@ G.GAMES.sigmatune = (el, opts = {}, solve = () => {}) => {
       w: 'Exclure le couple exact (hôte de sauvegarde + destination AWS Paris légitime) supprime le faux positif sans ouvrir la porte à une exfiltration vers un domaine inconnu.',
     },
   ];
-  K.rounds(el, rounds, (r, box, done) => {
+  K.rounds(el, rounds, (box, r, done) => {
     box.innerHTML = `
       <div class="sm-g-wrap">
         <pre class="sm-g-log">${esc(r.rule)}</pre>
@@ -239,10 +238,10 @@ G.GAMES.sigmatune = (el, opts = {}, solve = () => {}) => {
       if (locked) return;
       if (Number(b.dataset.i) === r.a) {
         locked = true; b.classList.add('is-ok');
-        K.fb(box.querySelector('.sm-g-fb'), true, r.w); done(true);
+        done(true, r.w);
       } else {
         b.classList.add('is-ko'); b.disabled = true;
-        K.fb(box.querySelector('.sm-g-fb'), false, 'Attention : ce choix crée un angle mort ou ne règle pas la cause racine.');
+        K.fb(box.parentNode, false, 'Attention : ce choix crée un angle mort ou ne règle pas la cause racine.');
       }
     }));
   }, solve, opts.intro || 'Ajuste chaque règle Sigma pour réduire le bruit sans aveugler le SOC.');
@@ -275,10 +274,10 @@ G.GAMES.retentioncalc = (el, opts = {}, solve = () => {}) => {
           <div class="sm-kpi ${c.nis2 ? '' : 'is-hi'}"><span>Conformité NIS2</span><strong>${c.nis2 ? 'Conforme' : 'Non conforme'}</strong><small>Hot &ge; 30 j · Cold &ge; 365 j</small></div>
           <div class="sm-kpi"><span>Volume ingéré</span><strong>${c.gb} Go / j</strong><small>Toutes sources Aurora</small></div>
         </div>
-        <div class="sm-g-fb" aria-live="polite"></div>
+        <div class="game sm-g-fbhost"><div class="gfb" aria-live="polite"></div></div>
       </div>`;
     if (c.ok) {
-      K.fb(el.querySelector('.sm-g-fb'), true, 'Parfait ! En réduisant le Hot à 30-60 jours, en filtrant le bruit réseau et en archivant en Cold sur 365 jours, Aurora divise sa facture tout en respectant NIS2.');
+      K.fb(el, true, 'Parfait ! En réduisant le Hot à 30-60 jours, en filtrant le bruit réseau et en archivant en Cold sur 365 jours, Aurora divise sa facture tout en respectant NIS2.');
       if (!solved) { solved = true; solve(); }
     }
     el.querySelectorAll('[data-s]').forEach(inp => inp.addEventListener('input', () => {

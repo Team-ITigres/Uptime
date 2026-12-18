@@ -497,3 +497,6 @@
 @container (max-width:760px){.snt-main.ah{display:block;overflow:auto}.snt-main.ah>.snt-content{display:block}.snt-ah{display:block}.snt-results{min-height:260px}.snt-main.wz{display:block;overflow:auto}.snt-main.wz>.snt-content{display:block}.snt-wzbody{overflow:visible}}
 .snt-wzsteps button{flex:none}.snt-wzsteps button .n{flex:none}
 .snt-dropdown{position:absolute;z-index:8;margin-top:-6px;background:var(--s-bg);box-shadow:var(--s-shadow);border-radius:4px;padding:4px 0;width:330px}.snt-dropdown button{display:flex;gap:12px;align-items:flex-start;width:100%;padding:9px 14px;text-align:left}.snt-dropdown button:hover{background:var(--s-hover)}.snt-dropdown .snt-ic{color:var(--s-brand);margin-top:2px}.snt-dropdown small{display:block;color:var(--s-ink2);font-size:12px;margin-top:2px}
+
+/* Hôte du message de réussite du simulateur de rétention (réutilise .gfb du kit sans la grille de .game) */
+.sm-g-fbhost{display:block;padding:0;border:0;background:none;margin-top:12px}

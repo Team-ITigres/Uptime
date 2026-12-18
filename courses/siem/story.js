@@ -44,7 +44,7 @@ G.CHAPTERS = [
         <p>Avec un <b>SIEM</b> (<em>Security Information and Event Management</em>), toutes ces traces convergent en temps réel vers un puits unique, normalisé, corrélé et protégé contre l'effacement.</p>
         <div class="idgrid">
           <div><b>Avant le SIEM</b><span>Journaux dispersés sur 15 serveurs, horloges décalées, recherche manuelle en SSH/RDP, preuves effaçables localement (Event ID 1102).</span></div>
-          <div><b>Avec Microsoft Sentinel</b><span>Collecte chiffrée TLS/WEF en temps réel, schéma commun ECS/OCSF, corrélation KQL en quelques millisecondes et archive immuable 365 jours (NIS2).</span></div>
+          <div><b>Avec Microsoft Sentinel</b><span>Chaque source envoie ses journaux en continu par un canal chiffré, leurs champs sont rangés dans un format commun, une seule requête interroge tout le SI et l'archive reste inaltérable un an (exigence de la directive européenne NIS2, détaillée au chapitre 9).</span></div>
         </div>
       `),
       quiz('À ton avis, quelle est la toute première raison pour laquelle un attaquant cherche à effacer le journal Windows local (Event ID 1102) ?',
@@ -59,7 +59,7 @@ G.CHAPTERS = [
         </div>
         <div class="tip">Un pare-feu seul voit un flux chiffré vers une IP ; Entra ID seul voit une connexion réussie ; le SIEM rapproche les deux sur la même seconde et le même utilisateur.</div>
       `),
-      explore('siem-1', 'siem', 'Découvrir Microsoft Sentinel', 'Dans le portail <b>Microsoft Defender</b> d\'Aurora, ouvre <b>Chasse &gt; Repérage avancé</b> et lance ta première requête avec <b>Exécuter la requête</b>.', {
+      explore('siem-1', 'siem', 'Découvrir Microsoft Sentinel', 'Dans le portail <b>Microsoft Defender</b> d\'Aurora, ouvre <b>Chasse &gt; Repérage avancé</b> (si le menu de gauche est replié, le bouton ☰ en haut à gauche l\'affiche) et lance ta première requête avec <b>Exécuter la requête</b>. Une requête d\'exemple est déjà écrite : tu apprendras à lire et écrire ce langage, KQL, dès le chapitre 1.', {
         t: 'Ouvrir le Repérage avancé et exécuter une requête sur n\'importe quelle table',
         c: (L, api) => api.ev(L, 'kql'),
       }),
@@ -70,13 +70,13 @@ G.CHAPTERS = [
           <div><h4>Collecteur Linux (log01)</h4><p>Un vrai terminal d'administration (<code>rsyslogd</code>, <code>journalctl</code>, <code>systemctl</code>, <code>chronyc</code>, <code>siem-cli</code>) dont chaque changement se reflète immédiatement dans le SIEM.</p></div>
         </div>
       `),
-      game('order', 'La chaîne de vie d\'un journal', 'Remets dans l\'ordre chronologique les 5 étapes traversées par un événement de sa génération jusqu\'à l\'incident SOC.', {
+      game('order', 'La chaîne de vie d\'un journal', 'Remets dans l\'ordre les 5 étapes traversées par un événement, de sa naissance sur un serveur jusqu\'au travail de l\'analyste du SOC (Security Operations Center, l\'équipe qui surveille les alertes). Le bon sens suffit : chaque étape a besoin de la précédente.', {
         items: [
-          '1. Génération de l\'événement sur la source (AD, Linux, pare-feu, cloud)',
-          '2. Collecte et transport chiffré (WEF, agent, syslog TLS 6514)',
-          '3. Parsing et normalisation dans un schéma commun (ECS / OCSF)',
-          '4. Stockage indexé (Hot) et évaluation des règles de corrélation (KQL / Sigma)',
-          '5. Alerte triée par le SOC, enrichie (SOAR) et archivée (Cold / NIS2)',
+          'Un événement naît sur une source : contrôleur de domaine, serveur Linux, pare-feu ou cloud',
+          'Un collecteur le transporte, par un canal chiffré, jusqu\'au SIEM',
+          'Le SIEM découpe la ligne en champs et les renomme dans un format commun (normalisation)',
+          'L\'événement est stocké, et des règles de détection l\'examinent à intervalle régulier',
+          'Une alerte naît, un analyste l\'instruit, puis l\'événement part en archive longue durée',
         ],
       }),
       quiz("Parmi ces affirmations sur le rôle du SIEM, laquelle est exacte ?",
@@ -100,7 +100,7 @@ G.CHAPTERS = [
 
   // =================================================================== c1 — Sources Windows : Event Log et Sysmon
   {
-    id: 'c1', name: 'Chapitre 1', title: 'Sources Windows : Event Log et Sysmon', mins: 24,
+    id: 'c1', name: 'Chapitre 1', title: 'Sources Windows : Event Log et Sysmon', mins: 36,
     pitch: 'Maîtriser les Event ID Windows indispensables (AD, authentification, persistance) et l\'apport décisif de Sysmon.',
     learn: [
       'Identifier les Event ID Windows clés : 4624, 4625, 4672, 4688, 4720, 4728, 4768, 4769, 7045 et 1102',
@@ -149,10 +149,60 @@ PowerShell Script Block Logging     : Enabled  (Event ID 4104 dans Operational)<
         <p>Sans ces quatre réglages GPO, un SIEM même parfaitement configuré reste aveugle aux techniques d'attaque Active Directory les plus courantes en 2026.</p>
       `),
       game('eventid', 'Reconnaître les Event ID Windows & Sysmon', 'Associe chaque extrait de journal Aurora à son Event ID exact.'),
+      say('Force brute ou pulvérisation de mots de passe ?', `
+        <p>Lundi, 11 h 14 : <code>SRV-AD01</code> enregistre une rafale de 4625. Deux scénarios très différents produisent ce même Event ID :</p>
+        <div class="duo">
+          <div><h4>Force brute</h4><p>Des centaines de mots de passe essayés sur <b>un seul compte</b>, par exemple <code>adm-quentin</code>. Le compte se verrouille vite : c'est bruyant.</p></div>
+          <div><h4>Pulvérisation (password spray)</h4><p><b>Un seul</b> mot de passe courant (<code>Aurora2026!</code>) essayé sur <b>des dizaines de comptes</b>, une ou deux fois chacun : aucun compte ne se verrouille.</p></div>
+        </div>
+        <div class="tip">Dans un 4625, le champ <code>Status</code> dit pourquoi l'échec a eu lieu : <code>0xc000006a</code> = mot de passe incorrect, <code>0xc0000064</code> = compte inexistant. Beaucoup de comptes différents depuis une même IP : pulvérisation.</div>
+      `),
       game('pick', 'Interpréter les LogonType et statuts AD', 'Choisis la bonne interprétation pour chaque cas terrain sur SRV-AD01.', {
         rounds: [
           { p: '<code>EventID 4624</code> · <code>LogonType: 10</code> · <code>User: adm-quentin</code> · <code>SourceIP: 10.10.20.5</code>', o: ['Connexion Bureau à distance (RDP) depuis le PAW d\'administration', 'Accès à un partage de fichiers SMB', 'Ouverture de session au clavier physique en salle serveur'], a: 0, w: '<code>LogonType 10</code> (RemoteInteractive) correspond au RDP. Depuis le PAW Tier 0 (<code>10.10.20.5</code>), c\'est un schéma normal.' },
           { p: '<code>EventID 4625</code> · <code>Status: 0xc000006a</code> répété sur 8 comptes différents depuis <code>185.220.101.47</code> en 4 min', o: ['Erreur de réplication AD', 'Password spraying (mot de passe incorrect testé sur plusieurs comptes)', 'Exécution d\'une tâche planifiée'], a: 1, w: '<code>0xc000006a</code> signifie « mot de passe incorrect ». Répété sur plusieurs comptes depuis une même IP, c\'est un password spray.' },
+        ],
+      }),
+      say('Ta première requête KQL', `
+        <p>Pour retrouver ces 4625 parmi des millions de lignes, Microsoft Sentinel parle <b>KQL</b> (<em>Kusto Query Language</em>). Les journaux sont rangés dans des <b>tables</b> : <code>SecurityEvent</code> pour les journaux Windows des serveurs, <code>SigninLogs</code> pour les connexions Entra ID.</p>
+        <pre class="cfgx"><span class="ok">SecurityEvent</span>                 <span class="cm">// 1. on part d'une table</span>
+| <span class="ch">where</span> EventID == 4625        <span class="cm">// 2. on ne garde que les échecs</span></pre>
+        <p>Le symbole <code>|</code> (pipe) passe les lignes à l'étape suivante, comme sous Linux. <code>where</code> filtre ; <code>==</code> veut dire « égal à ».</p>
+      `),
+      explore('siem-1', 'siem', 'Filtrer les échecs de connexion', 'Dans <b>Chasse &gt; Repérage avancé</b>, efface la requête d\'exemple, tape <code>SecurityEvent | where EventID == 4625</code> (sur une ou deux lignes) puis clique sur <b>Exécuter la requête</b>. Regarde la colonne <code>SourceIP</code> : une adresse revient sans cesse.', {
+        t: 'Exécuter une requête where sur les 4625 de SecurityEvent',
+        c: (L, api) => api.ev(L, 'kql', e => e.table === 'SecurityEvent' && /where/i.test(e.query) && /4625/.test(e.query)),
+      }),
+      say('Compter avec summarize', `
+        <p>Lire 112 lignes une à une est lent. <code>summarize</code> les regroupe et les compte :</p>
+        <pre class="cfgx"><span class="ok">SecurityEvent</span>
+| <span class="ch">where</span> EventID == 4625
+| <span class="ch">summarize</span> tentatives = count(), comptes = dcount(User) <span class="ch">by</span> SourceIP
+| <span class="ch">sort by</span> tentatives desc</pre>
+        <p>Une ligne par <code>SourceIP</code> : <code>count()</code> compte les lignes, <code>dcount(User)</code> les comptes <b>distincts</b>. <code>sort by … desc</code> met le plus gros en tête. Pour n'afficher que quelques colonnes, on finit par <code>| project TimeGenerated, User, SourceIP</code>.</p>
+      `),
+      game('pick', 'Lire et choisir une requête KQL', 'Pour chaque question d\'enquête, choisis la requête ou la lecture du résultat qui convient.', {
+        rounds: [
+          { p: 'Combien de comptes <b>différents</b> chaque adresse IP a-t-elle visés avec des 4625 ?', o: ['<code>… | summarize count() by SourceIP</code>', '<code>… | summarize dcount(User) by SourceIP</code>', '<code>… | project SourceIP, User</code>'], a: 1, w: '<code>dcount(User)</code> compte les valeurs distinctes de <code>User</code> dans chaque groupe <code>SourceIP</code>. <code>count()</code> compterait les échecs, même s\'ils visent tous le même compte, et <code>project</code> ne fait que choisir des colonnes, sans rien compter.' },
+          { p: 'Résultat de la requête : <code>10.10.30.42</code> → 60 tentatives, 1 compte · <code>185.220.101.47</code> → 112 tentatives, 38 comptes. Quelle IP fait une pulvérisation ?', o: ['<code>10.10.30.42</code>, car 60 essais sur un compte dépassent tout seuil raisonnable', '<code>185.220.101.47</code>, car elle vise 38 comptes différents depuis une seule adresse'], a: 1, w: '38 comptes distincts depuis une même IP : c\'est la signature de la pulvérisation. 60 essais sur un seul compte ressemblent plutôt à de la force brute, ou à un poste qui rejoue un ancien mot de passe enregistré.' },
+          { p: 'Dans les connexions Entra ID, n\'afficher que l\'heure, le compte et le pays des connexions venues de <code>185.220.101.47</code>.', o: ['<code>SecurityEvent | where SourceIP == "185.220.101.47" | project TimeGenerated, User</code>', '<code>SigninLogs | summarize count() by Country</code>', '<code>SigninLogs | where SourceIP == "185.220.101.47" | project TimeGenerated, User, Country</code>'], a: 2, w: 'Les connexions Entra ID sont dans <code>SigninLogs</code> ; <code>where</code> garde l\'IP voulue et <code>project</code> ne garde que les trois colonnes. <code>SecurityEvent</code> contient les journaux Windows, pas Entra ID, et un <code>summarize</code> par pays perdrait le détail de chaque connexion.' },
+        ],
+      }),
+      say('Alerte, incident, playbook', `
+        <p>Pendant que tu chassais, une <b>règle d'analyse</b> (une requête KQL que le SIEM rejoue tout seul à intervalle régulier) a déjà sonné : l'<b>alerte</b> « Password Spray multi-comptes (AD) » attend dans <b>Incidents et alertes &gt; Alertes</b>, à l'état <b>Nouveau</b>.</p>
+        <ul>
+          <li>Une <b>alerte</b> est un signal. Le bouton <b>Gérer l'alerte</b> change son état (<b>Nouveau</b>, <b>En cours</b>, <b>Résolu</b>).</li>
+          <li>Un <b>incident</b> est le dossier d'enquête qui regroupe les alertes d'une même attaque : <b>Lier à un incident</b> puis <b>Créer un incident</b>.</li>
+          <li>Un <b>playbook</b> est une réponse automatisée lancée depuis l'incident par <b>Exécuter le playbook</b>. <code>PB-01</code> (<code>pb-enrichissement-ti</code>) va seulement chercher la réputation de l'IP : aucun risque.</li>
+        </ul>
+      `),
+      game('order', 'Du signal au dossier d\'enquête', 'Remets dans l\'ordre la vie de l\'alerte que tu traiteras dans la mission 1 : chaque étape a besoin de la précédente.', {
+        items: [
+          'La règle d\'analyse rejoue sa requête et trouve 38 comptes visés',
+          'L\'alerte apparaît dans Incidents et alertes > Alertes, à l\'état Nouveau',
+          'Tu lies l\'alerte à un incident en créant l\'incident',
+          'Tu exécutes le playbook PB-01 depuis l\'incident',
+          'Tu lis dans l\'incident la réputation de l\'IP renvoyée par PB-01',
         ],
       }),
       mission('siem-1', 'Mission 1 — Premier triage KQL', 'Enquête dans Microsoft Sentinel sur le password spray en cours, identifie le compte compromis dans Entra ID et ouvre l\'incident.'),
@@ -169,12 +219,14 @@ PowerShell Script Block Logging     : Enabled  (Event ID 4104 dans Operational)<
       ['Qu\'apporte Sysmon Event ID 1 par rapport à Windows Event ID 4688 ?', 'Il ajoute le hash cryptographique (SHA-256), le chemin complet du processus parent et un ProcessGuid unique pour corréler les événements fils.'],
       ['Quel Event ID Sysmon permet de savoir quel processus a effectué une requête DNS ?', 'Sysmon Event ID 22 (DNSQuery).'],
       ['Quel Event ID Windows (journal PowerShell Operational) capture les scripts désobfusqués exécutés en mémoire ?', 'Event ID 4104 (Script Block Logging), activé par GPO en complément de 4688 et Sysmon ID 1.'],
+      ['Comment distinguer une force brute d\'une pulvérisation de mots de passe dans les 4625 ?', 'Force brute : beaucoup d\'échecs sur un seul compte. Pulvérisation : une même IP essaie un mot de passe courant sur beaucoup de comptes distincts (dcount(User) élevé).'],
+      ['Quelle différence entre une alerte et un incident dans Microsoft Sentinel ?', 'L\'alerte est un signal émis par une règle d\'analyse ; l\'incident est le dossier d\'enquête qui regroupe les alertes d\'une même attaque et d\'où l\'on lance les playbooks.'],
     ],
   },
 
   // =================================================================== c2 — Sources Linux, réseau et cloud
   {
-    id: 'c2', name: 'Chapitre 2', title: 'Sources Linux, réseau et cloud', mins: 26,
+    id: 'c2', name: 'Chapitre 2', title: 'Sources Linux, réseau et cloud', mins: 32,
     pitch: 'Collecter et lire les journaux Linux (syslog/journald/auditd), pare-feu, proxy, Entra ID et AWS CloudTrail.',
     learn: [
       'Exploiter systemd-journald (journalctl) et rsyslog sur les serveurs Linux d\'Aurora',
@@ -191,6 +243,23 @@ rsyslogd -N1                            <span class="cm"># valide la syntaxe ava
         <p>Pour la sécurité fine sur Linux (exécution de commandes <code>execve</code>, modification de <code>/etc/sudoers</code>), on complète avec <b>auditd</b>.</p>
         <div class="tip">Sur <code>log01</code>, la commande <code>auditctl -l</code> liste les règles kernel actives : toute modification de <code>/etc/rsyslog.d/</code> ou <code>/etc/sudoers</code> génère immédiatement un événement d'audit transmis au SIEM.</div>
       `),
+      say('Anatomie d\'un message syslog', `
+        <p>Voici ce que <code>bastion</code> envoie quand quelqu'un rate son mot de passe SSH :</p>
+        <pre class="cfgx"><span class="ch">&lt;86&gt;</span>1 2026-11-18T11:14:02Z bastion sshd 812 - - Failed password for root from 185.220.101.47</pre>
+        <p>Le nombre entre chevrons, la <b>priorité</b>, cache deux informations : <b>priorité = facilité × 8 + gravité</b>.</p>
+        <div class="idgrid">
+          <div><b>Facilité : qui parle</b><span><code>kern</code> 0, <code>user</code> 1, <code>mail</code> 2, <code>daemon</code> 3, <code>auth</code> 4, <code>authpriv</code> 10, <code>local0</code> à <code>local7</code> 16 à 23 (souvent les équipements réseau).</span></div>
+          <div><b>Gravité : à quel point c'est grave</b><span>Les 8 niveaux vus dans le cours Linux : 0 <code>emerg</code> … 3 <code>err</code>, 4 <code>warning</code> … 6 <code>info</code>, 7 <code>debug</code>.</span></div>
+        </div>
+        <p>Ici, 86 = 10 × 8 + 6 : <code>authpriv.info</code>. rsyslog trie avec ce même couple : <code>authpriv.*</code> (toute l'authentification), <code>*.err</code> (err et plus grave), <code>*.*</code> (tout).</p>
+      `),
+      game('pick', 'Décoder la priorité syslog', 'Calcule ou lis la facilité et la gravité de chaque message reçu par log01.', {
+        rounds: [
+          { p: 'Le pare-feu <code>fw01</code> émet en <code>local0</code> (facilité 16). Un message arrive avec la priorité <code>&lt;131&gt;</code>. Quelle est sa gravité ?', o: ['3, <code>err</code> : 131 = 16 × 8 + 3', '6, <code>info</code> : comme presque tous les journaux de trafic', '1, <code>alert</code> : 131 se termine par 1'], a: 0, w: '16 × 8 = 128, et 131 − 128 = 3 : <code>local0.err</code>. On ne devine pas la gravité au type de journal, et le dernier chiffre de la priorité ne veut rien dire seul : il faut retirer facilité × 8.' },
+          { p: 'Quels messages la règle rsyslog <code>authpriv.*</code> sélectionne-t-elle ?', o: ['Tous les messages, à condition qu\'ils soient de gravité <code>info</code> ou plus grave', 'Tous les messages de la facilité <code>authpriv</code>, quelle que soit leur gravité', 'Seulement les messages <code>authpriv</code> de gravité <code>emerg</code>'], a: 1, w: 'La partie avant le point choisit la facilité, la partie après la gravité ; <code>*</code> veut dire « toutes ». <code>authpriv.*</code> prend donc toute l\'authentification privée (sshd, sudo), du <code>debug</code> à <code>emerg</code>.' },
+          { p: 'Sur <code>log01</code>, la ligne <code>*.warning</code> transfère quoi ?', o: ['Uniquement les messages de gravité exactement 4 (<code>warning</code>)', 'Les messages de gravité 4 à 7 (<code>warning</code> et moins grave)', 'Les messages de toutes les facilités de gravité 0 à 4 (<code>warning</code> et plus grave)'], a: 2, w: 'Comme <code>journalctl -p</code>, un sélecteur de gravité prend ce niveau et tout ce qui est plus grave (chiffre plus petit). Pour un niveau exact, rsyslog demande une syntaxe à part (<code>*.=warning</code>).' },
+        ],
+      }),
       say('Réseau (pare-feu, proxy) et Cloud (Entra ID, AWS)', `
         <p>Un SIEM moderne ne s'arrête pas aux serveurs internes : la moitié des compromissions 2026 démarrent sur le SaaS ou sortent par le proxy HTTPS.</p>
         <div class="idgrid">
@@ -205,6 +274,14 @@ rsyslogd -N1                            <span class="cm"># valide la syntaxe ava
         ["Parce que le pare-feu ne journalise que les flux refusés, jamais les connexions autorisées vers Internet", "Parce que le proxy déchiffre toujours TLS et conserve le contenu complet des fichiers envoyés", "Parce que le proxy apporte domaine, URL, méthode, User-Agent et utilisateur, là où le pare-feu ne voit qu'IP et port"],
         2,
         "Le pare-feu voit une IP et un port (443) ; le proxy ajoute la visibilité applicative : domaine nouvellement créé, méthode POST, User-Agent curl et compte authentifié. Un pare-feu bien configuré journalise aussi les flux autorisés : c'est un réglage, pas une limite. Le proxy ne déchiffre pas tout (exceptions santé, banque, épinglage de certificat) et ne stocke pas le contenu des fichiers, seulement des métadonnées."),
+      say('Transporter syslog : UDP, TCP ou TLS', `
+        <p>Un message syslog peut voyager de trois façons jusqu'au collecteur :</p>
+        <div class="idgrid">
+          <div><b>UDP 514</b><span>Le plus ancien. Aucun accusé de réception : en cas de pic, les messages se perdent sans bruit. Et tout passe en clair. Ancienne syntaxe rsyslog : <code>*.* @siem:514</code> (un seul <code>@</code>).</span></div>
+          <div><b>TCP 514</b><span>Chaque segment est acquitté : plus de perte silencieuse, mais toujours en clair. Ancienne syntaxe : <code>*.* @@siem:514</code>.</span></div>
+          <div><b>TCP 6514 + TLS</b><span>Le standard RFC 5425 : fiable, chiffré, et le collecteur vérifie le certificat du SIEM. Syntaxe moderne : <code>action(type="omfwd" … port="6514" protocol="tcp" StreamDriver="gtls")</code>.</span></div>
+        </div>
+      `),
       say('Structurer ses journaux Linux avec RFC 5424 et imjournal', `
         <p>Sous Ubuntu 24.04 et Debian 12, le module <code>imjournal</code> de rsyslog lit directement le journal structuré de systemd (avec conservation de la position via <code>StateFile</code>) pour éviter de perdre des lignes lors d'un redémarrage du collecteur.</p>
         <pre class="cfgx"><span class="cm"># Exemple de configuration TLS 6514 avec file tampon disque sur log01</span>
@@ -249,6 +326,15 @@ global(
           },
         ],
       }),
+      game('match', 'La trousse à outils du collecteur', 'Tu connais ces commandes depuis les cours Linux et PKI. Relie chacune au contrôle qu\'elle fait sur log01 pendant la mission 2.', {
+        pairs: [
+          ['journalctl -u rsyslog -n 10', 'Lire les 10 dernières lignes du journal du service rsyslog'],
+          ['rsyslogd -N1', 'Valider la configuration sans arrêter le service'],
+          ['logger -t aurora-test "Test"', 'Écrire un message de test dans le journal, comme le ferait un service'],
+          ['openssl s_client -connect siem.aurora-sport.fr:6514', 'Mener une vraie poignée de main TLS et vérifier le certificat'],
+          ['ss -tnp', 'Lister les connexions TCP et le processus qui les tient'],
+        ],
+      }),
       mission('siem-2', 'Mission 2 — Réparer le collecteur Linux (rsyslog TLS 6514)', 'Passe sur le terminal de log01 pour diagnostiquer rsyslog, activer le chiffrement TLS 6514/TCP et rétablir la collecte Linux.'),
       recap([
         'Sur Linux, journald stocke localement (journalctl) et rsyslog transfère vers le SIEM ; rsyslogd -N1 valide la config avant redémarrage.',
@@ -262,12 +348,13 @@ global(
       ['Quelle table Entra ID permet de détecter une connexion sans MFA ou depuis un pays inhabituel ?', 'SigninLogs (complétée par AuditLogs pour les changements de configuration/rôles).'],
       ['Quel service AWS journalise tous les appels API de gestion (IAM, S3, EC2) ?', 'AWS CloudTrail.'],
       ['À quoi sert auditd sur un serveur Linux en complément de journald ?', 'À tracer les appels système sensibles (execve, modification de /etc/sudoers, accès fichiers critiques) pour la détection d\'intrusion.'],
+      ['Comment se calcule la priorité d\'un message syslog ?', 'Priorité = facilité × 8 + gravité. Exemple : priorité 86 = authpriv (10) × 8 + info (6).'],
     ],
   },
 
   // =================================================================== c3 — Architecture de collecte et NTP
   {
-    id: 'c3', name: 'Chapitre 3', title: 'Architecture de collecte et NTP', mins: 24,
+    id: 'c3', name: 'Chapitre 3', title: 'Architecture de collecte et NTP', mins: 30,
     pitch: 'Choisir entre agents, WEF et syslog TLS, dimensionner les files tampon et garantir la synchronisation NTP.',
     learn: [
       'Comparer la collecte par agent dédié, Windows Event Forwarding (WEF) et Syslog TLS',
@@ -337,6 +424,31 @@ chronyc makestep      <span class="cm"># force le recalage immédiat si la déri
         ["ping siem.aurora-sport.fr, puis telnet sur le port 514 pour vérifier que le flux passe", "nc -zv siem.aurora-sport.fr 6514, qui prouve à la fois l'ouverture du port et la validité du certificat", "openssl s_client -connect siem.aurora-sport.fr:6514 -CAfile …, puis ss (ou tcpdump sur le port 6514)"],
         2,
         "openssl s_client mène la vraie poignée de main TLS et vérifie la chaîne de certification (Verify return code: 0), puis ss ou tcpdump confirment la session TCP 6514 établie. ping teste ICMP et le port 514 est justement celui qu'on abandonne. nc -zv prouve qu'un port TCP répond, mais il ne négocie pas TLS et ne valide aucun certificat."),
+      say('Le connecteur de données : la porte d\'entrée', `
+        <p>Arrivé dans Microsoft Sentinel, chaque flux passe par un <b>connecteur de données</b>, un par famille de sources. Le pare-feu <code>fw01</code> parle <b>CEF</b> (<em>Common Event Format</em>, un format texte <code>clé=valeur</code> très répandu chez les pare-feu) : il entre par le connecteur <b>Common Event Format (CEF) via AMA</b>, AMA étant l'Azure Monitor Agent installé sur <code>log01</code>.</p>
+        <p>Tous sont listés dans <b>Microsoft Sentinel &gt; Configuration &gt; Connecteurs de données</b>, avec leur état : un connecteur en erreur signale une source devenue muette.</p>
+      `),
+      explore('siem-3', 'siem', 'Faire le tour des connecteurs', 'Ouvre <b>Microsoft Sentinel &gt; Configuration &gt; Connecteurs de données</b> et repère le connecteur <b>Common Event Format (CEF) via AMA</b> qui reçoit <code>fw01</code>.', {
+        t: 'Ouvrir la page Connecteurs de données',
+        c: L => L.ui && L.ui.route === 'sources',
+      }),
+      say('Analyser, puis normaliser', `
+        <p>Le même attaquant s'appelle <code>src=185.220.101.47</code> chez <code>fw01</code> et <code>IpAddress</code> dans un 4625. Deux traitements rendent ces journaux comparables :</p>
+        <ol class="must">
+          <li><b>Analyse</b> (<em>parsing</em>) : découper la ligne brute en champs.</li>
+          <li><b>Normalisation</b> : renommer ces champs dans un vocabulaire commun, ici <b>ECS</b> (<em>Elastic Common Schema</em>) : <code>src</code> et <code>IpAddress</code> deviennent tous deux <code>source.ip</code>.</li>
+        </ol>
+        <p>L'outil qui fait les deux s'appelle un <b>analyseur</b>. Chez Aurora, la fonction KQL <code>AllEvents</code> réunit toutes les sources normalisées ; le champ <code>event.dataset</code> rappelle la source d'origine. Le chapitre 4 approfondit.</p>
+      `),
+      game('match', 'Du flux brut au champ commun', 'Associe chaque notion à son rôle dans la chaîne de collecte d\'Aurora.', {
+        pairs: [
+          ['Connecteur de données', 'Fait entrer une famille de sources dans Microsoft Sentinel'],
+          ['Analyse (parsing)', 'Découpe une ligne brute en champs'],
+          ['Normalisation ECS', 'Renomme src ou IpAddress en source.ip'],
+          ['AllEvents', 'Interroge d\'un coup toutes les sources normalisées'],
+          ['event.dataset', 'Indique la source d\'origine d\'un événement normalisé'],
+        ],
+      }),
       mission('siem-3', 'Mission 3 — Synchronisation NTP et normalisation ECS', 'Corrige la dérive NTP sur log01 avec chrony, puis déploie l\'analyseur ECS du pare-feu fw01 dans Microsoft Sentinel.'),
       recap([
         'WEF (Windows natif), agents (buffer + filtrage) et Syslog TLS 6514 (réseau/Linux) couvrent l\'ensemble du parc.',
@@ -366,7 +478,7 @@ chronyc makestep      <span class="cm"># force le recalage immédiat si la déri
     scenes: [
       say('La tour de Babel des journaux', `
         <p>Dans nos 7 sources Aurora, le même concept — l'adresse IP de l'utilisateur — porte 5 noms différents : <code>IpAddress</code> dans Windows, <code>src</code> dans PAN-OS, <code>c-ip</code> dans Squid, <code>IPAddress</code> dans Entra ID et <code>sourceIPAddress</code> dans AWS CloudTrail.</p>
-        <p>Sans normalisation, chaque règle de détection et chaque requête de chasse doit être réécrite pour chaque constructeur. La <b>normalisation</b> mappe ces champs propriétaires vers un vocabulaire commun dès l'ingestion.</p>
+        <p>Sans normalisation, chaque règle de détection et chaque requête de chasse doit être réécrite pour chaque constructeur. Tu l'as entrevu au chapitre 3 : la <b>normalisation</b> fait correspondre ces champs propriétaires à un vocabulaire commun dès l'ingestion. Voyons les standards et la mécanique.</p>
       `),
       say('ECS et OCSF : les deux grands standards de 2026', `
         <div class="duo">
@@ -386,14 +498,6 @@ chronyc makestep      <span class="cm"># force le recalage immédiat si la déri
 | project @timestamp, event.dataset, event.action, event.outcome, host.name</pre>
       `),
       game('ecsmap', 'Normaliser vers ECS', 'Associe chaque champ brut issu d\'une source Aurora au champ ECS correspondant.'),
-      explore('siem-3', 'siem', 'Normaliser le pare-feu en ECS', 'Ouvre <b>Microsoft Sentinel &gt; Configuration &gt; Connecteurs de données</b>, sélectionne <b>Common Event Format (CEF) via AMA</b> et clique sur <b>Déployer l\'analyseur ECS</b>.', {
-        t: 'Déployer l\'analyseur ECS du connecteur CEF (fw01)',
-        c: L => !!(L.sources.find(s => s.id === 'src-fw') || {}).ecs,
-      }),
-      quiz('Quel est le principal bénéfice d\'une normalisation ECS/OCSF lors d\'un changement de pare-feu (ex. migration de constructeur) ?',
-        ["Les règles, classeurs et requêtes écrits sur les champs normalisés continuent de fonctionner : seul l'analyseur change", "Le volume ingéré baisse fortement, car l'analyseur ne conserve que les champs prévus par le schéma commun", "Les journaux bruts du constructeur n'ont plus besoin d'être conservés pour les enquêtes et la conformité"],
-        0,
-        "La normalisation découple la détection du format du constructeur : lors d'une migration, on réécrit l'analyseur, pas les règles. Un analyseur de requête (comme AllEvents ou les fonctions ASIM) s'applique à la lecture : il ne réduit pas ce qui est ingéré et facturé. Les journaux bruts restent la preuve de référence : un analyseur peut perdre un champ utile, et l'enquête ou le juge demanderont l'original."),
       say('Parsing : Regex, Grok, JSON et CEF/LEEF', `
         <p>Comment le SIEM extrait-il les champs d'une ligne brute avant de la normaliser en ECS ou OCSF ? Selon le format de la source :</p>
         <ul>
@@ -406,6 +510,14 @@ Syslog : Nov 18 16:16:02 fw01 TRAFFIC allow 10.10.30.42 -&gt; 91.214.124.88:443 
 CEF    : CEF:0|PaloAlto|PAN-OS|11.1|TRAFFIC|allow|src=10.10.30.42 dst=91.214.124.88 dpt=443 out=48240000
 ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destination.ip":"91.214.124.88","network.bytes":48240000}</pre>
       `),
+      explore('siem-3', 'siem', 'Normaliser le pare-feu en ECS', 'Ouvre <b>Microsoft Sentinel &gt; Configuration &gt; Connecteurs de données</b>, sélectionne <b>Common Event Format (CEF) via AMA</b> et clique sur <b>Déployer l\'analyseur ECS</b>.', {
+        t: 'Déployer l\'analyseur ECS du connecteur CEF (fw01)',
+        c: L => !!(L.sources.find(s => s.id === 'src-fw') || {}).ecs,
+      }),
+      quiz('Quel est le principal bénéfice d\'une normalisation ECS/OCSF lors d\'un changement de pare-feu (ex. migration de constructeur) ?',
+        ["Les règles, classeurs et requêtes écrits sur les champs normalisés continuent de fonctionner : seul l'analyseur change", "Le volume ingéré baisse fortement, car l'analyseur ne conserve que les champs prévus par le schéma commun", "Les journaux bruts du constructeur n'ont plus besoin d'être conservés pour les enquêtes et la conformité"],
+        0,
+        "La normalisation découple la détection du format du constructeur : lors d'une migration, on réécrit l'analyseur, pas les règles. Un analyseur de requête (comme AllEvents ou les fonctions ASIM) s'applique à la lecture : il ne réduit pas ce qui est ingéré et facturé. Les journaux bruts restent la preuve de référence : un analyseur peut perdre un champ utile, et l'enquête ou le juge demanderont l'original."),
       recap([
         'La normalisation traduit des champs propriétaires hétérogènes vers un vocabulaire unique dès l\'ingestion.',
         'ECS (champs plats à points : source.ip, user.name) et OCSF (classes typées : class_uid 3002) sont les deux références 2026.',
@@ -423,7 +535,7 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
 
   // =================================================================== c5 — Interroger en KQL (et équivalents SPL/Lucene)
   {
-    id: 'c5', name: 'Chapitre 5', title: 'Interroger en KQL (et équivalents SPL/Lucene)', mins: 22,
+    id: 'c5', name: 'Chapitre 5', title: 'Interroger en KQL (et équivalents SPL/Lucene)', mins: 26,
     pitch: 'Maîtriser la pensée pipeline (where, project, summarize, bin, join) et savoir transposer en Splunk SPL ou Lucene.',
     learn: [
       'Écrire des requêtes KQL efficaces : filtrer tôt (where), projeter (project), agréger (summarize) et trier (sort)',
@@ -438,8 +550,28 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
 | <span class="ch">summarize</span> essais = count(), cibles = dcount(User) by SourceIP
 | <span class="ch">where</span> cibles >= 5                              <span class="cm">// 2. Filtrer après agrégation</span>
 | <span class="ch">sort by</span> essais desc                            <span class="cm">// 3. Classer les suspects en tête</span></pre>
-        <div class="tip">Toujours placer le filtre temporel et les clauses <code>where</code> sélectives en tout début de pipeline : cela évite de scanner des millions de lignes inutiles.</div>
+        <div class="tip">Toujours placer le filtre temporel et les clauses <code>where</code> sélectives en tout début de pipeline : cela évite de scanner des millions de lignes inutiles. Pour un simple aperçu d'une table, <code>| take 20</code> renvoie 20 lignes quelconques.</div>
       `),
+      say('Fenêtres de temps : ago() et bin()', `
+        <p>Une enquête porte toujours sur une période. Deux fonctions la découpent :</p>
+        <pre class="cfgx"><span class="ok">SecurityEvent</span>
+| <span class="ch">where</span> TimeGenerated > ago(24h)        <span class="cm">// seulement les dernières 24 h</span>
+| <span class="ch">where</span> EventID == 4625
+| <span class="ch">summarize</span> echecs = count() <span class="ch">by bin</span>(TimeGenerated, 1h)</pre>
+        <p><code>ago(24h)</code> veut dire « il y a 24 heures ». <code>bin(TimeGenerated, 1h)</code> arrondit chaque horodatage à l'heure : on obtient une ligne par heure, prête à tracer une courbe. Le pic de 11 h saute aux yeux. Sur <code>AllEvents</code>, l'horodatage normalisé s'appelle <code>@timestamp</code>.</p>
+      `),
+      explore('siem-1', 'siem', 'Tracer un histogramme avec bin()', 'Dans <b>Repérage avancé</b>, lance une requête utilisant <code>bin(@timestamp, 1h)</code> sur <code>AllEvents</code>, puis ouvre l\'onglet <b>Graphique</b> des résultats.', {
+        t: 'Exécuter une requête KQL contenant summarize et bin()',
+        c: (L, api) => api.ev(L, 'kql', e => /summarize/i.test(e.query) && /bin\(/i.test(e.query)),
+      }),
+      say('Croiser deux tables avec join', `
+        <p>Thomas Durand (<code>t.durand</code>) s'est connecté depuis la Roumanie dans <code>SigninLogs</code> ; le proxy a vu un envoi de 48 Mo dans <code>Proxy</code>. Pour les mettre côte à côte :</p>
+        <pre class="cfgx"><span class="ok">SigninLogs</span>
+| <span class="ch">where</span> RiskLevel == "high"
+| <span class="ch">join kind=inner</span> (Proxy | <span class="ch">where</span> BytesOut > 10000000) <span class="ch">on</span> User</pre>
+        <p><code>join … on User</code> colle à chaque connexion les lignes du proxy qui portent le même <code>User</code>. <code>kind=inner</code> ne garde que les utilisateurs présents des deux côtés : ceux qui cumulent connexion à risque et gros envoi.</p>
+      `),
+      game('kqlbuild', 'Construire un pipeline KQL', 'Assemble les opérateurs KQL dans le bon ordre pour répondre à chaque question d\'investigation.'),
       say('Équivalents KQL, Splunk SPL et Elastic (Lucene / ES|QL)', `
         <p>Les syntaxes changent d'un éditeur à l'autre, mais les 5 verbes fondamentaux sont identiques partout :</p>
         <div class="idgrid">
@@ -447,8 +579,18 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
           <div><b>Agréger</b><span>KQL : <code>summarize count() by SourceIP</code> · SPL : <code>stats count by src_ip</code></span></div>
           <div><b>Tranches de temps</b><span>KQL : <code>bin(TimeGenerated, 1h)</code> · SPL : <code>timechart span=1h count</code></span></div>
           <div><b>Corréler</b><span>KQL : <code>join kind=inner (...) on User</code> · SPL : <code>join User [...]</code></span></div>
+          <div><b>Choisir des colonnes</b><span>KQL : <code>project TimeGenerated, User</code> · SPL : <code>table TimeGenerated, User</code></span></div>
+          <div><b>Limiter le nombre de lignes</b><span>KQL : <code>take 20</code> · SPL : <code>head 20</code></span></div>
         </div>
       `),
+      game('match', 'Traduire KQL vers Splunk SPL', 'Associe chaque opérateur KQL à son équivalent exact dans Splunk SPL.', {
+        pairs: [
+          ['where EventID == 4625', 'search EventID=4625'],
+          ['summarize count() by SourceIP', 'stats count by SourceIP'],
+          ['project TimeGenerated, User, Host', 'table TimeGenerated, User, Host'],
+          ['take 20', 'head 20'],
+        ],
+      }),
       say('Pièges courants en KQL : casse, types et valeurs nulles', `
         <p>Trois erreurs reviennent souvent lors des premières chasses KQL : confondre <code>==</code> (sensible à la casse) et <code>=~</code> (insensible à la casse), oublier que <code>contains</code> est plus coûteux que <code>has</code> sur les mots entiers, et comparer une chaîne avec un entier sans conversion.</p>
         <pre class="cfgx"><span class="cm"># Bonnes pratiques de performance sur un grand volume de journaux</span>
@@ -459,23 +601,10 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
 | summarize total = count() by User, Host     <span class="cm">// 4. Agrégation en fin de pipeline</span></pre>
         <p>Sur un SIEM en production ingérant 150 Go par jour, placer le filtre temporel et les égalités exactes en tête divise le temps d'exécution d'une requête par dix.</p>
       `),
-      game('kqlbuild', 'Construire un pipeline KQL', 'Assemble les opérateurs KQL dans le bon ordre pour répondre à chaque question d\'investigation.'),
-      explore('siem-1', 'siem', 'Tracer un histogramme avec bin()', 'Dans <b>Repérage avancé</b>, lance une requête utilisant <code>bin(@timestamp, 1h)</code> sur <code>AllEvents</code>, puis ouvre l\'onglet <b>Graphique</b> des résultats.', {
-        t: 'Exécuter une requête KQL contenant summarize et bin()',
-        c: (L, api) => api.ev(L, 'kql', e => /summarize/i.test(e.query) && /bin\(/i.test(e.query)),
-      }),
       quiz('En KQL, quelle est la différence entre count() et dcount(User) dans un summarize by SourceIP ?',
         ["count() compte les utilisateurs différents, dcount(User) le nombre total d'échecs enregistrés pour chaque IP", "count() compte toutes les lignes du groupe, dcount(User) le nombre de comptes distincts visés par chaque IP", "dcount(User) donne un résultat exact, alors que count() n'est qu'une estimation par échantillonnage"],
         1,
         "count() renvoie le volume brut (50 échecs peuvent viser un seul compte) ; dcount(User) révèle combien de comptes différents ont été ciblés, signature d'un password spray. Inverser les deux fonctions fait conclure à l'envers. Et c'est dcount() qui est une estimation (algorithme HyperLogLog, très précis mais approché) ; count() est exact."),
-      game('match', 'Traduire KQL vers Splunk SPL', 'Associe chaque opérateur KQL à son équivalent exact dans Splunk SPL.', {
-        pairs: [
-          ['where EventID == 4625', 'search EventID=4625'],
-          ['summarize count() by SourceIP', 'stats count by SourceIP'],
-          ['project TimeGenerated, User, Host', 'table TimeGenerated, User, Host'],
-          ['take 20', 'head 20'],
-        ],
-      }),
       quiz('Dans un pipeline KQL sur plusieurs millions d\'événements, quelle pratique évite d\'épuiser le moteur de requête ?',
         ["Faire d'abord le join entre toutes les tables concernées, puis filtrer le résultat une seule fois à la fin", "Remplacer les == et has par contains, plus tolérant aux variations de casse et donc plus rapide", "Placer le filtre de temps et les where les plus sélectifs au début, avant summarize et join"],
         2,
@@ -498,7 +627,7 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
 
   // =================================================================== c6 — Détection, corrélation et règles Sigma
   {
-    id: 'c6', name: 'Chapitre 6', title: 'Détection, corrélation et règles Sigma', mins: 26,
+    id: 'c6', name: 'Chapitre 6', title: 'Détection, corrélation et règles Sigma', mins: 32,
     pitch: 'Passer de la chasse ponctuelle à la détection continue grâce aux règles planifiées, à la corrélation et au format ouvert Sigma.',
     learn: [
       'Distinguer détection atomique (1 événement), détection par seuil (agrégation) et corrélation multi-étapes',
@@ -550,6 +679,32 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
           ['detection.condition', 'Combine selection et filter (ex. selection and not filter)'],
         ],
       }),
+      say('Règle planifiée ou règle NRT ?', `
+        <p>Dans Microsoft Sentinel, la version KQL d'une règle Sigma devient une <b>règle d'analyse</b>, créée dans <b>Configuration &gt; Analytique</b>, onglet <b>Modèles de règle</b> (règles prêtes à l'emploi) ou bouton <b>Créer</b>. Deux types :</p>
+        <div class="duo">
+          <div><h4>Règle de requête planifiée</h4><p>Sa requête tourne à intervalle régulier, par exemple toutes les 5 minutes. C'est le cas général : seuils, <code>dcount</code>, <code>join</code>.</p></div>
+          <div><h4>Règle NRT (quasi temps réel)</h4><p>Exécutée chaque minute, pour les signaux atomiques urgents comme un 1102 sur <code>SRV-AD01</code>.</p></div>
+        </div>
+      `),
+      explore('siem-4', 'siem', 'Ouvrir l\'assistant de règle', 'Ouvre <b>Microsoft Sentinel &gt; Configuration &gt; Analytique</b>, clique sur <b>Créer</b> puis <b>Règle de requête planifiée</b>. Parcours les étapes <b>Général</b> et <b>Définir la logique de la règle</b> sans enregistrer.', {
+        t: 'Ouvrir l\'assistant de création de règle planifiée',
+        c: L => !!(L.ui && /^rule\//.test(String(L.ui.route || ''))),
+      }),
+      say('Fréquence, période, seuil : les réglages d\'une règle', `
+        <p>À l'étape <b>Définir la logique de la règle</b>, trois réglages fixent ce que la règle voit :</p>
+        <ul>
+          <li><b>Exécuter la requête toutes les</b> : la fréquence (5 minutes).</li>
+          <li><b>Rechercher les données à partir des dernières</b> : la fenêtre de temps examinée à chaque passage (15 minutes). Fenêtre plus longue que la fréquence : un spray lent n'échappe pas au découpage.</li>
+          <li><b>Seuil d'alerte</b> : l'alerte naît quand le nombre de résultats <b>est supérieur à</b> 0, puisque le comptage (<code>dcount(User) >= 5</code>) est déjà dans la requête.</li>
+        </ul>
+        <p>Plus loin, la <b>suppression</b> peut arrêter la règle quelques heures après une alerte : pratique contre les doublons, dangereux contre une vraie attaque.</p>
+      `),
+      game('pick', 'Régler la bonne règle', 'Choisis le réglage adapté à chaque détection d\'Aurora.', {
+        rounds: [
+          { p: 'Effacement du journal Security (1102) sur <code>SRV-AD01</code> : on veut l\'alerte le plus vite possible.', o: ['Règle planifiée toutes les 24 heures sur les dernières 24 heures', 'Règle NRT, exécutée chaque minute', 'Règle planifiée avec une suppression de 24 heures'], a: 1, w: 'Un signal atomique critique mérite une règle NRT. Une règle quotidienne laisse l\'attaquant agir un jour entier, et une suppression de 24 h masquerait un second effacement.' },
+          { p: 'Pulvérisation : 5 comptes distincts ou plus en échec depuis une même IP. La règle tourne toutes les 5 minutes.', o: ['Période de recherche de 15 minutes, seuil : nombre de résultats supérieur à 0', 'Période de recherche de 1 minute, seuil : nombre de résultats supérieur à 5', 'Période de recherche de 5 minutes, seuil : nombre de résultats égal à 0'], a: 0, w: 'Avec 15 minutes, un spray étalé sur plusieurs passages reste dans la fenêtre ; le comptage <code>dcount(User) >= 5</code> est dans la requête, donc chaque ligne renvoyée est déjà suspecte (seuil > 0). Une fenêtre d\'une minute découpe le spray en miettes, et « égal à 0 » alerterait quand il ne se passe rien.' },
+        ],
+      }),
       mission('siem-4', 'Mission 4 — Déployer une règle Sigma / KQL', 'Chasse le Kerberoasting (4769 RC4) et PowerShell encodé (Sysmon 1), puis déploie les deux règles d\'analyse dans Microsoft Sentinel.'),
       quiz('Avant d\'activer une nouvelle règle Sigma en production, quelle étape évite de noyer le SOC d\'alertes ?',
         ["L'activer en gravité Informative pendant une semaine sans regarder les alertes, puis la passer en Élevée", "La rejouer sur l'historique (backtesting) pour mesurer son volume d'alertes et ses faux positifs", "La déployer avec une suppression de 24 heures pour limiter mécaniquement le nombre d'alertes"],
@@ -568,12 +723,13 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
       ['Pourquoi tester une règle en recherche historique avant de l\'activer en production ?', 'Pour vérifier qu\'elle détecte bien le comportement visé sans inonder le SOC de faux positifs.'],
       ['Quel outil open source convertit les règles Sigma YAML vers KQL, SPL ou Lucene ?', 'sigma-cli / pySigma (maintenu par la communauté SigmaHQ).'],
       ['À quoi sert un modificateur Sigma comme |contains ou |endswith ?', 'À préciser le mode de correspondance sur un champ (sous-chaîne, suffixe, base64, regex) tout en restant indépendant du langage cible du SIEM.'],
+      ['Quelle différence entre une règle planifiée et une règle NRT dans Microsoft Sentinel ?', 'La règle planifiée tourne à la fréquence choisie sur une période de recherche ; la règle NRT (quasi temps réel) tourne chaque minute, pour les signaux urgents.'],
     ],
   },
 
   // =================================================================== c7 — MITRE ATT&CK et chasse aux faux positifs
   {
-    id: 'c7', name: 'Chapitre 7', title: 'MITRE ATT&CK et chasse aux faux positifs', mins: 24,
+    id: 'c7', name: 'Chapitre 7', title: 'MITRE ATT&CK et chasse aux faux positifs', mins: 28,
     pitch: 'Cartographier sa couverture de détection sur MITRE ATT&CK et réduire la fatigue d\'alerte sans créer d\'angle mort.',
     learn: [
       'Utiliser MITRE ATT&CK (Tactiques TAxxxx et Techniques Txxxx) pour piloter la couverture du SIEM',
@@ -619,6 +775,20 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
         ["Désactiver la règle le temps que l'équipe sauvegarde corrige son script, puis la réactiver", "Passer la règle en gravité Faible pour qu'elle descende en bas de la file des analystes", "Exclure précisément le compte de service et le chemin du script légitime, en gardant la règle active"],
         2,
         "Une exclusion étroite (compte et chemin) supprime le bruit tout en gardant la détection si ce même compte lançait un script inhabituel. Désactiver la règle, même « temporairement », ouvre un angle mort qui dure souvent des mois. Baisser la gravité ne réduit pas le volume : les 300 alertes restent, et une vraie détection noyée en bas de file est ignorée."),
+      say('Affiner une règle, classer une alerte', `
+        <p>Dans la mission 5, tu feras deux gestes, dans cet ordre :</p>
+        <ol class="must">
+          <li><b>Affiner la règle</b> : <b>Analytique</b>, sélectionne <code>R-002</code>, <b>Modifier</b>, étape <b>Définir la logique de la règle</b>. Ajoute à la fin <code>| where User != "svc-backup"</code> (<code>!=</code> veut dire « différent de »), puis <b>Vérifier et créer</b> et <b>Enregistrer</b>. La règle reste activée.</li>
+          <li><b>Classer l'alerte</b> : <b>Alertes</b>, <b>Gérer l'alerte</b>, État <b>Résolu</b>, une <b>Classification</b> et un commentaire qui explique pourquoi.</li>
+        </ol>
+      `),
+      game('pick', 'Quelle classification ?', 'Dans <b>Gérer l\'alerte</b>, trois classifications sont proposées. Choisis la bonne pour chaque alerte résolue chez Aurora.', {
+        rounds: [
+          { p: 'La règle PowerShell sonne chaque nuit sur <code>svc-backup</code> qui lance <code>aurora-backup-check.ps1</code> : rien de malveillant, la règle est trop large.', o: ['Vrai positif', 'Informationnel, activité attendue', 'Faux positif'], a: 2, w: '<b>Faux positif</b> : la règle a sonné sur une activité bénigne parce que sa logique est trop large. Le commentaire documente le motif et l\'exclusion corrige la règle.' },
+          { p: 'Karim a commandé un test d\'intrusion jeudi ; le prestataire a lancé un spray annoncé à l\'avance, et la règle <code>R-001</code> a sonné.', o: ['Informationnel, activité attendue', 'Faux positif', 'Vrai positif'], a: 0, w: 'La règle a vu juste, mais l\'activité était prévue et autorisée : <b>Informationnel, activité attendue</b>. La qualifier en faux positif ferait croire que la règle se trompe, alors qu\'elle marche.' },
+          { p: '<code>185.220.101.47</code> a visé 38 comptes et <code>prest-ondalis</code> a cédé sans MFA.', o: ['Faux positif', 'Vrai positif', 'Informationnel, activité attendue'], a: 1, w: '<b>Vrai positif</b> : une vraie attaque, correctement détectée. L\'alerte rejoint un incident et la réponse continue.' },
+        ],
+      }),
       mission('siem-5', 'Mission 5 — Maîtriser les faux positifs', 'Affine les règles bruyantes R-002 et R-003 avec des exclusions ciblées et documente les faux positifs dans la file d\'alertes.'),
       recap([
         'MITRE ATT&CK permet de mesurer la couverture réelle du SIEM par tactique et technique, et d\'identifier les angles morts.',
@@ -638,7 +808,7 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
 
   // =================================================================== c8 — UEBA et corrélation multi-sources
   {
-    id: 'c8', name: 'Chapitre 8', title: 'UEBA et corrélation multi-sources', mins: 24,
+    id: 'c8', name: 'Chapitre 8', title: 'UEBA et corrélation multi-sources', mins: 30,
     pitch: 'Détecter les abus d\'identifiants légitimes par l\'analyse comportementale (UEBA) et le croisement de tables.',
     learn: [
       'Expliquer comment l\'UEBA complète les règles statiques en construisant une ligne de base par entité',
@@ -654,6 +824,17 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
         ["Une connexion réussie depuis la Roumanie 12 minutes après Paris, suivie d'un envoi de 48 Mo via curl", "Une dizaine d'échecs de mot de passe un lundi matin, suivis d'une connexion réussie depuis son poste", "Une connexion réussie à 23 h depuis son domicile en France, avec la MFA validée sur son téléphone"],
         0,
         "C'est l'accumulation d'écarts (voyage impossible, outil inhabituel curl, gros envoi) qui trahit l'abus d'un compte légitime. Des échecs suivis d'un succès sur le poste habituel ressemblent à un mot de passe expiré ou mal saisi après un week-end. Une connexion tardive depuis la France avec MFA validée est un horaire atypique, pas un indicateur de compromission à elle seule.", { try: true }),
+      say('Le voyage impossible', `
+        <p>9 h 02 : <code>t.durand</code> se connecte depuis Paris. 9 h 14 : nouvelle connexion réussie, depuis Bucarest. Environ 1 870 km en 12 minutes, soit plus de 9 000 km/h : aucun avion ne fait ça. Deux personnes utilisent le même compte.</p>
+        <p>C'est le <b>voyage impossible</b> : deux connexions d'un même compte, depuis deux lieux trop éloignés pour le délai qui les sépare. Piège classique : un VPN ou un proxy cloud qui fait sortir l'utilisateur ailleurs. On vérifie toujours l'IP avant de conclure.</p>
+      `),
+      game('pick', 'Possible ou impossible ?', 'Pour chaque paire de connexions réussies, décide si le trajet est physiquement possible.', {
+        rounds: [
+          { p: '<code>a.martin</code> : Lyon à 8 h 10, puis Paris à 11 h 05 (environ 400 km).', o: ['Possible', 'Impossible'], a: 0, w: '400 km en presque 3 heures : un TGV suffit. Signaler ce trajet ferait une fausse alerte.' },
+          { p: '<code>s.roux</code> : Nantes à 14 h 00, puis São Paulo à 14 h 40 (environ 9 000 km).', o: ['Possible', 'Impossible'], a: 1, w: '9 000 km en 40 minutes : plus de 13 000 km/h. Voyage impossible, à vérifier tout de suite (VPN connu ou compte volé ?).' },
+          { p: '<code>k.benali</code> : Paris à 10 h 00, puis Amsterdam à 10 h 03, mais l\'IP d\'Amsterdam appartient au VPN d\'entreprise d\'Aurora.', o: ['Impossible, alerte immédiate', 'Explicable : c\'est la sortie du VPN'], a: 1, w: 'Le trajet est impossible pour un corps humain, pas pour un paquet : la sortie VPN d\'Aurora explique l\'écart. C\'est pourquoi on exclut les IP de sortie connues avant d\'alerter.' },
+        ],
+      }),
       say('Corréler 3 sources en une histoire cohérente', `
         <p>Pris isolément, un upload de 48 Mo ou une connexion depuis un autre pays peut sembler ambigu. Croisés sur le même utilisateur dans une fenêtre de 20 minutes, ils forment une preuve irréfutable :</p>
         <pre class="cfgx"><span class="ok">SigninLogs</span>
@@ -682,6 +863,21 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
         ["Parce qu'une anomalie isolée n'est jamais fiable et que seule une signature connue mérite une alerte", "Pour réduire le bruit : un écart isolé est souvent bénin, plusieurs écarts sur une même entité sont suspects", "Parce que le score remplace les règles d'analyse : une entité au-delà de 50 est bloquée automatiquement"],
         1,
         "Le score cumulé par entité fait émerger une compromission discrète sans noyer le SOC d'alertes isolées. Une anomalie seule peut compter (un ticket RC4 sur un compte à privilèges) : l'UEBA complète les signatures, il ne les remplace pas. Le score priorise l'enquête ; il ne bloque rien par lui-même, la réponse passe par l'incident et les playbooks."),
+      say('Contenir avec les playbooks', `
+        <p>Au chapitre 1, <code>PB-01</code> enrichissait sans rien toucher. Pour contenir, Aurora dispose de trois autres playbooks, lancés depuis l'incident par <b>Exécuter le playbook</b> :</p>
+        <div class="idgrid">
+          <div><b>PB-02 · pb-revoquer-sessions-entra</b><span>Révoque les sessions Entra ID du compte : l'attaquant doit se reconnecter.</span></div>
+          <div><b>PB-03 · pb-bloquer-ip-fw01</b><span>Bloque l'IP de l'attaquant sur le pare-feu <code>fw01</code>.</span></div>
+          <div><b>PB-04 · pb-isoler-poste-edr</b><span>Demande à l'EDR d'isoler le poste.</span></div>
+        </div>
+        <p>Une fois l'attaque contenue, <b>Gérer l'incident</b> : ajoute <code>Contenu</code> dans le champ <b>Balises</b> (l'étiquette d'Aurora), puis <b>Enregistrer</b>.</p>
+      `),
+      game('pick', 'Quel playbook lancer ?', 'Choisis le playbook qui répond à chaque situation de l\'incident t.durand.', {
+        rounds: [
+          { p: 'L\'attaquant reste connecté à la messagerie de <code>t.durand</code> depuis Bucarest.', o: ['PB-01 (enrichissement)', 'PB-02 (révoquer les sessions Entra ID)', 'PB-04 (isoler le poste)'], a: 1, w: 'Révoquer les sessions coupe l\'accès cloud en cours. L\'enrichissement ne coupe rien, et isoler le poste de Thomas ne déconnecte pas l\'attaquant qui agit depuis sa propre machine.' },
+          { p: 'Les 48 Mo partent vers <code>91.214.124.88</code>, une IP externe contrôlée par l\'attaquant.', o: ['PB-03 (bloquer l\'IP sur fw01)', 'PB-02 (révoquer les sessions Entra ID)', 'PB-01 (enrichissement)'], a: 0, w: 'Bloquer l\'IP sur <code>fw01</code> coupe le canal d\'exfiltration. Révoquer les sessions n\'arrête pas un flux réseau déjà ouvert, et enrichir ne fait que documenter.' },
+        ],
+      }),
       mission('siem-6', 'Mission 6 — Corrélation multi-sources & UEBA', 'Croise SigninLogs et Proxy avec join, vérifie le service 7045 sur SRV-FICHIERS01, ouvre l\'incident t.durand et déclenche les playbooks de confinement.'),
       recap([
         'L\'UEBA établit une ligne de base comportementale par utilisateur et par hôte pour repérer l\'abus d\'identifiants légitimes.',
@@ -695,6 +891,7 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
       ['Quel opérateur KQL permet de croiser deux tables différentes sur un champ commun comme User ?', 'L\'opérateur join (ex. SigninLogs | join kind=inner (Proxy) on User).'],
       ['Pourquoi un score de risque cumulatif par entité est-il préférable à des alertes isolées sur signaux faibles ?', 'Il évite la fatigue d\'alerte tout en faisant remonter immédiatement les comptes qui cumulent plusieurs anomalies.'],
       ['Combien de temps faut-il généralement à un moteur UEBA pour établir une ligne de base fiable ?', '2 à 4 semaines d\'activité nominale afin d\'apprendre les horaires, pays, serveurs et volumes habituels de chaque entité.'],
+      ['Pourquoi vérifier l\'IP avant de conclure à un voyage impossible ?', 'Parce qu\'un VPN ou un proxy cloud peut faire sortir un utilisateur légitime dans un autre pays.'],
     ],
   },
 
@@ -709,13 +906,13 @@ ECS    : {"@timestamp":"2026-11-18T16:16:02Z","source.ip":"10.10.30.42","destina
     ],
     scenes: [
       say('Pourquoi la facture SIEM explose (et comment la maîtriser)', `
-        <p>Dans la majorité des SIEM modernes (facturation au <b>Go/jour ingéré</b> ou à l'EPS + stockage), deux sources représentent souvent 60 à 70 % du volume total : le <b>pare-feu</b> et le <b>proxy/DNS</b>. Conserver 100 % de ces journaux en stockage <b>Hot</b> (indexé SSD pour recherche instantanée) pendant 6 mois coûte une fortune.</p>
+        <p>Dans la majorité des SIEM modernes (facturation au <b>Go/jour ingéré</b> ou à l'EPS, nombre d'événements par seconde, plus le stockage), deux sources représentent souvent 60 à 70 % du volume total : le <b>pare-feu</b> et le <b>proxy/DNS</b>. Conserver 100 % de ces journaux en stockage <b>Hot</b> (indexé SSD pour recherche instantanée) pendant 6 mois coûte une fortune.</p>
         <div class="idgrid">
           <div><b>Hot (30 à 90 j)</b><span>Indexé rapide (SSD) : alertes temps réel, chasse active et investigations courantes. Coût élevé.</span></div>
           <div><b>Warm (90 à 180 j)</b><span>Indexé moins rapide : enquêtes rétrospectives trimestrielles. Coût modéré.</span></div>
           <div><b>Cold / Archive (365 j+)</b><span>Stockage objet compressé (S3/Blob) : conformité réglementaire et réhydratation ponctuelle. Coût très faible.</span></div>
         </div>
-        <div class="tip"><b>Dans Microsoft Sentinel</b>, le vocabulaire change mais le principe reste : le « Hot » s'appelle <b>rétention interactive</b> (plan Analytique) et l'archive va jusqu'à la <b>rétention totale</b> (rétention longue, interrogeable par un travail de recherche ou une restauration). On les règle table par table dans <b>Microsoft Sentinel &gt; Configuration &gt; Tables</b>, ou avec <code>az monitor log-analytics workspace table update --retention-time 30 --total-retention-time 365</code>. Le filtrage du bruit se fait à l'ingestion, par une <b>transformation KQL</b> dans la règle de collecte (DCR).</div>
+        <div class="tip"><b>Dans Microsoft Sentinel</b>, le vocabulaire change mais le principe reste : le « Hot » s'appelle <b>rétention interactive</b> (plan Analytique) et l'archive va jusqu'à la <b>rétention totale</b> (rétention longue, interrogeable par un travail de recherche ou une restauration). On les règle table par table dans <b>Microsoft Sentinel &gt; Configuration &gt; Tables</b> (bouton <b>Gérer la table</b>), ou avec <code>az monitor log-analytics workspace table update --retention-time 30 --total-retention-time 365</code>. Le filtrage du bruit se fait à l'ingestion (dans le connecteur, section <b>Transformation</b>, case <b>Filtrer le bruit</b>), par une <b>transformation KQL</b> dans la règle de collecte de données (DCR, <em>Data Collection Rule</em>), la règle qui dit à l'agent quoi envoyer et où.</div>
       `),
       say('Exigences NIS2 et filtrage intelligent', `
         <p>En 2026, la directive européenne <b>NIS2</b> (et les recommandations ANSSI) impose aux entités essentielles et importantes une journalisation fiable, protégée contre l'altération et conservée suffisamment longtemps pour enquêter sur des intrusions lentes — typiquement <b>12 mois (365 jours)</b> d'historique disponible (dont au moins 30 à 90 jours en accès rapide).</p>
@@ -726,7 +923,7 @@ Proxy proxy01  : exclusion requêtes CDN/mises à jour (-42 % volume, 0 perte s�
 Paliers        : 30-60 j Hot + 90 j Warm + 365 j Cold WORM (100 % conforme NIS2)</pre>
       `),
       say('Intégrité des archives : scellement et accès en lecture seule', `
-        <p>Pour qu'un journal archivé 365 jours en stockage Cold reste recevable en cas d'audit NIS2 ou de procédure judiciaire, on active le verrouillage d'objet (<b>WORM / Object Lock</b>) et le hachage périodique des archives afin de prouver qu'aucune ligne n'a été altérée.</p>
+        <p>Pour qu'un journal archivé 365 jours en stockage Cold reste recevable en cas d'audit NIS2 ou de procédure judiciaire, on active le verrouillage d'objet (<b>WORM</b>, <em>Write Once Read Many</em> : écrit une fois, jamais modifiable ; <em>Object Lock</em> chez AWS) et le hachage périodique des archives afin de prouver qu'aucune ligne n'a été altérée.</p>
         <div class="duo">
           <div><h4>Chronologie de notification NIS2</h4><p>Alerte précoce à l'ANSSI sous <b>24 h</b>, notification d'incident enrichie sous <b>72 h</b>, rapport final sous <b>1 mois</b>. Sans journaux centralisés et intègres, impossible de tenir ces délais.</p></div>
           <div><h4>Réhydratation ciblée</h4><p>En cas d'enquête sur un incident vieux de 8 mois, on ne ré-indexe pas toute l'année : on réhydrate uniquement les 48 heures et les 2 tables nécessaires depuis le bucket Cold.</p></div>
