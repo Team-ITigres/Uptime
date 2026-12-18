@@ -850,8 +850,7 @@ function mount(el, ctx) {
       select('context', 'Contexte', [['actual', 'Observer celui du poste'], ...opts(Z.contexts)], request.context ?? 'actual'),
       select('mfa', 'Preuve multifacteur', [['actual', 'Observer celle du poste'], ['yes', 'Preuve présente'], ['no', 'Preuve absente']],
         request.mfa === true ? 'yes' : request.mfa === false ? 'no' : request.mfa ?? 'actual'),
-      variant === 'matrix' ? select('expected', 'Résultat attendu', opts(['allow', 'deny', 'challenge', 'unavailable']), request.expected) :
-        select('draft', 'Configuration évaluée', [['active', 'Active · v' + L.version], ['draft', 'Brouillon']], request.draft)
+      variant === 'matrix' ? select('expected', 'Résultat attendu', opts(['allow', 'deny', 'challenge', 'unavailable']), request.expected) : ''
     );
   }
   function decisionRequest(data) {

@@ -209,4 +209,29 @@ G.GAMES.ztTls = (el, opts = {}, solve = () => {}) => {
       'Le coffre passe par une dérogation temporaire et la mutuelle reste hors déchiffrement.'], failures.length === 0);
   });
 };
+const segmentFlows = [
+  { id: 'db', title: 'Billetterie → tickets-db · TCP 5432', allow: true, why: 'Le frontal initie la connexion vers la base : c’est la dépendance du parcours de vente.' },
+  { id: 'mon', title: 'Billetterie → mon01 · TCP 443', allow: true, why: 'La supervision est une dépendance légitime : la couper créerait une régression silencieuse.' },
+  { id: 'back', title: 'tickets-db → Billetterie · TCP 5432', allow: false, why: 'Les réponses de la base passent déjà grâce au suivi d’état. Ouvrir ce sens laisserait la base initier des connexions.' },
+  { id: 'maint', title: 'Maintenance → tickets-db · TCP 5432', allow: false, why: 'Le portail Maintenance n’a plus besoin de la base : c’est la dérogation historique à retirer.' },
+  { id: 'lea', title: 'Poste de Léa → tickets-db · TCP 5432', allow: false, why: 'Léa passe par l’application publiée via le ZTNA. Son poste n’a aucune raison de joindre la base directement.' }
+];
+
+G.GAMES.ztSegment = (el, opts = {}, solve = () => {}) => {
+  const ui = mount(el, '<p>Refus par défaut : seuls les flux autorisés ici passeront. La source est celui qui <b>initie</b> la connexion, ' +
+    'le port est celui du service de destination.</p><div class="zt-game-controls">' + segmentFlows.map(flow =>
+      '<label class="zt-game-control"><b>' + esc(flow.title) + '</b><select name="' + flow.id + '"><option value="">Choisir</option>' +
+      '<option value="allow">Autoriser</option><option value="deny">Refuser</option></select></label>').join('') + '</div>' +
+    button('Vérifier la politique', 'verify', ''), solve);
+  ui.board.addEventListener('change', () => ui.clear());
+  ui.board.querySelector('[data-zt-game="verify"]').addEventListener('click', () => {
+    const wrong = segmentFlows.filter(flow => {
+      const value = ui.board.querySelector('select[name="' + flow.id + '"]').value;
+      return value !== (flow.allow ? 'allow' : 'deny');
+    });
+    ui.respond(wrong.length ? wrong.map(flow => flow.title + ' : ' + flow.why) :
+      ['Deux flux autorisés, orientés de l’initiateur vers le service : la base et la supervision.',
+        'Tout le reste tombe sous le refus par défaut, y compris le sens retour, couvert par le suivi d’état.'], wrong.length === 0);
+  });
+};
 })(typeof window !== 'undefined' ? window : globalThis);
