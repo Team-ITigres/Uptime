@@ -953,70 +953,110 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
 @media (prefers-reduced-motion:reduce){.u-acct-ov,.u-acct,.u-wl-acct,.u-wl-acct-note,.u-wl-acct-off{animation:none}.u-spin{animation-duration:2.4s}}
 .u-still .u-acct-ov,.u-still .u-acct,.u-still .u-wl-acct,.u-still .u-wl-acct-note,.u-still .u-wl-acct-off{animation:none}
 
-/* ============================================================ accueil : liquid glass
-   Toutes les cartes de « Aujourd'hui » deviennent du verre : fond translucide flouté et saturé,
+/* ============================================================ liquid glass
+   Pages principales (Aujourd'hui, Parcours, Mémoire, Codex, Profil) : les cartes deviennent du verre : fond translucide flouté et saturé,
    reflet spéculaire en haut, liseré lumineux, ombre douce. Un halo coloré derrière la page
-   donne au verre quelque chose à réfracter. Limité à .u-home. */
-.u-home{
-  --lg-fill:rgba(255,255,255,.52);--lg-fill2:rgba(255,255,255,.22);
-  --lg-hi:rgba(255,255,255,.95);--lg-edge:rgba(255,255,255,.62);--lg-low:rgba(255,255,255,.28);
-  --lg-blur:blur(22px) saturate(1.8);
-  --lg-shadow:0 1px 2px rgba(11,20,16,.05),0 18px 40px -22px rgba(11,20,16,.28);
-  --lg-blob1:rgba(0,168,98,.26);--lg-blob2:rgba(64,140,255,.20);--lg-blob3:rgba(255,170,60,.18);
+   donne au verre quelque chose à réfracter. Limité aux pages listées dans les :is(...) ci-dessous. */
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof){
+  --lg-fill:rgba(255,255,255,.80);--lg-fill2:rgba(255,255,255,.58);
+  --lg-hi:rgba(255,255,255,1);--lg-edge:rgba(16,58,38,.13);--lg-low:rgba(255,255,255,.7);
+  --lg-blur:blur(24px) saturate(1.9);
+  --lg-shadow:0 0 0 .5px rgba(16,58,38,.05),0 2px 4px -1px rgba(16,40,28,.07),0 22px 44px -24px rgba(16,40,28,.32);
+  --lg-blob1:rgba(0,168,98,.22);--lg-blob2:rgba(64,140,255,.16);--lg-blob3:rgba(255,170,60,.14);
+  --lg-base:linear-gradient(180deg,#eef4f0,#f3f7f5 40%,#eef3f1);
+  --lg-spec:.18;
+  --lg-row:rgba(16,58,38,.035);--lg-row-line:rgba(16,58,38,.07);--lg-row-hover:rgba(255,255,255,.9);
+  --lg-track:rgba(16,58,38,.09);--lg-meta:var(--mute);
+  --lg-ring:#f2f6f4;--lg-shadow-s:0 1px 2px rgba(16,40,28,.08);
   position:relative;isolation:isolate}
-:root[data-theme=dark] .u-home{
+:root[data-theme=dark] :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof){
   --lg-fill:rgba(20,44,32,.42);--lg-fill2:rgba(10,26,18,.30);
   --lg-hi:rgba(200,255,225,.22);--lg-edge:rgba(170,255,210,.14);--lg-low:rgba(170,255,210,.05);
   --lg-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 44px -22px rgba(0,0,0,.85);
-  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .u-home{
+  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07);
+  --lg-base:none;--lg-spec:.35;
+  --lg-row:color-mix(in srgb,var(--card) 38%,transparent);--lg-row-line:var(--lg-low);--lg-row-hover:color-mix(in srgb,var(--card) 70%,transparent);
+  --lg-track:var(--bg3);--lg-meta:var(--dim);
+  --lg-ring:var(--bg2);--lg-shadow-s:0 1px 0 rgba(0,0,0,.3);}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof){
   --lg-fill:rgba(20,44,32,.42);--lg-fill2:rgba(10,26,18,.30);
   --lg-hi:rgba(200,255,225,.22);--lg-edge:rgba(170,255,210,.14);--lg-low:rgba(170,255,210,.05);
   --lg-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 44px -22px rgba(0,0,0,.85);
-  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07)}}
-.u-home::before{content:'';position:absolute;z-index:-1;inset:-40px -6vw 0;pointer-events:none;
+  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07);
+  --lg-base:none;--lg-spec:.35;
+  --lg-row:color-mix(in srgb,var(--card) 38%,transparent);--lg-row-line:var(--lg-low);--lg-row-hover:color-mix(in srgb,var(--card) 70%,transparent);
+  --lg-track:var(--bg3);--lg-meta:var(--dim);
+  --lg-ring:var(--bg2);--lg-shadow-s:0 1px 0 rgba(0,0,0,.3);}}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof)::before{content:'';position:absolute;z-index:-1;inset:-40px -6vw 0;pointer-events:none;
   background:radial-gradient(circle 420px at 6% 120px,var(--lg-blob1),transparent 70%),
     radial-gradient(circle 380px at 96% 760px,var(--lg-blob2),transparent 70%),
     radial-gradient(circle 360px at 30% 1150px,var(--lg-blob3),transparent 70%),
     radial-gradient(circle 460px at 85% 1700px,var(--lg-blob1),transparent 70%),
     radial-gradient(circle 420px at 10% 2500px,var(--lg-blob2),transparent 70%),
     radial-gradient(circle 420px at 90% 3300px,var(--lg-blob3),transparent 70%),
-    radial-gradient(circle 460px at 15% 4100px,var(--lg-blob1),transparent 70%)}
+    radial-gradient(circle 460px at 15% 4100px,var(--lg-blob1),transparent 70%),var(--lg-base)}
 
 /* le verre */
-.u-home :is(.u-card,.u-goal-r,.u-streak,.u-nt-f,.u-nt-b,.u-cc:not(.soon)){
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-goal-r,.u-streak,.u-nt-f,.u-nt-b,.u-cc:not(.soon),.u-metro,.u-rev-courses a,.u-cdx-search,.u-note-c:not(.hid),.u-kpi,.u-certc,.u-ach.y){
   background:linear-gradient(155deg,var(--lg-fill),var(--lg-fill2));
   -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   border:1px solid var(--lg-edge);
   box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-low),inset 1px 0 0 var(--lg-low),var(--lg-shadow)}
-.u-home .u-card{position:relative}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-card{position:relative}
 /* reflet spéculaire : une lueur courbe sur le haut de la carte */
-.u-home :is(.u-card,.u-cc:not(.soon),.u-nt-f,.u-nt-b)::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(120% 60% at 15% -10%,var(--lg-hi),transparent 45%);opacity:.35;mix-blend-mode:soft-light}
-.u-home :is(.u-nt-f,.u-nt-b){position:relative}
-.u-home .u-nt-f{background:radial-gradient(120% 120% at 100% 0%,var(--mist2),transparent 55%),linear-gradient(155deg,var(--lg-fill),var(--lg-fill2))}
-.u-home .u-cc.done{background:linear-gradient(155deg,var(--lg-fill),var(--lg-fill2));border-color:color-mix(in srgb,var(--dom) 45%,var(--lg-edge))}
-.u-home a.u-cc:hover{border-color:color-mix(in srgb,var(--dom) 60%,var(--lg-edge));box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-low),0 24px 48px -24px rgba(11,20,16,.38)}
-.u-home .u-cc.soon{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-cc:not(.soon),.u-nt-f,.u-nt-b)::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 60% at 15% -10%,var(--lg-hi),transparent 45%);opacity:var(--lg-spec);mix-blend-mode:soft-light}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-nt-f,.u-nt-b){position:relative}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-nt-f{background:radial-gradient(120% 120% at 100% 0%,var(--mist2),transparent 55%),linear-gradient(155deg,var(--lg-fill),var(--lg-fill2))}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-cc.done{background:linear-gradient(155deg,var(--lg-fill),var(--lg-fill2));border-color:color-mix(in srgb,var(--dom) 45%,var(--lg-edge))}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) a.u-cc:hover{border-color:color-mix(in srgb,var(--dom) 60%,var(--lg-edge));box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-low),0 24px 48px -24px rgba(11,20,16,.38)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-cc.soon{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 /* éléments intérieurs : verre plus léger, pour ne pas retomber sur des aplats opaques */
-.u-home .u-pl{background:color-mix(in srgb,var(--card) 38%,transparent);border-color:var(--lg-low)}
-.u-home .u-pl:hover{background:color-mix(in srgb,var(--card) 70%,transparent);border-color:var(--lg-edge)}
-.u-home .u-pl.primary{background:color-mix(in srgb,var(--mist) 70%,transparent)}
-.u-home .u-pl-ic{background:color-mix(in srgb,var(--card) 60%,transparent)}
-.u-home .u-pl.u-h .u-pl-ic{background:var(--dom-soft)}
-.u-home .u-pl.primary .u-pl-ic,.u-home .u-pl.done .u-pl-ic{background:var(--signal)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-pl{background:var(--lg-row);border-color:var(--lg-row-line)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-pl:hover{background:var(--lg-row-hover);border-color:var(--lg-edge)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-pl-ic{border-color:var(--lg-row-line)}
+/* pistes (barres, anneaux, traits d'activité) : visibles sur le verre */
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-cc) .u-ticks i:not(.y):not(.y2):not(.y3):not(.p){background:var(--lg-track)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-cc,.u-goal-r) .u-ring-bg{stroke:var(--lg-track)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-card .u-bar,:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-plan-fb{background:var(--lg-track)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-week i:not(.y){background:var(--lg-track)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-cc-meta,.u-cc-lock){color:var(--lg-meta)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-pl.primary{background:color-mix(in srgb,var(--mist) 70%,transparent)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-pl-ic{background:color-mix(in srgb,var(--card) 60%,transparent)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-pl.u-h .u-pl-ic{background:var(--dom-soft)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-pl.primary .u-pl-ic,:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-pl.done .u-pl-ic{background:var(--signal)}
 
-/* tableau de disponibilité : verre fumé (reste sombre dans les deux thèmes) */
-.u-home .u-noc{background:linear-gradient(155deg,rgba(14,36,25,.80),rgba(6,17,11,.90));
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof){min-height:100vh}
+/* barre collante du Codex : verre plein largeur au lieu d'un aplat blanc */
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-cdx-bar{background:transparent}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-cdx-bar::before{content:'';position:absolute;z-index:-1;inset:0 -14px;border-radius:0 0 18px 18px;background:color-mix(in srgb,var(--bg) 50%,transparent);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+/* Parcours, Mémoire, Codex, Profil : éléments propres à chaque page */
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-metro{border-radius:28px}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-ms-cert{box-shadow:0 0 0 5px var(--lg-ring)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) a.u-mv-a:hover{background:var(--lg-row-hover)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-filters button:not([aria-pressed=true]){background:linear-gradient(155deg,var(--lg-fill),var(--lg-fill2));-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border-color:var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),var(--lg-shadow-s)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-filters button:not([aria-pressed=true]):hover{border-color:var(--ink)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-filters button:not([aria-pressed=true]) span{color:var(--lg-meta)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-rev-kpis div,.u-ranks li:not(.on),.u-mark-l li,.u-seg,.u-goalseg){background:var(--lg-row);border-color:var(--lg-row-line)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-rev-courses a:hover,:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-kpi:hover{border-color:color-mix(in srgb,var(--signal) 45%,var(--lg-edge))}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-note-c.hid,.u-ach:not(.y),.u-empty){background:color-mix(in srgb,var(--lg-fill2) 60%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-cal-g i:not(.f):not(.l1):not(.l2):not(.l3):not(.l4),:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-cal-leg i:first-child{background:var(--lg-track)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-cdx-search{color:var(--lg-meta)}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-cdx-search input{background:transparent}
+
+/* tableau de disponibilité : verre fumé quasi opaque (sinon le fond clair de la page le délave),
+   textes secondaires un cran plus clairs ; reste sombre dans les deux thèmes */
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-noc{--n-mute:#a8c6b5;--n-dim:#86a796;
+  background:linear-gradient(155deg,rgba(13,34,23,.97),rgba(6,16,10,.99));
   -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border-color:rgba(190,255,220,.16);
   box-shadow:inset 0 1px 0 rgba(210,255,230,.22),inset 0 -1px 0 rgba(210,255,230,.05),var(--shadow-lg)}
 
 /* sans flou disponible, ou si l'utilisateur réduit la transparence : retour aux fonds pleins */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .u-home :is(.u-card,.u-goal-r,.u-streak,.u-nt-b,.u-cc:not(.soon)){background:var(--card)}
-  .u-home .u-noc{background:var(--n-bg)}}
+  :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-goal-r,.u-streak,.u-nt-b,.u-cc:not(.soon),.u-metro,.u-rev-courses a,.u-cdx-search,.u-note-c:not(.hid),.u-kpi,.u-certc,.u-ach.y,.u-filters button:not([aria-pressed=true])){background:var(--card)}
+  :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-noc{background:var(--n-bg)}}
 @media (prefers-reduced-transparency:reduce){
-  .u-home::before,.u-home :is(.u-card,.u-cc,.u-nt-f,.u-nt-b)::after{display:none}
-  .u-home :is(.u-card,.u-goal-r,.u-streak,.u-nt-b,.u-cc:not(.soon)){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
-  .u-home .u-nt-f{background:radial-gradient(120% 120% at 100% 0%,var(--mist2),transparent 55%),var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
-  .u-home .u-noc{background:var(--n-bg)}}
+  :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof)::before,:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-cc,.u-nt-f,.u-nt-b)::after{display:none}
+  :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-goal-r,.u-streak,.u-nt-b,.u-cc:not(.soon),.u-metro,.u-rev-courses a,.u-cdx-search,.u-note-c:not(.hid),.u-kpi,.u-certc,.u-ach.y,.u-filters button:not([aria-pressed=true])){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+  :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-nt-f{background:radial-gradient(120% 120% at 100% 0%,var(--mist2),transparent 55%),var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+  :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-noc{background:var(--n-bg)}}
