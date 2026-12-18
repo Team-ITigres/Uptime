@@ -85,6 +85,43 @@ W.pwTerminal = (el, o = {}, solve = () => {}) => {
   });
 };
 
+// Derrière chaque ligne de la vue, un objet complet : on ouvre sa fiche pour lire ce qu’aucune colonne n’affiche.
+W.pwFiche = (el, o = {}, solve = () => {}) => {
+  const L = E.createLab({});
+  const procs = L.hosts[host].processes.slice(0, 7);
+  const target = procs.find(p => p.ProcessName === 'Code') || procs[0];
+  const decoys = procs.filter(p => p !== target && /explorer|pwsh/.test(p.ProcessName)).slice(0, 2);
+  const choices = [target, ...decoys].sort((a, b) => a.Id - b.Id);
+  const mb = v => (v / 1048576).toFixed(0);
+  const when = t => new Date(t).toISOString().slice(11, 16) + ' UTC';
+  const ui = workshop(el, 'Ouvre la fiche d’un processus',
+    '<p>Karim demande où se trouve le programme <b>Code</b> sur le disque. La vue de <code>Get-Process</code> ne montre que quatre colonnes. Clique une ligne pour ouvrir la fiche complète de l’objet.</p>' +
+    '<div class="pw-tbl" role="list">' + procs.map((p, i) => '<button type="button" role="listitem" data-action="row' + i + '"><span>' + p.Id +
+      '</span><span>' + esc(p.ProcessName) + '</span><span>' + p.CPU.toFixed(2) + '</span><span>' + mb(p.WS) + '</span></button>').join('') + '</div>' +
+    '<pre class="pw-code pw-card" aria-live="polite">Aucune fiche ouverte.</pre>' +
+    '<p class="pw-ask">Chemin de l’exécutable de Code :</p><div class="pw-actions">' +
+    choices.map(p => btn('pick' + p.Id, p.Path)).join('') + '</div>', solve);
+  ui.find('.pw-tbl').insertAdjacentHTML('afterbegin', '<div class="pw-th"><span>Id</span><span>ProcessName</span><span>CPU(s)</span><span>WS(M)</span></div>');
+  let opened = 0;
+  ui.click(action => {
+    if (action.startsWith('row')) {
+      const p = procs[+action.slice(3)];
+      opened++;
+      ui.find('.pw-card').textContent = 'Get-Process -Id ' + p.Id + ' | Format-List *\n\n' +
+        'ProcessName : ' + p.ProcessName + '\nId          : ' + p.Id + '\nCPU         : ' + p.CPU +
+        '\nWS          : ' + p.WS + '   (octets)\nPath        : ' + p.Path + '\nStartTime   : ' + when(p.StartTime) +
+        '\n\nMéthodes   : Kill(), Refresh(), WaitForExit()';
+      ui.feedback(p === target ? 'Voilà la fiche de Code. Repère la propriété qui donne son emplacement.' :
+        'Fiche de ' + p.ProcessName + '. Les quatre colonnes n’en montraient qu’une partie. Cherche maintenant Code.');
+      return;
+    }
+    const id = +action.slice(4);
+    if (!opened) return ui.feedback('Ouvre d’abord une fiche : aucune colonne visible ne contient de chemin.');
+    if (id === target.Id) ui.feedback('Exact. Path est une propriété de l’objet, cachée par la vue mais transmise intacte à la commande suivante du pipeline. Get-Process -Name Code | Select-Object Path l’afficherait directement.', true);
+    else ui.feedback('Ce chemin appartient à un autre processus. Ouvre la fiche dont ProcessName vaut Code et lis sa propriété Path.');
+  });
+};
+
 // Le banc exécute chaque préfixe du pipeline sur les véritables processus du modèle.
 W.pwPipe = (el, o = {}, solve = () => {}) => {
   const stages = ['Select-Object -First 2','Format-Table ProcessName,WS',
