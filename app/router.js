@@ -10,57 +10,10 @@ const NAV = [
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 
 // ------------------------------------------------------------ fond « trame réseau »
-// Grille de points sur un calque fixe, halo qui suit le pointeur, paquets lumineux qui circulent en suivant la grille.
-// Tout est animé par translation et opacité (composées par la carte graphique) : rien n'est redessiné.
-const bgHTML = () => '<div class="u-bg" aria-hidden="true"><span class="u-bg-spot"></span><span class="u-bg-dots"></span><i></i><i></i><i></i></div>';
-// Paquets : chacun suit un trajet tiré au hasard le long des lignes de la grille (pas de 24 px), avec des virages
-// à angle droit, puis en reprend un autre. Trajet calculé une fois par passage (quelques nombres), puis confié à
-// une animation de transform : la carte graphique déplace le paquet, le processeur ne travaille plus.
-const CELL = 24, SPEED = 170; // px par seconde
-function packetPath() {
-  const W = G.innerWidth, H = G.innerHeight, nx = Math.ceil(W / CELL), ny = Math.ceil(H / CELL);
-  const rnd = n => Math.floor(Math.random() * n), at = k => 12 + k * CELL;
-  // départ juste hors de l'écran, sur un bord tiré au hasard, en direction de l'intérieur
-  const side = rnd(4); let x, y, dir;
-  if (side === 0) { x = -2; y = 2 + rnd(ny - 4); dir = 0; } else if (side === 1) { x = nx + 1; y = 2 + rnd(ny - 4); dir = 2; }
-  else if (side === 2) { x = 2 + rnd(nx - 4); y = -2; dir = 1; } else { x = 2 + rnd(nx - 4); y = ny + 1; dir = 3; }
-  const D = [[1, 0], [0, 1], [-1, 0], [0, -1]], pts = [[x, y, dir]];
-  for (let seg = 0; seg < 7; seg++) {
-    const len = seg === 0 ? 5 + rnd(10) : 3 + rnd(9);
-    x += D[dir][0] * len; y += D[dir][1] * len; pts.push([x, y, dir]);
-    if (x < -2 || y < -2 || x > nx + 1 || y > ny + 1) break; // sorti de l'écran : trajet fini
-    // virage à gauche ou à droite (jamais demi-tour), le plus souvent vers le centre de l'écran pour rester visible
-    const L = (dir + 3) % 4, R = (dir + 1) % 4, cx = nx / 2, cy = ny / 2;
-    const toward = d => (D[d][0] * (cx - x) + D[d][1] * (cy - y));
-    dir = Math.random() < .75 ? (toward(L) > toward(R) ? L : R) : (Math.random() < .5 ? L : R);
-  }
-  // dernier segment : continue tout droit jusqu'à sortir de l'écran
-  const last = pts[pts.length - 1], [dx, dy] = D[last[2]];
-  if (!(last[0] < -2 || last[1] < -2 || last[0] > nx + 1 || last[1] > ny + 1)) {
-    const k = Math.max(dx > 0 ? nx + 2 - last[0] : dx < 0 ? last[0] + 3 : 0, dy > 0 ? ny + 2 - last[1] : dy < 0 ? last[1] + 3 : 0);
-    pts.push([last[0] + dx * k, last[1] + dy * k, last[2]]);
-  }
-  // images clés : à vitesse constante ; à chaque virage, rotation rapide sur place (angle cumulé, sans saut)
-  let dist = 0, ang = pts[0][2] * 90; const raw = [{ d: 0, x: at(pts[0][0]), y: at(pts[0][1]), a: ang }];
-  for (let k = 1; k < pts.length; k++) {
-    const [px, py] = pts[k - 1], [qx, qy] = pts[k];
-    if (k > 1) { const want = pts[k][2] * 90; let delta = ((want - ang) % 360 + 540) % 360 - 180; ang += delta; raw.push({ d: dist + 6, x: at(px), y: at(py), a: ang }); dist += 6; }
-    dist += (Math.abs(qx - px) + Math.abs(qy - py)) * CELL;
-    raw.push({ d: dist, x: at(qx), y: at(qy), a: ang });
-  }
-  const kf = raw.map((r, k) => ({ offset: r.d / dist, transform: `translate3d(${r.x}px,${r.y}px,0) rotate(${r.a}deg)`, opacity: k === 0 || k === raw.length - 1 ? 0 : 1 }));
-  // fondu court à l'entrée et à la sortie
-  if (kf.length > 2) { kf[1].opacity = 1; }
-  return { kf, ms: dist / SPEED * 1000 };
-}
-function runPacket(el, delay) {
-  if (U.reduced()) return;
-  const { kf, ms } = packetPath();
-  const a = el.animate(kf, { duration: ms, delay, easing: 'linear', fill: 'both' });
-  a.onfinish = () => runPacket(el, 1500 + Math.random() * 5000);
-}
+// Grille de points sur un calque fixe et halo qui suit le pointeur (déplacé par translation, composée par
+// la carte graphique : rien n'est redessiné).
+const bgHTML = () => '<div class="u-bg" aria-hidden="true"><span class="u-bg-spot"></span><span class="u-bg-dots"></span></div>';
 function bgInit() {
-  U.$$('.u-bg>i').forEach((el, k) => runPacket(el, 600 + k * 2600));
   // halo du projecteur : suit le pointeur souris, une seule écriture par image ; rien sur écran tactile
   if (!G.matchMedia || !G.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
   let raf = 0, px = 0, py = 0;
