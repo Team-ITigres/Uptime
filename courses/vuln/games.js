@@ -3,6 +3,29 @@
   const K = G.GAMEKIT;
   const esc = K.esc;
 
+  // Manches propres au cours : render(manche, conteneur, suivant). Le rounds du kit appelle render(conteneur, manche,
+  // done(ok, why)) : ne pas le réutiliser ici. Après une manche réussie, le texte d'explication reste affiché et un
+  // bouton ouvre la manche suivante ; la dernière manche réussie appelle solve().
+  const play = (el, R, render, solve, intro) => {
+    let i = 0;
+    el.innerHTML = `<div class="game rounds vu-rounds"><div class="rhead"><span class="rn"></span></div>${intro ? `<p class="vu-gintro">${intro}</p>` : ''}<div class="rbody"></div><div class="rnext"><button type="button" class="btn" hidden>Manche suivante</button></div></div>`;
+    const nextB = el.querySelector('.rnext button');
+    const show = () => {
+      let passed = false;
+      el.querySelector('.rn').textContent = `Manche ${i + 1} / ${R.length}`;
+      nextB.hidden = true;
+      const body = document.createElement('div'); body.className = 'rbody';
+      el.querySelector('.rbody').replaceWith(body);
+      render(R[i], body, () => {
+        if (passed) return; passed = true;
+        if (i < R.length - 1) { nextB.hidden = false; nextB.focus({ preventScroll: true }); } else solve();
+      });
+    };
+    nextB.addEventListener('click', () => { i++; show(); });
+    show();
+  };
+  const fbx = (f, ok, html) => { if (!f) return; f.className = 'vu-gfb gfb ' + (ok ? 'ok' : 'no'); f.innerHTML = html; };
+
   // 1. Arbitre de priorisation (CVSS + EPSS + KEV + Contexte Aurora)
   G.GAMES.cvssTriage = (el, opts = {}, solve = () => {}) => {
     const rounds = opts.rounds || [
@@ -52,7 +75,7 @@
       }
     ];
 
-    K.rounds(el, rounds, (r, box, next) => {
+    play(el, rounds, (r, box, next) => {
       box.innerHTML = `<div class="vu-game">
         <div class="vu-gcard">
           <div class="vu-ghead"><strong>${esc(r.host)}</strong><span class="vu-tag vu-blue">${esc(r.cve)}</span></div>
@@ -74,10 +97,10 @@
       box.querySelectorAll('[data-p]').forEach(btn => {
         btn.addEventListener('click', () => {
           const ok = btn.getAttribute('data-p') === r.ans;
-          K.fb(fb, ok, (ok ? '<b>Exact !</b> ' : `<b>Non (${esc(r.ans)} attendu).</b> `) + esc(r.why));
+          fbx(fb, ok, (ok ? '<b>Exact !</b> ' : `<b>Non (${esc(r.ans)} attendu).</b> `) + esc(r.why));
           if (ok) {
             box.querySelectorAll('[data-p]').forEach(b => (b.disabled = true));
-            setTimeout(next, K.reduce() ? 100 : 850);
+            next();
           }
         });
       });
@@ -119,7 +142,7 @@
       ['vuln', 'Vulnérable (à corriger)']
     ];
 
-    K.rounds(el, rounds, (r, box, next) => {
+    play(el, rounds, (r, box, next) => {
       box.innerHTML = `<div class="vu-game">
         <div class="vu-gcard">
           <div class="vu-ghead"><strong>${esc(r.host)}</strong></div>
@@ -134,10 +157,10 @@
       box.querySelectorAll('[data-k]').forEach(btn => {
         btn.addEventListener('click', () => {
           const ok = btn.getAttribute('data-k') === r.ans;
-          K.fb(fb, ok, (ok ? '<b>Bien vu !</b> ' : '<b>Pas tout à fait.</b> ') + esc(r.why));
+          fbx(fb, ok, (ok ? '<b>Bien vu !</b> ' : '<b>Pas tout à fait.</b> ') + esc(r.why));
           if (ok) {
             box.querySelectorAll('[data-k]').forEach(b => (b.disabled = true));
-            setTimeout(next, K.reduce() ? 100 : 850);
+            next();
           }
         });
       });
@@ -181,15 +204,15 @@
         const fb = el.querySelector('.vu-gfb');
         const missing = items.filter(it => !choiceMap[it.id]);
         if (missing.length) {
-          K.fb(fb, false, 'Affecte un anneau à chaque machine avant de valider.');
+          fbx(fb, false, 'Affecte un anneau à chaque machine avant de valider.');
           return;
         }
         const wrong = items.filter(it => choiceMap[it.id] !== it.ring);
         if (!wrong.length) {
-          K.fb(fb, true, '<b>Parfait !</b> Les postes IT essuient les plâtres (Pilote), puis un échantillon métier (Limité), avant la billetterie et les serveurs critiques (Général).');
+          fbx(fb, true, '<b>Parfait !</b> Les postes IT essuient les plâtres (Pilote), puis un échantillon métier (Limité), avant la billetterie et les serveurs critiques (Général).');
           solve();
         } else {
-          K.fb(fb, false, `<b>À ajuster :</b> ${esc(wrong[0].id)} — ${esc(wrong[0].why)}`);
+          fbx(fb, false, `<b>À ajuster :</b> ${esc(wrong[0].id)} — ${esc(wrong[0].why)}`);
         }
       });
     }
@@ -225,7 +248,7 @@
       }
     ];
 
-    K.rounds(el, rounds, (r, box, next) => {
+    play(el, rounds, (r, box, next) => {
       box.innerHTML = `<div class="vu-game">
         <div class="vu-gcard">
           <div class="vu-ghead"><strong>${esc(r.title)}</strong></div>
@@ -245,10 +268,10 @@
       box.querySelectorAll('[data-dec]').forEach(btn => {
         btn.addEventListener('click', () => {
           const ok = btn.getAttribute('data-dec') === r.ans;
-          K.fb(fb, ok, (ok ? '<b>Bonne décision !</b> ' : '<b>Erreur de gouvernance.</b> ') + esc(r.why));
+          fbx(fb, ok, (ok ? '<b>Bonne décision !</b> ' : '<b>Erreur de gouvernance.</b> ') + esc(r.why));
           if (ok) {
             box.querySelectorAll('[data-dec]').forEach(b => (b.disabled = true));
-            setTimeout(next, K.reduce() ? 100 : 850);
+            next();
           }
         });
       });
@@ -293,7 +316,7 @@
       }
     ];
 
-    K.rounds(el, rounds, (r, box, next) => {
+    play(el, rounds, (r, box, next) => {
       box.innerHTML = `<div class="vu-game">
         <div class="vu-gcard">
           <div class="vu-ghead"><span class="vu-tag vu-red">${esc(r.stage)}</span></div>
@@ -308,10 +331,10 @@
       box.querySelectorAll('[data-i]').forEach(btn => {
         btn.addEventListener('click', () => {
           const ok = Number(btn.getAttribute('data-i')) === r.a;
-          K.fb(fb, ok, (ok ? '<b>Réflexe exact !</b> ' : '<b>Mauvaise décision.</b> ') + esc(r.why));
+          fbx(fb, ok, (ok ? '<b>Réflexe exact !</b> ' : '<b>Mauvaise décision.</b> ') + esc(r.why));
           if (ok) {
             box.querySelectorAll('[data-i]').forEach(b => (b.disabled = true));
-            setTimeout(next, K.reduce() ? 100 : 850);
+            next();
           }
         });
       });
@@ -356,7 +379,7 @@
       }
     ];
 
-    K.rounds(el, rounds, (r, box, next) => {
+    play(el, rounds, (r, box, next) => {
       box.innerHTML = `<div class="vu-game">
         <div class="vu-gcard">
           <div class="vu-ghead"><span class="vu-tag vu-blue">${esc(r.metric)}</span></div>
@@ -371,13 +394,102 @@
       box.querySelectorAll('[data-i]').forEach(btn => {
         btn.addEventListener('click', () => {
           const ok = Number(btn.getAttribute('data-i')) === r.a;
-          K.fb(fb, ok, (ok ? '<b>Analyse exacte !</b> ' : '<b>Interprétation erronée.</b> ') + esc(r.why));
+          fbx(fb, ok, (ok ? '<b>Analyse exacte !</b> ' : '<b>Interprétation erronée.</b> ') + esc(r.why));
           if (ok) {
             box.querySelectorAll('[data-i]').forEach(b => (b.disabled = true));
-            setTimeout(next, K.reduce() ? 100 : 850);
+            next();
           }
         });
       });
     }, solve, opts.intro || 'Interprète chaque indicateur de pilotage comme un responsable d’infrastructure en comité sécurité.');
+  };
+
+  // 7. Construire un vecteur CVSS v3.1 (métriques de base, formule officielle du FIRST, portée inchangée)
+  G.GAMES.cvssMetrics = (el, opts = {}, solve = () => {}) => {
+    const M = [
+      ['AV', 'Vecteur d’attaque (AV) : d’où part l’attaquant ?', [['N', 'Réseau, Internet compris', 0.85], ['A', 'Même segment réseau', 0.62], ['L', 'Sur la machine', 0.55], ['P', 'Contact physique', 0.2]]],
+      ['AC', 'Complexité (AC) : faut-il des conditions rares ?', [['L', 'Faible, ça marche à tous les coups', 0.77], ['H', 'Élevée, conditions rares', 0.44]]],
+      ['PR', 'Privilèges requis (PR) : faut-il un compte ?', [['N', 'Aucun compte', 0.85], ['L', 'Compte standard', 0.62], ['H', 'Compte administrateur', 0.27]]],
+      ['UI', 'Interaction utilisateur (UI) : une victime doit-elle agir ?', [['N', 'Aucune', 0.85], ['R', 'Oui, un clic ou une ouverture', 0.62]]],
+      ['C', 'Confidentialité (C) : que peut-il lire ?', [['H', 'Tout', 0.56], ['L', 'Une partie', 0.22], ['N', 'Rien', 0]]],
+      ['I', 'Intégrité (I) : que peut-il modifier ?', [['H', 'Tout', 0.56], ['L', 'Une partie', 0.22], ['N', 'Rien', 0]]],
+      ['A', 'Disponibilité (A) : peut-il arrêter le service ?', [['H', 'Totalement', 0.56], ['L', 'Il le ralentit', 0.22], ['N', 'Non', 0]]]
+    ];
+    const rounds = opts.rounds || [
+      {
+        title: 'web01 — portail de billetterie',
+        ctx: 'Depuis Internet, un attaquant envoie une requête piégée au portail, sans aucun compte et sans qu’un utilisateur ait à cliquer. L’attaque réussit à tous les coups : il lit et modifie toutes les réservations et peut arrêter le site.',
+        want: { AV: 'N', AC: 'L', PR: 'N', UI: 'N', C: 'H', I: 'H', A: 'H' },
+        why: 'Attaque à distance, sans compte ni victime, avec un impact total : 9,8, la note des failles les plus graves. C’est le profil de Log4Shell (10,0, avec une portée élargie).'
+      },
+      {
+        title: 'adm-ql01 — poste d’un administrateur',
+        ctx: 'Le code malveillant se déclenche quand Quentin ouvre une pièce jointe piégée sur son poste : l’attaquant n’a besoin d’aucun compte, mais il lui faut ce geste de la victime. Le code s’exécute alors sur la machine elle-même et peut tout lire, tout modifier et bloquer le poste.',
+        want: { AV: 'L', AC: 'L', PR: 'N', UI: 'R', C: 'H', I: 'H', A: 'H' },
+        why: 'Le fichier est exécuté sur le poste : vecteur Local, et il faut l’ouverture par Quentin (UI:R). L’impact reste total, mais ces deux freins ramènent la note à 7,8 (élevée).'
+      },
+      {
+        title: 'archive01 — serveur d’archives',
+        ctx: 'Seul un employé branché sur le même segment réseau que le serveur, avec un compte standard, peut le faire planter, à tous les coups et sans l’aide de personne. Il ne lit ni ne modifie aucune donnée.',
+        want: { AV: 'A', AC: 'L', PR: 'L', UI: 'N', C: 'N', I: 'N', A: 'H' },
+        why: 'Segment voisin (AV:A), compte requis (PR:L), et seule la disponibilité est touchée : 5,7, une gravité moyenne.'
+      }
+    ];
+    const W = Object.fromEntries(M.map(([k, , vals]) => [k, Object.fromEntries(vals.map(v => [v[0], v[2]]))]));
+    const up = x => Math.ceil(Math.round(x * 100000) / 10000) / 10;
+    const score = v => {
+      const iss = 1 - (1 - W.C[v.C]) * (1 - W.I[v.I]) * (1 - W.A[v.A]);
+      const imp = 6.42 * iss;
+      if (imp <= 0) return 0;
+      const ex = 8.22 * W.AV[v.AV] * W.AC[v.AC] * W.PR[v.PR] * W.UI[v.UI];
+      return up(Math.min(imp + ex, 10));
+    };
+    const band = s => s === 0 ? ['Aucune', 'vu-neutral'] : s < 4 ? ['Faible', 'vu-green'] : s < 7 ? ['Moyenne', 'vu-amber'] : s < 9 ? ['Élevée', 'vu-red'] : ['Critique', 'vu-red'];
+    const fr = n => n.toFixed(1).replace('.', ',');
+
+    play(el, rounds, (r, box, next) => {
+      const v = { AV: 'P', AC: 'H', PR: 'H', UI: 'R', C: 'N', I: 'N', A: 'N' };
+      box.innerHTML = `<div class="vu-game">
+        <div class="vu-gcard">
+          <div class="vu-ghead"><strong>${esc(r.title)}</strong></div>
+          <p style="margin:0">${esc(r.ctx)}</p>
+        </div>
+        <div class="vu-cvm">${M.map(([k, label, vals]) => `<div class="vu-cvm-row" data-row="${k}">
+          <span class="vu-cvm-lab">${esc(label)}</span>
+          <span class="vu-cvm-seg" role="group" aria-label="${esc(label)}">${vals.map(([c, t]) => `<button type="button" class="vu-segbtn" data-m="${k}" data-v="${c}" aria-pressed="false"><b>${c}</b> ${esc(t)}</button>`).join('')}</span>
+        </div>`).join('')}</div>
+        <div class="vu-gcard vu-cvm-out" aria-live="polite"></div>
+        <div class="vu-gchoices"><button type="button" class="vu-btn vu-primary" data-check="1">Vérifier mon vecteur</button></div>
+        <div class="vu-gfb" aria-live="polite"></div>
+      </div>`;
+      const out = box.querySelector('.vu-cvm-out');
+      const fb = box.querySelector('.vu-gfb');
+      const paint = () => {
+        box.querySelectorAll('[data-m]').forEach(b => {
+          const on = v[b.dataset.m] === b.dataset.v;
+          b.classList.toggle('vu-on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        const s = score(v); const [bl, bc] = band(s);
+        out.innerHTML = `<code>CVSS:3.1/AV:${v.AV}/AC:${v.AC}/PR:${v.PR}/UI:${v.UI}/S:U/C:${v.C}/I:${v.I}/A:${v.A}</code><div style="margin-top:6px">Score de base : <b>${fr(s)}</b> / 10 <span class="vu-tag ${bc}">${bl}</span></div>`;
+      };
+      box.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => {
+        v[b.dataset.m] = b.dataset.v;
+        box.querySelectorAll('.vu-cvm-row').forEach(row => row.classList.remove('vu-cvm-bad'));
+        paint();
+      }));
+      box.querySelector('[data-check]').addEventListener('click', () => {
+        const bad = M.filter(([k]) => v[k] !== r.want[k]).map(([k]) => k);
+        box.querySelectorAll('.vu-cvm-row').forEach(row => row.classList.toggle('vu-cvm-bad', bad.includes(row.dataset.row)));
+        if (!bad.length) {
+          fbx(fb, true, '<b>Vecteur exact !</b> ' + esc(r.why));
+          box.querySelectorAll('button').forEach(b => (b.disabled = true));
+          next();
+        } else {
+          fbx(fb, false, `<b>${bad.length} métrique${bad.length > 1 ? 's' : ''} à revoir</b> (encadrée${bad.length > 1 ? 's' : ''} en rouge) : relis le scénario, mot par mot.`);
+        }
+      });
+      paint();
+    }, solve, opts.intro || 'Traduis chaque scénario en métriques CVSS : le score de base se calcule en direct avec la formule officielle v3.1.');
   };
 })(typeof window !== 'undefined' ? window : globalThis);

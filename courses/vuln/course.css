@@ -1079,3 +1079,15 @@ button.vu-sevtile:hover { background: var(--vu-surface-2); }
   .vu-shell { display: block !important; }
   .vu-panel, .vu-stat { box-shadow: none !important; break-inside: avoid; }
 }
+
+/* Jeu cvssMetrics */
+.vu-cvm { display: flex; flex-direction: column; gap: 8px; }
+.vu-cvm-row { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid transparent; border-radius: 6px; }
+.vu-cvm-row.vu-cvm-bad { border-color: var(--vu-red); background: var(--vu-red-soft); }
+.vu-cvm-lab { font-size: 13px; font-weight: 600; }
+.vu-cvm-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.vu-cvm-seg .vu-segbtn { border-left: 1px solid var(--vu-border-strong); border-radius: 4px; min-height: 30px; font-size: 12.5px; text-align: left; }
+.vu-cvm-seg .vu-segbtn.vu-on { border-color: var(--vu-accent); }
+.vu-cvm-out code { font-size: 12.5px; word-break: break-all; }
+.vu-rounds .vu-gintro { margin: 0 0 10px; color: var(--vu-muted, inherit); font-size: 14px; }
+.vu-rounds .rnext { margin-top: 10px; }

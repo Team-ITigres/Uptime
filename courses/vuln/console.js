@@ -1079,6 +1079,7 @@ L.ui.route=clean;
 navOpen=false;
 if(push&&ctx.setUrl)ctx.setUrl('https://'+base+clean);
 draw();
+if(ctx.changed)ctx.changed(); // une exploration guidée vérifie sa consigne (route ouverte) à chaque navigation
 }
 function run(fn,msg){
 L.origin='Console';
