@@ -1053,7 +1053,7 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
    Carte de verre détachée des bords, toujours dépliée et fixe. Sous 1000 px, elle passe d'office en colonne
    d'icônes (info-bulles et volet pour le sous-menu) ; sous 640 px, la barre d'onglets du bas prend le relais. */
 .u-shell{
-  --rl-w:256px;--rl-mini:72px;
+  --rl-w:256px;--rl-mini:72px;--rl-inset:12px;
   --rl-fill:rgba(255,255,255,.74);--rl-fill2:rgba(255,255,255,.56);
   --rl-edge:rgba(16,58,38,.12);--rl-hi:#fff;--rl-low:rgba(255,255,255,.7);
   --rl-shadow:0 0 0 .5px rgba(16,58,38,.04),0 2px 6px -2px rgba(16,40,28,.08),0 26px 50px -28px rgba(16,40,28,.35);
@@ -1092,7 +1092,7 @@ body.u-focus .u-shell::before{display:none}
 .rail-min .u-rail{width:var(--rl-mini)}
 
 /* la carte */
-.u-rail{position:sticky;top:12px;z-index:30;justify-self:start;height:calc(100vh - 24px);margin:12px 0 12px 12px;display:flex;flex-direction:column;gap:6px;padding:16px 12px 12px;
+.u-rail{position:sticky;top:var(--rl-inset);z-index:30;justify-self:start;height:calc(100dvh - 2 * var(--rl-inset));margin:var(--rl-inset) 0 var(--rl-inset) var(--rl-inset);display:flex;flex-direction:column;gap:6px;padding:16px 12px 12px;
   border-radius:28px;border:1px solid var(--rl-edge);
   background:linear-gradient(165deg,var(--rl-fill),var(--rl-fill2));-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
   box-shadow:inset 0 1px 0 var(--rl-hi),inset 0 -1px 0 var(--rl-low),var(--rl-shadow)}
@@ -1207,6 +1207,11 @@ body.u-focus .u-shell::before{display:none}
 /* écrans bas : on serre les espacements avant de faire défiler */
 @media (max-height:820px){.u-rl-sec{margin:8px 0 4px}.u-nav-a{min-height:42px}.u-rl-dom{min-height:38px}.u-rl-hr{margin:8px 6px 0}}
 @media (max-width:640px){.u-shell,.u-shell.rail-min{grid-template-columns:minmax(0,1fr)}.u-rail{display:none}}
+@media (width > 640px){
+  body[data-view=home]{min-height:100dvh}
+  body[data-view=home] .u-shell{height:100dvh;min-height:0}
+  .u-main.v-home{min-height:0;margin-bottom:var(--rl-inset);overflow:auto}
+}
 body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minmax(0,1fr)}
 @media (prefers-reduced-transparency:reduce){.u-rail,.u-rl-pop,.rail-min .u-nav-subin{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
