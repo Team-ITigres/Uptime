@@ -947,15 +947,13 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
 
 /* ============================================================ liquid glass
    Pages principales (Aujourd'hui, Parcours, Mémoire, Codex, Profil) : les cartes deviennent du verre : fond translucide flouté et saturé,
-   reflet spéculaire en haut, liseré lumineux, ombre douce. Un halo coloré derrière la page
-   donne au verre quelque chose à réfracter. Limité aux pages listées dans les :is(...) ci-dessous. */
+   reflet spéculaire en haut, liseré lumineux, ombre douce. Les halos colorés du fond (.u-shell::before)
+   donnent au verre quelque chose à réfracter. Limité aux pages listées dans les :is(...) ci-dessous. */
 :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof){
   --lg-fill:rgba(255,255,255,.80);--lg-fill2:rgba(255,255,255,.58);
   --lg-hi:rgba(255,255,255,1);--lg-edge:rgba(16,58,38,.13);--lg-low:rgba(255,255,255,.7);
   --lg-blur:blur(24px) saturate(1.9);
   --lg-shadow:0 0 0 .5px rgba(16,58,38,.05),0 2px 4px -1px rgba(16,40,28,.07),0 22px 44px -24px rgba(16,40,28,.32);
-  --lg-blob1:rgba(0,168,98,.22);--lg-blob2:rgba(64,140,255,.16);--lg-blob3:rgba(255,170,60,.14);
-  --lg-base:linear-gradient(180deg,#eef4f0,#f3f7f5 40%,#eef3f1);
   --lg-spec:.18;
   --lg-row:rgba(16,58,38,.035);--lg-row-line:rgba(16,58,38,.07);--lg-row-hover:rgba(255,255,255,.9);
   --lg-track:rgba(16,58,38,.09);--lg-meta:var(--mute);
@@ -965,8 +963,7 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
   --lg-fill:rgba(20,44,32,.42);--lg-fill2:rgba(10,26,18,.30);
   --lg-hi:rgba(200,255,225,.22);--lg-edge:rgba(170,255,210,.14);--lg-low:rgba(170,255,210,.05);
   --lg-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 44px -22px rgba(0,0,0,.85);
-  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07);
-  --lg-base:none;--lg-spec:.35;
+  --lg-spec:.35;
   --lg-row:color-mix(in srgb,var(--card) 38%,transparent);--lg-row-line:var(--lg-low);--lg-row-hover:color-mix(in srgb,var(--card) 70%,transparent);
   --lg-track:var(--bg3);--lg-meta:var(--dim);
   --lg-ring:var(--bg2);--lg-shadow-s:0 1px 0 rgba(0,0,0,.3);}
@@ -974,19 +971,10 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
   --lg-fill:rgba(20,44,32,.42);--lg-fill2:rgba(10,26,18,.30);
   --lg-hi:rgba(200,255,225,.22);--lg-edge:rgba(170,255,210,.14);--lg-low:rgba(170,255,210,.05);
   --lg-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 44px -22px rgba(0,0,0,.85);
-  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07);
-  --lg-base:none;--lg-spec:.35;
+  --lg-spec:.35;
   --lg-row:color-mix(in srgb,var(--card) 38%,transparent);--lg-row-line:var(--lg-low);--lg-row-hover:color-mix(in srgb,var(--card) 70%,transparent);
   --lg-track:var(--bg3);--lg-meta:var(--dim);
   --lg-ring:var(--bg2);--lg-shadow-s:0 1px 0 rgba(0,0,0,.3);}}
-:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof)::before{content:'';position:absolute;z-index:-1;inset:-40px -6vw 0;pointer-events:none;
-  background:radial-gradient(circle 420px at 6% 120px,var(--lg-blob1),transparent 70%),
-    radial-gradient(circle 380px at 96% 760px,var(--lg-blob2),transparent 70%),
-    radial-gradient(circle 360px at 30% 1150px,var(--lg-blob3),transparent 70%),
-    radial-gradient(circle 460px at 85% 1700px,var(--lg-blob1),transparent 70%),
-    radial-gradient(circle 420px at 10% 2500px,var(--lg-blob2),transparent 70%),
-    radial-gradient(circle 420px at 90% 3300px,var(--lg-blob3),transparent 70%),
-    radial-gradient(circle 460px at 15% 4100px,var(--lg-blob1),transparent 70%),var(--lg-base)}
 
 /* le verre */
 :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-goal-r,.u-streak,.u-nt-f,.u-nt-b,.u-cc:not(.soon),.u-metro,.u-rev-courses a,.u-cdx-search,.u-note-c:not(.hid),.u-kpi,.u-certc,.u-ach.y){
@@ -1036,6 +1024,14 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
 :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-cdx-search{color:var(--lg-meta)}
 :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-cdx-search input{background:transparent}
 
+/* performance : pas de flou d'arrière-plan sur les éléments répétés (cartes de cours, notions, succès, compteurs,
+   filtres…) : derrière eux il n'y a que des halos très doux, le flou ne change rien à l'œil mais coûte cher
+   à chaque défilement et animation. On garde le flou sur les grandes cartes et la barre latérale. */
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-cc,.u-note-c,.u-ach,.u-kpi,.u-certc,.u-rev-courses a,.u-filters button,.u-empty){-webkit-backdrop-filter:none;backdrop-filter:none}
+:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-cc:not(.soon),.u-note-c:not(.hid),.u-kpi,.u-certc,.u-ach.y,.u-rev-courses a){background:linear-gradient(155deg,color-mix(in srgb,var(--lg-fill) 92%,var(--bg)),var(--lg-fill2))}
+/* rendu différé des longues listes hors écran */
+.u-cdx-ch,.u-phase,.u-achs{content-visibility:auto;contain-intrinsic-size:auto 700px}
+
 /* tableau de disponibilité : verre fumé quasi opaque (sinon le fond clair de la page le délave),
    textes secondaires un cran plus clairs ; reste sombre dans les deux thèmes */
 :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-noc{--n-mute:#a8c6b5;--n-dim:#86a796;
@@ -1048,7 +1044,7 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
   :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-goal-r,.u-streak,.u-nt-b,.u-cc:not(.soon),.u-metro,.u-rev-courses a,.u-cdx-search,.u-note-c:not(.hid),.u-kpi,.u-certc,.u-ach.y,.u-filters button:not([aria-pressed=true])){background:var(--card)}
   :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-noc{background:var(--n-bg)}}
 @media (prefers-reduced-transparency:reduce){
-  :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof)::before,:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-cc,.u-nt-f,.u-nt-b)::after{display:none}
+  .u-shell::before,:is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-cc,.u-nt-f,.u-nt-b)::after{display:none}
   :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) :is(.u-card,.u-goal-r,.u-streak,.u-nt-b,.u-cc:not(.soon),.u-metro,.u-rev-courses a,.u-cdx-search,.u-note-c:not(.hid),.u-kpi,.u-certc,.u-ach.y,.u-filters button:not([aria-pressed=true])){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
   :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-nt-f{background:radial-gradient(120% 120% at 100% 0%,var(--mist2),transparent 55%),var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
   :is(.u-home,.u-road,.u-rev,.u-codex,.u-prof) .u-noc{background:var(--n-bg)}}
@@ -1064,30 +1060,44 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
   --rl-shadow:0 0 0 .5px rgba(16,58,38,.04),0 2px 6px -2px rgba(16,40,28,.08),0 26px 50px -28px rgba(16,40,28,.35);
   --rl-hov:rgba(16,58,38,.045);--rl-on:rgba(255,255,255,.96);--rl-on-edge:rgba(16,58,38,.10);
   --rl-on-shadow:0 1px 2px rgba(16,40,28,.08),0 6px 14px -8px rgba(16,40,28,.2);
-  --rl-line:rgba(16,58,38,.14);--rl-pop:rgba(255,255,255,.9);
+  --rl-line:rgba(16,58,38,.14);--rl-tree:#cdd9d3;--rl-pop:rgba(255,255,255,.9);
   --rl-bg:linear-gradient(180deg,#eef4f0,#f3f7f5 40%,#eef3f1);
-  display:grid;grid-template-columns:calc(var(--rl-w) + 24px) minmax(0,1fr);min-height:100vh;background:var(--rl-bg) fixed}
+  --sh-b1:rgba(0,168,98,.20);--sh-b2:rgba(64,140,255,.14);--sh-b3:rgba(255,170,60,.12);
+  position:relative;isolation:isolate;display:grid;grid-template-columns:calc(var(--rl-w) + 24px) minmax(0,1fr);min-height:100vh}
+/* fond d'ambiance : un seul calque fixe à la taille de l'écran, peint une fois et composé par la carte
+   graphique ; il ne se redessine ni au défilement, ni quand la page glisse (repli de la barre). */
+.u-shell::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;transform:translateZ(0);
+  background:radial-gradient(circle 560px at 24% 0%,var(--sh-b1),transparent 70%),
+    radial-gradient(circle 480px at 100% 42%,var(--sh-b2),transparent 70%),
+    radial-gradient(circle 460px at 46% 104%,var(--sh-b3),transparent 70%),
+    radial-gradient(circle 380px at 0% 78%,var(--sh-b2),transparent 70%),var(--rl-bg)}
+body.u-focus .u-shell::before{display:none}
 :root[data-theme=dark] .u-shell{
   --rl-fill:rgba(18,44,31,.62);--rl-fill2:rgba(10,27,19,.55);
   --rl-edge:rgba(170,255,210,.12);--rl-hi:rgba(200,255,225,.16);--rl-low:rgba(170,255,210,.04);
   --rl-shadow:0 24px 50px -24px rgba(0,0,0,.9);
   --rl-hov:rgba(170,255,210,.06);--rl-on:rgba(47,227,154,.11);--rl-on-edge:rgba(47,227,154,.22);
   --rl-on-shadow:inset 0 1px 0 rgba(200,255,225,.08);
-  --rl-line:rgba(170,255,210,.14);--rl-pop:rgba(12,32,22,.92);
-  --rl-bg:radial-gradient(60% 50% at 0% 0%,rgba(47,227,154,.07),transparent 70%),var(--bg)}
+  --rl-line:rgba(170,255,210,.14);--rl-tree:#2b4a3b;--rl-pop:rgba(12,32,22,.92);
+  --rl-bg:var(--bg);--sh-b1:rgba(47,227,154,.13);--sh-b2:rgba(80,140,255,.10);--sh-b3:rgba(255,160,60,.06)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .u-shell{
   --rl-fill:rgba(18,44,31,.62);--rl-fill2:rgba(10,27,19,.55);
   --rl-edge:rgba(170,255,210,.12);--rl-hi:rgba(200,255,225,.16);--rl-low:rgba(170,255,210,.04);
   --rl-shadow:0 24px 50px -24px rgba(0,0,0,.9);
   --rl-hov:rgba(170,255,210,.06);--rl-on:rgba(47,227,154,.11);--rl-on-edge:rgba(47,227,154,.22);
   --rl-on-shadow:inset 0 1px 0 rgba(200,255,225,.08);
-  --rl-line:rgba(170,255,210,.14);--rl-pop:rgba(12,32,22,.92);
-  --rl-bg:radial-gradient(60% 50% at 0% 0%,rgba(47,227,154,.07),transparent 70%),var(--bg)}}
+  --rl-line:rgba(170,255,210,.14);--rl-tree:#2b4a3b;--rl-pop:rgba(12,32,22,.92);
+  --rl-bg:var(--bg);--sh-b1:rgba(47,227,154,.13);--sh-b2:rgba(80,140,255,.10);--sh-b3:rgba(255,160,60,.06)}}
 .u-shell.rail-min{grid-template-columns:calc(var(--rl-mini) + 24px) minmax(0,1fr)}
-.u-shell.rail-ready{transition:grid-template-columns .45s var(--ease)}
+.u-rail{width:var(--rl-w);contain:layout style}
+.rail-min .u-rail{width:var(--rl-mini)}
+.u-shell.rail-ready .u-rail{transition:width .42s cubic-bezier(.2,.8,.2,1)}
+.u-shell.rail-anim .u-main{pointer-events:none}
+.u-shell.rail-anim :is(.u-nav-sub,.u-nav-subin){transition:none}
+.u-shell.rail-anim .u-main *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
 /* la carte */
-.u-rail{position:sticky;top:12px;z-index:30;height:calc(100vh - 24px);margin:12px 0 12px 12px;display:flex;flex-direction:column;gap:6px;padding:16px 12px 12px;
+.u-rail{position:sticky;top:12px;z-index:30;justify-self:start;height:calc(100vh - 24px);margin:12px 0 12px 12px;display:flex;flex-direction:column;gap:6px;padding:16px 12px 12px;
   border-radius:28px;border:1px solid var(--rl-edge);
   background:linear-gradient(165deg,var(--rl-fill),var(--rl-fill2));-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
   box-shadow:inset 0 1px 0 var(--rl-hi),inset 0 -1px 0 var(--rl-low),var(--rl-shadow)}
@@ -1118,7 +1128,7 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
 .u-rl-scroll::-webkit-scrollbar{display:none}
 .u-rl-scroll{-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent);padding-bottom:12px}
 .rail-min .u-rl-scroll{overflow:visible;-webkit-mask-image:none;mask-image:none}
-.u-rl-sec{margin:12px 0 6px;padding:0 14px;font:600 11.5px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);white-space:nowrap;transition:padding .45s var(--ease)}
+.u-rl-sec{margin:12px 0 6px;padding:0 14px;font:600 11.5px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
 .rail-min .u-rl-sec{padding:0;text-align:center;font-size:10px;letter-spacing:.04em}
 .u-rl-hr{border:0;height:1px;margin:12px 6px 2px;background:linear-gradient(90deg,transparent,var(--rl-line),transparent)}
 
@@ -1144,12 +1154,15 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
 .u-nav-g.open .u-nav-sub{grid-template-rows:1fr}
 .u-nav-subin{position:relative;overflow:hidden;display:grid;gap:2px;margin-left:23px;padding:0 0 0 18px}
 .u-nav-g.open .u-nav-subin{padding:4px 0 4px 18px}
-.u-nav-subin::before{content:'';position:absolute;left:0;top:0;bottom:22px;width:1.5px;border-radius:2px;background:var(--rl-line)}
 .u-nav-subh{display:none}
 .u-nav-subin a{position:relative;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border-radius:11px;color:var(--mute);text-decoration:none;font-size:13.5px;border:1px solid transparent;transition:background .2s,color .2s}
 .u-nav-subin a span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .u-nav-subin a small{font-size:12px;color:var(--dim)}
-.u-nav-subin a::before{content:'';position:absolute;left:-18px;top:calc(50% - 10px);width:12px;height:10px;border-left:1.5px solid var(--rl-line);border-bottom:1.5px solid var(--rl-line);border-bottom-left-radius:8px}
+/* arbre : chaque lien trace d'un seul trait la descente depuis le haut puis le coude arrondi vers lui ;
+   les liens suivants prolongent la verticale. Couleur opaque pour qu'aucun recouvrement ne marque de raccord. */
+.u-nav-subin a::before{content:'';position:absolute;left:-19px;top:-3px;width:13px;height:calc(50% + 3px);border-left:1.5px solid var(--rl-tree);border-bottom:1.5px solid var(--rl-tree);border-bottom-left-radius:9px}
+.u-nav-subin a:first-of-type::before{top:-6px;height:calc(50% + 6px)}
+.u-nav-subin a:not(:last-of-type)::after{content:'';position:absolute;left:-19px;top:calc(50% - 1px);bottom:-3px;border-left:1.5px solid var(--rl-tree)}
 .u-nav-subin a:hover{background:var(--rl-hov);color:var(--ink)}
 .u-nav-subin a.on{background:var(--rl-on);border-color:var(--rl-on-edge);box-shadow:var(--rl-on-shadow);color:var(--ink);font-weight:500}
 /* replié : le sous-menu s'ouvre en volet de verre à droite, au survol ou au clavier */
@@ -1158,7 +1171,7 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
 .rail-min .u-nav-sub::before{content:'';position:absolute;left:-14px;top:0;bottom:0;width:14px}
 .rail-min .u-nav-g:hover .u-nav-sub,.rail-min .u-nav-g:focus-within .u-nav-sub{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .25s var(--ease)}
 .rail-min .u-nav-subin,.rail-min .u-nav-g.open .u-nav-subin{margin:0;padding:8px;border-radius:18px;border:1px solid var(--rl-edge);background:var(--rl-pop);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 1px 0 var(--rl-hi),var(--rl-shadow);overflow:visible}
-.rail-min .u-nav-subin::before,.rail-min .u-nav-subin a::before{display:none}
+.rail-min .u-nav-subin a::before,.rail-min .u-nav-subin a::after{display:none}
 .rail-min .u-nav-subh{display:block;padding:4px 10px 6px;font:600 11px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 
 /* domaines (pastille de statut comme une présence) */
@@ -1178,7 +1191,7 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
 
 /* carte utilisateur + volet progression / réglages */
 .u-rl-me{position:relative;margin-top:8px}
-.u-rl-card{display:flex;align-items:center;gap:11px;width:100%;padding:5px 10px 5px 5px;border-radius:18px;border:1px solid var(--rl-edge);background:var(--rl-on);box-shadow:inset 0 1px 0 var(--rl-hi);cursor:pointer;text-align:left;color:var(--ink);transition:border-color .2s,padding .45s var(--ease)}
+.u-rl-card{display:flex;align-items:center;gap:11px;width:100%;padding:5px 10px 5px 5px;border-radius:18px;border:1px solid var(--rl-edge);background:var(--rl-on);box-shadow:inset 0 1px 0 var(--rl-hi);cursor:pointer;text-align:left;color:var(--ink);transition:border-color .2s}
 .u-rl-card:hover,.u-rl-me.open .u-rl-card{border-color:var(--line2)}
 .u-rl-av{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;font:700 17px var(--font-d);color:var(--signal-ink);background:linear-gradient(145deg,var(--signal),var(--signal-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 .u-rl-id{flex:1;display:grid;line-height:1.2;min-width:0}
@@ -1204,6 +1217,6 @@ a.u-rf-acct:hover b{color:var(--signal-2)}
 
 /* écrans bas : on serre les espacements avant de faire défiler */
 @media (max-height:820px){.u-rl-sec{margin:8px 0 4px}.u-nav-a{min-height:42px}.u-rl-dom{min-height:38px}.u-rl-hr{margin:8px 6px 0}}
-@media (max-width:640px){.u-shell,.u-shell.rail-min{grid-template-columns:minmax(0,1fr);background:none}.u-rail{display:none}}
-body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minmax(0,1fr);background:none}
+@media (max-width:640px){.u-shell,.u-shell.rail-min{grid-template-columns:minmax(0,1fr)}.u-rail{display:none}}
+body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minmax(0,1fr)}
 @media (prefers-reduced-transparency:reduce){.u-rail,.u-rl-pop,.rail-min .u-nav-subin{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
