@@ -1216,6 +1216,12 @@ body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minma
 @media (prefers-reduced-transparency:reduce){.u-rail,.u-rl-pop,.rail-min .u-nav-subin{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* ============================================================ maquette « Prise de poste » (page Aujourd'hui) */
+@media (width > 1000px){
+  .u-main.v-home{container:home / size}
+  .u-home.u-pp{--pp-top:clamp(20px,4cqh,48px);padding-top:var(--pp-top)}
+  .u-pp-overview{display:flex;flex-direction:column;min-height:calc(100cqh - var(--pp-top))}
+  .u-pp-overview>.u-pp-grid{flex:1;margin-top:clamp(16px,3cqh,44px)}
+}
 .u-pp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:22px}
 .u-pp-kick{display:inline-flex;align-items:center;gap:8px;margin-bottom:10px;padding:5px 11px 5px 9px;border-radius:99px;font:600 12px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--signal-2);background:color-mix(in srgb,var(--mist) 80%,transparent);border:1px solid color-mix(in srgb,var(--signal) 22%,transparent)}
 .u-pp-blink{width:7px;height:7px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 3px color-mix(in srgb,var(--signal) 22%,transparent);animation:ppblink 2.4s ease-in-out infinite}
@@ -1354,6 +1360,23 @@ body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minma
 .u-pp-actf b{color:var(--ink);font-weight:600}
 
 @media (max-width:1200px){.u-pp-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.u-pp-cta{grid-column:1/-1}}
+@container home (height < 850px){
+  .u-home.u-pp{padding-inline:clamp(16px,2.4cqw,32px)}
+  .u-pp-head{margin-bottom:16px;gap:12px}
+  .u-pp-hero{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .u-pp-cta{grid-column:auto}
+  .u-pp-hero>*{padding:12px;min-width:0}
+  .u-pp-agent,.u-pp-main-b{gap:8px}
+  .u-pp-av{width:48px;height:48px}
+  .u-pp-ring{width:48px;height:48px;flex:none}
+  .u-pp-cta-go{flex-wrap:wrap;padding-top:4px}
+  .u-pp-grid,.u-pp-side{gap:12px}
+  .u-pp-quests,.u-pp-alerts,.u-pp-loot :is(.u-nt-f,.u-nt-b){padding:14px}
+  .u-pp-q{min-height:52px;padding:6px 8px;gap:8px}
+  .u-pp-qi{width:32px;height:32px}
+  .u-pp-chestrow{padding-block:8px;margin-top:10px}
+  .u-pp-loot :is(.u-nt-f,.u-nt-b){min-height:170px}
+}
 @media (max-width:1000px){.u-pp-grid,.u-pp-row3{grid-template-columns:minmax(0,1fr)}.u-pp-tl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){
   .u-pp-hero{grid-template-columns:minmax(0,1fr)}.u-pp-uptime{width:100%}

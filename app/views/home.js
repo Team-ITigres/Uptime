@@ -100,6 +100,7 @@ U.views.home = main => {
   const rar = nt ? rarity(nt) : null;
 
   main.innerHTML = `<div class="u-page u-home u-pp ${anim ? 'anim' : ''}">
+  <div class="u-pp-overview">
   <header class="u-pp-head">
     <div><span class="u-pp-kick"><i class="u-pp-blink"></i>Prise de poste · ${esc(U.dateLong())}</span><h1 class="u-h1">${U.greet()}, ${esc(name)}.</h1>
       <p class="u-lead">${todo.length ? `${U.plural(todo.length, 'quête')} au programme aujourd'hui${due ? `, ${U.plural(due, 'alerte')} à acquitter` : ''}.` : 'Rien d\'urgent : tout le parc est au vert.'}</p></div>
@@ -150,6 +151,7 @@ U.views.home = main => {
     </div>
   </div>
 
+  </div>
   <section class="u-noc u-sec ${anim ? 'anim' : ''}" aria-labelledby="noc-h">
     <div class="u-noc-bg" aria-hidden="true"></div>
     <div class="u-noc-h"><div><span class="u-live ${live[0]}"><i></i>${live[1]}</span><h2 id="noc-h">Salle de supervision</h2></div>
