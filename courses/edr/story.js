@@ -65,6 +65,26 @@
           { try: true },
         ),
         say(
+          'Signature ou comportement : deux façons de repérer le danger',
+          '<p>Un antivirus classique travaille comme un vigile avec un classeur de photos de voleurs connus. Chaque fichier a une <b>empreinte</b> (un <i>hash</i>, sa « photo » calculée à partir de son contenu) : si elle figure dans la liste des <b>signatures</b> malveillantes, le fichier est bloqué. Rapide et fiable… pour ce qui est déjà connu.</p>' +
+            '<p>Ce matin, aucune photo ne correspondait : <code>WINWORD.EXE</code> et <code>powershell.exe</code> sont d’honnêtes outils Windows. Ce qui cloche, c’est leur <b>comportement</b> : Word n’a aucune raison de lancer un interpréteur caché qui appelle Internet. La <b>détection comportementale</b> regarde les actes, pas les visages.</p>',
+        ),
+        game(
+          'sort',
+          'Signature ou comportement ?',
+          'Pour chaque cas vécu chez Aurora, quelle méthode le repère ?',
+          {
+            cats: ['Signature (empreinte connue)', 'Comportement (enchaînement anormal)'],
+            items: [
+              ['Un fichier facture.exe dont l’empreinte figure dans la liste des maliciels connus', 0, 'L’empreinte est déjà fichée : une simple comparaison suffit.'],
+              ['Word lance powershell.exe en fenêtre cachée sur le poste de Thomas', 1, 'Deux binaires légitimes, aucune empreinte suspecte : seule la relation parent → enfant est anormale.'],
+              ['Un ancien virus de clé USB recopié tel quel sur un poste du stade', 0, 'Un fichier connu et inchangé est reconnu par sa signature.'],
+              ['Un compte de caisse se met à lire la mémoire du processus qui garde les mots de passe', 1, 'Aucun fichier nouveau : c’est l’action elle-même qui trahit l’attaque.'],
+              ['Le même rançongiciel, recompilé hier : son empreinte est inédite, mais il chiffre 300 fichiers en 10 secondes', 1, 'Recompiler change l’empreinte, pas la méthode : le chiffrement en rafale se voit au comportement.'],
+            ],
+          },
+        ),
+        say(
           'AV vs EDR vs XDR : trois niveaux de visibilité',
           '<p>Dans les offres de sécurité, trois sigles reviennent sans cesse. Ils ne se remplacent pas : ils s’empilent.</p>' +
             '<div class="idgrid">' +
@@ -86,6 +106,12 @@
               ['Réduire durablement la surface d’attaque avant toute alerte', 'Durcissement (CIS / ANSSI / ASR / WDAC)'],
             ],
           },
+        ),
+        say(
+          'Le capteur et sa télémétrie',
+          '<p>Pour voir les comportements, l’EDR installe sur chaque poste un <b>capteur</b> : un agent discret qui note tout ce qui se passe. Chez Defender for Endpoint, c’est le service Windows <code>Sense</code>.</p>' +
+            '<p>Ce qu’il envoie en continu au portail s’appelle la <b>télémétrie</b> : chaque processus créé (et qui l’a lancé), chaque connexion réseau, chaque fichier écrit, chaque clé de registre modifiée. Il émet aussi une <b>pulsation</b> régulière, un « je suis vivant ».</p>' +
+            '<div class="tip">Un capteur qui se tait, c’est une caméra de surveillance débranchée : l’appareil figure toujours dans l’inventaire, mais le portail ne sait plus rien de lui. Va le constater sur <code>ADM-QL01</code>.</div>',
         ),
         explore(
           'edr-1',
@@ -145,7 +171,7 @@
           '<p>Avant de déployer un rançongiciel, les attaquants cherchent presque toujours à neutraliser la prévention locale : désactiver la protection temps réel, ajouter <code>C:\\</code> ou <code>C:\\Users</code> en exclusion antivirus, ou arrêter le service de collecte.</p>' +
             '<p>Deux contrôles sont donc non négociables dès le premier jour :</p>' +
             '<ol class="must"><li><b>La santé du capteur</b> : un poste qui ne transmet plus depuis 90 minutes passe en statut <i>Inconnu</i>. Aucune décision de conformité n’est fiable tant que la télémétrie n’est pas rétablie.</li>' +
-            '<li><b>La protection contre la falsification (Tamper Protection)</b> : elle empêche toute modification locale (même administrateur) des paramètres critiques de Defender. Elle se règle depuis le portail Defender (fonctionnalités avancées) ou Intune, jamais par <code>Set-MpPreference</code>.</li></ol>',
+            '<li><b>La protection contre la falsification (Tamper Protection)</b> : elle empêche toute modification locale (même administrateur) des paramètres critiques de Defender. La tentative est simplement ignorée, souvent sans aucun message : seule la relecture de l’état effectif le montre. Elle se règle depuis le portail Defender (fonctionnalités avancées) ou Intune, jamais par <code>Set-MpPreference</code>.</li></ol>',
         ),
         say(
           'Les exclusions : l’angle mort le plus fréquent en audit',
@@ -171,7 +197,8 @@
         ),
         say(
           'Protection fournie par le cloud (MAPS) et âge des signatures',
-          '<p>Un moteur local seul ne suffit pas face aux variantes inédites (<i>polymorphisme</i>). La <b>protection fournie par le cloud</b> (<code>MAPSReporting = 2</code>) interroge la réputation en temps réel, tandis que le contrôle de l’âge des signatures (<code>AntivirusSignatureAge ≤ 1 jour</code>) évite qu’un poste isolé ou mal synchronisé ne reste vulnérable.</p>',
+          '<p>Un moteur local seul ne suffit pas face aux variantes inédites (<i>polymorphisme</i> : le même maliciel qui change d’empreinte à chaque copie). La <b>protection fournie par le cloud</b> (service MAPS, <i>Microsoft Active Protection Service</i>, réglé par <code>MAPSReporting = 2</code>) interroge la réputation d’un fichier inconnu en temps réel.</p>' +
+            '<p>Microsoft appelle ses fichiers de signatures les <b>renseignements de sécurité</b> (<i>security intelligence</i>) ; ils arrivent par Windows Update, WSUS ou un partage. <code>Get-MpComputerStatus</code> donne leur âge en jours (<code>AntivirusSignatureAge</code>) : chez Aurora, la cible est <b>24 heures au plus</b>, et <code>Update-MpSignature</code> force une mise à jour.</p>',
         ),
         quiz(
           "Sur ADM-QL01, Get-MpComputerStatus indique AntivirusSignatureAge = 3. Que dois-tu en conclure ?",
@@ -182,6 +209,21 @@
           ],
           2,
           "Trois jours de retard exposent le poste aux campagnes récentes ; la cible Aurora est de moins de 24 heures. La protection cloud complète les signatures locales mais ne les remplace pas. Et l’âge ne prouve pas que <code>wuauserv</code> est en cause : les renseignements peuvent venir de WSUS, d’un partage ou du canal Microsoft. Ici, c’est l’appareil qui ne communiquait plus.",
+        ),
+        explore(
+          'edr-1',
+          'edr',
+          'Visite guidée de la page d’un appareil',
+          'Dans <b>Ressources → Appareils → ADM-QL01</b>, chaque onglet a son rôle : <b>Chronologie</b> (la télémétrie reçue), <b>Recommandations de sécurité</b> (chaque écart avec un bouton <b>Corriger</b>), <b>Conformité aux bases de référence</b> (le poste comparé à une liste de contrôles, le profil <b>Aurora · Socle</b> : tu la détailleras au chapitre 7 ; <b>Lancer l’évaluation</b> fige une mesure datée), <b>Configuration de sécurité</b> (les exclusions, avec <b>Supprimer</b>). La protection contre la falsification se trouve dans <b>Paramètres → Fonctionnalités avancées</b>. Commence par le plus urgent : redonne la parole au capteur.',
+          {
+            t: 'Cliquer sur « Resynchroniser le capteur » dans le bandeau de la page d’ADM-QL01',
+            c: (L) => !!(L.hosts['ADM-QL01'] && L.hosts['ADM-QL01'].settings.sensor === 'Actif'),
+          },
+        ),
+        say(
+          'Les mêmes gestes au terminal',
+          '<p>Tout ce que fait le portail se fait aussi en PowerShell sur <code>ADM-QL01</code> (sauf la protection contre la falsification) :</p>' +
+            '<pre class="cfgx"><span class="cm"># Capteur : l’état du service puis son démarrage</span>\nGet-Service -Name Sense\nStart-Service -Name Sense\n<span class="cm"># Signatures, puis exclusions (lire, puis retirer une par une)</span>\nUpdate-MpSignature\nGet-MpPreference | Select-Object ExclusionPath\nRemove-MpPreference -ExclusionPath C:\\Temp\n<span class="cm"># Mesure : HardeningKitty (outil libre) compare</span>\n<span class="cm"># le poste à une liste CSV de contrôles</span>\nInvoke-HardeningKitty -Mode Audit -FileFindingList C:\\Tools\\HardeningKitty\\lists\\finding_list_aurora_socle.csv</pre>',
         ),
         mission(
           'edr-1',
@@ -218,7 +260,7 @@
       scenes: [
         say(
           'Les 5 événements qui racontent presque toute une intrusion',
-          '<p>Sans journalisation structurée, une enquête post-incident ressemble à un puzzle sans pièces. Sur Windows, deux sources complémentaires fournissent le socle de télémétrie :</p>' +
+          '<p>Sans journalisation structurée, une enquête post-incident ressemble à un puzzle sans pièces. Sur Windows, deux sources complémentaires fournissent le socle de télémétrie : le journal <b>Security</b> natif de Windows et <b>Sysmon</b> (<i>System Monitor</i>), un service gratuit de la suite Microsoft Sysinternals qui écrit des événements bien plus détaillés. Chaque type d’événement porte un numéro, l’<b>Event ID</b> :</p>' +
             '<div class="idgrid">' +
             '<div><b>Security 4688 &amp; Sysmon 1</b><span>Création de processus : image, PID, parent, compte utilisateur, et (avec Sysmon) empreinte de hachage et <code>ProcessGuid</code> unique.</span></div>' +
             '<div><b>Sysmon 3 &amp; Sysmon 22</b><span>Connexions réseau sortantes (IP, port, processus initiateur) et résolutions DNS associées.</span></div>' +
@@ -261,9 +303,9 @@
           'edr-2',
           'edr',
           'Explorer la chronologie d’un appareil',
-          'Ouvre un appareil (par exemple <code>COM-TH01</code>), onglet <b>Chronologie</b>, et clique sur un événement pour inspecter ses détails et l’arborescence de son processus. Le <b>Repérage avancé</b> permet la même inspection en KQL.',
+          'Ouvre un appareil (par exemple <code>COM-TH01</code>), onglet <b>Chronologie</b>, et clique sur un événement pour inspecter ses détails : son processus, et le processus parent qui l’a lancé. Au chapitre 3, tu interrogeras la même télémétrie par requêtes dans le <b>Repérage avancé</b>.',
           {
-            t: 'Sélectionner un événement dans une chronologie ou un résultat de repérage avancé',
+            t: 'Sélectionner un événement dans la chronologie d’un appareil',
             c: (L) => Object.keys(L.seen || {}).some((k) => k.startsWith('ligne')),
           },
         ),
@@ -306,12 +348,13 @@
       id: 'c3',
       name: 'Chapitre 3',
       title: 'Règles de détection et matrice MITRE ATT&CK',
-      mins: 20,
+      mins: 30,
       pitch: 'Comprendre comment une règle comportementale corrèle des événements et s’ancre dans MITRE ATT&CK.',
       learn: [
         'Lire une technique MITRE ATT&CK (tactique, technique, sous-technique)',
         'Concevoir une règle de corrélation comportementale avec fenêtre temporelle',
         'Évaluer la qualité d’une règle (vrais positifs, faux positifs, couverture)',
+        'Chasser un indicateur de compromission en KQL (where, project, summarize)',
       ],
       scenes: [
         say(
@@ -321,6 +364,7 @@
             '<div><b>T1059.001 — PowerShell</b><span>Tactique : Exécution. Utilisation de PowerShell pour exécuter des scripts ou commandes, souvent en mémoire.</span></div>' +
             '<div><b>T1059.003 — Windows Command Shell</b><span>Tactique : Exécution. Détournement de <code>cmd.exe</code> pour lancer des commandes système.</span></div>' +
             '<div><b>T1547.001 — Clés Run / Dossier Démarrage</b><span>Tactique : Persistance. Ajout d’une entrée de registre pour relancer un programme à chaque ouverture de session.</span></div>' +
+            '<div><b>T1003.001 — Mémoire de LSASS</b><span>Tactique : Accès aux identifiants. Lecture de la mémoire de <code>lsass.exe</code>, le processus Windows qui garde les secrets de connexion des utilisateurs (tu le protégeras au chapitre 8).</span></div>' +
             '</div>',
         ),
         quiz(
@@ -328,18 +372,11 @@
           [
             "R31 remonte davantage d’alertes que R17, car la condition réseau s’ajoute aux cas déjà couverts",
             "Aucune différence en pratique : la fenêtre de 60 s est si large que les deux règles se recouvrent",
-            "R31 produit moins de faux positifs car elle corrèle deux signaux, mais elle rate une exécution purement locale",
+            "R31 sonne moins souvent à tort car elle exige deux signaux, mais elle rate une exécution purement locale",
           ],
           2,
           "C’est le compromis de l’ingénierie de détection : ajouter une condition restreint la règle. Tout ce que voit R31 est aussi vu par R17, jamais l’inverse : elle ne peut pas remonter davantage. La fenêtre ne rend pas les règles équivalentes : un PowerShell lancé par Office sans aucune connexion réseau déclenche R17 mais pas R31.",
           { try: true },
-        ),
-        say(
-          'Anatomie d’une règle EDR chez Aurora',
-          '<p>Dans Defender, une <b>règle de détection personnalisée</b> est une requête KQL planifiée. Chez Aurora, chacune repose sur trois éléments :</p>' +
-            '<ol class="must"><li><b>Le motif comportemental</b> : par exemple un parent Office (<code>WINWORD.EXE</code> ou <code>EXCEL.EXE</code>) créant un enfant <code>powershell.exe</code>.</li>' +
-            '<li><b>La fenêtre de corrélation</b> : pour <code>R31</code>, le délai maximal (en secondes) entre la création du processus et sa connexion réseau sortante (ID 3) portant le même <code>ProcessGuid</code>.</li>' +
-            '<li><b>Le rejeu historique (backtesting)</b> : avant de publier une modification de règle, on la rejoue sur la télémétrie passée pour vérifier qu’elle continue de déclencher sur les vrais incidents (témoins positifs) sans noyer le SOC.</li></ol>',
         ),
         game(
           'match',
@@ -353,6 +390,73 @@
               ['Extraction de secrets en mémoire de LSASS', 'T1003.001 — LSASS Memory'],
             ],
           },
+        ),
+        say(
+          'Quatre verdicts possibles pour une règle',
+          '<p>Une règle de détection, c’est un détecteur de fumée : il peut sonner ou se taire, et il peut avoir raison ou tort. Les analystes du <b>SOC</b> (<i>Security Operations Center</i>, l’équipe qui surveille les alertes) parlent ainsi :</p>' +
+            '<div class="idgrid">' +
+            '<div><b>Vrai positif</b><span>Ça sonne, et il y a bien le feu : <code>R17</code> alerte sur <code>Invitation.docm</code> chez Thomas.</span></div>' +
+            '<div><b>Faux positif</b><span>Ça sonne pour un toast grillé : la règle se trompe sur une activité sans danger. Trop de faux positifs, et le SOC finit par ne plus écouter.</span></div>' +
+            '<div><b>Faux négatif</b><span>Le feu prend en silence : l’attaque a lieu, aucune alerte. C’est le pire des quatre.</span></div>' +
+            '<div><b>Vrai négatif</b><span>Rien ne se passe, rien ne sonne : le cas normal, invisible.</span></div>' +
+            '</div>',
+        ),
+        game(
+          'sort',
+          'Rendre son verdict',
+          'Classe chaque situation selon le verdict de la règle concernée.',
+          {
+            cats: ['Vrai positif', 'Faux positif', 'Faux négatif'],
+            items: [
+              ['Sur COM-TH01, Invitation.docm lance un PowerShell masqué et R17 lève une alerte', 0, 'Il y a bien une attaque et la règle l’a vue.'],
+              ['Une règle « tout processus qui lance cmd.exe » alerte sur le script de connexion du siège, déployé par l’IT', 1, 'Rien de malveillant : la règle est trop large et sonne à tort.'],
+              ['Sur BIL-08, PowerShell contacte 192.0.2.44 après 9 secondes, mais la règle n’attend que 5 secondes : aucune alerte', 2, 'L’attaque est réelle et la règle reste muette : c’est un faux négatif, le plus dangereux.'],
+              ['Un webshell sur web01 lance cmd.exe /c whoami et la règle « serveur web → cmd.exe » sonne', 0, 'Le comportement est hostile et il est détecté.'],
+              ['Une règle sur le nom « invoice*.exe » alerte sur le logiciel de facturation officiel installé par l’IT', 1, 'Un nom de fichier ne prouve rien : la règle se trompe sur un outil légitime.'],
+            ],
+          },
+        ),
+        say(
+          'Indicateurs de compromission et pyramide de la douleur',
+          '<p>Après l’incident de COM-TH01, tu disposes de traces concrètes : l’adresse <code>192.0.2.44</code>, le domaine <code>invitation.example</code>, l’empreinte du fichier <code>Invitation.docm</code>. Ce sont des <b>indicateurs de compromission</b> (<b>IoC</b>, <i>Indicators of Compromise</i>) : des éléments observables qui signalent qu’une machine a été touchée. On les cherche sur tout le parc pour trouver les autres victimes.</p>' +
+            '<p>Mais un IoC se change facilement. La <b>pyramide de la douleur</b> classe ce que tu peux détecter selon ce qu’il en coûte à l’attaquant d’en changer : tout en bas l’empreinte (gratuit), tout en haut ses <b>TTP</b> (<i>Tactics, Techniques and Procedures</i>, sa méthode, décrite par MITRE ATT&amp;CK).</p>',
+        ),
+        game(
+          'order',
+          'Gravir la pyramide de la douleur',
+          'Range ces indicateurs du plus facile à changer pour l’attaquant (en haut de la liste) au plus coûteux.',
+          {
+            items: [
+              'Empreinte (hash) du fichier : une recompilation suffit à la changer',
+              'Adresse IP du serveur : il en loue une autre en une minute',
+              'Nom de domaine : un nouveau domaine s’achète en quelques minutes',
+              'Outil d’attaque : il faut en écrire ou en acheter un autre',
+              'Comportement (TTP) : toute la méthode d’intrusion est à réinventer',
+            ],
+          },
+        ),
+        say(
+          'Chasser dans la télémétrie avec KQL',
+          '<p>Chercher un IoC sur tout le parc, c’est la <b>chasse</b> (<i>threat hunting</i>) : on interroge soi-même la télémétrie au lieu d’attendre une alerte. Dans Defender, cela se fait dans <b>Repérage → Repérage avancé</b>, avec le langage <b>KQL</b> (<i>Kusto Query Language</i>). On part d’une table (<code>DeviceNetworkEvents</code> pour le réseau, <code>DeviceProcessEvents</code> pour les processus) et chaque <code>|</code> fait passer les lignes à l’opérateur suivant :</p>' +
+            '<pre class="cfgx">DeviceNetworkEvents\n<span class="cm">// where : ne garde que les lignes qui vérifient la condition</span>\n| <span class="ch">where</span> RemoteIP == "192.0.2.44"\n<span class="cm">// project : ne garde que ces colonnes</span>\n| <span class="ch">project</span> Timestamp, DeviceName, RemotePort\n\nDeviceNetworkEvents\n| where RemoteIP == "192.0.2.44"\n<span class="cm">// summarize : compte les lignes par appareil</span>\n| <span class="ch">summarize</span> count() by DeviceName</pre>' +
+            '<p>Pour les comparaisons : <code>==</code> (égal, sensible à la casse), <code>=~</code> (égal sans tenir compte des majuscules), <code>and</code> pour combiner deux conditions.</p>',
+        ),
+        explore(
+          'edr-3',
+          'edr',
+          'Chasser l’IoC 192.0.2.44 sur tout le parc',
+          'Ouvre <b>Repérage → Repérage avancé</b>, choisis la requête <b>Connexions vers 192.0.2.44</b>, puis remplace sa dernière ligne <code>| project …</code> par <code>| summarize count() by DeviceName</code> et clique sur <b>Exécuter la requête</b>. Combien d’appareils ont tenté de joindre l’adresse ?',
+          {
+            t: 'Exécuter une requête KQL qui utilise summarize',
+            c: (L) => (L.ev || []).some((e) => e.k === 'chasse' && e.sum),
+          },
+        ),
+        say(
+          'Anatomie d’une règle EDR chez Aurora',
+          '<p>Dans Defender, une <b>règle de détection personnalisée</b> est une requête KQL planifiée. Chez Aurora, chacune repose sur trois éléments :</p>' +
+            '<ol class="must"><li><b>Le motif comportemental</b> : par exemple un parent Office (<code>WINWORD.EXE</code> ou <code>EXCEL.EXE</code>) créant un enfant <code>powershell.exe</code>.</li>' +
+            '<li><b>La fenêtre de corrélation</b> : pour <code>R31</code>, le délai maximal (en secondes) entre la création du processus et sa connexion réseau sortante (ID 3) portant le même <code>ProcessGuid</code>.</li>' +
+            '<li><b>Le rejeu historique (backtesting)</b> : avant de publier une modification de règle, on la rejoue sur la télémétrie passée pour vérifier qu’elle continue de déclencher sur les vrais incidents (témoins positifs) sans noyer le SOC.</li></ol>',
         ),
         game(
           'pick',
@@ -383,14 +487,11 @@
             ],
           },
         ),
-        say(
-          'Pyramide de la douleur : pourquoi détecter les comportements',
-          '<p>Bloquer une adresse IP ou un hash SHA-256 ne coûte que quelques secondes à contourner pour un attaquant. À l’inverse, détecter une <b>TTP</b> (<i>Tactics, Techniques and Procedures</i>) comme « Office → interpréteur → connexion sortante » oblige l’attaquant à réécrire toute sa chaîne d’intrusion.</p>',
-        ),
         recap([
           'MITRE ATT&CK standardise la description des comportements adverses (Tactique → Technique → Sous-technique).',
           'Une règle de corrélation combine plusieurs signaux (ex. processus + réseau) dans une fenêtre temporelle mesurée.',
           'Tout réglage de règle doit être validé par rejeu historique avant publication pour préserver les témoins positifs.',
+          'Un IoC (IP, domaine, empreinte) se chasse en KQL sur tout le parc, mais détecter les TTP coûte bien plus cher à l’attaquant.',
         ]),
       ],
       cards: [
@@ -399,6 +500,8 @@
         ['Qu’est-ce que le rejeu (backtesting) d’une règle de détection ?', 'L’évaluation d’une règle sur la télémétrie historique avant sa publication pour mesurer son bruit et vérifier qu’elle détecte toujours les témoins positifs.'],
         ['Quel est le risque d’une fenêtre de corrélation trop courte ?', 'Manquer l’enchaînement entre le lancement d’un processus et son action suivante (faux négatif).'],
         ['Pourquoi ne faut-il pas se fier uniquement aux indicateurs statiques (hash, IP) ?', 'Parce qu’un attaquant change de hash ou d’IP en quelques secondes (pyramide de la douleur), alors que les comportements (TTP) sont beaucoup plus coûteux à modifier.'],
+        ['Qu’est-ce qu’un indicateur de compromission (IoC) ?', 'Un élément observable qui signale qu’une machine a été touchée : adresse IP, nom de domaine, empreinte de fichier, clé de registre. On le chasse ensuite sur tout le parc.'],
+        ['Que font les opérateurs KQL where, project et summarize ?', 'where filtre les lignes selon une condition, project ne garde que certaines colonnes, summarize agrège (ex. summarize count() by DeviceName compte les lignes par appareil).'],
       ],
     },
 
@@ -433,6 +536,24 @@
           'Inspecteur d’arbre de processus',
           'Repère le nœud déterminant dans chaque arbre de processus du parc Aurora.',
           {},
+        ),
+        say(
+          'Alerte, incident et verdict',
+          '<p>Ce matin, la règle <code>R17</code> a levé l’<b>alerte</b> <code>A17</code> : une détection, sur un appareil, par une règle. Si la même attaque déclenche aussi une alerte réseau ou une alerte de messagerie, Defender les regroupe dans un <b>incident</b> (ici l’incident 1417, suivi chez Aurora sous le ticket <code>INC-417</code>) : le dossier complet de l’attaque.</p>' +
+            '<p>Le volet <b>Gérer l’alerte</b> sert à l’affecter, à changer son <b>état</b> (Nouveau, En cours, Résolu) et à rendre une <b>classification</b> : <b>Vrai positif</b> (menace réelle), <b>Informatif, activité attendue</b> (la règle a vu juste, mais c’est une action autorisée), ou <b>Faux positif</b> (la règle s’est trompée). On y ajoute la technique MITRE et un commentaire.</p>',
+        ),
+        game(
+          'match',
+          'Quelle classification pour quelle alerte ?',
+          'Associe chaque situation du parc Aurora à la classification ou à l’état qui lui convient.',
+          {
+            pairs: [
+              ['A17 : Invitation.docm lance un PowerShell masqué vers 192.0.2.44', 'Vrai positif'],
+              ['A21 : Ventes.xlsm signé Aurora BI lance PowerShell, changement CHG-221 confirmé', 'Informatif, activité attendue'],
+              ['Une règle confond l’outil d’inventaire officiel avec un maliciel', 'Faux positif'],
+              ['A24 : mise à jour signée, mais la confirmation de Hugo n’est pas encore arrivée', 'À vérifier (pas encore de classification)'],
+            ],
+          },
         ),
         quiz(
           "Sur BIL-07, EXCEL.EXE lance powershell.exe (alerte A21). Quel élément te permet de distinguer cette activité de l’incident A17 sur COM-TH01 ?",
@@ -516,8 +637,8 @@
         game(
           'edrTriage',
           'Décisions de triage et de confinement',
-          'Choisis la bonne posture opérationnelle face à trois alertes du parc Aurora.',
-          {},
+          'Choisis la bonne posture opérationnelle face à deux alertes du parc Aurora.',
+          { only: [0, 2] },
         ),
         quiz(
           "Pourquoi Aurora exige-t-elle la référence du ticket (ex. INC-417) dans le commentaire de chaque action de réponse (isolement, réponse en direct) ?",
@@ -569,7 +690,7 @@
         say(
           'La fatigue d’alerte : l’ennemi silencieux du SOC',
           '<p>Un SOC noyé sous 200 alertes répétitives par jour finit par cliquer sur « Fermer » par réflexe — et rate le vrai incident caché au milieu. Pourtant, la pire réponse à un faux positif est de <b>désactiver la règle</b> ou d’exclure <code>powershell.exe</code> partout.</p>' +
-            '<p>La bonne ingénierie de détection repose sur des <b>exceptions chirurgicales</b> :</p>' +
+            '<p>La bonne ingénierie de détection repose sur des <b>exceptions chirurgicales</b>, que Defender appelle des <b>règles d’ajustement des alertes</b> (<b>Paramètres → Ajustement des alertes</b>) :</p>' +
             '<ol class="must"><li><b>Périmètre minimal</b> : un poste précis (<code>BIL-07</code>), un parent précis (<code>EXCEL.EXE</code>), un document précis (<code>Ventes.xlsm</code>) et un signataire vérifié (<code>Aurora BI</code>).</li>' +
             '<li><b>Durée bornée</b> : une date d’expiration obligatoire (7 jours max chez Aurora) qui force une revue ou une correction définitive côté métier.</li>' +
             '<li><b>Journalisation maintenue</b> : l’alerte est supprimée par l’ajustement, mais l’événement reste dans la télémétrie (<i>Journal seul</i>) au lieu de disparaître.</li></ol>',
@@ -675,14 +796,15 @@
       scenes: [
         say(
           'Pourquoi s’appuyer sur CIS Benchmarks et les guides ANSSI ?',
-          '<p>Durcir un poste Windows au hasard crée des pannes imprévisibles et laisse des brèches oubliées. Les <b>CIS Benchmarks</b> (niveaux 1 et 2) et les <b>guides de l’ANSSI</b> proposent des référentiels éprouvés, priorisés par rapport bénéfice/risque.</p>' +
+          '<p>Durcir un poste Windows au hasard crée des pannes imprévisibles et laisse des brèches oubliées. Deux référentiels font foi : les <b>CIS Benchmarks</b>, publiés par le <i>Center for Internet Security</i> (une association américaine), en deux niveaux (Level 1 et Level 2), et les <b>guides de l’ANSSI</b> (<i>Agence nationale de la sécurité des systèmes d’information</i>, l’autorité française). Ils listent, réglage par réglage, quoi configurer et pourquoi, priorisés par rapport bénéfice/risque. Aurora en tire deux profils :</p>' +
             '<div class="duo"><div><h4>Profil Socle (≈ CIS Level 1)</h4><p>Hygiène indispensable sur 100 % du parc, faible impact métier : capteur EDR, Defender + Tamper, Sysmon/4688, BitLocker + séquestre, pare-feu 3 profils, LSA Protection, verrouillage 10 min, correctifs.</p></div>' +
-            '<div><h4>Profil Renforcé (≈ CIS Level 2)</h4><p>Défense en profondeur pour postes sensibles et administration : Credential Guard, signature SMB requise, règles ASR en blocage, AppLocker, WDAC et exercice de restauration validé.</p></div></div>',
+            '<div><h4>Profil Renforcé (≈ CIS Level 2)</h4><p>Défense en profondeur pour postes sensibles et administration : Credential Guard, signature SMB requise, règles ASR en blocage, AppLocker, WDAC et exercice de restauration validé.</p></div></div>' +
+            '<div class="tip">Protection LSA et Credential Guard (chapitre 8), ASR, AppLocker et WDAC (chapitre 9) arrivent bientôt : retiens seulement ici dans quel profil chacun tombe.</div>',
         ),
         say(
           'BitLocker, séquestre externe et pare-feu multi-profils',
           '<p>Trois erreurs classiques reviennent dans presque tous les audits de postes :</p>' +
-            '<ol class="must"><li><b>Confondre volume chiffré et volume protégé</b> : un disque peut afficher <code>EncryptionPercentage: 100</code> tout en ayant <code>ProtectionStatus: Off</code> (protection suspendue). La confidentialité hors tension exige des protecteurs actifs (TPM + clé de récupération).</li>' +
+            '<ol class="must"><li><b>Confondre volume chiffré et volume protégé</b> : un disque peut afficher <code>EncryptionPercentage: 100</code> tout en ayant <code>ProtectionStatus: Off</code> (protection suspendue : le temps d’une maintenance, la clé est laissée en clair sur le disque, et n’importe qui peut le lire). La confidentialité hors tension exige des protecteurs actifs (TPM + clé de récupération).</li>' +
             '<li><b>Activer BitLocker sans séquestre vérifié</b> : si la clé de récupération n’est pas vérifiée dans le coffre externe (AD / Entra ID / coffre Aurora), une mise à jour BIOS peut verrouiller définitivement le poste.</li>' +
             '<li><b>Oublier les profils Private et Public du pare-feu</b> : un portable commercial quitte le siège dès le lendemain ; seul un pare-feu actif sur les 3 profils le protège en déplacement.</li></ol>',
         ),
@@ -704,8 +826,33 @@
         game(
           'edrCis',
           'Prérequis et preuves de durcissement CIS',
-          'Identifie le prérequis ou la commande de vérification exacte pour chaque contrôle.',
-          {},
+          'Identifie le prérequis ou la vérification exacte pour chaque contrôle.',
+          {
+            rounds: [
+              {
+                title: 'Reprise de BitLocker sur ADM-QL01',
+                prompt: 'Le volume C: est chiffré à 100 % mais sa protection est suspendue. Quel prérequis dois-tu vérifier AVANT de reprendre BitLocker ?',
+                options: [
+                  'Vérifier que la clé de récupération est bien séquestrée hors du poste (Coffre / Entra / AD)',
+                  'Désactiver le pare-feu Windows pendant la reprise',
+                  'Supprimer le compte administrateur local',
+                ],
+                answer: 0,
+                explain: 'Sans séquestre externe vérifié, un changement matériel ou une mise à jour TPM/UEFI peut verrouiller définitivement le poste sans moyen de récupération.',
+              },
+              {
+                title: 'Pare-feu du portable de Thomas',
+                prompt: '<code>Get-NetFirewallProfile</code> affiche <code>Domain: True</code>, <code>Private: True</code>, <code>Public: False</code>. Thomas part demain en rendez-vous client. Que fais-tu ?',
+                options: [
+                  'Rien : le poste est joint au domaine, seul le profil Domain compte',
+                  'Activer le profil Public (Set-NetFirewallProfile -Profile Public -Enabled True) : c’est lui qui s’applique sur le Wi-Fi d’un hôtel ou d’une gare',
+                  'Désactiver le profil Private pour homogénéiser les trois profils',
+                ],
+                answer: 1,
+                explain: 'Hors du siège, Windows applique le profil Public : c’est justement là que le poste est le plus exposé. Les trois profils doivent être actifs.',
+              },
+            ],
+          },
         ),
         quiz(
           "Get-BitLockerVolume affiche VolumeStatus = FullyEncrypted, EncryptionPercentage = 100 et ProtectionStatus = Off. Le poste est-il protégé en cas de vol ?",
@@ -720,6 +867,12 @@
         say(
           'Mesurer et comparer dans le temps : la dérive de configuration',
           '<p>Un poste durci aujourd’hui peut dériver dans trois mois après une intervention de dépannage. C’est pourquoi on fige des <b>évaluations datées</b> (onglet <b>Conformité aux bases de référence</b> du portail, ou <code>Invoke-HardeningKitty -Mode Audit</code> au terminal) et on les compare dans l’<b>historique des évaluations</b> pour repérer immédiatement toute régression.</p>',
+        ),
+        say(
+          'Signature SMB ou chiffrement SMB : le sceau et l’enveloppe',
+          '<p>Quand <code>COM-TH01</code> ouvre un partage sur <code>srv-fic01</code>, les échanges passent par SMB. Deux protections différentes existent :</p>' +
+            '<div class="duo"><div><h4>Signature (le sceau de cire)</h4><p>Chaque paquet porte une preuve de son expéditeur : toute modification en route se voit. Elle déjoue le <b>relais NTLM</b>, où un attaquant intercepte une authentification pour la rejouer vers un autre serveur. Réglage client : <code>RequireSecuritySignature</code>. Le contenu reste lisible.</p></div>' +
+            '<div><h4>Chiffrement (l’enveloppe opaque)</h4><p>Le contenu devient illisible pour qui écoute le réseau : c’est la confidentialité. Il se règle à part, côté serveur (<code>EncryptData</code>).</p></div></div>',
         ),
         quiz(
           "Quelle est la différence entre la signature SMB cliente requise et le chiffrement SMB ?",
@@ -844,7 +997,7 @@
       id: 'c9',
       name: 'Chapitre 9',
       title: 'Réduction de surface : règles ASR, AppLocker et WDAC',
-      mins: 25,
+      mins: 30,
       pitch: 'Bloquer proactivement les techniques d’exécution les plus utilisées (enfants Office, binaires et pilotes non approuvés).',
       learn: [
         'Comprendre le rôle des règles ASR (Attack Surface Reduction) et lire leurs Event IDs (1122 / 1121)',
@@ -852,19 +1005,30 @@
         'Expliquer pourquoi le mode Audit est obligatoire avant tout passage en blocage',
       ],
       scenes: [
+        quiz(
+          "La caisse CAISSE-02 ne doit faire tourner que trois logiciels : le système, la caisse et l’impression des tickets. À ton avis, quelle approche la protège le mieux ?",
+          [
+            "Tenir à jour la liste de tous les programmes interdits et bloquer ceux qui y figurent",
+            "N’autoriser que les trois logiciels prévus : tout le reste est refusé, même ce que personne n’a encore jamais vu",
+            "Compter uniquement sur l’antivirus, qui reconnaîtra tôt ou tard les programmes dangereux",
+          ],
+          1,
+          "C’est la logique de la liste d’autorisation : on décrit le peu qui est permis plutôt que l’infini de ce qui est interdit. Une liste d’interdits a toujours un train de retard, car un maliciel inédit n’y figure pas encore. L’antivirus, lui, ne reconnaît que ce qu’il connaît déjà : on l’a vu dès le prologue.",
+          { try: true },
+        ),
+        say(
+          'Contrôle des applications et réduction de la surface d’attaque',
+          '<p>La <b>surface d’attaque</b>, ce sont toutes les portes qu’un attaquant peut essayer : chaque programme exécutable, chaque macro, chaque pilote. La réduire, c’est fermer les portes inutiles <i>avant</i> toute alerte.</p>' +
+            '<p>Le <b>contrôle des applications</b> applique une <b>liste d’autorisation</b> : comme un videur avec la liste des invités, il laisse entrer ce qui est approuvé (par éditeur signataire, chemin ou empreinte) et refuse tout le reste. Plus besoin de reconnaître le maliciel : il n’est simplement pas sur la liste.</p>',
+        ),
         say(
           'Trois verrous complémentaires sur l’exécution',
-          '<p>Détecter <code>WINWORD.EXE → powershell.exe</code> après coup est utile ; l’empêcher d’exister est encore meilleur. Windows propose trois mécanismes complémentaires :</p>' +
+          '<p>Détecter <code>WINWORD.EXE → powershell.exe</code> après coup est utile ; l’empêcher d’exister est encore meilleur. Windows propose trois mécanismes complémentaires, chacun avec un mode <b>Audit</b> (il note ce qu’il <i>aurait</i> bloqué) et un mode <b>Blocage</b>, repérables à leur Event ID :</p>' +
             '<div class="idgrid">' +
-            '<div><b>Règles ASR (Defender)</b><span>Ciblent des comportements précis (ex. <code>D4F940AB-401B-4EFC-AADC-AD5F3C50688A</code> : bloquer les processus enfants Office). Audit : <b>1122</b> ; Blocage : <b>1121</b>.</span></div>' +
+            '<div><b>Règles ASR (<i>Attack Surface Reduction</i>, Defender)</b><span>Ciblent des comportements précis (ex. <code>D4F940AB-401B-4EFC-AADC-AD5F3C50688A</code> : bloquer les processus enfants Office). Audit : <b>1122</b> ; Blocage : <b>1121</b>.</span></div>' +
             '<div><b>AppLocker</b><span>Liste d’autorisation par utilisateur/groupe (exécutables, scripts, MSI) via le service <code>AppIDSvc</code>. Audit EXE : <b>8003</b> ; Blocage EXE : <b>8004</b>.</span></div>' +
             '<div><b>App Control for Business (WDAC)</b><span>Intégrité de code au niveau de l’appareil entier, incluant les <b>pilotes noyau</b>. Audit : <b>3076</b> ; Application : <b>3077</b>.</span></div>' +
             '</div>',
-        ),
-        say(
-          'Pourquoi commencer systématiquement en mode Audit ?',
-          '<p>Activer ASR, AppLocker ou WDAC directement en blocage sur un parc de 400 postes est la recette garantie d’une crise métier : un vieil export Excel, un outil de caisse ou un pilote d’imprimante non signé s’arrête brutalement.</p>' +
-            '<p>En mode <b>Audit</b>, le système laisse l’action s’exécuter mais journalise ce qu’il <i>aurait bloqué</i> (<code>1122</code> pour ASR, <code>8003</code> pour AppLocker, <code>3076</code> pour WDAC). On corrige alors la dépendance métier (ex. déplacer l’export dans un service dédié ou installer un pilote signé) avant de passer en blocage.</p>',
         ),
         game(
           'match',
@@ -878,6 +1042,11 @@
               ['Protection LSA (System — WinInit)', '12 (Démarrage protégé de LSASS)'],
             ],
           },
+        ),
+        say(
+          'Pourquoi commencer systématiquement en mode Audit ?',
+          '<p>Activer ASR, AppLocker ou WDAC directement en blocage sur un parc de 400 postes est la recette garantie d’une crise métier : un vieil export Excel, un outil de caisse ou un pilote d’imprimante non signé s’arrête brutalement.</p>' +
+            '<p>En mode <b>Audit</b>, le système laisse l’action s’exécuter mais journalise ce qu’il <i>aurait bloqué</i> (<code>1122</code> pour ASR, <code>8003</code> pour AppLocker, <code>3076</code> pour WDAC). On corrige alors la dépendance métier (ex. déplacer l’export dans un service dédié ou installer un pilote signé) avant de passer en blocage.</p>',
         ),
         quiz(
           "Quelle différence majeure distingue App Control for Business (WDAC) d’AppLocker ?",
@@ -902,6 +1071,19 @@
         say(
           'Dépendances techniques : Defender actif pour ASR, AppIDSvc pour AppLocker',
           '<p>Chaque verrou d’exécution a son propre prérequis système : les règles ASR exigent que le moteur Microsoft Defender soit actif en temps réel ; AppLocker exige le démarrage du service <code>AppIDSvc</code> ; WDAC exige un inventaire propre des politiques de base et des politiques supplémentaires.</p>',
+        ),
+        game(
+          'match',
+          'Lire le mode d’une règle ASR',
+          'Dans <code>Get-MpPreference</code>, deux tableaux vont par paires : <code>AttackSurfaceReductionRules_Ids</code> (le GUID de chaque règle) et <code>AttackSurfaceReductionRules_Actions</code> (son mode, à la même position). Le mode est un code chiffré. Associe chaque code à son effet.',
+          {
+            pairs: [
+              ['0', 'Désactivée : la règle ne fait rien'],
+              ['1', 'Bloquer : l’action est empêchée (événement 1121)'],
+              ['2', 'Audit : l’action passe, mais l’événement 1122 la note'],
+              ['6', 'Avertir : l’utilisateur peut passer outre après un message'],
+            ],
+          },
         ),
         quiz(
           "Dans Get-MpPreference, AttackSurfaceReductionRules_Ids contient le GUID de la règle « enfants Office » et AttackSurfaceReductionRules_Actions la valeur 2. Quel est le mode actif ?",

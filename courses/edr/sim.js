@@ -3064,6 +3064,7 @@
       .map(([, row]) => row)
       .sort((a, b) => (a.Timestamp < b.Timestamp ? 1 : -1));
     let count = null;
+    let summarized = false;
     for (const st of stages) {
       const m = st.match(/^(\w+)\s*(.*)$/);
       const op = m ? m[1].toLowerCase() : '';
@@ -3086,9 +3087,25 @@
         rows = rows.slice().sort((a, b) => (a[k] > b[k] ? dir : a[k] < b[k] ? -dir : 0));
       } else if (op === 'count') {
         count = rows.length;
-      } else throw kqlErr("Syntax error: the operator '" + op + "' is not supported in this lab (where, project, take, order by, count).");
+      } else if (op === 'summarize') {
+        // sous-ensemble : summarize [Nom =] count() [by Col1, Col2]
+        const mm = arg.match(/^(?:(\w+)\s*=\s*)?count\(\s*\)\s*(?:by\s+(.+))?$/i);
+        if (!mm) throw kqlErr("Syntax error: only 'summarize count() by <column>' is supported in this lab");
+        const name = mm[1] || 'count_';
+        const keys = mm[2] ? mm[2].split(',').map((x) => x.trim()).filter(Boolean) : [];
+        keys.forEach((c) => { if (!cols.includes(c)) throw kqlErr("Failed to resolve scalar expression named '" + c + "'"); });
+        const groups = new Map();
+        rows.forEach((r) => {
+          const k = JSON.stringify(keys.map((c) => r[c]));
+          if (!groups.has(k)) groups.set(k, Object.assign(Object.fromEntries(keys.map((c) => [c, r[c]])), { [name]: 0 }));
+          groups.get(k)[name]++;
+        });
+        rows = [...groups.values()];
+        cols = keys.concat(name);
+        summarized = true;
+      } else throw kqlErr("Syntax error: the operator '" + op + "' is not supported in this lab (where, project, summarize, take, order by, count).");
     }
-    ev(L, 'chasse', { table, n: rows.length });
+    ev(L, 'chasse', { table, n: rows.length, sum: summarized });
     if (count != null) return { table, cols: ['Count'], rows: [{ Count: count }], hits: rows };
     return { table, cols, rows, hits: rows };
   }

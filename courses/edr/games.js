@@ -47,12 +47,12 @@
         explain: 'La signature de script interne (<code>Aurora BI</code>) associée au classeur métier <code>Ventes.xlsm</code> et au ticket <code>CHG-221</code> permet de distinguer une activité autorisée d’un incident.',
       },
     ];
-    const rounds = opts.rounds || defaultRounds;
+    const rounds = opts.rounds || (opts.only ? defaultRounds.filter((_, i) => opts.only.includes(i)) : defaultRounds);
 
     K.rounds(
       el,
       rounds,
-      (round, done) => {
+      (body, round, done) => {
         const box = document.createElement('div');
         box.className = 'ed-game';
         box.innerHTML = `
@@ -69,9 +69,7 @@
               )
               .join('')}
           </div>
-          <div class="ed-game-fb-slot" aria-live="polite"></div>
         `;
-        const slot = box.querySelector('.ed-game-fb-slot');
         box.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-idx]');
           if (!btn || box.dataset.locked) return;
@@ -80,13 +78,12 @@
           btn.classList.add(ok ? 'is-ok' : 'is-ko');
           if (ok) {
             box.dataset.locked = '1';
-            K.fb(slot, true, round.explain);
-            done(true);
+            done(true, round.explain);
           } else {
-            K.fb(slot, false, 'Ce nœud fait partie du fonctionnement normal ou ne suffit pas seul. Regarde le couple parent → enfant et les arguments.');
+            K.fb(el, false, 'Ce nœud fait partie du fonctionnement normal ou ne suffit pas seul. Regarde le couple parent → enfant et les arguments.');
           }
         });
-        return box;
+        body.appendChild(box);
       },
       solve,
       opts.intro,
@@ -135,12 +132,12 @@
         explain: 'Un triage rigoureux ne clôture jamais une alerte sans preuve vérifiée, et n’isole pas un poste de support sans indice hostile établi.',
       },
     ];
-    const rounds = opts.rounds || defaultRounds;
+    const rounds = opts.rounds || (opts.only ? defaultRounds.filter((_, i) => opts.only.includes(i)) : defaultRounds);
 
     K.rounds(
       el,
       rounds,
-      (round, done) => {
+      (body, round, done) => {
         const box = document.createElement('div');
         box.className = 'ed-game';
         box.innerHTML = `
@@ -152,9 +149,7 @@
               .map((o, i) => `<button type="button" class="ed-game-node" data-idx="${i}">${esc(o)}</button>`)
               .join('')}
           </div>
-          <div class="ed-game-fb-slot" aria-live="polite"></div>
         `;
-        const slot = box.querySelector('.ed-game-fb-slot');
         box.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-idx]');
           if (!btn || box.dataset.locked) return;
@@ -163,13 +158,12 @@
           btn.classList.add(ok ? 'is-ok' : 'is-ko');
           if (ok) {
             box.dataset.locked = '1';
-            K.fb(slot, true, round.explain);
-            done(true);
+            done(true, round.explain);
           } else {
-            K.fb(slot, false, 'Réévalue le risque opérationnel et la préservation des preuves avant de choisir.');
+            K.fb(el, false, 'Réévalue le risque opérationnel et la préservation des preuves avant de choisir.');
           }
         });
-        return box;
+        body.appendChild(box);
       },
       solve,
       opts.intro,
@@ -225,7 +219,7 @@
             <button type="button" class="ed-btn ed-btn-ok" data-ans="keep">Maintenir (ciblée)</button>
           </div>
         </div>
-        <div class="ed-game-fb-slot" aria-live="polite"></div>
+        <div class="ed-game-fb-slot" aria-live="polite"><div class="gfb"></div></div>
       </div>`;
       const slot = el.querySelector('.ed-game-fb-slot');
       el.querySelectorAll('[data-ans]').forEach((b) => {
@@ -292,12 +286,12 @@
         explain: '<code>SecurityServicesConfigured</code> indique ce qui est demandé, mais seul <code>SecurityServicesRunning</code> contenant <code>1</code> prouve que Credential Guard est actif.',
       },
     ];
-    const rounds = opts.rounds || defaultRounds;
+    const rounds = opts.rounds || (opts.only ? defaultRounds.filter((_, i) => opts.only.includes(i)) : defaultRounds);
 
     K.rounds(
       el,
       rounds,
-      (round, done) => {
+      (body, round, done) => {
         const box = document.createElement('div');
         box.className = 'ed-game';
         box.innerHTML = `
@@ -308,9 +302,7 @@
               .map((o, i) => `<button type="button" class="ed-game-node" data-idx="${i}">${esc(o)}</button>`)
               .join('')}
           </div>
-          <div class="ed-game-fb-slot" aria-live="polite"></div>
         `;
-        const slot = box.querySelector('.ed-game-fb-slot');
         box.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-idx]');
           if (!btn || box.dataset.locked) return;
@@ -319,13 +311,12 @@
           btn.classList.add(ok ? 'is-ok' : 'is-ko');
           if (ok) {
             box.dataset.locked = '1';
-            K.fb(slot, true, round.explain);
-            done(true);
+            done(true, round.explain);
           } else {
-            K.fb(slot, false, 'Ce n’est pas le bon prérequis ou la bonne preuve technique.');
+            K.fb(el, false, 'Ce n’est pas le bon prérequis ou la bonne preuve technique.');
           }
         });
-        return box;
+        body.appendChild(box);
       },
       solve,
       opts.intro,
@@ -360,12 +351,12 @@
         explain: 'WDAC contrôle aussi les pilotes en mode noyau. Un pilote non approuvé bloquerait les caisses un jour de match : on installe la version signée, on reteste, puis on promeut.',
       },
     ];
-    const rounds = opts.rounds || defaultRounds;
+    const rounds = opts.rounds || (opts.only ? defaultRounds.filter((_, i) => opts.only.includes(i)) : defaultRounds);
 
     K.rounds(
       el,
       rounds,
-      (round, done) => {
+      (body, round, done) => {
         const box = document.createElement('div');
         box.className = 'ed-game';
         box.innerHTML = `
@@ -376,9 +367,7 @@
               .map((o, i) => `<button type="button" class="ed-game-node" data-idx="${i}">${esc(o)}</button>`)
               .join('')}
           </div>
-          <div class="ed-game-fb-slot" aria-live="polite"></div>
         `;
-        const slot = box.querySelector('.ed-game-fb-slot');
         box.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-idx]');
           if (!btn || box.dataset.locked) return;
@@ -387,13 +376,12 @@
           btn.classList.add(ok ? 'is-ok' : 'is-ko');
           if (ok) {
             box.dataset.locked = '1';
-            K.fb(slot, true, round.explain);
-            done(true);
+            done(true, round.explain);
           } else {
-            K.fb(slot, false, 'Une promotion sans recette validée ou un abandon global va à l’encontre du déploiement par anneaux.');
+            K.fb(el, false, 'Une promotion sans recette validée ou un abandon global va à l’encontre du déploiement par anneaux.');
           }
         });
-        return box;
+        body.appendChild(box);
       },
       solve,
       opts.intro,
