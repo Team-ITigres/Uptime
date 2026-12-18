@@ -1406,6 +1406,11 @@ body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minma
 }
 @keyframes chest-reward{from{opacity:0;transform:translateY(3px)}}
 
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  :root:not(.u-still) .u-pp-chestrow:not(.open) .u-pp-chest-lid{transition:transform 150ms var(--ease)}
+  :root:not(.u-still) .u-pp-chestrow:not(.open):hover .u-pp-chest-lid{transform:scaleY(.75)}
+}
+
 /* entrées et boucles : seulement si les animations sont permises */
 @media (prefers-reduced-motion:no-preference){
   :root:not(.u-still) .u-pp.anim .u-pp-hero>*{animation:rise .6s var(--ease) backwards}
