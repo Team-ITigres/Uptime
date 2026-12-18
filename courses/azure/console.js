@@ -214,6 +214,7 @@ AZ.mount = function (el, ctx) {
     else if (s === 'activity') V.ev('portal_activity', {});
     else if (s === 'policy') V.ev('portal_policy', { tab: parts[1] || 'assign' });
     else if (s === 'nsg') V.ev('portal_nsg', { id: dec(parts[1] || '') });
+    else if (s === 'vnet') V.ev('portal_vnet', { id: dec(parts[1] || ''), tab: parts[2] || 'overview' });
     else if (s === 'kv') V.ev('portal_kv', { name: parts[1] || null, tab: parts[2] || 'overview' });
     else if (s === 'vm') V.ev('portal_vm', { id: dec(parts[1] || ''), tab: parts[2] || 'overview' });
     else if (s === 'watcher') V.ev('portal_watcher', {});
