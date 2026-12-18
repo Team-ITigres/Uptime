@@ -53,19 +53,13 @@ U.views.profile = main => {
       <div class="u-prof-xp"><div class="u-bar"><i style="width:${(r.frac * 100).toFixed(1)}%"></i></div><span><b class="u-num">${U.num(P.xp)} XP</b>${r.next ? ` · encore ${U.num(r.nextAt - P.xp)} pour ${esc(r.next)}` : ' · rang maximal'}</span></div>
       <ol class="u-ranks">${S.RANKS.map((x, i) => `<li class="${i <= r.i ? 'y' : ''} ${i === r.i ? 'on' : ''}" title="${esc(x[0])} : ${U.num(x[1])} XP"><i></i><span>${esc(x[0])}</span></li>`).join('')}</ol></div>
   </header>
-
+  ${U.account ? U.account.profileHTML() : ''}
   <div class="u-kpis">${[['flame', S.streakNow(), 'jours de série', `record : ${P.streak.best || 0}`], ['layers', chDone, 'chapitres terminés', ''], ['terminal', labsDone, 'missions réussies', `${P.stats.cmds} commandes tapées`], ['memory', P.stats.rev, 'cartes révisées', `${Object.keys(P.cards).length} en mémoire`], ['target', P.stats.quizN ? U.pct(acc) : '—', 'réponses justes', `${P.stats.quizN} questions`], ['star', `${got}/${ach.length}`, 'succès', '']].map(([ic, v, l, s]) => `<div class="u-kpi">${U.icon(ic)}<b class="u-num">${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
 
   <div class="u-hgrid2 u-sec">
     <section class="u-card u-pad"><div class="u-cardh"><h2>Activité</h2><span class="mut">6 derniers mois</span></div>${calendar()}</section>
     <section class="u-card u-pad"><div class="u-cardh"><h2>Compétences</h2><span class="mut">par domaine</span></div>${radar(CAT.domains)}</section>
   </div>
-
-  <section class="u-sec"><div class="u-sech"><h2>Certifications visées</h2></div>
-    <div class="u-certs">${CAT.phases.filter(p => p.cert).map(p => { const f = M.phaseFrac(p.id); return `<div class="u-certc ${f >= 1 ? 'y' : ''}">${U.ring(f, 52, 4.5, '', U.icon('cert'))}<div><b>${esc(p.cert.name)}</b><span>${esc(p.cert.full)}</span><small>Phase ${p.n} · ${esc(p.when)} · ${U.pct(f)}</small></div></div>`; }).join('')}</div></section>
-
-  <section class="u-sec"><div class="u-sech"><h2>Succès</h2><span class="mut">${got} / ${ach.length}</span></div>
-    <div class="u-achs">${ach.map(a => `<div class="u-ach ${P.ach[a[0]] ? 'y' : ''}" title="${P.ach[a[0]] ? 'Débloqué le ' + new Date(P.ach[a[0]]).toLocaleDateString('fr-FR') : 'À débloquer'}"><span class="u-ach-ic">${U.icon(P.ach[a[0]] ? (a[3] || 'star') : 'lock')}</span><b>${esc(a[1])}</b><small>${esc(a[2])}</small>${a[4] ? `<em>${esc(M.course(a[4]) ? M.course(a[4]).title : a[4])}</em>` : ''}</div>`).join('')}</div></section>
 
   <div class="u-hgrid2 u-sec">
     <section class="u-card u-pad u-settings" tabindex="-1"><div class="u-cardh"><h2>Réglages</h2></div>
@@ -74,12 +68,13 @@ U.views.profile = main => {
       </select></label>
       <label class="u-field"><span>Ton prénom <small>affiché dans la salutation</small></span><input type="text" class="u-name" maxlength="30" value="${esc(P.name)}" placeholder="Facultatif" autocomplete="given-name"></label>
       <div class="u-switch-row"><div><b>Objectif quotidien</b><small>Règle le plan du jour et l'anneau de l'accueil (${S.goalXP()} XP par jour)</small></div><div class="u-goalseg" role="radiogroup" aria-label="Objectif quotidien">${[15, 30, 45].map(m => `<button type="button" role="radio" data-goalset="${m}" aria-checked="${(P.goal || 15) === m}">${m} min</button>`).join('')}</div></div>
+      <div class="u-switch-row"><div><b>Apparence</b><small>Par défaut, Uptime suit le réglage de ton système</small></div><div class="u-seg" role="group" aria-label="Apparence">${[['', 'Système'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${U.theme() === k}">${l}</button>`).join('')}</div></div>
       <div class="u-switch-row"><div><b>Sons</b><small>Petits signaux sonores synthétisés</small></div><button type="button" class="u-switch" role="switch" data-set="snd" aria-checked="${P.set.snd !== false}" aria-label="Sons"><i></i></button></div>
       <div class="u-switch-row"><div><b>Animations</b><small>Désactivées automatiquement si ton système réduit les mouvements</small></div><button type="button" class="u-switch" role="switch" data-set="anim" aria-checked="${P.set.anim !== false}" aria-label="Animations"><i></i></button></div>
       ${S.storageOK() ? '' : '<p class="u-note">' + U.icon('bulb') + '<span>Le stockage local est indisponible ici : ta progression sera perdue en fermant la page. Pense à l\'exporter.</span></p>'}
     </section>
     <section class="u-card u-pad"><div class="u-cardh"><h2>Tes données</h2></div>
-      <p class="mut u-small">Ta progression reste dans ce navigateur. Pour la sauvegarder ou la transférer, copie l'export puis colle-le ailleurs.</p>
+      <p class="mut u-small">${(U.account && U.account.dataText()) || 'Ta progression reste dans ce navigateur. Pour la sauvegarder ou la transférer, copie l\'export puis colle-le ailleurs.'}</p>
       <div class="u-data-act"><button type="button" class="btn go" data-export>${U.icon('copy')}Copier l'export</button><button type="button" class="btn ghost" data-import>${U.icon('upload')}Importer</button></div>
       <div class="u-imp" hidden><textarea rows="5" placeholder="Colle ici un export Uptime, ou une sauvegarde V1. Tu peux aussi déposer un fichier .json." aria-label="Données à importer"></textarea>
         <div class="u-imp-v1" hidden><label>Cours de cette sauvegarde V1 <select>${['ospf', 'vpn', 'bgp', 'auto'].map(c => `<option value="${c}">${esc(M.course(c).title)}</option>`).join('')}</select></label></div>
@@ -90,6 +85,13 @@ U.views.profile = main => {
       <button type="button" class="lnk u-danger" data-reset>${U.icon('reset')}Tout remettre à zéro</button>
     </section>
   </div>
+
+  <section class="u-sec"><div class="u-sech"><h2>Certifications visées</h2></div>
+    <div class="u-certs">${CAT.phases.filter(p => p.cert).map(p => { const f = M.phaseFrac(p.id); return `<div class="u-certc ${f >= 1 ? 'y' : ''}">${U.ring(f, 52, 4.5, '', U.icon('cert'))}<div><b>${esc(p.cert.name)}</b><span>${esc(p.cert.full)}</span><small>Phase ${p.n} · ${esc(p.when)} · ${U.pct(f)}</small></div></div>`; }).join('')}</div></section>
+
+  <section class="u-sec"><div class="u-sech"><h2>Succès</h2><span class="mut">${got} / ${ach.length}</span></div>
+    <div class="u-achs">${ach.map(a => `<div class="u-ach ${P.ach[a[0]] ? 'y' : ''}" title="${P.ach[a[0]] ? 'Débloqué le ' + new Date(P.ach[a[0]]).toLocaleDateString('fr-FR') : 'À débloquer'}"><span class="u-ach-ic">${U.icon(P.ach[a[0]] ? (a[3] || 'star') : 'lock')}</span><b>${esc(a[1])}</b><small>${esc(a[2])}</small>${a[4] ? `<em>${esc(M.course(a[4]) ? M.course(a[4]).title : a[4])}</em>` : ''}</div>`).join('')}</div></section>
+
   </div>`;
 
   const $ = s => U.$(s, main);
@@ -104,6 +106,8 @@ U.views.profile = main => {
   U.listen(main, 'click', async e => {
     const gs = e.target.closest('[data-goalset]');
     if (gs) { P.goal = +gs.dataset.goalset; S.save(); U.$$('[data-goalset]', main).forEach(b => b.setAttribute('aria-checked', String(b === gs))); const sm = gs.closest('.u-switch-row').querySelector('small'); if (sm) sm.textContent = `Règle le plan du jour et l'anneau de l'accueil (${S.goalXP()} XP par jour)`; U.sfx.tap(); return; }
+    const th = e.target.closest('[data-theme-set]');
+    if (th) { U.theme(th.dataset.themeSet); U.$$('[data-theme-set]', main).forEach(b => b.setAttribute('aria-pressed', String(b === th))); return; }
     const sw = e.target.closest('[data-set]');
     if (sw) { const k = sw.dataset.set; P.set[k] = P.set[k] === false; sw.setAttribute('aria-checked', String(P.set[k])); S.save(); U.applySettings(); U.shell.refresh(); if (k === 'snd' && P.set.snd) U.sfx.ok(); return; }
     if (e.target.closest('[data-export]')) { const ok = await U.copy(S.exportJSON()); U.toast(`<span class="u-toast-ic">${U.icon(ok ? 'check' : 'close')}</span><span><b>${ok ? 'Export copié' : 'Copie impossible'}</b><em>${ok ? 'Colle-le où tu veux pour le garder.' : 'Ton navigateur bloque le presse-papiers.'}</em></span>`); if (!ok) { const box = $('.u-imp'); box.hidden = false; const ta = U.$('textarea', box); ta.value = S.exportJSON(); ta.select(); } return; }
@@ -112,7 +116,7 @@ U.views.profile = main => {
       const txt = U.$('.u-imp textarea', main).value; if (!txt.trim()) { $('.u-imp-msg').textContent = 'Colle d\'abord un export (ou dépose un fichier .json).'; return; }
       const v1c = !$('.u-imp-v1').hidden ? U.$('.u-imp-v1 select', main).value : null;
       let pre; try { pre = JSON.parse(txt); } catch (er) { pre = null; }
-      if (pre && pre.v === 2) { const ok = await U.dialog({ title: 'Remplacer ta progression ?', body: 'L\'import remplace toute ta progression actuelle par celle de l\'export.', ok: 'Remplacer', danger: true }); if (!ok) return; }
+      if (pre && pre.v === 2) { const ok = await U.dialog({ title: 'Remplacer ta progression ?', body: U.account && U.account.mode === 'account' ? 'L\'import remplace toute la progression enregistrée sur ton compte par celle de l\'export.' : 'L\'import remplace toute ta progression actuelle par celle de l\'export.', ok: 'Remplacer', danger: true }); if (!ok) return; }
       const res = S.importJSON(txt, v1c);
       if (res.v1) { $('.u-imp-v1').hidden = false; $('.u-imp-msg').textContent = res.msg; return; }
       $('.u-imp-msg').textContent = res.msg;

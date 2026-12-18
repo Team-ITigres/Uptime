@@ -17,6 +17,13 @@ U.DAY = 864e5;
 U.dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 U.reduced = () => document.documentElement.classList.contains('u-still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 U.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Chiffre d'un raccourci clavier « 1, 2, 3… » : la touche de la rangée du haut suffit, sans Maj, quel que soit le clavier
+// (sur un AZERTY elle produit & é " ' : on lit la position de la touche), ainsi que le pavé numérique. 0 si ce n'en est pas un.
+U.digit = e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return 0;
+  if (/^[1-9]$/.test(e.key)) return +e.key;
+  const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code || ''); return m ? +m[1] : 0;
+};
 // Mode développeur (tests uniquement, jamais affiché) : window.UPTIME_DEV = true ou localStorage 'uptime-dev' = '1',
 // lu une fois au démarrage. Lève les verrous de chapitres et de missions.
 U.dev = (() => { if (G.UPTIME_DEV === true) return true; try { return G.localStorage.getItem('uptime-dev') === '1'; } catch (e) { return false; } })();

@@ -1,0 +1,1 @@
+/* Cours « Haute disponibilité et répartition de charge » : entièrement au terminal (Debian 13 : HAProxy, keepalived, nftables, Pacemaker) avec topologie SVG ; la page de statistiques HAProxy est reproduite dans le mini-jeu haStats (games.js). Pas de console web. */

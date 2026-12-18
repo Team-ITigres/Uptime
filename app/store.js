@@ -21,23 +21,38 @@ function migrate(p) {
   if (![10, 15, 20, 30, 45, 60].includes(p.goal)) p.goal = f.goal;
   p.v = 2; return p;
 }
-let P; let storageOK = true;
-try { P = migrate(JSON.parse(localStorage.getItem(KEY))); } catch (e) { storageOK = false; P = fresh(); }
+// Ouvert en file:// (développement, outils de test) : progression dans localStorage, comme toujours.
+// En http(s), app/account.js branche un autre support (compte sur le serveur, ou invité le temps de la visite) :
+// localStorage n'est alors ni lu ni écrit.
+const LOCAL = G.location.protocol === 'file:';
+let P; let storageOK = true; let sink = null;
+if (LOCAL) { try { P = migrate(JSON.parse(localStorage.getItem(KEY))); } catch (e) { storageOK = false; P = fresh(); } }
+else P = fresh();
 let saveT = 0;
-const saveNow = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); storageOK = true; } catch (e) { storageOK = false; } };
-const save = (now) => { if (now) { clearTimeout(saveT); saveNow(); return; } clearTimeout(saveT); saveT = setTimeout(saveNow, 120); };
+const saveNow = () => { if (!LOCAL) return; try { localStorage.setItem(KEY, JSON.stringify(P)); storageOK = true; } catch (e) { storageOK = false; } };
+const save = (now) => { if (sink) { sink.save(!!now); return; } if (now) { clearTimeout(saveT); saveNow(); return; } clearTimeout(saveT); saveT = setTimeout(saveNow, 120); };
 G.addEventListener('pagehide', () => saveNow());
 
 // ------------------------------------------------------------ rangs
+// Repère pour les seuils : un cours entier rapporte environ 3 000 XP et le parcours complet environ 150 000 XP
+// (écrans, quiz, missions). Le dernier rang demande donc à peu près les trois quarts du parcours.
 const RANKS = [
   ['Stagiaire', 0, 'Tu découvres la salle serveur.'],
-  ['Technicien', 400, 'Tu sais où sont les câbles, et pourquoi.'],
-  ['Administrateur', 1200, 'On te confie la production.'],
-  ['Ingénieur', 2600, 'Tu conçois, tu ne fais plus que configurer.'],
-  ['Expert', 4500, 'On vient te chercher quand tout est cassé.'],
-  ['Architecte', 7000, 'Tu dessines l\'infra des trois prochaines années.'],
-  ['Responsable d\'infra', 10000, 'L\'infra, l\'équipe et le budget : c\'est toi.'],
+  ['Rebooteur en chef', 300, '« Tu as essayé d\'éteindre et de rallumer ? » Ça marche une fois sur deux.'],
+  ['Technicien', 1000, 'Tu sais où sont les câbles, et pourquoi.'],
+  ['Dompteur d\'imprimantes', 2500, 'Elle a senti ta peur. Tu as gagné quand même.'],
+  ['Administrateur', 5000, 'On te confie la production.'],
+  ['Chuchoteur de DNS', 9000, 'C\'est toujours le DNS. Maintenant, tu sais pourquoi.'],
+  ['Survivant du vendredi 17 h', 14000, 'Tu ne déploies plus le vendredi. Enfin, presque plus.'],
+  ['Ingénieur', 21000, 'Tu conçois, tu ne fais plus que configurer.'],
+  ['Pompier de la prod', 30000, 'Tu éteins les incendies. Certains, tu les avais vus venir.'],
+  ['Expert', 42000, 'On vient te chercher quand tout est cassé.'],
+  ['Sorcier du terminal', 56000, 'La souris prend la poussière. Tab, Tab, Entrée.'],
+  ['Architecte', 72000, 'Tu dessines l\'infra des trois prochaines années.'],
+  ['Gardien du budget', 90000, 'Tu dis non avec un tableau, et on te remercie.'],
+  ['Responsable d\'infra', 110000, 'L\'infra, l\'équipe et le budget : c\'est toi.'],
 ];
+const RANK_ING = RANKS.findIndex(r => r[0] === 'Ingénieur'), RANK_LAST = RANKS.length - 1;
 const rankOf = xp => { let i = 0; RANKS.forEach((r, k) => { if (xp >= r[1]) i = k; }); return i; };
 const goalXP = () => (P.goal || 15) * 8; // environ 8 XP par minute d'apprentissage
 const todayXP = () => P.days[U.dayKey()] || 0;
@@ -96,7 +111,7 @@ function addXP(n, at, label) {
   U.emit('xp', { n, xp: P.xp });
   if (after > before) {
     setTimeout(() => { U.sfx && U.sfx.up(); if (U.fx && U.fx.rank) U.fx.rank(after); else U.toast(`<span class="u-toast-ic">${U.icon('star')}</span><span><small>Nouveau rang</small><b class="big">${U.esc(RANKS[after][0])}</b><em>${U.esc(RANKS[after][2])}</em></span>`, 'rank', 5200); }, 400);
-    if (after >= 3) unlock('rank3'); if (after >= 6) unlock('rank6');
+    if (after >= RANK_ING) unlock('rank3'); if (after >= RANK_LAST) unlock('rank6');
   }
 }
 
@@ -146,14 +161,17 @@ function importV1(cid, o) {
   save(true); return { ok: true, msg: `${U.plural(n, 'chapitre')} repris depuis la V1.` };
 }
 // Sauvegardes V1 trouvées dans ce navigateur (même origine)
-function findV1() { const out = []; for (const cid of ['ospf', 'vpn', 'bgp', 'auto']) { try { const s = localStorage.getItem(cid + '-odyssee-v1'); if (s) { const o = JSON.parse(s); if (o && Object.keys(o.ch || {}).length) out.push({ cid, o }); } } catch (e) { /* rien */ } } return out; }
+function findV1() { const out = []; if (!LOCAL) return out; for (const cid of ['ospf', 'vpn', 'bgp', 'auto']) { try { const s = localStorage.getItem(cid + '-odyssee-v1'); if (s) { const o = JSON.parse(s); if (o && Object.keys(o.ch || {}).length) out.push({ cid, o }); } } catch (e) { /* rien */ } } return out; }
 function replace(o) { const meta = P.meta; P = migrate(o); P.meta = Object.assign({}, meta, o.meta || {}); U.store.P = P; save(true); }
+// Remplace la progression sans l'enregistrer (chargement d'un compte, d'une visite) ; les résumés de cours restent.
+function adopt(o) { const meta = P.meta; P = migrate(o && typeof o === 'object' ? o : null); P.meta = meta; return P; }
 function reset() { const meta = P.meta; P = fresh(); P.meta = meta; P.onboarded = true; U.store.P = P; save(true); }
 
 U.store = {
   get P() { return P; }, set P(v) { P = v; },
   KEY, save, RANKS, rankOf, rankInfo, goalXP, todayXP, ACH, allAch, courseAch, unlock, addXP, touch, streakNow,
   chRec, chPeek, chDone, labRec, labPeek, IV, unlockCards, grade,
-  exportJSON, importJSON, importV1, findV1, reset, replace, storageOK: () => storageOK,
+  exportJSON, importJSON, importV1, findV1, reset, replace, adopt, storageOK: () => storageOK,
+  local: LOCAL, setSink: s => { sink = s; },
 };
 })(window);

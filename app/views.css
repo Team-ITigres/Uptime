@@ -745,7 +745,12 @@ a.u-ms:hover{transform:translate(-50%,-50%) scale(1.25);box-shadow:0 0 0 6px var
 .u-ms.here::after{content:'';position:absolute;inset:-12px;border-radius:50%;border:2px solid var(--signal);animation:wping 2.4s 1.8s ease-out infinite;opacity:0}
 .u-ms-ph{width:38px;height:38px;border-radius:12px;background:var(--ink);color:var(--bg);font:700 18px var(--font-d);box-shadow:0 0 0 5px var(--bg2)}
 a.u-ms-ph:hover{background:var(--signal);color:var(--signal-ink)}
-.u-ms-cert{width:42px;height:42px;border-radius:14px;background:var(--amber-bg);border:2.5px solid var(--amber);color:var(--amber);box-shadow:0 0 0 5px var(--bg2)}
+.u-seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+.u-seg button{appearance:none;border:0;background:none;color:var(--mute);font:inherit;font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:9px;cursor:pointer}
+.u-seg button:hover{color:var(--ink)}
+.u-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.u-seg button:focus-visible{outline:2px solid var(--signal);outline-offset:1px}
+.u-ms-cert{width:42px;height:42px;border-radius:14px;background:linear-gradient(var(--amber-bg),var(--amber-bg)),var(--bg2);border:2.5px solid var(--amber);color:var(--amber);box-shadow:0 0 0 5px var(--bg2)}
 .u-ms-cert .u-ic{width:22px;height:22px}
 .u-ms-cert.y{background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
 .u-ms-l{position:absolute;display:grid;justify-items:center;text-align:center;gap:1px;line-height:1.25;text-decoration:none;color:var(--ink);z-index:1;transition:opacity .2s}
@@ -1087,3 +1092,125 @@ a.u-mv-a:hover{background:var(--card)}
   .u-cdx-bar .u-filters{scrollbar-width:thin}
   .u-sess .u-grades{gap:5px}
 }
+/* ------------------------------------------------------------ comptes (app/account.js ; rien de tout cela en file://) */
+.u-shell.acct-on{grid-template-rows:auto minmax(0,1fr)}
+.u-shell.acct-on>.u-rail{grid-row:1/3}
+.u-shell.acct-on>.u-main{grid-column:2;grid-row:2}
+.u-acctbar{grid-column:2;grid-row:1;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;width:calc(100% - 2 * clamp(16px,3.4vw,48px));max-width:1084px;margin:14px auto 0;padding:8px 10px 8px 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);font-size:14px;color:var(--ink2)}
+.u-acctbar>.u-ic{flex:none;width:18px;height:18px;color:var(--amber)}
+.u-acctbar p{flex:1 1 240px;margin:0;line-height:1.4}
+.u-acctbar .lnk{min-height:36px}
+body.u-focus .u-acctbar{display:none!important}
+body.u-focus .u-shell.acct-on{grid-template-rows:none}
+body.u-focus .u-shell.acct-on>.u-main{grid-column:1;grid-row:auto}
+@media (max-width:640px){.u-shell.acct-on>.u-main,.u-acctbar{grid-column:1}.u-acctbar{width:auto;margin:10px 16px 0}}
+.u-rf-acct{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.u-rf-acct>.u-ic{flex:none;width:32px;height:32px;padding:7px;border-radius:50%;background:var(--mist);color:var(--signal-2)}
+.u-rf-acct.guest>.u-ic{background:var(--bg3);color:var(--mute)}
+.u-rf-acct>span{flex:1;display:grid;line-height:1.25}
+.u-rf-acct b{font:600 14.5px var(--font-d);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u-rf-acct small{color:var(--mute);font-size:13px}
+.u-rf-acct .lnk{min-height:32px;padding:0 6px;font-size:13px}
+a.u-rf-acct:hover b{color:var(--signal-2)}
+.u-sync{position:fixed;left:16px;bottom:16px;z-index:250;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:99px;border:1px solid color-mix(in srgb,var(--amber) 50%,transparent);background:var(--card);color:var(--ink);font:600 13.5px var(--font);box-shadow:var(--shadow);cursor:pointer}
+.u-sync i{width:8px;height:8px;border-radius:50%;background:var(--amber)}
+.u-sync small{font-weight:500;color:var(--mute);font-size:13px}
+@media (max-width:640px){.u-sync{bottom:calc(76px + env(safe-area-inset-bottom))}body.u-focus .u-sync{bottom:16px}}
+.u-acct-ov{z-index:450}
+.u-acct{position:relative;width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto}
+.u-acct-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer}
+.u-acct-x:hover{background:var(--bg2);color:var(--ink)}
+.u-acct-tabs{display:inline-flex;gap:4px;padding:4px;margin:0 44px 20px 0;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+.u-acct-tabs button{min-height:38px;padding:0 12px;white-space:nowrap;border:0;border-radius:9px;background:none;color:var(--mute);font:600 14px var(--font);cursor:pointer}
+.u-acct-tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.u-acct form>h2{font-size:22px;margin:0 44px 4px 0}
+.u-acct [data-form=delete]>h2{margin-top:2px}
+.u-acct-lead{color:var(--mute);font-size:14.5px;margin:0 0 18px}
+.u-acct input{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r-s);background:var(--card);font-size:16px}
+.u-acct input:focus-visible{outline:2px solid var(--signal);outline-offset:0;border-color:transparent}
+.u-acct .u-field{margin-bottom:14px}
+.u-acct .u-note{margin:0 0 14px}
+.u-acct-err{margin:0 0 14px;color:var(--down);font-size:14px;font-weight:500}
+.u-acct-err:empty{margin:0}
+.u-acct [data-form=register] .btn.big,.u-acct [data-form=login] .btn.big{flex:1}
+.u-spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:uspin .7s linear infinite}
+@keyframes uspin{to{transform:rotate(360deg)}}
+.u-toast .u-toast-btn{margin-top:8px}
+.u-acct-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px}
+.u-acct-av{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--mist);color:var(--signal-2)}
+.u-acct-row>div:not(.u-acct-act){flex:1 1 260px;display:grid;gap:2px}
+.u-acct-row b{font:600 18px var(--font-d)}
+.u-acct-row small{color:var(--mute);font-size:14px}
+.u-acct-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.u-wl-acct{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:20px;animation:rise .7s 2.15s var(--ease) backwards}
+.u-wl-acct-note,.u-wl-acct-off{animation:rise .7s 2.2s var(--ease) backwards}
+@media (prefers-reduced-motion:reduce){.u-acct-ov,.u-acct,.u-wl-acct,.u-wl-acct-note,.u-wl-acct-off{animation:none}.u-spin{animation-duration:2.4s}}
+.u-still .u-acct-ov,.u-still .u-acct,.u-still .u-wl-acct,.u-still .u-wl-acct-note,.u-still .u-wl-acct-off{animation:none}
+
+/* ============================================================ accueil : liquid glass
+   Toutes les cartes de « Aujourd'hui » deviennent du verre : fond translucide flouté et saturé,
+   reflet spéculaire en haut, liseré lumineux, ombre douce. Un halo coloré derrière la page
+   donne au verre quelque chose à réfracter. Limité à .u-home. */
+.u-home{
+  --lg-fill:rgba(255,255,255,.52);--lg-fill2:rgba(255,255,255,.22);
+  --lg-hi:rgba(255,255,255,.95);--lg-edge:rgba(255,255,255,.62);--lg-low:rgba(255,255,255,.28);
+  --lg-blur:blur(22px) saturate(1.8);
+  --lg-shadow:0 1px 2px rgba(11,20,16,.05),0 18px 40px -22px rgba(11,20,16,.28);
+  --lg-blob1:rgba(0,168,98,.26);--lg-blob2:rgba(64,140,255,.20);--lg-blob3:rgba(255,170,60,.18);
+  position:relative;isolation:isolate}
+:root[data-theme=dark] .u-home{
+  --lg-fill:rgba(20,44,32,.42);--lg-fill2:rgba(10,26,18,.30);
+  --lg-hi:rgba(200,255,225,.22);--lg-edge:rgba(170,255,210,.14);--lg-low:rgba(170,255,210,.05);
+  --lg-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 44px -22px rgba(0,0,0,.85);
+  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .u-home{
+  --lg-fill:rgba(20,44,32,.42);--lg-fill2:rgba(10,26,18,.30);
+  --lg-hi:rgba(200,255,225,.22);--lg-edge:rgba(170,255,210,.14);--lg-low:rgba(170,255,210,.05);
+  --lg-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 44px -22px rgba(0,0,0,.85);
+  --lg-blob1:rgba(47,227,154,.16);--lg-blob2:rgba(80,140,255,.12);--lg-blob3:rgba(255,160,60,.07)}}
+.u-home::before{content:'';position:absolute;z-index:-1;inset:-40px -6vw 0;pointer-events:none;
+  background:radial-gradient(circle 420px at 6% 120px,var(--lg-blob1),transparent 70%),
+    radial-gradient(circle 380px at 96% 760px,var(--lg-blob2),transparent 70%),
+    radial-gradient(circle 360px at 30% 1150px,var(--lg-blob3),transparent 70%),
+    radial-gradient(circle 460px at 85% 1700px,var(--lg-blob1),transparent 70%),
+    radial-gradient(circle 420px at 10% 2500px,var(--lg-blob2),transparent 70%),
+    radial-gradient(circle 420px at 90% 3300px,var(--lg-blob3),transparent 70%),
+    radial-gradient(circle 460px at 15% 4100px,var(--lg-blob1),transparent 70%)}
+
+/* le verre */
+.u-home :is(.u-card,.u-goal-r,.u-streak,.u-nt-f,.u-nt-b,.u-cc:not(.soon)){
+  background:linear-gradient(155deg,var(--lg-fill),var(--lg-fill2));
+  -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  border:1px solid var(--lg-edge);
+  box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-low),inset 1px 0 0 var(--lg-low),var(--lg-shadow)}
+.u-home .u-card{position:relative}
+/* reflet spéculaire : une lueur courbe sur le haut de la carte */
+.u-home :is(.u-card,.u-cc:not(.soon),.u-nt-f,.u-nt-b)::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 60% at 15% -10%,var(--lg-hi),transparent 45%);opacity:.35;mix-blend-mode:soft-light}
+.u-home :is(.u-nt-f,.u-nt-b){position:relative}
+.u-home .u-nt-f{background:radial-gradient(120% 120% at 100% 0%,var(--mist2),transparent 55%),linear-gradient(155deg,var(--lg-fill),var(--lg-fill2))}
+.u-home .u-cc.done{background:linear-gradient(155deg,var(--lg-fill),var(--lg-fill2));border-color:color-mix(in srgb,var(--dom) 45%,var(--lg-edge))}
+.u-home a.u-cc:hover{border-color:color-mix(in srgb,var(--dom) 60%,var(--lg-edge));box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-low),0 24px 48px -24px rgba(11,20,16,.38)}
+.u-home .u-cc.soon{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* éléments intérieurs : verre plus léger, pour ne pas retomber sur des aplats opaques */
+.u-home .u-pl{background:color-mix(in srgb,var(--card) 38%,transparent);border-color:var(--lg-low)}
+.u-home .u-pl:hover{background:color-mix(in srgb,var(--card) 70%,transparent);border-color:var(--lg-edge)}
+.u-home .u-pl.primary{background:color-mix(in srgb,var(--mist) 70%,transparent)}
+.u-home .u-pl-ic{background:color-mix(in srgb,var(--card) 60%,transparent)}
+.u-home .u-pl.u-h .u-pl-ic{background:var(--dom-soft)}
+.u-home .u-pl.primary .u-pl-ic,.u-home .u-pl.done .u-pl-ic{background:var(--signal)}
+
+/* tableau de disponibilité : verre fumé (reste sombre dans les deux thèmes) */
+.u-home .u-noc{background:linear-gradient(155deg,rgba(14,36,25,.80),rgba(6,17,11,.90));
+  -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border-color:rgba(190,255,220,.16);
+  box-shadow:inset 0 1px 0 rgba(210,255,230,.22),inset 0 -1px 0 rgba(210,255,230,.05),var(--shadow-lg)}
+
+/* sans flou disponible, ou si l'utilisateur réduit la transparence : retour aux fonds pleins */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .u-home :is(.u-card,.u-goal-r,.u-streak,.u-nt-b,.u-cc:not(.soon)){background:var(--card)}
+  .u-home .u-noc{background:var(--n-bg)}}
+@media (prefers-reduced-transparency:reduce){
+  .u-home::before,.u-home :is(.u-card,.u-cc,.u-nt-f,.u-nt-b)::after{display:none}
+  .u-home :is(.u-card,.u-goal-r,.u-streak,.u-nt-b,.u-cc:not(.soon)){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .u-home .u-nt-f{background:radial-gradient(120% 120% at 100% 0%,var(--mist2),transparent 55%),var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .u-home .u-noc{background:var(--n-bg)}}

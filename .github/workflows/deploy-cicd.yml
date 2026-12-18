@@ -34,3 +34,10 @@ jobs:
             --exclude='STANDARD.md' \
             -e "ssh -i ${{ runner.temp }}/.ssh/uptime -o StrictHostKeyChecking=no" \
             ./ root@${{ secrets.UPTIME_IP }}:/var/www/html/Uptime/
+
+      - name: Update accounts API
+        # Si l'API de comptes est installée sur le serveur (server/install.sh), la met à jour quand son code a changé.
+        run: |
+          ssh -i ${{ runner.temp }}/.ssh/uptime -o StrictHostKeyChecking=no root@${{ secrets.UPTIME_IP }} \
+            'if [ -x /opt/uptime-api/update.sh ]; then /opt/uptime-api/update.sh; fi' \
+            || echo "::warning::mise à jour de l'API de comptes impossible (le site est déployé quand même)"

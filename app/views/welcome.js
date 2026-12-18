@@ -47,7 +47,7 @@ U.welcome = () => {
   const steps = [
     () => `<div class="u-wl-s s0"><div class="u-wl-beat" aria-hidden="true"><svg viewBox="0 0 1000 160" preserveAspectRatio="xMidYMid meet"><path d="M0 92H330l22-58 34 112 26-86 18 32h570" class="u-wl-line" pathLength="1"/><circle cx="960" cy="92" r="11" class="u-wl-dot"/><circle cx="960" cy="92" r="11" class="u-wl-ping"/></svg></div>
       <h1 class="u-wl-word" aria-label="uptime">${word}</h1><p class="u-wl-tag">${esc(CAT.tagline)}</p>
-      <p class="u-wl-p">Réseau, identité, sécurité, cloud, pilotage : un parcours complet en cours courts et interactifs. Chaque notion acquise passe au vert.</p></div>`,
+      <p class="u-wl-p">Réseau, identité, sécurité, cloud, pilotage : un parcours complet en cours courts et interactifs. Chaque notion acquise passe au vert.</p>${acct()}</div>`,
     () => `<div class="u-wl-s s1"><h2>Ton parcours, du socle réseau au rôle de responsable.</h2>
       <div class="u-wl-kpi"><span><b class="u-num">${CAT.phases.length}</b>phases</span><span><b class="u-num">${CAT.domains.length}</b>domaines</span><span><b class="u-num">${CAT.courses.length}</b>cours</span><span><b class="u-num">${CAT.phases.filter(p => p.cert).length}</b>certifications</span></div>
       <div class="u-wl-mapw">${mapSVG()}<div class="u-wl-phs" style="grid-template-columns:${U.welcome.bands.map(w => `${w}fr`).join(' ')}">${CAT.phases.map(p => `<div><b><i class="u-num">${p.n}</i><span>${esc(p.name)}</span></b><small>${esc(p.when)}</small></div>`).join('')}</div></div>
@@ -64,18 +64,34 @@ U.welcome = () => {
         <b><span class="u-num">${m}</span> min</b><em>${t}</em><small>${dsc}</small><span class="u-wl-xp">${U.icon('bolt')}${m * 8} XP par jour</span></button>`).join('')}</div></div>`,
   ];
   const labels = ['Découvrir le parcours', 'Continuer', 'Continuer', 'Allumer le signal'];
+  // Serveur de comptes (http(s) seulement) : au premier écran, créer un compte, se connecter ou continuer en invité.
+  const AC = U.account, offer = () => AC && AC.mode === 'guest' && !AC.expired;
+  function acct() {
+    if (!offer()) return '';
+    if (AC.api !== 'ok') return '<p class="u-wl-p sm u-wl-acct-off">Comptes indisponibles pour le moment : tu peux tout utiliser en invité, sans enregistrement de ta progression.</p>';
+    return '<div class="u-wl-acct"><button type="button" class="btn big go" data-acct="register">Créer un compte</button><button type="button" class="btn big ghost" data-acct="login">Se connecter</button></div><p class="u-wl-p sm u-wl-acct-note">Sans compte, tu peux tout utiliser, mais ta progression ne sera pas enregistrée.</p>';
+  }
+  const guestNext = () => step === 0 && offer() && AC.api === 'ok';
   const render = () => {
     ov.dataset.step = step;
     ov.innerHTML = `<div class="u-wl-bg" aria-hidden="true"></div><div class="u-wl-c">${steps[step]()}<div class="u-wl-nav"><div class="u-wl-dots" aria-label="Étape ${step + 1} sur ${steps.length}">${steps.map((_, i) => `<i class="${i === step ? 'on' : i < step ? 'y' : ''}"></i>`).join('')}</div>
-      ${step ? '<button type="button" class="btn ghost" data-back>Retour</button>' : '<button type="button" class="lnk" data-skip>Passer</button>'}<button type="button" class="btn big go" data-next>${labels[step]}${U.icon('arrow')}</button></div></div>`;
+      ${step ? '<button type="button" class="btn ghost" data-back>Retour</button>' : '<button type="button" class="lnk" data-skip>Passer</button>'}<button type="button" class="btn big ${guestNext() ? 'ghost' : 'go'}" data-next>${guestNext() ? 'Continuer en invité' : labels[step]}${U.icon('arrow')}</button></div></div>`;
     U.typo(ov);
-    const b = U.$('[data-next]', ov); setTimeout(() => (U.$('input', ov) || U.$('[aria-checked=true]', ov) || b).focus({ preventScroll: true }), 60);
+    const b = U.$('[data-acct]', ov) || U.$('[data-next]', ov); setTimeout(() => (U.$('input', ov) || U.$('[aria-checked=true]', ov) || b).focus({ preventScroll: true }), 60);
   };
   const keepName = () => { const i = U.$('input', ov); if (i) name = i.value.trim().slice(0, 30); };
   const finish = () => {
-    keepName(); S.P.name = name; S.P.goal = goal; S.P.onboarded = true; S.save(true);
+    off(); keepName(); S.P.name = name; S.P.goal = goal; S.P.onboarded = true; S.save(true);
     ov.classList.add('out'); setTimeout(() => ov.remove(), 600); U.sfx.up(); U.route();
   };
+  // Compte créé ou ouvert depuis cet écran : un compte déjà accueilli ferme la séquence, sinon elle continue
+  // (le pseudo devient le prénom proposé).
+  const off = U.on('account', () => {
+    if (!ov.isConnected) { off(); return; }
+    if (AC.mode !== 'account') return;
+    if (S.P.onboarded) { off(); ov.classList.add('out'); setTimeout(() => ov.remove(), 600); U.route(); return; }
+    name = S.P.name || name; goal = [15, 30, 45].includes(S.P.goal) ? S.P.goal : goal; if (step === 0) step = 1; render();
+  });
   const pick = m => { goal = m; U.$$('[data-goal]', ov).forEach(x => { const on = +x.dataset.goal === m; x.setAttribute('aria-checked', String(on)); x.tabIndex = on ? 0 : -1; if (on) x.focus({ preventScroll: true }); }); U.sfx.tap(); };
   ov.addEventListener('click', e => {
     const g = e.target.closest('[data-goal]'); if (g) { pick(+g.dataset.goal); return; }

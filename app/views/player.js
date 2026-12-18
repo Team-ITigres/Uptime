@@ -52,7 +52,9 @@ function play(main, cid, reg, ch) {
   const stage = $('.u-stage'), scene = $('.u-scene'), cont = $('.u-cont'), pfb = $('.u-pfb'), skip = $('.u-skip'), prev = $('.u-prev'), toc = $('.u-toc');
 
   const title = s => s.k === 'quiz' ? U.strip(s.q) : s.k === 'recap' ? 'L\'essentiel' : U.strip(s.t || '');
-  const reachable = k => k <= (st.max || 0) || !!st.fin || !!st.done[k - 1];
+  // Compte administrateur (U.dev) : tous les écrans du chapitre sont accessibles depuis la barre du haut et le sommaire,
+  // même sans avoir répondu au quiz en cours.
+  const reachable = k => U.dev || k <= (st.max || 0) || !!st.fin || !!st.done[k - 1];
   const segs = () => {
     $('.u-segs').innerHTML = ch.scenes.map((s, k) => `<button type="button" class="${st.done[k] ? 'd' : ''} ${k === i ? 'on' : ''} ${s.k === 'mission' || s.k === 'explore' ? 'm' : ''}" data-k="${k}" ${reachable(k) ? '' : 'disabled'} aria-label="Écran ${k + 1} : ${esc(title(s))}" ${k === i ? 'aria-current="step"' : ''}></button>`).join('');
     U.$('ol', toc).innerHTML = ch.scenes.map((s, k) => { const K = U.ui.SCENE[s.k] || ['Écran', 'say']; return `<li><button type="button" data-k="${k}" class="${k === i ? 'on' : ''} ${st.done[k] ? 'd' : ''}" ${reachable(k) ? '' : 'disabled'}><span class="u-toc-ic">${U.icon(st.done[k] ? 'check' : K[1])}</span><span><small>${K[0]}</small>${esc(title(s))}</span></button></li>`; }).join('');
@@ -112,7 +114,7 @@ function play(main, cid, reg, ch) {
       // serait aussi corrigé par celui-ci, avec la mauvaise réponse et la mauvaise explication)
       const oc = e => { const b = e.target.closest('.u-opt'); if (b && !b.disabled) pick(+b.dataset.k); };
       scene.addEventListener('click', oc); sceneClean.push(() => scene.removeEventListener('click', oc));
-      const kh = e => { if (/^[1-9]$/.test(e.key) && +e.key <= s.o.length && !typing(e)) { e.preventDefault(); pick(ord[+e.key - 1]); } };
+      const kh = e => { const n = U.digit(e); if (n && n <= s.o.length && !typing(e)) { e.preventDefault(); pick(ord[n - 1]); } };
       document.addEventListener('keydown', kh); sceneClean.push(() => document.removeEventListener('keydown', kh));
     },
     game(s) {

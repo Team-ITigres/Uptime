@@ -12,7 +12,7 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 function shellHTML() {
   return `<a class="u-skip btn go" href="#u-main">Aller au contenu</a>
   <header class="u-topbar"><a href="#home" class="u-brand" aria-label="Uptime, accueil">${U.logo()}<span class="u-word">uptime</span></a><span class="u-tb-stats"></span><button type="button" class="u-tb-search" aria-label="Rechercher">${U.icon('search')}</button></header>
-  <div class="u-shell"><aside class="u-rail" aria-label="Navigation principale"></aside><main class="u-main" id="u-main" tabindex="-1"></main></div>
+  <div class="u-shell${U.account && U.account.active() ? ' has-acct' : ''}"><aside class="u-rail" aria-label="Navigation principale"></aside>${U.account ? U.account.shellBar() : ''}<main class="u-main" id="u-main" tabindex="-1"></main></div>
   <nav class="u-tabbar" aria-label="Navigation"></nav>`;
 }
 function navKey() { const h = (location.hash.slice(1) || 'home'); if (h.startsWith('c-')) return 'roadmap'; if (h.startsWith('review-')) return 'review'; return h; }
@@ -22,10 +22,11 @@ function rail() {
   U.$('.u-rail').innerHTML = `<a href="#home" class="u-brand" aria-label="Uptime, accueil">${U.logo()}<span class="u-word">uptime<small>Parcours responsable d'infra</small></span></a>
     <button type="button" class="u-searchbtn" data-search>${U.icon('search')}<span>Rechercher</span><kbd>${isMac ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></button>
     <nav class="u-nav">${links}</nav>
-    <div class="u-railfoot"><div class="u-rf-rank"><b>${esc(r.name)}</b><span>${U.num(P.xp)} XP</span></div><div class="u-bar" title="${r.next ? `Prochain rang : ${esc(r.next)} à ${U.num(r.nextAt)} XP` : 'Rang maximal'}"><i style="width:${(r.frac * 100).toFixed(1)}%"></i></div>
+    <div class="u-railfoot">${U.account ? U.account.railHTML() : ''}<div class="u-rf-rank"><b>${esc(r.name)}</b><span>${U.num(P.xp)} XP</span></div><div class="u-bar" title="${r.next ? `Prochain rang : ${esc(r.next)} à ${U.num(r.nextAt)} XP` : 'Rang maximal'}"><i style="width:${(r.frac * 100).toFixed(1)}%"></i></div>
     <div class="u-rf-row"><span class="u-flame ${st ? '' : 'dead'}">${U.icon('flame')}</span><b>${st}</b><span>${st > 1 ? 'jours de série' : 'jour de série'}</span>${U.fsBtn('u-snd')}<button type="button" class="u-snd" data-snd aria-pressed="${P.set.snd !== false}" aria-label="${P.set.snd !== false ? 'Couper le son' : 'Activer le son'}">${U.icon(P.set.snd !== false ? 'sound' : 'mute')}</button></div></div>`;
   U.$('.u-tabbar').innerHTML = NAV.map(([id, label, ic]) => `<a href="#${id}" class="${k === id ? 'on' : ''}" ${k === id ? 'aria-current="page"' : ''}>${U.icon(ic)}<span>${label}</span>${id === 'review' && due ? `<i class="bdg">${due}</i>` : ''}</a>`).join('');
   U.$('.u-tb-stats').innerHTML = `<span class="u-flame ${st ? '' : 'dead'}">${U.icon('flame')}</span><b>${st}</b><span class="u-tb-xp">${U.icon('bolt')}<b>${U.num(P.xp)}</b></span>`;
+  if (U.account && U.account.active()) U.account.boot();
 }
 U.shell = { refresh: () => { try { rail(); } catch (e) { console.warn(e); } } };
 
@@ -36,6 +37,15 @@ function applySettings() {
   document.documentElement.classList.toggle('u-still', P.set.anim === false);
 }
 U.applySettings = applySettings;
+// Apparence : '' = suit le système (défaut), 'light' ou 'dark'. Réglage d'affichage propre à l'appareil, gardé à part
+// de la progression (clé « uptime-theme ») et appliqué dès le chargement par index.html. Sans argument : valeur actuelle.
+U.theme = v => {
+  const root = document.documentElement;
+  if (v === undefined) { const t = root.getAttribute('data-theme'); return t === 'light' || t === 'dark' ? t : ''; }
+  if (v === 'light' || v === 'dark') root.setAttribute('data-theme', v); else { v = ''; root.removeAttribute('data-theme'); }
+  try { if (v) localStorage.setItem('uptime-theme', v); else localStorage.removeItem('uptime-theme'); } catch (e) { /* stockage indisponible : le choix vaut pour la visite */ }
+  return v;
+};
 
 // ------------------------------------------------------------ routage
 function parse(h) {
@@ -72,6 +82,7 @@ U.on('route', route);
 // Rafraîchissements globaux
 U.on('xp', () => U.shell.refresh());
 U.on('cards', () => U.shell.refresh());
+U.on('account', () => U.shell.refresh());
 
 // ------------------------------------------------------------ démarrage
 function boot() {
