@@ -74,12 +74,28 @@ function rail() {
   U.$('.u-tb-stats').innerHTML = `<span class="u-flame ${st ? '' : 'dead'}">${U.icon('flame')}</span><b>${st}</b><span class="u-tb-xp">${U.icon('bolt')}<b>${U.num(P.xp)}</b></span>`;
   if (U.account && U.account.active()) U.account.boot();
 }
+// Repli / dépliage fluide (technique FLIP) : la colonne de la page change une seule fois, puis le contenu
+// glisse de son ancienne position à la nouvelle par une simple translation (gérée par la carte graphique).
+// Seule la carte de la barre anime sa largeur ; les flous de verre de la page sont coupés pendant le mouvement.
+let railAnim = null;
+function toggleRailAnimated() {
+  const sh = U.$('.u-shell'), movers = [U.$('#u-main'), U.$('#u-acctbar')].filter(x => x && !x.hidden);
+  if (!sh || U.reduced() || !sh.animate) { applyRail(); return; }
+  if (railAnim) railAnim.forEach(a => a.cancel());
+  const before = movers.map(m => m.getBoundingClientRect().left);
+  sh.classList.add('rail-anim');
+  applyRail();
+  const opts = { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' };
+  railAnim = movers.map((m, i) => m.animate([{ transform: `translateX(${before[i] - m.getBoundingClientRect().left}px)` }, { transform: 'translateX(0)' }], opts));
+  const done = railAnim;
+  Promise.all(done.map(a => a.finished.catch(() => null))).then(() => { if (railAnim === done) { railAnim = null; sh.classList.remove('rail-anim'); } });
+}
 function railEvents() {
   const setMe = v => { meOpen = v; const me = U.$('.u-rl-me'); if (!me) return; me.classList.toggle('open', v); U.$('#u-rl-pop').hidden = !v; U.$('[data-rail-me]').setAttribute('aria-expanded', String(v)); };
   document.addEventListener('click', e => {
     if (e.target.closest('[data-rail-tog]')) {
       railMin = !railMin; try { localStorage.setItem(RAIL_KEY, railMin ? 'min' : 'max'); } catch (er) { /* rien */ }
-      applyRail(); return;
+      toggleRailAnimated(); return;
     }
     const sb = e.target.closest('[data-rail-sub]');
     if (sb) { const g = sb.closest('.u-nav-g'); subOpen = !g.classList.contains('open'); g.classList.toggle('open', subOpen); sb.setAttribute('aria-expanded', String(subOpen)); sb.setAttribute('aria-label', `${subOpen ? 'Masquer' : 'Afficher'} les cours en cours`); return; }
