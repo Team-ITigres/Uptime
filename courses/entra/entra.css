@@ -491,3 +491,23 @@ button.ent-stat:hover{background:var(--e-hover)}
 .ent-g-tabs button{padding:6px 12px;border-radius:999px;border:1px solid var(--g-line);background:none;color:var(--g-ink);font:500 13px inherit;cursor:pointer}
 .ent-g-tabs button.on{background:var(--g-ink);color:var(--g-card)}
 .ent-g-note{font-size:14px;color:var(--g-mute);margin:8px 0 0;min-height:40px}
+/* flux OAuth 2.0 / OpenID Connect */
+.ent-g-oa svg{width:100%;height:auto;display:block;max-height:260px}
+.ent-g-oa .act rect{fill:var(--g-bg2);stroke:var(--g-line)}
+.ent-g-oa .act text{fill:var(--g-ink);font-size:12.5px;font-weight:600;text-anchor:middle}
+.ent-g-oa .life{stroke:var(--g-line);stroke-width:1.5;stroke-dasharray:4 4}
+.ent-g-oa .msg{stroke:var(--g-mute);stroke-width:1.5}.ent-g-oa .msg.cur{stroke:var(--g-ro);stroke-width:2.5}
+.ent-g-oa .hd{fill:var(--g-mute)}.ent-g-oa .hd.cur{fill:var(--g-ro)}
+.ent-g-oa .ml{fill:var(--g-mute);font-size:11px;text-anchor:middle}.ent-g-oa .ml.cur{fill:var(--g-ink);font-weight:600}
+.ent-g-oa-txt{font-size:14.5px;line-height:1.5;padding:10px 12px;border-radius:12px;background:var(--g-bg2);margin:8px 0;min-height:72px}
+.ent-g-oa-txt code,.ent-g-jwt-box{font-family:'JetBrains Mono',ui-monospace,monospace}
+/* lecture d'un jeton décodé */
+.ent-g-jwt-box{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid var(--g-line);background:var(--g-bg2);font-size:13px;overflow-x:auto}
+.ent-g-jwt-box .br{color:var(--g-mute)}
+.ent-g-jwt-box .cl{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;text-align:left;padding:4px 8px 4px 18px;border-radius:8px;border:1px solid transparent;background:none;color:var(--g-ink);font:inherit;cursor:pointer}
+.ent-g-jwt-box .cl:hover{border-color:var(--g-ro)}
+.ent-g-jwt-box .k{color:var(--g-ro);font-weight:600}.ent-g-jwt-box .v{word-break:break-all}.ent-g-jwt-box .c{color:var(--g-mute);font-size:12px;font-family:inherit}
+.ent-g-jwt-box .cl.right{border-color:var(--g-ok);background:rgba(0,168,98,.12)}
+.ent-g-jwt-box .cl.wrong{border-color:var(--g-ko);background:rgba(229,72,77,.1)}
+.ent-g-jwt-box .cl code{font:inherit;background:none;padding:0;color:inherit;border:0}
+.ent-g-jwt-box .cl code.c{color:var(--g-mute);font-size:12px}

@@ -187,4 +187,46 @@ W.hybridAuth = (el, o = {}, solve = () => {}) => {
   el.addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m) { mode = m.dataset.m; draw(); } if (e.target.closest('[data-down]')) { down = !down; draw(); } });
   draw();
 };
+// ===================================================================== 6. Le ballet OAuth 2.0 / OpenID Connect, pas à pas, avec le consentement à décider
+// opts.steps = [{ from, to, label, text, ask?: { q, o: [..], a, w } }] ; acteurs fixes : Sarah, l'intranet, Entra ID, Microsoft Graph
+W.oauthFlow = (el, o = {}, solve = () => {}) => {
+  const S = o.steps || []; const A = o.actors || ['Sarah (navigateur)', 'Intranet Aurora', 'Microsoft Entra ID', 'Microsoft Graph'];
+  let i = 0, locked = false, finished = false; const answered = new Set();
+  el.innerHTML = `<div class="game ent-g ent-g-oa"><div class="rhead" style="display:flex;justify-content:space-between;font-size:13px;color:var(--g-mute)"><span class="rn"></span><span class="rs"></span></div><svg viewBox="0 0 720 210" role="img" aria-label="Échanges entre Sarah, l'application, Entra ID et Microsoft Graph"></svg><div class="ent-g-oa-txt"></div><div class="ent-g-preds"></div><div class="gfb"></div></div>`;
+  const svg = $(el, 'svg'); const X0 = [90, 270, 450, 630];
+  const draw = () => {
+    let s = A.map((t, k) => `<g class="act"><rect x="${X0[k] - 80}" y="8" width="160" height="34" rx="10"/><text x="${X0[k]}" y="30">${esc(t)}</text></g><line class="life" x1="${X0[k]}" y1="42" x2="${X0[k]}" y2="204"/>`).join('');
+    S.slice(0, i + 1).forEach((st, k) => { const y = 62 + k * (140 / Math.max(1, S.length - 1)); const x1 = X0[st.from], x2 = X0[st.to], d = x2 > x1 ? -9 : 9; const cur = k === i; s += `<line class="msg ${cur ? 'cur' : ''}" x1="${x1}" y1="${y}" x2="${x2 + d}" y2="${y}"/><path class="hd ${cur ? 'cur' : ''}" d="M${x2},${y} l${d},-5 v10z"/><text class="ml ${cur ? 'cur' : ''}" x="${(x1 + x2) / 2}" y="${y - 5}">${esc(st.label)}</text>`; });
+    svg.innerHTML = s;
+    $(el, '.rn').textContent = `Étape ${i + 1} / ${S.length}`;
+  };
+  const show = () => {
+    const st = S[i]; draw(); $(el, '.ent-g-oa-txt').innerHTML = st.text;
+    const P = $(el, '.ent-g-preds');
+    if (st.ask && !answered.has(i)) { locked = true; P.innerHTML = `<p class="ent-g-note" style="width:100%;color:var(--g-ink);min-height:0;margin:0 0 4px"><b>${st.ask.q}</b></p>` + st.ask.o.map((x, j) => `<button type="button" class="opt" data-j="${j}">${x}</button>`).join(''); fb(el, true, ''); }
+    else { locked = false; P.innerHTML = i < S.length - 1 ? '<button type="button" class="btn sm ent-g-nx">Étape suivante</button>' : ''; if (i === S.length - 1 && !finished) { finished = true; fb(el, true, `<b>Tu as suivi un vol complet.</b> ${o.end || ''}`); solve(); } else if (!finished) fb(el, true, ''); }
+  };
+  el.addEventListener('click', e => {
+    if (e.target.closest('.ent-g-nx')) { i = Math.min(S.length - 1, i + 1); show(); return; }
+    const b = e.target.closest('[data-j]'); if (!b || !locked) return; const st = S[i]; const j = +b.dataset.j;
+    if (j === st.ask.a) { answered.add(i); b.classList.add('right'); el.querySelectorAll('[data-j]').forEach(x => { x.disabled = true; }); locked = false; fb(el, true, `<b>Exact.</b> ${st.ask.w}`); $(el, '.ent-g-preds').insertAdjacentHTML('beforeend', i < S.length - 1 ? '<button type="button" class="btn sm ent-g-nx">Étape suivante</button>' : ''); }
+    else { b.classList.add('wrong'); b.disabled = true; fb(el, false, st.ask.no && st.ask.no[j] ? st.ask.no[j] : 'Pas celle-là. Relis la demande de l\'application.'); }
+  });
+  show();
+};
+
+// ===================================================================== 7. Lire un jeton décodé : retrouver la bonne revendication
+// opts.claims = [[clé, valeur, commentaire]] ; opts.rounds = [{ q, a: [clés acceptées], w }]
+W.jwtRead = (el, o = {}, solve = () => {}) => {
+  const C = o.claims || [], R = o.rounds || []; let i = 0, done = false;
+  el.innerHTML = `<div class="game ent-g ent-g-jwt"><p class="ent-g-note goal" style="color:var(--g-ink);min-height:0"></p><div class="ent-g-jwt-box" role="group" aria-label="Contenu du jeton décodé"><span class="br">{</span>${C.map(([k, v, c]) => `<button type="button" class="cl" data-k="${esc(k)}"><code><span class="k">"${esc(k)}"</span>: <span class="v">${esc(v)}</span></code>${c ? `<code class="c">// ${esc(c)}</code>` : ''}</button>`).join('')}<span class="br">}</span></div><div class="gfb"></div></div>`;
+  const round = () => { $(el, '.goal').innerHTML = `<b>Question ${i + 1} / ${R.length}.</b> ${R[i].q} <span style="color:var(--g-mute)">Clique sur la ligne qui répond.</span>`; el.querySelectorAll('.cl').forEach(x => x.classList.remove('right', 'wrong')); };
+  el.addEventListener('click', e => {
+    if (e.target.closest('.ent-g-nx')) { i++; round(); fb(el, true, ''); return; }
+    const b = e.target.closest('.cl'); if (!b || done) return; const r = R[i];
+    if (r.a.includes(b.dataset.k)) { b.classList.add('right'); if (i < R.length - 1) fb(el, true, `<b>Oui.</b> ${r.w} <button type="button" class="btn sm ent-g-nx">Question suivante</button>`); else { done = true; fb(el, true, `<b>Tu sais lire un jeton.</b> ${r.w}`); solve(); } }
+    else { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 900); fb(el, false, r.no && r.no[b.dataset.k] ? r.no[b.dataset.k] : 'Ce n\'est pas cette revendication. Relis les commentaires à droite.'); }
+  });
+  round();
+};
 })(window);
