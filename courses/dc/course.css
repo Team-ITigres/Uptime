@@ -372,6 +372,7 @@
 
 /* ===================================================================== mini-jeux */
 .dcx-game, .dcx-gcard { color: var(--dcx-ink); }
+.game.dcx-game { display: block; }
 .dcx-gi { margin: 0 0 12px; line-height: 1.5; }
 .dcx-gfb { margin-top: 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--dcx-line); min-height: 20px; }
 .dcx-gfb:empty { display: none; }
@@ -423,6 +424,21 @@
 .dcx-grack.hot { border-color: var(--dcx-ko); background: var(--dcx-kobg); }
 .dcx-grack b { display: block; }
 .dcx-grack span { font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 650; }
+
+.dcx-gvl { display: grid; grid-template-columns: auto minmax(0, 1fr) 70px; gap: 10px; align-items: center; margin: 12px 0 6px; }
+.dcx-gvl span { color: var(--dcx-mute); }
+.dcx-gvl input { width: 100%; accent-color: var(--dcx-acc); }
+.dcx-gvl input:focus-visible { outline: 2px solid var(--dcx-acc); outline-offset: 2px; }
+.dcx-gvl b { text-align: right; font-variant-numeric: tabular-nums; }
+.dcx-gvp { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin: 4px 0; }
+.dcx-gvp b { font-variant-numeric: tabular-nums; }
+.dcx-gvb { grid-template-columns: 40px 1fr 54px; }
+.dcx-gsch { display: block; width: 100%; max-width: 460px; height: auto; margin: 8px auto; color: var(--dcx-ink, currentColor); }
+.dcx-gsch text { font: 600 12px system-ui, sans-serif; fill: currentColor; }
+.dcx-gsch .l1 { stroke: #c0392b; } .dcx-gsch .l2 { stroke: #7f6000; } .dcx-gsch .l3 { stroke: #5b6778; } .dcx-gsch .n { stroke: #1f6feb; }
+.dcx-gsch .ar { stroke: currentColor; stroke-dasharray: 3 3; }
+:root[data-theme=dark] .dcx-gsch .l2 { stroke: #e0b448; } :root[data-theme=dark] .dcx-gsch .l3 { stroke: #a3afc0; } :root[data-theme=dark] .dcx-gsch .n { stroke: #6aa9ff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .dcx-gsch .l2 { stroke: #e0b448; } :root:not([data-theme=light]) .dcx-gsch .l3 { stroke: #a3afc0; } :root:not([data-theme=light]) .dcx-gsch .n { stroke: #6aa9ff; } }
 
 @media (prefers-reduced-motion: reduce) {
   .dcx-toast { animation: none; }

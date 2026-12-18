@@ -137,4 +137,29 @@ G.GAMES.dcAisle = (el, o, solve) => {
   A.addEventListener('change', e => { const c = e.target.closest('[data-id]'); if (!c) return; if (c.checked) on.add(c.dataset.id); else on.delete(c.dataset.id); draw(); const n = A.querySelector('[data-id="' + c.dataset.id + '"]'); if (n) n.focus(); });
   draw();
 };
+
+/* ------------------------------------------------------------------ 6. Volts, ampères, watts (curseur) */
+const VOLT = [
+  { q: 'La bouilloire de la salle de pause affiche <b>2 300 W</b>. Règle l\'intensité qu\'elle tire sur sa prise 230 V.', lo: 9.7, hi: 10.3, w: 'P = U × I, donc I = 2 300 / 230 = <b>10 A</b>. Plus l\'appareil est puissant, plus il tire d\'ampères à tension égale.' },
+  { q: '<code>pve01</code> consomme environ <b>610 W</b> (on laisse de côté une petite correction vue juste après). Règle son intensité sur 230 V.', lo: 2.5, hi: 2.8, w: 'I = 610 / 230 ≈ <b>2,7 A</b>. Un serveur tire bien moins qu\'une bouilloire, mais il tire <em>en permanence</em>.' },
+  { q: 'La prise est protégée par un <b>disjoncteur de 16 A</b> : au-delà, il coupe pour que les câbles ne chauffent pas. Pousse le curseur jusqu\'au calibre : quelle puissance passe au maximum ?', lo: 15.8, hi: 16.2, w: '230 × 16 = <b>3 680 W</b>. C\'est le plafond de la prise ; quelques écrans plus loin, tu verras pourquoi on ne l\'approche jamais en continu.' },
+];
+G.GAMES.dcVolt = (el, o, solve) => rounds(el, (o && o.rounds) || VOLT, (b, r, done) => {
+  b.innerHTML = '<div class="rcard dcx-gcard"><p>' + r.q + '</p><label class="dcx-gvl"><span>Intensité</span><input type="range" min="0" max="20" step="0.1" value="1" aria-label="Intensité en ampères"><b class="dcx-gvi">1,0 A</b></label><div class="dcx-gvp"><span>Tension <b>230 V</b></span><span>Puissance P = U × I = <b class="dcx-gvw">230 W</b></span></div><div class="dcx-gbar dcx-gvb"><span>16 A</span><div><i style="width:6%"></i></div><b>6 %</b></div><button type="button" class="btn">Valider</button></div>';
+  const inp = b.querySelector('input'), bt = b.querySelector('button.btn');
+  const draw = () => {
+    const i = +inp.value; const p = Math.round(230 * i); const pct = Math.round(100 * i / 16);
+    b.querySelector('.dcx-gvi').textContent = fr(i, 1) + ' A';
+    b.querySelector('.dcx-gvw').textContent = fr(p, 0) + ' W';
+    const bar = b.querySelector('.dcx-gvb i'); bar.style.width = Math.min(100, pct) + '%'; bar.className = i > 16 ? 'ko' : i > 12.8 ? 'warn' : '';
+    b.querySelector('.dcx-gvb b').textContent = i > 16 ? 'coupé' : pct + ' %';
+  };
+  inp.addEventListener('input', draw);
+  bt.addEventListener('click', () => {
+    const i = +inp.value; inp.disabled = bt.disabled = true;
+    const ok = i >= r.lo - 1e-9 && i <= r.hi + 1e-9;
+    done(ok, (ok ? '' : 'Ton curseur : ' + fr(i, 1) + ' A, soit ' + fr(Math.round(230 * i), 0) + ' W. ') + r.w);
+  });
+  draw();
+}, solve, 'Fais glisser le curseur : la puissance se calcule en direct (P = U × I), et la jauge montre la part du disjoncteur de 16 A utilisée.');
 })(typeof window !== 'undefined' ? window : globalThis);
