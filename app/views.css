@@ -1275,10 +1275,10 @@ body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minma
 .u-pp-cta-go em{margin-left:auto;font-style:normal;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);font-size:13px}
 
 /* quêtes */
-.u-pp-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
-.u-pp-quests{padding:22px}
+.u-pp-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.u-pp-quests{display:flex;flex-direction:column;padding:22px}
 .u-pp-count{font-size:13px;color:var(--mute)}.u-pp-count b{color:var(--ink)}
-.u-pp-qlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.u-pp-qlist{list-style:none;margin:0;padding:0;display:grid;gap:8px;align-content:start;flex:1}
 .u-pp-q{display:flex;align-items:center;gap:12px;min-height:66px;padding:10px 12px;border-radius:16px;border:1px solid var(--lg-row-line);background:var(--lg-row);color:var(--ink);text-decoration:none;transition:border-color .2s,background .2s,transform .2s var(--ease)}
 .u-pp-q:hover{background:var(--lg-row-hover);border-color:var(--lg-edge);transform:translateX(2px)}
 .u-pp-q.primary{border-color:color-mix(in srgb,var(--signal) 40%,transparent);background:color-mix(in srgb,var(--mist) 70%,transparent)}
@@ -1307,7 +1307,7 @@ body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minma
 .u-pp-chestbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f2b546,#ffd36b)}
 
 /* colonne : alertes + carte du jour */
-.u-pp-side{display:grid;gap:16px}
+.u-pp-side{display:flex;flex-direction:column;gap:16px}
 .u-pp-alerts{display:block;padding:20px;color:var(--ink);text-decoration:none;transition:transform .2s var(--ease),border-color .2s}
 .u-pp-alerts:hover{transform:translateY(-2px)}
 .u-pp-alerts.hot{border-color:color-mix(in srgb,var(--amber) 40%,var(--lg-edge))}
@@ -1321,7 +1321,7 @@ body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minma
 .u-pp-al span{font-size:13.5px;color:var(--mute);line-height:1.4}
 .u-pp-al-go{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font:600 14px var(--font);color:var(--amber)}
 .u-pp-al-go .u-ic{width:16px;height:16px}
-.u-pp-loot{--rar:#7a5cf0;--rar2:#c06eff}
+.u-pp-loot{display:grid;flex:1;--rar:#7a5cf0;--rar2:#c06eff}
 .u-pp-loot[data-rar=common]{--rar:var(--signal-2);--rar2:var(--signal)}
 .u-pp-loot[data-rar=epic]{--rar:#c27a00;--rar2:#f2b546}
 .u-pp-loot[data-rar=new]{--rar:var(--mute);--rar2:var(--dim)}
