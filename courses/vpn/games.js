@@ -120,7 +120,8 @@ const ALGOS = [
   ['Échange de clés hybride classique + ML-KEM', 0, 'Contre la menace « enregistrer maintenant, déchiffrer plus tard », l\'ANSSI demande une hybridation : un échange post-quantique ajouté à l\'échange classique, jamais à sa place.'],
 ];
 G.GAMES.vpnAnssi = (el, opts = {}, solve = () => {}) => {
-  const items = K.shuffle(ALGOS.map((x, i) => ({ t: x[0], c: x[1], w: x[2], i })));
+  // opts.skip : indices d'ALGOS à ne pas proposer (ex. ML-KEM, expliqué plus loin dans le chapitre)
+  const items = K.shuffle(ALGOS.map((x, i) => ({ t: x[0], c: x[1], w: x[2], i })).filter(x => !(opts.skip || []).includes(x.i)));
   const st = {};
   el.innerHTML = `<div class="game vpn-g vpn-an"><p class="vpn-q">Classe chaque élément selon les recommandations de l'ANSSI pour IPsec, puis vérifie.</p><ul class="vpn-anl">${items.map(x => `<li data-i="${x.i}"><span class="vpn-ant">${esc(x.t)}</span><span class="vpn-anb" role="group" aria-label="${esc(x.t)}">${CATS.map((c, k) => `<button type="button" class="vpn-chip" data-k="${k}" aria-pressed="false">${esc(c)}</button>`).join('')}</span><span class="vpn-anw" aria-live="polite"></span></li>`).join('')}</ul><div class="vpn-row"><button type="button" class="btn vpn-chk" disabled>Vérifier</button><span class="mut vpn-cnt">0 / ${items.length}</span></div><div class="gfb"></div></div>`;
   const chk = $(el, '.vpn-chk'), cnt = $(el, '.vpn-cnt');
@@ -128,7 +129,7 @@ G.GAMES.vpnAnssi = (el, opts = {}, solve = () => {}) => {
     const bt = e.target.closest('.vpn-chip'); if (bt && !el.dataset.lock) { const li = bt.closest('li'); st[li.dataset.i] = +bt.dataset.k; $$(li, '.vpn-chip').forEach(x => x.setAttribute('aria-pressed', String(x === bt))); li.classList.remove('vpn-bad'); const n = Object.keys(st).length; cnt.textContent = `${n} / ${items.length}`; chk.disabled = n < items.length; return; }
     if (e.target.closest('.vpn-chk') && !chk.disabled) {
       let ok = 0; for (const x of items) { const li = $(el, `li[data-i="${x.i}"]`), good = st[x.i] === x.c; li.classList.toggle('vpn-bad', !good); li.classList.toggle('vpn-good', good); if (good) ok++; $(li, '.vpn-anw').innerHTML = (good ? '' : `<b>${esc(CATS[x.c])}</b> — `) + esc(x.w); }
-      if (ok === items.length) { el.dataset.lock = 1; chk.disabled = true; K.fb(el, true, `<b>${ok} / ${items.length}.</b> C'est exactement la suite qu'Aurora déploie : IKEv2, AES-GCM, groupe 20, certificats, PFS, et une hybridation post-quantique dès que les équipements la proposent.`); solve(); }
+      if (ok === items.length) { el.dataset.lock = 1; chk.disabled = true; K.fb(el, true, `<b>${ok} / ${items.length}.</b> C'est exactement la suite qu'Aurora déploie : IKEv2, AES-GCM, groupe 20, certificats et PFS.`); solve(); }
       else K.fb(el, false, `<b>${ok} / ${items.length}.</b> Les lignes en rouge expliquent leur classement : corrige-les puis vérifie à nouveau.`);
     }
   });
@@ -260,10 +261,11 @@ const SC = [
   { kind: 'ipsec', nat: true, t: 'Box 4G derrière le CGNAT d\'un opérateur mobile, tunnel IKEv2 + ESP vers le siège.', w: 'IKEv2 démarre sur UDP 500, détecte la NAT, puis tout passe sur UDP 4500, ESP compris : l\'ESP natif n\'est plus utilisé.' },
   { kind: 'gp', t: 'Portables de commerciaux avec GlobalProtect, connexion au portail puis à la passerelle de fw01.', w: 'Le portail et le repli SSL utilisent TCP 443 ; le tunnel IPsec de GlobalProtect utilise UDP 4501. Pas d\'IKE ici : GlobalProtect échange ses clés dans la session TLS avec le portail et la passerelle.' },
   { kind: 'ipsec', nat: false, ah: true, t: 'Vieux partenaire qui impose AH (intégrité seule, sans chiffrement), adresses publiques des deux côtés.', w: 'IKE sur UDP 500, puis AH, protocole 51. AH authentifie aussi l\'en-tête IP : il est incompatible avec toute NAT, et ne chiffre rien. À faire évoluer vers ESP.' },
-  { kind: 'ipsec', nat: false, t: 'Tunnel GRE over IPsec (OSPF dedans) entre deux routeurs aux adresses publiques fixes.', w: 'Le GRE (protocole 47) voyage à l\'intérieur de l\'ESP : le pare-feu ne le voit jamais. Il suffit d\'UDP 500 et de l\'ESP, comme pour une VTI. Ouvrir le GRE en plus laisserait passer du GRE en clair.' },
+  { kind: 'ipsec', nat: false, t: 'Tunnel GRE over IPsec (le paquet GRE, avec OSPF dedans, est chiffré par IPsec) entre deux routeurs aux adresses publiques fixes.', w: 'Le GRE (protocole 47) voyage à l\'intérieur de l\'ESP : le pare-feu ne le voit jamais. Il suffit d\'UDP 500 et de l\'ESP, comme pour une VTI. Ouvrir le GRE en plus laisserait passer du GRE en clair.' },
   { kind: 'ssl', t: 'Prestataire qui se connecte au VPN SSL d\'un ancien boîtier, en mode TLS uniquement.', w: 'Un VPN SSL en mode TLS ne demande que TCP 443. Pas d\'IKE, pas d\'ESP : tout le tunnel est dans la session TLS.' },
 ];
-G.GAMES.vpnFlows = (el, opts = {}, solve = () => {}) => K.rounds(el, SC, (b, r, done) => {
+// opts.only : indices des situations à jouer (le chapitre 6 garde GlobalProtect pour le chapitre 8, où il est expliqué)
+G.GAMES.vpnFlows = (el, opts = {}, solve = () => {}) => K.rounds(el, Array.isArray(opts.only) ? opts.only.map(i => SC[i]).filter(Boolean) : SC, (b, r, done) => {
   const need = needed(r);
   b.innerHTML = `<div class="vpn-g"><p class="vpn-q">${esc(r.t)}<br><b>Coche ce que fw01 doit autoriser, et rien de plus.</b></p><div class="vpn-flows">${FLOWS.map(([k, l]) => `<label class="vpn-flow"><input type="checkbox" value="${k}"><span>${esc(l)}</span></label>`).join('')}</div><div class="vpn-row"><button type="button" class="btn vpn-ok">Valider</button></div></div>`;
   const btn = $(b, '.vpn-ok');
