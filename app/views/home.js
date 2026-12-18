@@ -96,7 +96,6 @@ U.views.home = main => {
   // trophées : derniers débloqués, sinon les prochains à viser
   const all = S.allAch(), got = all.filter(a => P.ach[a[0]]).sort((a, b) => P.ach[b[0]] - P.ach[a[0]]);
   const troph = (got.length ? got : all).slice(0, 4);
-  const started = courses.filter(c => M.courseStarted(c.id) && !M.courseDone(c.id)).slice(0, 3);
   const day = U.dayKey(), chest = { claimed: !!P.chest[day], ready: gfrac >= 1, gx, tx, goal };
   const rar = nt ? rarity(nt) : null;
 
@@ -153,10 +152,10 @@ U.views.home = main => {
 
   <section class="u-noc u-sec ${anim ? 'anim' : ''}" aria-labelledby="noc-h">
     <div class="u-noc-bg" aria-hidden="true"></div>
-    <div class="u-noc-h"><div><span class="u-live ${live[0]}"><i></i>${live[1]}</span><h2 id="noc-h">Salle de supervision</h2><p>Chaque barre est un service à remettre en ligne. Termine un cours : son service passe UP.</p></div>
+    <div class="u-noc-h"><div><span class="u-live ${live[0]}"><i></i>${live[1]}</span><h2 id="noc-h">Salle de supervision</h2></div>
       <div class="u-noc-big"><b class="u-num" data-count="${(gf * 100).toFixed(1)}">${U.pct(gf, gf ? 1 : 0)}</b><small>du parc remis en service</small></div></div>
     <div class="u-nrows">${board(anim)}</div>
-    <div class="u-noc-f"><div class="u-noc-leg"><span><i class="y"></i>${done} UP</span><span><i class="p"></i>${run} en montée</span><span><i class="r"></i>${courses.length - done - run - soon} hors ligne</span><span><i class="s"></i>${soon} à venir</span></div></div>
+    <div class="u-noc-f"><div class="u-noc-leg"><span><i class="y"></i>${done} UP</span><span><i class="p"></i>${run} en montée</span><span><i class="r"></i>${courses.length - done - run - soon} hors ligne</span><span><i class="s"></i>${soon} à venir</span></div><a href="#roadmap" class="u-noc-go">Voir le parcours${U.icon('arrow')}</a></div>
   </section>
 
   <div class="u-pp-row3 u-sec">
@@ -169,8 +168,6 @@ U.views.home = main => {
     </section>
   </div>
 
-  ${started.length ? `<section class="u-sec"><div class="u-sech"><h2>Services en cours de remise en ligne</h2><a href="#roadmap" class="mut">Tout le parcours</a></div>
-    <div class="u-ccgrid">${started.map(c => ui().courseCard(c)).join('')}</div></section>` : ''}
   </div>`;
   U.typo(main);
   const big = U.$('[data-count]', main); if (anim && big && gf) ui().countUp(big, gf * 100, v => (Math.round(v * 10) / 10).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %', 1400);
