@@ -362,8 +362,18 @@ p{margin:7px 0 0;color:var(--secondary);font-size:15px}
 .phase-head .ic,.rank-table summary .ic,.step-toggle>.ic{width:16px;height:16px;color:var(--secondary)}
 .rank-table details[open] .ic,.selected .step-toggle>.ic{transform:rotate(180deg)}
 .stops{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));row-gap:36px;position:relative;padding:14px 25px 32px;align-items:start}
-.up h2.phase-head{font:inherit;letter-spacing:normal;line-height:normal;text-wrap:wrap}
-.railpath{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.up{--metro-0:#3b5bdb;--metro-1:#7c3aed;--metro-2:#c2410c;--metro-3:#0b7285;--metro-4:#c2255c}
+.up[data-dark]{--metro-0:#8ca0ff;--metro-1:#b99cff;--metro-2:#ff9b54;--metro-3:#4fd1e0;--metro-4:#ff7aa8}
+.up h2.phase-head{font:inherit;letter-spacing:normal;line-height:normal;text-wrap:wrap;padding-inline:30px}
+.rail-list{position:relative}
+.rail-list .phase{border-bottom:0}
+.rail-list .phase-n{color:var(--metro);font-weight:650;display:inline-flex;align-items:center;gap:8px}
+.rail-list .phase-n:before{content:'';width:9px;height:9px;border-radius:50%;background:var(--metro);flex:none}
+.up .rail-list .stop:not(.passed-stop,.active-stop,.later) .ring{border-color:color-mix(in srgb,var(--metro) 70%,transparent)}
+.railpath{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.railpath path{stroke:var(--metro)}
+.up .railpath .outer-rail{stroke:color-mix(in srgb,var(--metro) 50%,transparent);stroke-width:3}
+.up .railpath .proven{stroke:var(--metro);stroke-width:4}
 .outer-rail{stroke:var(--rail);stroke-width:3}
 .trace{stroke:#657be9;stroke-width:3;stroke-dasharray:12 360;animation:travelAlong 6s linear infinite}
 .proven{stroke:var(--ok);stroke-width:4}
@@ -436,6 +446,8 @@ button.stop:hover .ring{border-color:var(--focus);background:var(--soft);color:v
  .phase-meta span{order:1;font-size:12px}
  .phase-n{grid-column:1;grid-row:1;justify-self:start;font-size:12px}
  .phase-n:after{content:'·';margin-left:7px}
+ .rail-list .phase-n{gap:7px}.rail-list .phase-n:before{width:8px;height:8px}
+ .rail-list .phase-n:after{margin-left:-2px}.rail-list .phase-meta{margin-left:80px}
  .phase-name{grid-row:2;grid-column:1}
  .up .phase-head,.rank-table summary{scroll-margin-block:70px}
  .rank-table summary{gap:10px}
@@ -1318,7 +1330,7 @@ function route(){
   const cs=courses.filter(c=>c.phase===p.id);
   const label='<span class="phase-n">Phase '+p.n+'</span><span class="phase-name">'+esc(p.name)+'</span><span class="phase-meta">'+(p.cert?'<span>'+esc(p.cert.name)+'</span>':'')+cs.length+' cours</span>';
   const control='<h2 class="phase-head">'+label+'</h2>';
-  const map='<div class="stops"><svg class="railpath" aria-hidden="true"></svg>'+cs.map((c,i)=>{
+  const map='<div class="stops">'+cs.map((c,i)=>{
    const done=completed(c),here=working===c.id,soon=!c.ch.length;
    const status=soon?'À venir':done?'Terminé':here?'En cours':'Disponible';
    const details=esc(c.title)+' · '+esc(area(c.dom).short)+' · '+status;
@@ -1327,41 +1339,43 @@ function route(){
    const attrs='title="'+details+'" aria-label="'+(stationNames[c.id]?esc(stationNames[c.id])+' · ':'')+details+'"'+(here?' aria-current="step"':'');
    return soon?'<div role="group" class="'+cls+'" '+attrs+'>'+inside+'</div>':button('course:'+c.id,inside,cls,attrs);
   }).join('')+'</div>';
-  return '<section class="phase'+(byId(working).phase===p.id?' current-phase':'')+'" id="phase-'+p.id+'">'+control+map+'</section>';
+  return '<section class="phase'+(byId(working).phase===p.id?' current-phase':'')+'" id="phase-'+p.id+'" style="--metro:var(--metro-'+(phases.indexOf(p)%5)+')">'+control+map+'</section>';
  }).join('');
  const demo='<div class="tryout">'+button('pause',ic(still?'play':'pause'),'stop-motion','aria-label="'+(still?'Relancer les animations':'Mettre les animations en pause')+'"')+button('simulate',solved?'Réinitialiser la démo':'Simuler trois cours terminés','link')+'</div>';
- return head+resumeRoute()+'<div class="rail-list">'+accord+'</div>'+demo;
+ return head+resumeRoute()+'<div class="rail-list"><svg class="railpath" aria-hidden="true"></svg>'+accord+'</div>'+demo;
 }
-function drawMap(){root.querySelectorAll('.stops').forEach(drawGrid)}
-function drawGrid(grid){
- const stops=[...grid.querySelectorAll('.stop')],w=grid.clientWidth;
- const n=stops.length,cols=w<400?2:w<530?3:w<620?4:w<786&&n===12?4:Math.ceil(n/2);
- grid.style.setProperty('--cols',cols);
- stops.forEach((s,i)=>{
-  const row=Math.floor(i/cols),col=i%cols;
-  s.style.gridRow=row+1;s.style.gridColumn=row%2?cols-col:col+1;
+function drawMap(){
+ const list=root.querySelector('.rail-list');if(!list)return;
+ const w=list.clientWidth,pts=[];let flip=0,row0=0;
+ list.querySelectorAll('.stops').forEach((grid,k)=>{
+  const stops=[...grid.querySelectorAll('.stop')],gw=grid.clientWidth,n=stops.length;if(!n)return;
+  const cols=gw<400?2:gw<530?3:gw<620?4:gw<786&&n===12?4:Math.ceil(n/2);
+  grid.style.setProperty('--cols',cols);
+  stops.forEach((s,i)=>{const row=Math.floor(i/cols),col=i%cols;s.style.gridRow=row+1;s.style.gridColumn=(row+flip)%2?cols-col:col+1});
+  const box=list.getBoundingClientRect();
+  stops.forEach((s,i)=>{const r=s.getBoundingClientRect(),row=Math.floor(i/cols);pts.push({x:r.left-box.left+r.width/2,y:r.top-box.top+22,row:row0+row,dir:(row+flip)%2?-1:1,line:k,ok:s.classList.contains('passed-stop')})});
+  const last=Math.floor((n-1)/cols);flip=(last+flip)%2?0:1;row0+=last+1;
  });
- const points=stops.map(s=>[s.offsetLeft+s.offsetWidth/2,s.offsetTop+22]);
- const svg=grid.querySelector('.railpath');
- let d='M'+points[0].join(' '),green='';
- for(let i=1;i<n;i++){
-  const [a,b]=points[i-1],[x,y]=points[i];
-  const dir=Math.floor((i-1)/cols)%2?-1:1;
-  if(i%cols===0){
-   const edge=dir===1?w-6:6;
-   const r=Math.min(48,Math.abs(edge-a),Math.abs(y-b)/2);
-   d+=' H'+(edge-r*dir)+' Q'+edge+' '+b+' '+edge+' '+(b+r)+' V'+(y-r)+' Q'+edge+' '+y+' '+(edge-r*dir)+' '+y+' H'+x;
-  }else d+=' L'+x+' '+y;
-  if(stops[i-1].classList.contains('passed-stop'))green=d;
+ if(!pts.length)return;
+ const reached=pts.findLastIndex(p=>p.ok)+1,lines=[];
+ for(let i=1;i<pts.length;i++){
+  const p=pts[i-1],q=pts[i];let seg;
+  if(q.row!==p.row){
+   const dir=p.dir,edge=dir===1?w-6:6,r=Math.min(48,Math.abs(edge-p.x),Math.abs(q.y-p.y)/2);
+   seg=' H'+(edge-r*dir)+' Q'+edge+' '+p.y+' '+edge+' '+(p.y+r)+' V'+(q.y-r)+' Q'+edge+' '+q.y+' '+(edge-r*dir)+' '+q.y+' H'+q.x;
+  }else seg=' L'+q.x+' '+q.y;
+  const l=lines[q.line]??={d:'M'+p.x+' '+p.y,green:''};
+  l.d+=seg;if(i<=reached)l.green=l.d;
  }
- const path=(s,cl)=>'<path d="'+s+'" class="'+cl+'"/>';
- svg.innerHTML='<g fill="none" stroke-linecap="round" stroke-linejoin="round">'+path(d,'outer-rail')+path(d,'trace')+(green?path(green,'proven'):'')+'</g>';
+ if(pts.length===1)lines[0]={d:'M'+pts[0].x+' '+pts[0].y,green:''};
+ const path=(d,cl,k)=>'<path d="'+d+'" class="'+cl+'" style="--metro:var(--metro-'+(k%5)+')"/>';
+ list.querySelector('.railpath').innerHTML='<g fill="none" stroke-linecap="round" stroke-linejoin="round">'+lines.map((l,k)=>l?path(l.d,'outer-rail',k)+path(l.d,'trace',k)+(l.green?path(l.green,'proven',k):''):'').join('')+'</g>';
 }
 const mapSizer=new ResizeObserver(drawMap);
 function redrawCircuit(){
  mapSizer.disconnect();
- const grids=root.querySelectorAll('.stops');
- if(grids.length){drawMap();grids.forEach(g=>mapSizer.observe(g))}
+ const list=root.querySelector('.rail-list');
+ if(list){drawMap();mapSizer.observe(list)}
 }
 function setProgress(next){
  memory.queue=null;
