@@ -145,7 +145,7 @@ function mountConsole(el, ctx, kind) {
   V.costs = () => CL.costs(L);
   function entered(route) {
     const s = sect(route);
-    const m = { bill: () => V.ev('invoice_view', {}), advisor: () => V.ev('advisor_view', {}), commit: () => V.ev('commit_advice', {}), tco: () => V.ev('tco_view', {}), unit: () => V.ev('unit_view', {}), alloc: () => V.ev('alloc_view', { key: L.d.alloc.key }), gov: () => V.ev('gov_check', {}), tags: () => V.ev('tag_audit', { keys: CL.reqKeys(L.d) }), home: () => V.ev('findings_view', {}), explorer: () => { if (route === 'explorer') explorerEv(); } };
+    const m = { bill: () => V.ev('invoice_view', {}), advisor: () => V.ev('advisor_view', {}), commit: () => V.ev('commit_advice', route === 'commit/new' ? { analyzer: true } : {}), tco: () => V.ev('tco_view', {}), unit: () => V.ev('unit_view', {}), alloc: () => V.ev('alloc_view', { key: L.d.alloc.key }), gov: () => V.ev('gov_check', {}), tags: () => V.ev('tag_audit', { keys: CL.reqKeys(L.d) }), home: () => V.ev('findings_view', {}), explorer: () => { if (route === 'explorer') explorerEv(); } };
     if (kind === 'aws' && m[s]) m[s](); if (kind === 'az' && A.azEntered) A.azEntered(V, route);
   }
   function explorerEv() { const x = V.f('ex', exInit); V.ev('explorer', { groupBy: x.by, filter: exFilter(x) }); }

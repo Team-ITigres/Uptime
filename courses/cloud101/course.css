@@ -228,7 +228,7 @@
 .cf-seg button{padding:3px 12px;font-weight:700;font-size:13px;color:var(--cf-ink2);border-left:1px solid var(--cf-line)}.cf-seg button:first-child{border-left:0}
 .cf-seg button.on{background:var(--cf-segon);color:var(--cf-segink)}
 .cf-tabs{display:flex;gap:0;border-bottom:1px solid var(--cf-line2);overflow-x:auto;flex:none}
-.cf-tabs button{padding:10px 16px 8px;font-weight:700;color:var(--cf-ink2);border-bottom:4px solid transparent;white-space:nowrap}
+.cf-tabs button{padding:10px 16px 8px;font-weight:700;color:var(--cf-ink2);border-bottom:4px solid transparent;white-space:nowrap;flex:none}
 .cf-tabs button:hover{color:var(--cf-link)}.cf-tabs button.on{color:var(--cf-link);border-bottom-color:var(--cf-link)}
 .cf-page>.cf-tabs{background:var(--cf-bg);border:1px solid var(--cf-line2);border-bottom-color:var(--cf-line2);border-radius:var(--cf-r) var(--cf-r) 0 0;padding:0 12px}
 
