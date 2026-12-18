@@ -19,7 +19,10 @@ cours précédents du parcours lui ont montré (ordre dans `catalog.js`).
 3. **Chaque mini-jeu et chaque exploration de console** : la consigne s'appuie-t-elle sur des notions déjà vues ?
 4. **Chaque mission** : chaque commande ou geste de la solution a-t-il été montré dans un chapitre précédent, ou est-il
    donné dans le brief ou les indices ? Une mission peut demander de combiner, pas de deviner une syntaxe jamais vue.
-5. **Sigles et jargon** : développés à leur première apparition. **Progressivité** : pas deux notions nouvelles dans le
+5. **Renvois entre cours** : le parcours a été réordonné. Le cours ne doit jamais renvoyer à un cours placé APRÈS lui
+   dans `catalog.js` comme si l'apprenant l'avait déjà suivi (« tu l'as vu dans le cours X ») : pointe vers un cours
+   déjà suivi qui enseigne la notion, ou explique-la ici. Annoncer un cours à venir (« tu y reviendras dans X ») reste permis.
+6. **Sigles et jargon** : développés à leur première apparition. **Progressivité** : pas deux notions nouvelles dans le
    même écran, un exemple concret de l'univers Aurora avant la règle générale.
 
 ## Comment corriger (dans cet ordre de préférence)
