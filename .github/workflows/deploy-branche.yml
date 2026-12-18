@@ -1,5 +1,7 @@
-name: Publier la branche travail-uptime sur le site
+name: Publier une branche sur le site
 # Lancement manuel uniquement : onglet Actions > ce workflow > « Run workflow ».
+# La branche choisie dans le menu « Use workflow from » est celle qui est publiée
+# (elle doit contenir ce fichier, ce qui est le cas de toute branche partie de main).
 on:
   workflow_dispatch:
 
@@ -7,10 +9,8 @@ jobs:
   deploy:
     runs-on: self-hosted
     steps:
-      - name: Checkout travail-uptime
+      - name: Checkout de la branche choisie
         uses: actions/checkout@v4
-        with:
-          ref: travail-uptime
 
       - name: Setup SSH
         run: |
