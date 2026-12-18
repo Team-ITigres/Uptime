@@ -48,7 +48,17 @@ chapter(0, 'Le premier appel', 9, 'Un lot inattendu sort de la billetterie. Tu d
   ['Karim suspend l’export jusqu’à la revue de 08 h 30.',2,'La mesure est attribuée et bornée dans le temps.'],
   ['Selon le collecteur, le billet synthétique a laissé un reçu.',0,'Une source observable atteste le résultat du test.']
  ]}),
- say('La boucle de la première heure', `<p>Avant le point de situation, construis une base commune : ce que l’on sait, ce que l’on ignore, les dommages possibles si rien ne change et les options immédiatement à portée. Le pilote choisit le périmètre d’action, l’opérateur confirme ce qui a effectivement changé et la secrétaire relève les heures. Si un autre indicateur réapparaît, reprends la qualification au niveau approprié.</p>
+ say('La cellule de crise', `<p>Quand Karim convoque la <b>cellule de crise</b>, il réunit un petit groupe pour la durée de l’incident, chacun dans un rôle unique. Image utile : une équipe de pompiers. Un chef d’agrès décide, un équipier tient la lance, un autre note les heures et parle à la radio. Personne ne fait tout.</p>
+ <p>Chez Aurora, Karim est le <b>pilote</b> : il arbitre. Léa est la <b>secrétaire</b> : elle tient la main courante. Toi, Quentin, tu es l’<b>opérateur</b> : tu exécutes et tu vérifies. D’autres rôles rejoignent la cellule selon le cas.</p>`),
+ game('match', 'Qui fait quoi dans la cellule ?', 'Associe chaque rôle à sa responsabilité pendant la crise.', {pairs:[
+  ['Pilote (Karim)','Arbitre, dans son mandat, et fixe l’heure de la prochaine revue'],
+  ['Secrétaire (Léa)','Consigne faits, hypothèses et décisions avec leur heure'],
+  ['Opérateur (Quentin)','Exécute la mesure décidée et rapporte le résultat vérifié'],
+  ['Référent métier (Sofiane)','Décrit l’effet d’une mesure sur les guichets et les ventes'],
+  ['DPO, délégué à la protection des données','Évalue le risque pour les personnes dont les données sortent'],
+  ['Porte-parole','Seule voix autorisée face à la presse, à partir de faits validés']
+ ]}),
+ say('La boucle de la première heure', `<p>Avant le point de situation, construis une base commune : ce que l’on sait, ce que l’on ignore, les dommages possibles si rien ne change et les options immédiatement à portée. Dans cette boucle, le pilote choisit le périmètre d’action, l’opérateur confirme ce qui a effectivement changé et la secrétaire relève les heures. Si un autre indicateur réapparaît, reprends la qualification au niveau approprié.</p>
  <p>Il reste parfois un arbitrage difficile : prélever une trace volatile prend du temps et modifie un état qui peut évoluer, alors qu’un transfert encore ouvert menace des personnes. Le responsable mandaté choisit le séquencement selon le dommage observé et la capacité d’isoler sans éteindre. Une action justifiée et horodatée donne de quoi reprendre la décision quand les nouvelles données arrivent.</p>
  <p>À la relève, la preuve la plus utile peut être la différence entre un soupçon et un constat. Une liste d’indicateurs sans état de validation ni fenêtre de visibilité ne dit pas où examiner le prochain risque.</p>`),
  recap('Observe le service, le dommage et l’activité résiduelle.', 'Distingue fait sourcé, hypothèse et décision mandatée.', 'Le bastion et la console suivent le même dossier.')
@@ -58,15 +68,25 @@ chapter(0, 'Le premier appel', 9, 'Un lot inattendu sort de la billetterie. Tu d
  ['Quel est le rôle d’une hypothèse dans la main courante ?', 'Guider une vérification concrète et révisable.'],
  ['Qu’est-ce qu’une décision de cellule doit désigner ?', 'La mesure, son responsable, son périmètre et le moment ou critère de réexamen.'],
  ['Quelle vue ordonne les faits par heure de survenue ?', 'La Chronologie. La Main courante peut suivre l’ordre de saisie.'],
- ['À quoi sert un billet synthétique ?', 'À exercer un parcours de validation reproductible sans sélectionner un billet réel.']
+ ['À quoi sert un billet synthétique ?', 'À exercer un parcours de validation reproductible sans sélectionner un billet réel.'],
+ ['Quels sont les trois rôles de base d’une cellule de crise ?', 'Le pilote arbitre, la secrétaire tient la main courante, l’opérateur exécute et vérifie.']
  ]),
 chapter(1, 'Inscrire la réponse dans le CSF 2.0', 13, 'Karim demande de relier les gestes de garde aux résultats attendus par l’organisation.',
  ['Nommer les six fonctions du CSF 2.0', 'Lire le modèle de réponse de la SP 800-61r3', 'Associer les arbitrages à des résultats et à des preuves'],
  [
- say('La révision parue en avril 2025', `<p>La <b>NIST SP 800-61 Rev. 3</b>, publiée en avril 2025, porte le titre <i>Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile</i>. Elle remplace la révision 2 et organise la réponse à incident dans la gestion continue des risques. Le <b>CSF 2.0</b> désigne six fonctions : <b>Govern</b>, <b>Identify</b>, <b>Protect</b>, <b>Detect</b>, <b>Respond</b> et <b>Recover</b>.</p>
+ say('La révision parue en avril 2025', `<p>La <b>NIST SP 800-61 Rev. 3</b>, publiée en avril 2025, porte le titre <i>Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile</i>. Le NIST (<i>National Institute of Standards and Technology</i>) est l’organisme de normalisation américain dont les guides servent de référence partout. Elle remplace la révision 2 et organise la réponse à incident dans la gestion continue des risques. Le <b>CSF 2.0</b> (<i>Cybersecurity Framework</i>, le cadre de cybersécurité du NIST) désigne six fonctions : <b>Govern</b>, <b>Identify</b>, <b>Protect</b>, <b>Detect</b>, <b>Respond</b> et <b>Recover</b>.</p>
  <p>Dans le modèle de la révision 3, Govern, Identify et Protect soutiennent la préparation ; Detect, Respond et Recover structurent le traitement de l’incident. L’amélioration redonne des éléments aux différentes fonctions, y compris pendant une réponse. Une mesure de confinement peut montrer qu’un accès est trop large, puis déclencher immédiatement une évolution du parc ou du mandat.</p>
- <p>Tu entendras parfois « préparation, détection et analyse, confinement, éradication, récupération, activité après incident ». Cette lecture correspond au modèle de la révision précédente et reste un vocabulaire pratique. Le profil de la révision 3 relie ces activités à des résultats du CSF et favorise la rétroaction continue.</p>` +
+ <p>Tu entendras parfois « préparation, détection et analyse, confinement, éradication, rétablissement, retour d’expérience ». Cette lecture correspond au modèle de la révision précédente et reste un vocabulaire pratique. Le profil de la révision 3 relie ces activités à des résultats du CSF et favorise la rétroaction continue.</p>` +
  source('https://csrc.nist.gov/pubs/sp/800/61/r3/final','NIST SP 800-61 Rev. 3 · publication officielle')),
+ game('order', 'Les six phases, version Aurora', 'Remets les phases classiques de la réponse dans l’ordre, chacune avec son geste chez Aurora. Le bon sens suffit : on ne répare pas avant d’avoir arrêté la fuite.', {items:[
+  'Préparation · tester la garde sans le SSO',
+  'Détection et analyse · recouper T42 sur le proxy et l’application',
+  'Confinement · bloquer la sortie du lot, garder les guichets',
+  'Éradication · réduire le rôle du compte et changer son secret',
+  'Rétablissement · rouvrir un guichet pilote après la recette',
+  'Retour d’expérience · transformer le défaut en action datée'
+ ]}),
+ say('Six phases, une boucle', `<p>Ces six étapes restent le vocabulaire courant des équipes. Retiens ce qu’elles produisent. La <b>préparation</b> donne des rôles et des moyens testés. La <b>détection et analyse</b> fait d’un signal un incident qualifié. Le <b>confinement</b> arrête le dommage. L’<b>éradication</b> retire la cause. Le <b>rétablissement</b> rend le service sous contrôle. Le <b>retour d’expérience</b> (RETEX) nourrit la préparation suivante.</p><p>Dans la vraie vie, on fait souvent des allers-retours : un nouvel indice ramène de l’éradication à l’analyse. C’est ce que le profil du CSF 2.0 met en avant.</p>`),
  quiz('Karim modifie les délégations de garde et valide un accès indépendant. Quelle lecture correspond au profil ?', ['Recover contient toute préparation, même hors incident', 'Seul Detect concerne la capacité de répondre', 'Govern et Protect contribuent à la préparation de futures réponses'], 2,
   'Les décisions, responsabilités et politiques relèvent de la gouvernance ; la mise en place d’un canal indépendant soutient la protection. Detect ouvre le traitement quand les événements adverses sont observés et analysés. Recover restaure les capacités affectées.'),
  say('Lier les capacités aux résultats', `<div class="idgrid">
@@ -95,7 +115,8 @@ chapter(1, 'Inscrire la réponse dans le CSF 2.0', 13, 'Karim demande de relier 
  ['Quelles sont les six fonctions du CSF 2.0 ?', 'Govern, Identify, Protect, Detect, Respond et Recover.'],
  ['Quelles fonctions soutiennent la préparation dans le modèle r3 ?', 'Govern, Identify et Protect.'],
  ['Quelles fonctions structurent le traitement de l’incident dans le modèle r3 ?', 'Detect, Respond et Recover.'],
- ['Quel exemple permet de mesurer le délai de confinement ?', 'L’intervalle entre le signal confirmé et le refus vérifié par une sonde, avec les deux sources horodatées.']
+ ['Quel exemple permet de mesurer le délai de confinement ?', 'L’intervalle entre le signal confirmé et le refus vérifié par une sonde, avec les deux sources horodatées.'],
+ ['Quelles sont les six phases classiques de la réponse à incident ?', 'Préparation, détection et analyse, confinement, éradication, rétablissement, retour d’expérience.']
  ]),
 chapter(2, 'Préparer les rôles et les moyens', 17, 'L’équipe teste la garde avec le SSO indisponible et le titulaire déjà mobilisé.',
  ['Écrire un playbook avec des seuils observables', 'Désigner un titulaire et une bascule d’astreinte', 'Préparer les contacts institutionnels et les engagements d’assurance'],
@@ -106,7 +127,7 @@ chapter(2, 'Préparer les rôles et les moyens', 17, 'L’équipe teste la garde
  <p>La fiche d’astreinte ajoute le titulaire, le suppléant, un délai de bascule et un numéro de secours. Un accusé nominatif permet de démontrer que l’appel a été repris. Un moyen de réunion indépendant de la production doit également donner un contrôle sur les invitations, une manière de retirer les anciens accès et un espace où les décisions sensibles restent protégées.</p>
  <p>Quand Hugo bascule sur Léa après dix minutes, elle sait qui peut décider si Karim est indisponible. Le mandat écrit doit couvrir l’acte réel attendu, par exemple la suspension du seul export pendant quinze minutes avec revue explicite.</p>`),
  say('Contacts hors production', `<p>L’équipe prépare hors crise une fiche de contact institutionnelle vérifiée. Le CERT-FR, rattaché à l’ANSSI, traite techniquement des incidents pour ses publics de compétence. Le bon canal dépend de l’organisation, du cadre juridique et du type d’assistance. À Aurora, le juridique fixe le destinataire du scénario, Léa vérifie le domaine officiel depuis le poste sain et l’équipe convient d’une voie de transmission avant de remettre des traces sensibles.</p>
- <p>La fiche de contact comporte un responsable de la vérification, une date et le lien officiel. Elle garde un moyen de rappel indépendant en cas de panne ou de doute. Demander de l’assistance technique, notifier une autorité en vertu d’un texte et ouvrir un sinistre auprès de l’assureur sont des actions distinctes qui produisent chacune une trace.</p>
+ <p>La fiche de contact comporte un responsable de la vérification, une date et le lien officiel. Elle garde un moyen de rappel indépendant en cas de panne ou de doute. Demander de l’assistance technique, notifier une autorité en vertu d’un texte (par exemple la CNIL, Commission nationale de l’informatique et des libertés, pour une fuite de données personnelles) et ouvrir un sinistre auprès de l’assureur sont des actions distinctes qui produisent chacune une trace. Le chapitre 8 détaille ces dépôts et leurs délais.</p>
  <p>Un premier contact apporte des faits concis, la criticité, les moyens de rappel et les informations que l’équipe peut partager sur ce canal. Le volume de traces transmises répond au besoin et au niveau de protection convenu.</p>` +
  source('https://cert.cyber.gouv.fr/contact/','CERT-FR · contacts et déclaration d’incident')),
  game('order', 'Tester le rappel', 'Place les actions de préparation puis la bascule simulée dans l’ordre.', {items:[
@@ -161,6 +182,25 @@ chapter(3, 'Détecter, recouper, qualifier', 18, 'Trois capteurs décrivent une 
  say('La déclaration change l’organisation', `<p>La déclaration fixe une qualification et déclenche les règles du mandat local. Elle conserve qui a décidé, à quelle heure, à partir de quel constat et quand l’équipe revoit le périmètre. « Export abouti hors mandat, confirmé par le propriétaire ; rapprochement T42 sur poste01 et web01 » donne un objet de travail à la garde. Ajoute les inconnues, par exemple la part de la file antérieure à la fenêtre et les destinataires secondaires.</p>
  <p>Un brouillon de notification peut commencer pendant que l’équipe confirme les volumes et la cause. Les fonctions juridique et protection des données ont besoin de l’heure de connaissance et des éléments disponibles à cet instant. Garde la date de première alerte, la date de première corroboration et la date de qualification séparément. Cela prépare aussi l’explication d’un écart d’information au rapport final.</p>
  <p>Quand des nouveaux éléments apparaissent, écris une correction qui cite la décision initiale. La prochaine garde saura ce qui a changé et quelles protections doivent rester actives.</p>`),
+ say('La trousse du premier relevé', `<p>Dans la mission, trois terminaux t’attendent. Sur <code>poste01</code> (Windows), tu lis sans rien modifier. Sur <code>web01</code> et <code>mon01</code> (Linux), tu lis les journaux en UTC pour les comparer sans conversion.</p>
+ <pre class="cfgx"><span class="cm"># poste01 · PowerShell, lecture seule</span>
+Get-CimInstance Win32_Process
+Get-NetTCPConnection -State Established
+Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625} | Format-List
+Get-ScheduledTask
+<span class="cm"># web01 · horloge du système puis journaux en UTC</span>
+date -u
+journalctl -u nginx.service --utc --no-pager -n 10
+journalctl -u billetterie.service --utc --no-pager -n 10</pre>
+ <p>Sur le bastion <code>adm-ql01</code>, <code>help</code> liste les commandes <code>ir</code> et <code>ir decide</code> reprend en ligne de commande les arbitrages de la console. La console seule suffit pour réussir.</p>`),
+ game('match', 'Quelle commande pour quelle question ?', 'Associe chaque commande à la question qu’elle t’aide à trancher.', {pairs:[
+  ['Get-NetTCPConnection -State Established','Avec quelles adresses le poste parle-t-il en ce moment ?'],
+  ['Get-CimInstance Win32_Process','Quels programmes tournent, avec quelle ligne de commande ?'],
+  ['Get-WinEvent -FilterHashtable …','Quelles ouvertures de session réussies ou ratées ?'],
+  ['Get-ScheduledTask','Une tâche planifiée relance-t-elle quelque chose ?'],
+  ['date -u','Quelle heure UTC le serveur affiche-t-il ?'],
+  ['journalctl -u billetterie.service --utc','Qu’a fait l’application, horodaté en UTC ?']
+ ]}),
  mission(2, 'Deux signaux à recouper', 'Recoupe les journaux Windows et Linux autour de T42, puis consigne l’indicateur contextualisé et le bruit de mon01.'),
  recap('Recoupe au moins le statut métier et l’observation indépendante.', 'Conserve l’heure brute, la zone et l’heure normalisée.', 'Déclare sur des faits connus et tiens les limites ouvertes.')
  ],
@@ -175,6 +215,17 @@ chapter(4, 'Trier et conduire le premier point', 17, 'Les ventes approchent. Sé
  ['Évaluer impact et urgence séparément', 'Distribuer les décisions entre la cellule et les opérateurs', 'Rendre le repli et les actions vérifiables'],
  [
  say('Impact, urgence et risque résiduel', `<p>L’impact décrit les conséquences réelles ou plausibles pour les personnes, les processus et l’organisation. L’urgence correspond au coût d’un délai d’action. La priorité combine ces dimensions suivant une matrice locale. Un export hors mandat de coordonnées clients constitue un impact de confidentialité. Si le compteur du lot continue d’avancer, l’urgence augmente. Le maintien de la disponibilité du portail influence le coût d’une coupure.</p><p>Karim compare le préjudice qui peut encore se produire, le nombre de personnes touchées et la durée nécessaire pour agir. Le classement P1 d’Aurora mobilise le pilote et déclenche la cadence de revue. Les seuils de déclaration externe dépendent de critères juridiques distincts. Une priorité peut changer quand le lot s’arrête, que le périmètre s’élargit ou qu’un incident de plus forte gravité entre dans la file.</p>`),
+ say('La matrice de priorité d’Aurora', `<p>Pour ne pas débattre à chaque fois, Aurora croise les deux axes dans une grille affichée en salle de crise. Chaque ligne est un niveau d’impact, chaque colonne un niveau d’urgence.</p>
+ <pre class="cfgx"><span class="cm">        différable rapide immédiate</span>
+faible      P4       P4      P3
+modéré      P3       P3      P2
+fort        P2       P2      <span class="ko">P1</span></pre>
+ <p>P1 mobilise la cellule de crise avec une revue toutes les quinze minutes ; P4 reste un ticket courant. La <b>gravité</b> se lit sur l’axe de l’impact : elle dit combien c’est grave, pas combien c’est pressé.</p>`),
+ game('pick', 'Lire la grille', 'Classe chaque situation avec la matrice d’Aurora.', {rounds:[
+  {p:'Le lot T42 emporte des coordonnées de clients et le compteur avance encore.', o:['P3','P1','P2'], a:1, w:'Impact fort, car des données de clients sortent, et urgence immédiate, car chaque minute en ajoute : P1.'},
+  {p:'Le flux est arrêté depuis une heure. Il reste à vérifier une ancienne file sur un poste isolé du réseau.', o:['P2','P1','P4'], a:0, w:'L’impact reste fort, mais rien ne sort plus : l’urgence devient rapide, et la grille donne P2.'},
+  {p:'Une imprimante du siège affiche une alerte de certificat expiré, sans donnée ni service touché.', o:['P1','P2','P4'], a:2, w:'Impact faible et action différable : P4, un ticket courant traité par le Service Desk.'}
+ ]}),
  say('Deux plans pendant le même point', `<p>Le pilote tient l’ordre du jour et tranche dans son mandat. Léa consigne décisions et hypothèses, Quentin exécute et vérifie. Sofiane représente le parcours de validation. Le DPO caractérise la violation et les risques pour les personnes avec le métier et le juridique. La direction prend les décisions qui excèdent la délégation et fixe les ressources disponibles pour le repli.</p><p>Le premier point distingue le plan de sécurité et le plan de continuité. Côté sécurité, stopper les flux et garder les capteurs. Côté continuité, conserver une liste signée, rapprocher les passages et surveiller les files. Une solution de lecture seule peut enlever des fonctions de gestion aux guichets. La cellule note le mode temporaire, son coût et l’action qui permet de le quitter.</p>`),
  quiz('La disponibilité reste à 100 % et le lot emporte encore des coordonnées. Quelle qualification guide la priorité ?', ['Faible impact, car le portail répond', 'Confidentialité fortement affectée et urgence immédiate à cause du flux actif', 'Priorité égale au délai CNIL'], 1,
   'Le dommage de confidentialité est déjà observable et peut s’étendre à chaque traitement. La disponibilité reste une autre dimension. La priorité locale règle la mobilisation, tandis que le RGPD possède son propre fait générateur.'),
@@ -201,11 +252,21 @@ chapter(5, 'Préserver les preuves exploitables', 21, 'Chaque modification de ga
  <p>Pour web01, l’export a déjà été suspendu en amont et le canal de gestion reste actif. Le mandat couvre l’état volatil du frontal et ses traces dans la fenêtre T42. Léa note l’heure UTC, le système, le collecteur, sa version, sa portée et l’état réseau. Elle mentionne les limites ou les erreurs de l’outil pour permettre à quelqu’un d’autre d’interpréter un résultat vide.</p>`),
  say('Observer l’ordre de volatilité', `<p>Les registres et caches, l’état des processus, les connexions et la mémoire changent rapidement et peuvent disparaître à la mise hors tension. Les systèmes de fichiers et journaux locaux persistent en général plus longtemps, avec un risque de rotation, de purge ou de réécriture. Les copies centralisées ou archives peuvent survivre à la perte de la machine, selon la rétention, l’intégrité du transport et les droits de modification.</p><p>L’ordre est une décision située. Un dommage critique encore actif peut imposer d’isoler avant de collecter. Une source centralisée proche de sa rétention peut devoir être figée en parallèle. Documente tout écart, l’état initial, les changements apportés par l’outil et le résultat. Une capture volatile sur système vivant change elle-même un peu la mémoire et l’ordonnancement.</p><p>Au bastion simulé, le relevé <code>volatile</code> représente un échantillon de processus, connexions et contexte. La pièce <code>logs</code> conserve un export avec la fenêtre et le fuseau.</p>` +
  source('https://www.rfc-editor.org/rfc/rfc3227','RFC 3227 · principes de collecte et d’archivage des preuves')),
+ game('order', 'Du plus fragile au plus durable', 'Classe ces sources de preuve de la plus volatile à la plus persistante, comme le recommande la RFC 3227.', {items:[
+  'Registres et cache du processeur',
+  'Mémoire vive : processus, connexions, clés en mémoire',
+  'Fichiers temporaires et état réseau du système',
+  'Disque local et journaux du serveur',
+  'Journaux centralisés au collecteur',
+  'Sauvegardes et archives hors ligne'
+ ]}),
+ say('L’image mémoire', `<p>Une <b>image mémoire</b> copie toute la mémoire vive d’une machine allumée dans un fichier. On y retrouve les processus, les connexions, parfois des clés ou des commandes qui n’ont jamais touché le disque. Des outils comme WinPmem sous Windows ou AVML sous Linux l’écrivent sur un support externe, puis on en calcule l’empreinte.</p>
+ <p>Elle pèse autant que la RAM et l’outil modifie un peu ce qu’il lit. Pour web01, le mandat prévoit un <b>relevé volatil</b> plus léger : la liste des processus, des connexions et des sessions.</p>`),
  quiz('Le lot de web01 est déjà contenu et une acquisition à distance est autorisée. Quel ordre correspond au mandat ?', ['Journaux bruts d’abord, car ils couvrent toute la fenêtre, puis relevé volatil', 'Image disque complète, puis relevé volatil sur la copie montée', 'Relevé volatil puis journaux bruts avec leurs métadonnées'], 2,
   'Le relevé volatil exige un système encore vivant et s’efface le premier. Les journaux persistent et suivent avec leurs métadonnées. Une copie montée du disque ne contient ni les processus ni les connexions en cours.'),
  quiz('Le support a reçu une archive. Quelle paire d’empreintes permet de vérifier le transfert ?', ['Celle de la source avant copie et celle du fichier sur le support après copie', 'Deux lectures de la seule source', 'L’empreinte d’un journal texte extrait de l’archive et celle de toute l’archive'], 0,
   'Les deux lectures portent sur les fichiers aux deux extrémités du transfert. Deux lectures de la source ne vérifient pas le support. Le journal extrait et l’archive complète contiennent des octets différents.', true),
- say('Chaîne de garde et portée de l’empreinte', `<p>La <b>chaîne de garde</b>, ou <i>chain of custody</i>, relie une pièce à son acquisition puis à chaque mouvement et usage déclaré. Elle indique la provenance, l’identifiant, le détenteur sortant, le destinataire, l’heure, le motif et le contrôle d’intégrité. Le reçu matérialise la remise. Un coffre à accès restreint et des écritures de remise consultables réduisent les risques de modification ou de confusion entre copies.</p><p>SHA-256 produit une empreinte sur les octets. Une concordance entre la copie et un manifeste de référence permet de vérifier leur égalité à partir du point de calcul. Ce résultat ne certifie pas la véracité d’un journal ou l’identité de son collecteur. Le manifeste doit être protégé, associé à l’outil, à son horodatage et aux droits de collecte. En cas d’écart, suspends la remise, garde les versions et ouvre une trace de l’incident d’intégrité.</p>`),
+ say('Chaîne de garde et portée de l’empreinte', `<p>La <b>chaîne de garde</b>, aussi appelée chaîne de possession (<i>chain of custody</i>), relie une pièce à son acquisition puis à chaque mouvement et usage déclaré. Elle indique la provenance, l’identifiant, le détenteur sortant, le destinataire, l’heure, le motif et le contrôle d’intégrité. Le reçu matérialise la remise. Un coffre à accès restreint et des écritures de remise consultables réduisent les risques de modification ou de confusion entre copies.</p><p>SHA-256 produit une empreinte sur les octets. Une concordance entre la copie et un manifeste de référence permet de vérifier leur égalité à partir du point de calcul. Ce résultat ne certifie pas la véracité d’un journal ou l’identité de son collecteur. Le manifeste doit être protégé, associé à l’outil, à son horodatage et aux droits de collecte. En cas d’écart, suspends la remise, garde les versions et ouvre une trace de l’incident d’intégrité.</p>`),
  game('icSeal', 'Chaîne de garde', 'Construis l’ordre du relevé à la copie d’analyse.'),
  say('Vérifier dans les deux fenêtres', `<p>Commence dans Scellés par lire la pièce et le dernier détenteur. Après duplication, le bastion publie une copie en lecture seule sous <code>/copies</code>. Compare le résultat de <code>sha256sum</code> à la colonne d’empreinte. Une conversion de fin de ligne ou un réencodage change les octets et donc le condensat. L’analyse peut produire un dérivé normalisé, relié au chemin et au hash de sa source.</p>
  <pre class="cfgx"><span class="cm"># Lecture du manifeste, puis calcul sur la copie</span>
@@ -213,6 +274,29 @@ chapter(5, 'Préserver les preuves exploitables', 21, 'Chaque modification de ga
  ir chain P1
  sha256sum /copies/P1.json</pre>
  <p>L’automatisation du contrôle est utile si ses entrées sont explicites. Une chaîne qui référence « dernière copie envoyée » est fragile à la relève. Une pièce P1, un logiciel identifié, un résultat de lecture, un transfert de Quentin vers Coffre RSSI et une copie attribuée rendent la reprise traçable.</p>`),
+ say('La trousse de collecte de web01', `<p>Voici, dans l’ordre, ce que la mission te fera taper sur <code>web01</code>. Le volatil d’abord, les journaux ensuite, l’empreinte avant et après la copie.</p>
+ <pre class="cfgx"><span class="cm"># 1. Volatil : processus, connexions, sessions, réunis en une archive</span>
+ps auxf &gt; /ir/processes.txt
+ss -tpn &gt; /ir/sockets.txt
+last -F &gt; /ir/sessions.txt
+tar -cf /ir/volatile.tar /ir/processes.txt /ir/sockets.txt /ir/sessions.txt
+<span class="cm"># 2. Journaux de la fenêtre T42, au format d’export natif</span>
+journalctl -u nginx.service --since '2026-12-08 08:05:00 UTC' --until '2026-12-08 08:10:00 UTC' -o export --no-pager &gt; /ir/proxy.journal-export
+<span class="cm"># (même commande pour billetterie.service, vers /ir/app.journal-export)</span>
+tar -cf /ir/logs.tar /ir/app.journal-export /ir/proxy.journal-export
+<span class="cm"># 3. Empreinte, copie sur le support de preuve, nouvelle empreinte</span>
+sha256sum /ir/volatile.tar /ir/logs.tar
+cp /ir/volatile.tar /evidence/volatile.tar
+sha256sum /evidence/volatile.tar</pre>
+ <p>Le brief donne enfin la commande <code>curl</code> qui dépose chaque archive dans le dossier IRIS en la marquant comme preuve. <code>tar -tf</code> liste le contenu d’une archive pour vérifier ce qu’elle contient.</p>`),
+ game('match', 'Une commande, une trace', 'Associe chaque commande à ce qu’elle capture ou vérifie.', {pairs:[
+  ['ps auxf','Les processus en arbre, avec leur parent'],
+  ['ss -tpn','Les connexions TCP ouvertes et le processus qui les tient'],
+  ['last -F','Les sessions de connexion, avec dates complètes'],
+  ['journalctl … -o export','Les journaux d’une fenêtre, au format natif réimportable'],
+  ['tar -cf','Réunir plusieurs fichiers dans une seule archive'],
+  ['sha256sum','Calculer l’empreinte à comparer avant et après la copie']
+ ]}),
  mission(4, 'Le cahier des scellés', 'Collecte le volatil et les journaux de web01, compare les SHA-256 de part et d’autre de la copie, puis remets les pièces au coffre.'),
  recap('La volatilité guide l’ordre selon le risque et le mandat.', 'Une empreinte vérifie des octets par rapport à une référence protégée.', 'La chaîne de garde trace l’acquisition, les remises et les copies.')
  ],
@@ -227,6 +311,15 @@ chapter(6, 'Contenir et vérifier le service maintenu', 19, 'Arrête les voies a
  ['Distinguer les chemins de gestion, d’export et de validation', 'Coordonner suspension du compte et révocation des sessions', 'Conduire un test négatif et un test positif'],
  [
  say('Mesurer les chemins avant la coupure', `<p>La carte du service montre trois voies. <code>poste01</code> a un accès utilisateur vers le réseau applicatif et un canal de gestion EDR. <code>web01</code> traite le contrôle des billets et le lot d’export. Le pare-feu <code>fw01</code> permet de distinguer les flux de sortie du lot. Sélectionne une coupure selon le préjudice en cours et les capacités que tu dois garder. Maintenir le canal d’administration peut permettre de confirmer l’isolement, réunir les preuves et conserver la possibilité de retrait ciblé.</p><p>L’extinction ou la reconstruction efface des éléments volatils et peut agrandir l’arrêt de service. Si le dommage impose une coupure immédiate, documente les raisons, les éléments perdus et les observatoires restants. Vérifie également la capacité de revenir en arrière si le filtre touche un chemin utile. Une première barrière peut seulement couper le flux constaté tandis que l’analyse continue sur d’autres actifs.</p>`),
+ say('Confinement court, confinement long', `<p>Pense à une canalisation qui fuit. D’abord tu fermes la vanne : c’est le <b>confinement à court terme</b>, rapide, ciblé, parfois brutal. Ensuite tu poses un manchon provisoire pour rouvrir l’eau pendant que le plombier prépare la vraie réparation : c’est le <b>confinement à long terme</b>.</p>
+ <p>Chez Aurora, bloquer la sortie de T42 relève du court terme. Faire tourner les guichets en lecture seule sous surveillance renforcée, le temps de reconstruire web01, relève du long terme. La réparation elle-même, c’est l’éradication.</p>`),
+ game('sort', 'Vanne ou manchon ?', 'Range chaque mesure : arrêt immédiat du dommage, ou dispositif provisoire qui tient jusqu’à la réparation.', {cats:['Court terme','Long terme'], items:[
+  ['Bloquer l’adresse de destination du lot sur web01',0,'Une règle ciblée arrête le flux en quelques minutes.'],
+  ['Mettre poste01 en quarantaine EDR',0,'L’isolement coupe tout de suite les voies réseau du poste.'],
+  ['Suspendre le compte svc-export et révoquer ses sessions',0,'Le compte ne peut plus servir dès maintenant.'],
+  ['Faire tourner les guichets en lecture seule pendant la reconstruction',1,'Un mode dégradé tient plusieurs jours, le temps de réparer.'],
+  ['Placer web01 derrière un filtre de sortie provisoire et une surveillance renforcée',1,'Le service reste utile sous contrôle jusqu’à sa nouvelle génération.']
+ ]}),
  say('Les sessions vivent après l’authentification', `<p>Suspendre un compte empêche ou limite de nouvelles authentifications selon l’implémentation. Une application peut conserver un jeton d’accès valable jusqu’à son expiration, une session locale ou une file déjà ouverte. Le fournisseur d’identité et l’application savent des choses différentes. Pour <code>svc-export</code>, Aurora suspend les nouveaux accès, invalide les sessions côté fournisseur et côté application puis vérifie la voie résiduelle.</p><p>Établis un inventaire des usages légitimes du compte avant la coupure, dans la mesure permise par l’urgence. Décide avec le métier de la conséquence sur les lots et sur la reprise. Enregistre le numéro du filtre, le compte ciblé, l’heure efficace et les résultats des sondes. Le contrôle résiduel porte sur un parcours précis. Il ne garantit pas que toute session ouverte sur un autre système a disparu.</p>`),
  quiz('Le fournisseur refuse un nouveau login mais web01 accepte un jeton ancien. Quelle mesure correspond au cas ?', ['Relancer la suspension du compte jusqu’à voir un changement', 'Réinitialiser le mot de passe et considérer les jetons émis comme invalidés', 'Vérifier et révoquer les sessions pertinentes côté fournisseur et côté application'], 2,
   'Le refus du login confirme une mesure sur les nouveaux accès. La session ancienne reste à traiter sur les systèmes qui la reconnaissent. Un jeton déjà émis par l’application survit au changement de mot de passe tant que sa session n’est pas révoquée.'),
@@ -236,6 +329,30 @@ chapter(6, 'Contenir et vérifier le service maintenu', 19, 'Arrête les voies a
  game('icPaths', 'Confinement par flux', 'Préserve la gestion et le guichet tout en arrêtant l’export et l’accès utilisateur à risque.'),
  say('Deux sondes, deux propriétés', `<p>La sonde négative demande un lot vide depuis un environnement de recette. Le lot doit être refusé sur la destination attendue ; le collecteur vérifie la ligne correspondante. Le test positif présente un billet synthétique : l’entrée doit rester validée et journalisée. Dans la cellule, « aucun flux résiduel » est interprétable avec le périmètre, la période et le capteur. Un contrôle a besoin d’un témoin et d’une condition qui le ferait échouer.</p><p>En console, ouvre Continuité après la segmentation. Côté bastion, <code>ir status</code> donne les états et <code>ir events fw01</code> affiche l’échantillon du pare-feu. Un défaut de recette positif réouvre l’arbitrage. Le pilote élargit ou retire le filtre selon l’impact et selon le chemin de secours réellement disponible.</p>`),
  say('Passer du confinement à la cause', `<p>Le confinement stabilise le dommage et crée une fenêtre d’analyse. Lance l’éradication après avoir identifié les causes et les dispositifs à garder. Dans ce cas, un rôle de lot trop large, une version de secret exposée et une file locale oubliée nécessitent des traitements différents. L’équipe conserve les scellés et la carte des dépendances ; le service valide les règles d’accès corrigées et le retour arrière.</p><p>Lorsqu’un autre indicateur apparaît après la coupure, compare sa source, sa période et son chemin au mandat. Une connexion du canal de gestion attendu peut être légitime. Une deuxième file hors inventaire déclenche une réévaluation. La cellule annonce ce qui est contenu et ce qu’elle continue à chercher.</p>`),
+ say('La trousse de confinement', `<p>La mission répartit les gestes sur trois machines. Les commandes de lecture servent de contrôle juste après chaque blocage.</p>
+ <pre class="cfgx"><span class="cm"># poste01 · bloquer le sous-réseau applicatif, puis vérifier</span>
+New-NetFirewallRule -DisplayName IR-T42-Sortie -Direction Outbound -Action Block -RemoteAddress 10.20.30.0/24
+Get-NetFirewallRule -DisplayName IR-T42-Sortie,IR-T42-Entree
+<span class="cm"># adm-id01 · compte AD suspendu, sessions Entra révoquées</span>
+Disable-ADAccount -Identity svc-export
+Connect-MgGraph -Scopes User.RevokeSessions.All -NoWelcome
+Revoke-MgUserSignInSession -UserId svc-export@aurora-sport.fr
+<span class="cm"># web01 · filtre de sortie, compte local, sessions applicatives, sondes</span>
+iptables -I OUTPUT -d 192.0.2.44/32 -p tcp --dport 443 -j DROP
+iptables -S OUTPUT
+usermod -L svc-export ; passwd -S svc-export
+curl -i -X DELETE https://billetterie.test/admin/sessions/svc-export
+curl -i -X POST https://billetterie.test/recette/exports/T42-TEST
+curl -i -X POST https://billetterie.test/recette/billets/B17-TEST</pre>
+ <p>La règle entrante <code>IR-T42-Entree</code> s’écrit comme la sortante avec <code>-Direction Inbound</code>. <code>passwd -S</code> affiche l’état du mot de passe : un <code>L</code> signale le verrou. <code>curl -i</code> montre le code HTTP de la réponse : un refus pour le lot, un succès pour le billet.</p>`),
+ game('match', 'Le bon geste au bon endroit', 'Associe chaque commande à son effet dans le confinement.', {pairs:[
+  ['iptables -I OUTPUT … -j DROP','Insérer en tête le blocage de la sortie d’export sur web01'],
+  ['iptables -S OUTPUT','Relire les règles actives et leur ordre'],
+  ['Revoke-MgUserSignInSession','Révoquer les sessions Entra déjà ouvertes du compte'],
+  ['Disable-ADAccount','Empêcher toute nouvelle ouverture de session AD'],
+  ['curl -i -X DELETE …/admin/sessions/svc-export','Fermer les sessions côté application de billetterie'],
+  ['curl -i -X POST …/recette/exports/T42-TEST','Jouer la sonde négative : le lot vide doit être refusé']
+ ]}),
  mission(5, 'Interrompre le transfert', 'Filtre les flux depuis Windows et Linux, révoque les sessions, puis joue les sondes d’export et de validation.'),
  recap('Sépare le flux à couper, le service utile et la gestion.', 'Vérifie le cycle des sessions sur chaque système concerné.', 'La recette combine un refus attendu et un accès légitime maintenu.')
  ],
@@ -270,7 +387,7 @@ chapter(7, 'Tenir la main courante et informer', 17, 'Léa reprend la garde pend
 chapter(8, 'Déposer les notifications à temps', 21, 'Le dossier ouvre des délais juridiques distincts. Chaque dépôt laisse sa propre preuve.',
  ['Distinguer les faits générateurs NIS2 et RGPD', 'Déposer une alerte, une notification et le rapport dans le bon ordre', 'Déterminer les communications destinées aux personnes concernées'],
  [
- say('Hypothèses du dossier', `<p>Le scénario pose qu’Aurora est assujettie au régime de l’article 23 de NIS2 pour cet incident important, hors dérogation liée aux services de confiance. Il pose aussi qu’Aurora est responsable du traitement et que la CNIL est compétente. Dans la réalité, l’équipe juridique confirme le droit national applicable, l’autorité compétente, le périmètre de l’entité et les règles sectorielles. Une priorité P1 locale n’établit pas à elle seule une obligation légale.</p><p>L’article 23 qualifie notamment un incident d’important s’il a causé ou peut causer une perturbation opérationnelle grave des services ou une perte financière pour l’entité, ou des dommages matériels ou immatériels considérables à d’autres personnes. Les règles applicables précisent les critères selon le secteur. Le RGPD traite une atteinte à des données à caractère personnel et le risque pour les droits et libertés. Les deux analyses peuvent se recouper et conduire à deux dépôts distincts.</p>`),
+ say('Hypothèses du dossier', `<p><b>NIS 2</b> (<i>Network and Information Security</i>) est la directive européenne de 2022 sur la cybersécurité des entités essentielles et importantes ; chaque État la transpose dans son droit. Elle impose de signaler les incidents importants à un <b>CSIRT</b> (<i>Computer Security Incident Response Team</i>, équipe de réponse désignée ; en France, le CERT-FR de l’ANSSI) ou à l’autorité compétente.</p><p>Le scénario pose qu’Aurora est assujettie au régime de l’article 23 de NIS2 pour cet incident important, hors dérogation liée aux services de confiance. Il pose aussi qu’Aurora est responsable du traitement et que la CNIL est compétente. Dans la réalité, l’équipe juridique confirme le droit national applicable, l’autorité compétente, le périmètre de l’entité et les règles sectorielles. Une priorité P1 locale n’établit pas à elle seule une obligation légale.</p><p>L’article 23 qualifie notamment un incident d’important s’il a causé ou peut causer une perturbation opérationnelle grave des services ou une perte financière pour l’entité, ou des dommages matériels ou immatériels considérables à d’autres personnes. Les règles applicables précisent les critères selon le secteur. Le RGPD traite une atteinte à des données à caractère personnel et le risque pour les droits et libertés. Les deux analyses peuvent se recouper et conduire à deux dépôts distincts.</p>`),
  say('Le calendrier NIS2 du scénario', `<ol class="must">
  <li><b>Alerte précoce</b> sans retard injustifié, dans les 24 h au plus après connaissance de l’incident important. Précise si pertinent le soupçon d’acte illicite ou malveillant et le possible effet transfrontière.</li>
  <li><b>Notification d’incident</b> sans retard injustifié, dans les 72 h au plus à partir de la même connaissance. Actualise l’alerte et apporte une première évaluation de gravité et d’impact, avec les indicateurs disponibles.</li>
@@ -284,6 +401,15 @@ chapter(8, 'Déposer les notifications à temps', 21, 'Le dossier ouvre des dél
  source('https://www.cnil.fr/fr/violations-de-donnees-personnelles-les-regles-suivre','CNIL · règles de notification et d’information des personnes')),
  game('icClocks', 'Les horloges de dépôt', 'Assemble les faits générateurs et les délais de chaque dépôt.'),
  say('Une horloge pour chaque fait générateur', `<p>À 08 h 15 UTC le 8 décembre, le juridique et Karim établissent la connaissance de l’incident important. Les plafonds du cas NIS2 sont le 9 décembre à 08 h 15 pour l’alerte et le 11 décembre à 08 h 15 pour la notification détaillée. Le 8 décembre à 08 h 40, la violation de données est connue dans le scénario : le repère des 72 h tombe le 11 décembre à 08 h 40. Une fois la notification détaillée déposée, son reçu ouvre la date du rapport final. Tous les exemples utilisent l’UTC.</p><p>Un brouillon peut commencer aussitôt. La cellule consigne le rédacteur, le validateur et la date de départ documentée, puis conserve l’accusé. « 320 personnes environ », « effets hors de France en cours de vérification » et « autres catégories inconnues à ce stade » communiquent le niveau d’information disponible. Pour les personnes à risque élevé, le message a sa propre urgence et ses propres conseils.</p>`),
+ say('Deux autres dépôts : l’assureur et la plainte', `<p>L’assureur se prévient selon la police, avec son numéro de sinistre (chapitre 2). La <b>plainte</b> ouvre une enquête pénale : un accès frauduleux à un système d’information est un délit (articles 323-1 et suivants du Code pénal). Elle se dépose au commissariat, à la gendarmerie ou par écrit au procureur de la République.</p>
+ <p>Attention à l’horloge : depuis la loi LOPMI de 2023, l’assurance ne verse l’indemnité d’une cyberattaque que si la plainte est déposée <b>au plus tard 72 h</b> après la connaissance de l’atteinte (article L. 12-10-1 du Code des assurances). Garde le récépissé au dossier.</p>`),
+ game('match', 'Chaque dépôt a son destinataire', 'Associe chaque transmission au destinataire qui la reçoit.', {pairs:[
+  ['Alerte précoce et notification d’incident important','Le CSIRT compétent, au titre de NIS 2'],
+  ['Violation de données personnelles','La CNIL, au titre de l’article 33 du RGPD'],
+  ['Information sur un risque élevé et gestes de protection','Les clients concernés, directement'],
+  ['Déclaration de sinistre et accord sur les frais','L’assureur, selon la police'],
+  ['Plainte pour accès frauduleux','La police, la gendarmerie ou le procureur de la République']
+ ]}),
  explore(6, 'Lire le reçu de l’alerte', 'Dans Notifications, ouvre Alerte NIS2 puis prépare la transmission au CSIRT compétent. Relis le message avant de le confirmer.', 'Enregistrer la transmission et obtenir le reçu de l’alerte NIS2.', L => !!L.sent.early?.ref),
  mission(6, 'Trois horloges et une voix', 'Pilote les dépôts, l’information individuelle et les points direction et presse du scénario.'),
  recap('NIS2 articule alerte à 24 h, notification à 72 h et rapport dans le mois du dépôt détaillé.', 'Le RGPD suit la connaissance de la violation et son risque.', 'Conserve les reçus, explique les retards et complète les estimations dès que possible.')
@@ -300,9 +426,9 @@ chapter(9, 'Éradiquer et reconstruire', 21, 'Une reprise pilote commence lorsqu
  [
  say('Identifier la cause et les conditions qui l’ont rendue possible', `<p>Le lot peut sortir parce qu’un rôle couvre trop de commandes et que le contrôle côté application est insuffisant. La version d’un secret doit être traitée parce qu’elle a été exposée. La seconde file appartient à un actif oublié dans la carte de dépendances. Une analyse causale utile identifie les conditions qui ont permis au dommage d’apparaître ou de durer, ainsi que le niveau de preuve de chaque proposition.</p><p>L’éradication traite les autorisations, sessions, composants et tâches associés au périmètre. Vérifie les copies de configuration, les interfaces de remplacement, les files et les autres actifs dépendants. Les preuves restent protégées avant d’effacer ou de remplacer un système. Un contrôle par lot doit refuser un objet hors mandat dans la recette et rester compatible avec les contrôles d’accès attendus pour les demandes légitimes.</p>`),
  say('Retrouver une base de confiance', `<p>Les opérations d’administration passent par un poste sain, une source d’image contrôlée et un coffre séparé. Compare la signature de l’image à une clé ou référence de confiance approuvée. La confiance dépend aussi de la chaîne de livraison et de la configuration appliquée au démarrage. La discussion avec le métier fixe les données à récupérer, le point de sauvegarde et les transactions de repli qui doivent rejoindre l’état final.</p><p>La rotation d’un secret crée une nouvelle version, met à jour les consommateurs attendus et vérifie que l’ancienne version cesse d’ouvrir les accès. Prépare l’ordre selon les dépendances et un mode de secours. Désactive les sessions exposées, vérifie les échecs de l’ancienne voie sur le parcours autorisé, puis compare le résultat du service normal avec la version nouvelle.</p>`),
+ say('Réconcilier la reprise', `<p>Le <b>RPO</b> (<i>Recovery Point Objective</i>) fixe la perte de données admissible selon le point de récupération. Le <b>RTO</b> (<i>Recovery Time Objective</i>) fixe un objectif de délai de rétablissement du service. Dans le cas Aurora, le point de copie précède l’arrêt de douze minutes et entre dans le RPO de quinze minutes. La recette vérifie aussi les billets validés entre cette copie et le dernier passage pris en compte dans le mode de repli.</p><p>Réintègre le journal de repli avec un identifiant unique pour chaque passage et contrôle les doublons. Compare des volumes et des échantillons, en gardant la méthode et les écarts. La remise en service pilote utilise un seul guichet et des capteurs validés. Observe un premier passage, un doublon refusé et une trace réellement ingérée par un collecteur indépendant.</p>`),
  quiz('La sauvegarde a douze minutes de retard et le RPO est de quinze minutes. Quel contrôle reste nécessaire ?', ['Aucun, puisque le retard reste inférieur au RPO', 'Publier une reprise complète dès que les services de la VM répondent', 'Réconcilier les passages de repli, puis contrôler l’unicité et la trace centrale'], 2,
   'Le RPO exprime une tolérance sur le point des données, pas une dispense de contrôle. Le repli peut produire des transactions absentes de la copie ou déjà présentes. Le rapprochement et les tests métier vérifient l’état utile.'),
- say('Réconcilier la reprise', `<p>Le <b>RPO</b> fixe la perte de données admissible selon le point de récupération. Le <b>RTO</b> fixe un objectif de délai de rétablissement du service. Dans le cas Aurora, le point de copie précède l’arrêt de douze minutes et entre dans le RPO de quinze minutes. La recette vérifie aussi les billets validés entre cette copie et le dernier passage pris en compte dans le mode de repli.</p><p>Réintègre le journal de repli avec un identifiant unique pour chaque passage et contrôle les doublons. Compare des volumes et des échantillons, en gardant la méthode et les écarts. La remise en service pilote utilise un seul guichet et des capteurs validés. Observe un premier passage, un doublon refusé et une trace réellement ingérée par un collecteur indépendant.</p>`),
  game('order', 'Préparer un retour sur un guichet', 'Place la reprise après la restauration et la recette.', {items:[
   'Vérifier la cause, corriger la portée et mener la rotation maîtrisée',
   'Reconstruire en zone isolée depuis une image de référence',
@@ -311,7 +437,16 @@ chapter(9, 'Éradiquer et reconstruire', 21, 'Une reprise pilote commence lorsqu
   'Ouvrir un guichet pilote avec seuil de retrait connu'
  ]}),
  say('Maintenir une décision réversible', `<p>Le pilote fixe à l’avance les conditions d’entrée, de sortie et de retrait. Un double passage ou la perte du journal indépendant ramène la cellule au repli. La fenêtre de surveillance renforcée garde des référents capables d’identifier une anomalie et un accès pour retirer le pilote. Les indicateurs incluent le temps de validation, les refus anormaux, la file et le taux de rapprochement, chacun avec une source.</p><p>Le bilan de reprise indique le service rendu, les fonctions encore suspendues, l’heure de la décision et le responsable du suivi. Le retour en production débloque certains travaux, y compris les files différées qui peuvent rejouer un lot. Inventorie ces files et le mécanisme de rattrapage avant d’élargir : la mission finale montre le coût d’une file mobile oubliée.</p>`),
- say('Vérifier la rotation depuis le poste sain', `<p>Sur adm-id01, <code>Get-ADUser -Properties PasswordLastSet</code> permet de relever le point de départ. Le coffre de recette fournit le nouveau secret en tant que <code>SecureString</code>. Passe-le à <code>Set-ADAccountPassword -Reset</code>, puis relis la date sur le même contrôleur. Vérifie aussi l’état des sessions précédentes et la configuration du service qui utilisera le secret.</p>`),
+ say('Vérifier la rotation depuis le poste sain', `<p>Sur adm-id01, <code>Get-ADUser -Properties PasswordLastSet</code> permet de relever le point de départ. Le coffre de recette fournit le nouveau secret en tant que <code>SecureString</code>. Passe-le à <code>Set-ADAccountPassword -Reset</code>, puis relis la date sur le même contrôleur. Vérifie aussi l’état des sessions précédentes et la configuration du service qui utilisera le secret.</p>
+ <pre class="cfgx"><span class="cm"># adm-id01 · avant, rotation, après</span>
+Get-ADUser -Identity svc-export -Properties PasswordLastSet
+Set-ADAccountPassword -Identity svc-export -Reset -NewPassword (Get-Secret -Name IR-SvcExportNext)
+Get-ADUser -Identity svc-export -Properties PasswordLastSet
+<span class="cm"># web01 · le même billet témoin deux fois, puis la trace</span>
+curl -i -X POST https://billetterie.test/recette/billets/B17-TEST   <span class="ok"># 1er passage : accepté</span>
+curl -i -X POST https://billetterie.test/recette/billets/B17-TEST   <span class="ko"># 2e passage : 409, refusé</span>
+journalctl -u billetterie.service --utc --no-pager -n 3</pre>
+ <p>Un refus du second passage est le résultat attendu : il prouve l’unicité après la restauration.</p>`),
  quiz('PasswordLastSet a changé. Quelle vérification couvre les sessions anciennes ?', ['Contrôler leur invalidation côté fournisseur et côté application', 'Relire PasswordLastSet sur le même contrôleur', 'Vérifier que le compte existe avec Get-ADUser'], 0,
   'Le fournisseur et l’application détiennent l’état des sessions. Une seconde lecture de PasswordLastSet confirme la rotation. La présence du compte confirme son existence dans AD.'),
  mission(7, 'Réouvrir par paliers', 'Réduis les droits, vérifie la rotation dans AD, puis reconstruis et valide un guichet pilote.'),
@@ -328,7 +463,14 @@ chapter(10, 'Clore, apprendre et rejouer', 16, 'La clôture technique produit de
  ['Séparer la fin de traitement de la fermeture des actions', 'Mener un RETEX factuel sans concentrer l’analyse sur les personnes', 'Définir un critère d’essai et une preuve pour chaque amélioration'],
  [
  say('Trois états de fin', `<p>Un service peut être rétabli, un incident techniquement traité et le suivi encore ouvert. L’équipe des guichets signe la recette. Karim décide du retour au régime normal. Les obligations de rapport, la période de surveillance, la conservation des pièces, les mises à jour aux personnes et les engagements d’amélioration continuent avec des responsables et des échéances propres.</p><p>La passation comprend les décisions et les limites, le service disponible, les voies bloquées, les fonctions qui restent en repli, les reçus et les preuves. Une décision temporaire appelle une date de contrôle. Les seuils de réouverture incluent une sortie résiduelle confirmée, une file oubliée, une nouvelle donnée de périmètre ou un échec métier. Le mécanisme de réouverture doit être utilisable par le suppléant.</p>`),
- say('Le RETEX part des conditions observées', `<p>Un retour d’expérience restitue les conditions techniques et d’organisation qui ont produit un résultat. Reconstruis une chronologie légère avec les sources, les actions jouées et les effets réels. Note les adaptations qui ont protégé le service ou les preuves. Lorsqu’une erreur est trouvée, demande comment les outils, la formation, le mandat et l’information disponible ont rendu le geste raisonnable au moment de la décision.</p><p>Le cas des terminaux de prêt illustre une condition manquante. Les actifs standards figurent dans la carte, mais personne n’a documenté ce que les files anciennes font au retour du réseau. L’équipe peut inventorier les files, créer un test de double passage, vérifier la télémétrie et mesurer un délai de remontée. Chaque amélioration a un propriétaire, une échéance, une preuve et un rendez-vous de contrôle.</p>`),
+ say('Le RETEX part des conditions observées', `<p>Un retour d’expérience <b>sans blâme</b> (<i>blameless</i>) cherche ce qui a rendu l’erreur possible, pas qui punir. Si l’opérateur craint la sanction, il tait le détail qui aurait permis de corriger. Un RETEX restitue les conditions techniques et d’organisation qui ont produit un résultat. Reconstruis une chronologie légère avec les sources, les actions jouées et les effets réels. Note les adaptations qui ont protégé le service ou les preuves. Lorsqu’une erreur est trouvée, demande comment les outils, la formation, le mandat et l’information disponible ont rendu le geste raisonnable au moment de la décision.</p><p>Le cas des terminaux de prêt illustre une condition manquante. Les actifs standards figurent dans la carte, mais personne n’a documenté ce que les files anciennes font au retour du réseau. L’équipe peut inventorier les files, créer un test de double passage, vérifier la télémétrie et mesurer un délai de remontée. Chaque amélioration a un propriétaire, une échéance, une preuve et un rendez-vous de contrôle.</p>`),
+ game('sort', 'Coupable ou conditions ?', 'Lors du RETEX, Karim entend ces questions. Range celles qui cherchent un coupable et celles qui éclairent les conditions.', {cats:['Cherche un coupable','Éclaire les conditions'], items:[
+  ['Qui a oublié la file du terminal de prêt ?',0,'La question désigne une personne : la réponse probable sera le silence ou la défense.'],
+  ['Qu’est-ce qui rendait la file invisible dans la carte des dépendances ?',1,'Elle vise l’inventaire et l’outil, que l’équipe peut corriger.'],
+  ['Pourquoi Hugo n’a-t-il pas vu la file plus tôt ?',0,'Le « pourquoi lui » cherche une faute individuelle.'],
+  ['Quelle information manquait à la relève pour repérer la file ?',1,'Elle interroge le dossier de passation et la télémétrie disponibles.'],
+  ['Quel contrôle aurait signalé le double passage dès le premier essai ?',1,'Elle fait naître une action vérifiable.']
+ ]}),
  quiz('Quelle formulation permet de clore une amélioration liée aux terminaux de prêt ?', ['Revoir la procédure des terminaux de prêt lors de la prochaine revue annuelle', 'Sofiane inventorie les files à J+7 et Léa rejoue à J+14 le double passage avec trace au collecteur', 'Rappeler aux opérateurs de guichet de signaler toute file inhabituelle'], 1,
   'L’inventaire et le rejeu sont attribués, datés et observables. Une revue sans titulaire ni critère, ou une consigne de vigilance, ne démontre ni l’étendue de l’inventaire ni la présence du contrôle.'),
  game('sort', 'Évaluer des suites de RETEX', 'Classe les formulations selon leur capacité à être vérifiées.', {cats:['Action vérifiable','Intention ouverte'], items:[
@@ -360,10 +502,30 @@ chapter(11, 'La relève du soir', 44, 'Une file secondaire remet le dossier en m
   {from:1,label:'Résultat du doublon',detail:'Le guichet confirme le refus sur le même identifiant.',text:'L’unicité autorise à garder le guichet dans le périmètre pilote.'},
   {from:0,label:'Relève et RETEX',detail:'Le dossier garde les reçus, les scellés et deux engagements.',text:'La prochaine garde sait où reprendre et quand rejouer le contrôle.'}
  ]}),
- say('Collecter les canaux Windows sur le support de preuve', `<p><code>Get-CimInstance Win32_Process</code> fournit le PID et la ligne de commande. <code>Get-NetTCPConnection</code> fournit le PID propriétaire du socket. Exporte ces deux relevés en CSV avant les journaux. Dans Security, 4624 signale un succès de connexion, 4625 un échec et 4688 la création d’un processus. Dans System, 7045 signale l’installation d’un service. <code>Get-WinEvent -FilterHashtable</code> cible la lecture, puis <code>wevtutil epl</code> exporte les canaux dans leur format natif. Vérifie au préalable que le mandat couvre les deux canaux du poste dédié. Sur le support de preuve, compare les SHA-256 aux valeurs relevées avant <code>Copy-Item</code>, puis consigne la remise.</p>`),
+ say('Collecter les canaux Windows sur le support de preuve', `<p><code>Get-CimInstance Win32_Process</code> fournit le PID et la ligne de commande. <code>Get-NetTCPConnection</code> fournit le PID propriétaire du socket. Exporte ces deux relevés en CSV avant les journaux. Dans Security, 4624 signale un succès de connexion, 4625 un échec et 4688 la création d’un processus. Dans System, 7045 signale l’installation d’un service. <code>Get-WinEvent -FilterHashtable</code> cible la lecture, puis <code>wevtutil epl</code> exporte les canaux dans leur format natif, des fichiers <code>.evtx</code>. Vérifie au préalable que le mandat couvre les deux canaux du poste dédié. Sur le support de preuve, compare les SHA-256 aux valeurs relevées avant <code>Copy-Item</code>, puis consigne la remise.</p>`),
  quiz('Quelle source conserver pour qu’un collègue puisse appliquer un autre filtre d’événements ?', ['Les EVTX autorisés, exportés et scellés', 'Une capture du tableau affichant seulement les 4688', 'Le condensat de Security sans son fichier'], 0,
   'L’EVTX préserve les enregistrements et les champs à interroger. Une capture fige les lignes et colonnes affichées. Le condensat sert à vérifier les octets du fichier et ne permet pas de les reconstituer.'),
  say('Préparer la transmission finale', `<p>Dans Relève, relis l’état du service, les références des pièces et les engagements du RETEX. Sofiane doit inventorier les files et terminaux de prêt à J+7. Léa doit rejouer le double passage et vérifier la collecte à J+14. Associe à ces engagements les lieux de dépôt des résultats et la personne qui peut accepter la clôture.</p><p>Avant le rapport, compare les dispositions réellement prises aux dispositions restantes. Le traitement technique peut être fini alors qu’un point de surveillance ou la réconciliation d’un journal reste suivi. Prépare pour la direction une synthèse courte avec service, protection et échéance. Le journal de crise doit permettre de justifier la décision, quand les plannings changent et quand une personne qui n’a assisté à aucun point ouvre le dossier.</p>`),
+ say('La trousse Windows du poste de prêt', `<p>Sur <code>poste01</code>, tu reprends le blocage du chapitre 6, puis tu collectes. Les seules nouveautés sont l’empaquetage et l’empreinte côté Windows.</p>
+ <pre class="cfgx"><span class="cm"># Volatil : deux relevés en CSV, réunis par tar.exe (livré avec Windows)</span>
+Get-CimInstance Win32_Process | Export-Csv C:\\IR\\processes.csv -NoTypeInformation
+Get-NetTCPConnection | Export-Csv C:\\IR\\sockets.csv -NoTypeInformation
+tar.exe -cf C:\\IR\\volatile.tar C:\\IR\\processes.csv C:\\IR\\sockets.csv
+<span class="cm"># Journaux : export natif .evtx des canaux autorisés</span>
+wevtutil epl Security C:\\IR\\Security.evtx
+wevtutil epl System C:\\IR\\System.evtx
+<span class="cm"># Empreinte, copie sur le support, nouvelle empreinte</span>
+Get-FileHash -Path C:\\IR\\volatile.tar -Algorithm SHA256
+Copy-Item -Path C:\\IR\\volatile.tar -Destination E:\\Evidence\\volatile.tar
+Get-FileHash -Path E:\\Evidence\\volatile.tar -Algorithm SHA256</pre>
+ <p><code>Get-FileHash</code> joue le rôle de <code>sha256sum</code>. Le dépôt dans IRIS utilise <code>curl.exe</code> avec les mêmes options que sur Linux.</p>`),
+ game('match', 'L’équivalent Windows', 'Associe chaque commande Linux de la mission 4 à son équivalent sur poste01.', {pairs:[
+  ['sha256sum','Get-FileHash -Algorithm SHA256'],
+  ['cp','Copy-Item'],
+  ['tar -cf','tar.exe -cf'],
+  ['journalctl … -o export','wevtutil epl Security C:\\IR\\Security.evtx'],
+  ['ss -tpn','Get-NetTCPConnection']
+ ]}),
  mission(8, 'Boss · La relève du soir', 'Isole le poste, scelle les captures et les EVTX, puis organise la reprise, le rapport final et le RETEX.'),
  recap('Un nouveau fait peut réouvrir le pilotage pendant la reprise.', 'La recette métier et les preuves de garde vérifient des résultats différents.', 'Le rapport final et les engagements de RETEX ferment la boucle de la réponse.')
  ],
