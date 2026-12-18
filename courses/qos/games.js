@@ -112,9 +112,11 @@ G.GAMES.qsMixer = (el, opts = {}, solve = () => {}) => {
   const spec = { net: { devs: ['rt-siege', 'rt-stade'], flows: { V1: { calls: 8 }, S1: {}, VI1: {}, M1: {}, B1: { dscp: 8 }, N1: {} } } };
   const L = Q.createLab(spec); const d = L.D['rt-siege'];
   d.cmaps = { VOIX: { any: true, m: [{ t: 'dscp', v: [46] }] }, VISIO: { any: true, m: [{ t: 'dscp', v: [34] }] }, SAUVEGARDE: { any: true, m: [{ t: 'dscp', v: [8] }] }, SIGNALISATION: { any: true, m: [{ t: 'dscp', v: [24] }] } };
-  const st = { shape: 25, prio: 300, vis: 10, bkp: 60, fq: false };
-  const S = [['shape', 'Shaper parent (Mbit/s)', 15, 25, 0.5], ['prio', 'priority VOIX (kbit/s)', 0, 3000, 50], ['vis', 'bandwidth remaining VISIO (%)', 0, 60, 5], ['bkp', 'bandwidth remaining SAUVEGARDE (%)', 0, 60, 5]];
-  el.innerHTML = `<div class="game qs-mx"><p>Lien opérateur : <b>20 Mbit/s</b>. Huit appels G.711, une visio de 2,5 Mbit/s, la billetterie, la navigation et une sauvegarde marquée CS1. Règle la politique de ${code('rt-siege')} : le moteur de files d'attente des missions recalcule tout à chaque réglage.</p>
+  // opts.noShape : version du chapitre 4, avant le shaper (chapitre 5) : la sortie est déjà ramenée à 19 Mbit/s
+  const noShape = !!opts.noShape;
+  const st = { shape: noShape ? 19 : 25, prio: 300, vis: 10, bkp: 60, fq: false };
+  const S = [['shape', 'Shaper parent (Mbit/s)', 15, 25, 0.5], ['prio', 'priority VOIX (kbit/s)', 0, 3000, 50], ['vis', 'bandwidth remaining VISIO (%)', 0, 60, 5], ['bkp', 'bandwidth remaining SAUVEGARDE (%)', 0, 60, 5]].filter(s => !(noShape && s[0] === 'shape'));
+  el.innerHTML = `<div class="game qs-mx"><p>Lien opérateur : <b>20 Mbit/s</b>. Huit appels G.711 (environ 87 kbit/s chacun), une visio de 2,5 Mbit/s, la billetterie, la navigation et une sauvegarde marquée CS1. ${noShape ? `Ici, la sortie de ${code('rt-siege')} est déjà ramenée à 19 Mbit/s, pour que la file se forme sur le routeur (tu verras comment au chapitre 5). Règle les files : le moteur des missions recalcule tout à chaque réglage.` : `Règle la politique de ${code('rt-siege')} : le moteur de files d'attente des missions recalcule tout à chaque réglage.`}</p>
   <div class="qs-mx-grid"><div class="qs-mx-ctl">${S.map(([k, t, a, b, s]) => `<label class="qs-mx-l">${esc(t)} <b data-v="${k}"></b><input type="range" min="${a}" max="${b}" step="${s}" value="${st[k]}" data-k="${k}"></label>`).join('')}<label class="qs-mx-c"><input type="checkbox" data-k="fq"> fair-queue dans class-default</label></div>
   <div class="qs-mx-out" aria-live="polite"></div></div><pre class="qs-mx-cfg"></pre><div class="gfb"></div></div>`;
   const out = $(el, '.qs-mx-out'), cfg = $(el, '.qs-mx-cfg'); let done = false;
@@ -128,14 +130,46 @@ G.GAMES.qsMixer = (el, opts = {}, solve = () => {}) => {
     const c = Q.compute(L); const f = c.fl;
     const ok = { mos: f.V1.mos >= 4.2, vis: f.VI1.loss < 0.005, met: f.M1.thr >= 2900, bkp: f.B1.thr >= 1000, prov: !c.eg['rt-siege'].prov.bloat };
     out.innerHTML = [['MOS voix', f.V1.mos.toFixed(2), ok.mos], ['Pertes visio', (f.VI1.loss * 100).toFixed(1) + ' %', ok.vis], ['Billetterie', (f.M1.thr / 1000).toFixed(1) + ' Mbit/s', ok.met], ['Sauvegarde', (f.B1.thr / 1000).toFixed(1) + ' Mbit/s', ok.bkp], ['File opérateur', c.eg['rt-siege'].prov.bloat ? 'saturée' : 'vide', ok.prov]]
-      .map(([k, v, g]) => `<div class="qs-mx-k ${g ? 'qs-ok' : 'qs-ko'}"><span>${k}</span><b>${v}</b></div>`).join('');
+      .map(([k, v, g]) => `<div class="qs-mx-k ${g ? 'qs-ok' : 'qs-ko'}"><span>${k}</span><b>${String(v).replace('.', ',')}</b></div>`).join('');
     S.forEach(([k]) => { $(el, `[data-v="${k}"]`).textContent = String(st[k]).replace('.', ','); });
-    cfg.textContent = `policy-map ENFANT\n${st.prio > 0 ? ` class VOIX\n  priority ${st.prio}\n` : ''} class SIGNALISATION\n  bandwidth remaining percent 5\n${st.vis ? ` class VISIO\n  bandwidth remaining percent ${st.vis}\n` : ''}${st.bkp ? ` class SAUVEGARDE\n  bandwidth remaining percent ${st.bkp}\n` : ''} class class-default\n  bandwidth remaining percent ${def}${st.fq ? '\n  fair-queue' : ''}\npolicy-map PARENT\n class class-default\n  shape average ${Math.round(st.shape * 1e6)}\n  service-policy ENFANT`;
+    cfg.textContent = `policy-map ENFANT\n${st.prio > 0 ? ` class VOIX\n  priority ${st.prio}\n` : ''} class SIGNALISATION\n  bandwidth remaining percent 5\n${st.vis ? ` class VISIO\n  bandwidth remaining percent ${st.vis}\n` : ''}${st.bkp ? ` class SAUVEGARDE\n  bandwidth remaining percent ${st.bkp}\n` : ''} class class-default\n  bandwidth remaining percent ${def}${st.fq ? '\n  fair-queue' : ''}${noShape ? '' : `\npolicy-map PARENT\n class class-default\n  shape average ${Math.round(st.shape * 1e6)}\n  service-policy ENFANT`}`;
     const all = Object.values(ok).every(Boolean);
-    if (all && !done) { done = true; K.fb(el, true, '<b>Politique équilibrée.</b> Le shaper sous le CIR ramène la file chez toi, la LLQ couvre les huit appels (698 kbit/s), la visio a sa part et la sauvegarde prend ce qui reste sans rien affamer.'); solve(); }
+    if (all && !done) { done = true; K.fb(el, true, '<b>Politique équilibrée.</b> ' + (noShape ? 'La file est sur le routeur, la LLQ' : 'Le shaper sous le CIR ramène la file chez toi, la LLQ') + ' couvre les huit appels (698 kbit/s), la visio a sa part et la sauvegarde prend ce qui reste sans rien affamer.'); solve(); }
     else if (!all) K.fb(el, false, !ok.prov ? 'Tant que le shaper dépasse le CIR, la file pleine est chez l\'opérateur : ta politique ne s\'applique jamais.' : !ok.mos ? 'La voix souffre : sa file prioritaire est-elle assez grande pour huit appels ?' : !ok.vis ? 'La visio perd des paquets : donne-lui une part du reste.' : !ok.met ? 'La billetterie est à l\'étroit derrière la sauvegarde.' : 'La sauvegarde ne doit pas être affamée non plus.');
   };
   el.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; st[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; run(); });
+  run();
+};
+
+// ------------------------------------------------------------------ 0. congestion : d'où viennent la file, le délai et les pertes
+// Modèle volontairement simple : lien de 20 Mbit/s, file de l'opérateur limitée à 500 ms (10 Mbit), une seconde au rythme choisi.
+G.GAMES.qsQueue = (el, opts = {}, solve = () => {}) => {
+  const LINK = 20, BASE = 4, CAP = 10, PROP = 8; // Mbit/s, voix + billetterie, taille de file (Mbit), propagation (ms)
+  let x = 8, seenLow = false, seenHigh = false, moved = false, done = false;
+  const fmt = n => String(Math.round(n * 10) / 10).replace('.', ',');
+  el.innerHTML = `<div class="game qs-mx qs-q"><p>Le lien siège → stade écoule <b>20 Mbit/s</b>, pas un de plus. La voix (1 Mbit/s) et la billetterie (3 Mbit/s) passent en permanence. Fais varier la <b>sauvegarde</b> et regarde ce qui arrive à un paquet de voix au bout d'une seconde. Trouve un réglage où tout va bien, puis un où la voix attend plus de 150 ms.</p>
+  <div class="qs-mx-grid"><div class="qs-mx-ctl"><label class="qs-mx-l">Sauvegarde Veeam (Mbit/s) <b data-v="x"></b><input type="range" min="0" max="30" step="1" value="${x}" data-k="x"></label>
+  <div class="qs-q-pipe" aria-hidden="true"><span class="qs-q-lbl">File d'attente</span><div class="qs-q-bar"><i></i></div><span class="qs-q-cap">capacité de la file : 500 ms</span></div></div>
+  <div class="qs-mx-out" aria-live="polite"></div></div><div class="gfb" aria-live="polite"></div></div>`;
+  const out = $(el, '.qs-mx-out'), bar = $(el, '.qs-q-bar i');
+  const run = () => {
+    const off = BASE + x, sent = Math.min(off, LINK), extra = Math.max(0, off - LINK);
+    const q = Math.min(extra, CAP), lost = Math.max(0, extra - CAP);
+    const wait = q / LINK * 1000, delay = PROP + wait, loss = lost / off * 100;
+    $(el, '[data-v="x"]').textContent = x;
+    bar.style.width = Math.round(q / CAP * 100) + '%';
+    bar.className = wait >= 150 ? 'qs-q-hot' : wait > 0 ? 'qs-q-mid' : '';
+    out.innerHTML = [['Ce qui arrive', fmt(off) + ' Mbit/s', off <= LINK], ['Ce qui sort (débit)', fmt(sent) + ' Mbit/s', true], ['En attente dans la file', fmt(q * 125) + ' ko', q === 0], ['Délai d\'un paquet de voix', Math.round(delay) + ' ms', delay < 150], ['Paquets jetés (pertes)', fmt(loss) + ' %', loss === 0]]
+      .map(([k, v, g]) => `<div class="qs-mx-k ${g ? 'qs-ok' : 'qs-ko'}"><span>${k}</span><b>${v}</b></div>`).join('');
+    if (moved && off <= LINK) seenLow = true;
+    if (delay >= 150) seenHigh = true;
+    if (done) return;
+    if (seenLow && seenHigh) { done = true; K.fb(el, true, '<b>Voilà une congestion.</b> Rien n\'est cassé : il arrive simplement plus de paquets que le lien ne peut en faire sortir. L\'excédent attend dans une <b>file d\'attente</b>, et chaque paquet de voix patiente derrière ceux de la sauvegarde : c\'est du <b>délai</b>. Quand la file déborde, les paquets en trop sont jetés : ce sont les <b>pertes</b>. Et le débit qui sort, lui, reste bloqué à 20 Mbit/s.'); solve(); return; }
+    if (off <= LINK) K.fb(el, true, `Tout ce qui arrive (${fmt(off)} Mbit/s) sort aussitôt : aucune file ne se forme, la voix ne met que le temps du trajet, ${PROP} ms.${seenHigh ? '' : ' Pousse maintenant la sauvegarde.'}`);
+    else if (lost > 0) K.fb(el, false, `La file est pleine : la voix attend ${Math.round(wait)} ms et ${fmt(loss)} % des paquets sont jetés, voix comprise.${seenLow ? '' : ' Reviens maintenant à un réglage où tout passe.'}`);
+    else K.fb(el, wait < 150, `Il arrive ${fmt(extra)} Mbit/s de trop : ils s'empilent dans la file. La voix attend ${Math.round(wait)} ms derrière la sauvegarde.${wait < 150 ? ' Pousse encore.' : seenLow ? '' : ' Reviens maintenant à un réglage où tout passe.'}`);
+  };
+  el.addEventListener('input', e => { if (e.target.dataset.k !== 'x') return; x = +e.target.value; moved = true; run(); });
   run();
 };
 
@@ -147,7 +181,7 @@ G.GAMES.qsCapture = (el, opts = {}, solve = () => {}) => {
     { line: '18:40:12.401877 IP (tos 0x20, ttl 64, id 51234, offset 0, flags [DF], proto TCP (6), length 1500)\n    10.10.20.30.49822 > 10.20.20.31.2500: Flags [.], seq 1:1449, ack 1, win 501, length 1448', who: 'srv-bkp01 après la règle nftables', w: '0x20 = 32 ; 32 / 4 = 8 : CS1, ECN 00. Le marquage à la source fonctionne.' },
     { line: '18:40:13.002113 IP (tos 0x8a, ttl 62, id 7731, offset 0, flags [DF], proto UDP (17), length 1214)\n    10.10.10.60.50020 > 10.20.10.60.50020: UDP, length 1186', who: 'le codec de visio', w: '0x8a = 1000 1010 : DSCP 100010 = 34 (AF41), ECN 10 = ECT(0). La visio annonce qu\'elle sait réagir à l\'ECN.' },
     { line: '18:40:13.557902 IP (tos 0x4b, ttl 62, id 912, offset 0, flags [DF], proto TCP (6), length 1500)\n    10.10.20.25.443 > 10.20.10.45.51544: Flags [.], seq 1:1449, ack 1, win 2048, length 1448', who: 'la billetterie, au stade', w: '0x4b = 0100 1011 : DSCP 010010 = 18 (AF21), ECN 11 = CE. Un équipement du chemin a signalé une congestion au lieu de jeter le paquet (WRED avec ECN ou AQM).' },
-    { line: '18:40:14.880014 IP (tos 0x0, ttl 62, id 0, offset 0, flags [DF], proto UDP (17), length 200)\n    10.20.120.31.18210 > 10.10.110.21.16404: UDP, length 172', who: 'un téléphone du stade, vu au siège', w: 'tos 0x0 : DSCP 0, best effort. Le téléphone marque pourtant EF : quelque chose l\'a effacé en route (2960 avec mls qos sans confiance ?).' },
+    { line: '18:40:14.880014 IP (tos 0x0, ttl 62, id 0, offset 0, flags [DF], proto UDP (17), length 200)\n    10.20.120.31.18210 > 10.10.110.21.16404: UDP, length 172', who: 'un téléphone du stade, vu au siège', w: 'tos 0x0 : DSCP 0, best effort. Le téléphone marque pourtant EF : quelque chose l\'a effacé en route : un commutateur qui ne fait pas confiance au marquage, par exemple (chapitre 6).' },
   ];
   K.rounds(el, R, (b, r, done) => {
     const t = parseInt(r.line.match(/tos 0x([0-9a-f]+)/)[1], 16); const d = t >> 2, e = t & 3;
