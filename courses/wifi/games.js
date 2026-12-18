@@ -85,11 +85,11 @@ G.GAMES.wfSecure = (el, o = {}, solve = () => {}) => {
   const R = o.rounds || [
     { p: '<b>Aurora-Billet</b> : scanners récents, 5 et 6 GHz, une phrase secrète partagée gérée par le MDM.', ok: s => s.wpa3 && !s.wpa2 && s.sae && !s.psk && !s.x && !s.x256 && !s.owe && s.pmf === 'req', w: 'WPA3 seul + SAE + PMF obligatoire : seule combinaison « Personal » admise en 6 GHz. Laisser PSK ouvrirait le WLAN aux attaques par dictionnaire hors ligne.' },
     { p: '<b>Aurora-Caisse</b> : deux TPE anciens (WPA2-PSK, sans PMF) et une tablette récente, pendant six mois de migration.', ok: s => s.wpa2 && s.wpa3 && s.psk && s.sae && !s.x && !s.x256 && s.pmf === 'opt', w: 'Mode transition : WPA2 + WPA3, PSK + SAE, PMF <i>optionnel</i> (le rendre obligatoire bloquerait les TPE). À retirer dès le remplacement des terminaux.' },
-    { p: '<b>Aurora-Interne</b> : postes gérés en EAP-TLS, WPA3-Enterprise, itinérance rapide pour la voix.', ok: s => s.wpa3 && !s.wpa2 && s.x256 && s.ft && !s.x && !s.psk && !s.sae && s.pmf === 'req', w: 'WPA3-Enterprise : AKM 802.1X-SHA256 (et FT-802.1X pour 802.11r), PMF obligatoire. L\'AKM 802.1X « classique » n\'est accepté qu\'avec WPA2.' },
+    { p: '<b>Aurora-Interne</b> : postes gérés en EAP-TLS, WPA3-Enterprise.', ok: s => s.wpa3 && !s.wpa2 && s.x256 && !s.x && !s.psk && !s.sae && !s.owe && s.pmf === 'req', w: 'WPA3-Enterprise : AKM 802.1X-SHA256, PMF obligatoire. L\'AKM 802.1X « classique » n\'est accepté qu\'avec WPA2. Au chapitre 7, tu y ajouteras l\'itinérance rapide (802.11r).' },
     { p: '<b>Aurora-Public en 6 GHz</b> : réseau sans mot de passe, mais chiffré entre le smartphone et l\'AP.', ok: s => s.wpa3 && s.owe && !s.psk && !s.sae && !s.x && !s.x256 && s.pmf === 'req', w: 'OWE (Enhanced Open) chiffre chaque session sans secret partagé. Un SSID totalement ouvert est interdit en 6 GHz. OWE ne remplace pas le portail : il protège la confidentialité, pas l\'identité.' },
   ];
   let i = 0, score = 0;
-  const T = [['wpa2', 'WPA2'], ['wpa3', 'WPA3'], ['x', '802.1X'], ['x256', '802.1X-SHA256'], ['psk', 'PSK'], ['sae', 'SAE'], ['owe', 'OWE'], ['ft', 'Fast Transition (802.11r)']];
+  const T = [['wpa2', 'WPA2'], ['wpa3', 'WPA3'], ['x', '802.1X'], ['x256', '802.1X-SHA256'], ['psk', 'PSK'], ['sae', 'SAE'], ['owe', 'OWE']];
   const root = shell(el, '<p class="wf-gintro"></p><div class="wf-gsec"></div><div class="wf-gact"><button type="button" class="btn sm" data-g="ok">Appliquer au WLAN</button></div>');
   const intro = root.querySelector('.wf-gintro'), box = root.querySelector('.wf-gsec');
   let s;
