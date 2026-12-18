@@ -210,16 +210,36 @@
 .v6-flag.on small { color: var(--v6-accent-ink); opacity: .9; }
 .v6-flag:disabled { cursor: default; }
 
+/* hexadécimal : quatre bits */
+.v6-big { font: 700 20px var(--v6-mono); color: var(--v6-accent); }
+.v6-bits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.v6-bit { text-align: center; justify-items: center; }
+.v6-bit b { font-size: 22px; }
+.v6-hexout { font-size: 15px; }
+.v6-ref { color: var(--v6-mute); font-size: 13px; }
+
+/* longueur de préfixe */
+.v6-rng input[type=range] { width: 100%; min-width: 0; accent-color: var(--v6-accent); }
+.v6-pfx { line-height: 1.8; }
+.v6-pfx .fx { color: var(--v6-accent); font-weight: 700; }
+.v6-pfx .fr { color: var(--v6-mute); }
+
 /* vue scindée (console + terminal côte à côte) */
 @container (max-width: 520px) {
   .v6-g-row { grid-template-columns: minmax(0, 1fr); }
   .v6-g .v6-g-ok { justify-self: stretch; }
   .v6-flags { grid-template-columns: minmax(0, 1fr); }
   .v6-flag { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+  .v6-bits .v6-flag.v6-bit { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px 4px; }
 }
 @media (max-width: 560px) {
   .v6-g-row { grid-template-columns: minmax(0, 1fr); }
   .v6-flags { grid-template-columns: minmax(0, 1fr); }
+  .v6-bits .v6-flag.v6-bit { padding: 10px 4px; }
 }
 
 /* mouvement réduit */

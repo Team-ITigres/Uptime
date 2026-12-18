@@ -199,7 +199,7 @@ G.LABS = [
     'Sur rt-siege : <code>enable</code>, <code>configure terminal</code>. Sans <code>ipv6 unicast-routing</code>, un routeur IOS se comporte comme un hôte : il n\'émet aucune annonce RA.',
     'Sous <code>interface g0/0/1</code> : <code>ipv6 address 2001:db8:a0:10::1/64</code>, puis <code>ipv6 address fe80::1 link-local</code>. N\'oublie pas que l\'interface est en <code>shutdown</code>.',
     'Vérifie avec <code>show ipv6 interface brief</code> puis <code>show ipv6 interface g0/0/1</code> (ligne « Hosts use stateless autoconfig »).',
-    'Sur adm-ql01 : <code>ip -6 addr show dev ens18</code>, <code>ip -6 route</code>, puis <code>ping -c 3 2001:db8:a0:10::1</code>.',
+    'Sur adm-ql01 : <code>ip -6 addr show dev ens18</code>, <code>ip -6 route</code>, puis <code>ping -c 3 2001:db8:a0:10::1</code>. Une lien-local existe sur chaque lien : pour la pinguer, précise l\'interface avec <code>%</code>, par exemple <code>ping -c 2 fe80::1%ens18</code>.',
   ],
   solution: {
     'rt-siege': 'enable\nconfigure terminal\nipv6 unicast-routing\ninterface g0/0/1\n ipv6 address 2001:db8:a0:10::1/64\n ipv6 address fe80::1 link-local\n no shutdown\nend\nshow ipv6 interface brief',

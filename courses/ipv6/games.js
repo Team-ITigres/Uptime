@@ -16,6 +16,55 @@ function ask(b, html, label, ph, check, done) {
 }
 const code = s => `<code class="v6-mono">${esc(s)}</code>`;
 
+// ------------------------------------------------------------------ 0a. compter en hexadécimal (4 bits = 1 chiffre)
+const HEXREF = '0–9 comme d\'habitude, puis a = 10 · b = 11 · c = 12 · d = 13 · e = 14 · f = 15';
+G.GAMES.v6Hex = (el, opts = {}, solve = () => {}) => K.rounds(el, [
+  { h: 'a', w: 'a vaut 10, soit 8 + 2 : 1010. Tu le liras dans 2001:db8:<b>a</b>0:: , le préfixe d\'Aurora.' },
+  { h: '5', w: '5 = 4 + 1 : 0101. De 0 à 9, un chiffre hexadécimal s\'écrit comme en décimal.' },
+  { h: 'f', w: 'f = 15 = 8 + 4 + 2 + 1 : les quatre bits allumés. C\'est le plus grand chiffre ; ff:fe ou ffff reviendront souvent.' },
+  { h: 'c', w: 'c = 12 = 8 + 4 : 1100. Le premier octet de la MAC bc:24:… se lit donc b = 1011, c = 1100.' },
+], (b, r, done) => {
+  const W8 = [8, 4, 2, 1], st = [0, 0, 0, 0];
+  const val = () => st.reduce((s, v, i) => s + v * W8[i], 0);
+  b.innerHTML = `<div class="v6-g"><p>Allume les bits pour former le chiffre hexadécimal <b class="v6-big">${esc(r.h)}</b>.</p><div class="v6-bits" role="group" aria-label="Quatre bits, de poids 8, 4, 2 et 1">${W8.map((w, i) => `<button type="button" class="v6-flag v6-bit" data-i="${i}" aria-pressed="false"><b>0</b><small>vaut ${w}</small></button>`).join('')}</div><p class="v6-hexout" aria-live="polite"></p><p class="v6-ref">${esc(HEXREF)}</p><button type="button" class="btn v6-g-ok">Valider</button></div>`;
+  const out = $(b, '.v6-hexout');
+  const paint = () => { const v = val(); out.innerHTML = `binaire <code>${st.join('')}</code> = décimal <b>${v}</b> = hexadécimal <code>${v.toString(16)}</code>`; };
+  paint();
+  b.addEventListener('click', e => {
+    if (b.dataset.lock) return;
+    const f = e.target.closest('.v6-bit');
+    if (f) { const i = +f.dataset.i; st[i] ^= 1; f.setAttribute('aria-pressed', st[i] ? 'true' : 'false'); f.classList.toggle('on', !!st[i]); $(f, 'b').textContent = st[i]; paint(); return; }
+    if (e.target.closest('.v6-g-ok')) {
+      b.dataset.lock = 1; b.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      const ok = val() === parseInt(r.h, 16);
+      done(ok, (ok ? '' : `Tu as formé ${val().toString(16)}. Attendu : ${parseInt(r.h, 16).toString(2).padStart(4, '0')}. `) + r.w);
+    }
+  });
+}, solve, 'L\'hexadécimal compte de 0 à 15 avec un seul chiffre. Chaque chiffre vaut exactement 4 bits : c\'est pour ça qu\'on l\'utilise pour écrire des adresses binaires. Tu l\'as déjà croisé dans les adresses MAC.');
+
+// ------------------------------------------------------------------ 0b. longueur de préfixe : combien de /64 ?
+G.GAMES.v6Prefix = (el, opts = {}, solve = () => {}) => K.rounds(el, [
+  { n: 256, a: 56, w: '/56 : il reste 8 bits (2 chiffres hexadécimaux) avant le /64, donc 2<sup>8</sup> = 256 réseaux, de :4000: à :40ff:. C\'est le bloc réservé au stade.' },
+  { n: 16, a: 60, w: '/60 : 4 bits libres, un seul chiffre hexadécimal, donc 16 réseaux, de :4000: à :400f:.' },
+  { n: 65536, a: 48, w: '/48 : les 16 bits du 4e groupe sont libres, 2<sup>16</sup> = 65 536 réseaux. C\'est tout le site d\'Aurora.' },
+], (b, r, done) => {
+  const id = 'v6r' + (++uid), base = '4000';
+  b.innerHTML = `<div class="v6-g"><p>Règle la longueur du préfixe pour qu'il contienne exactement <b>${r.n.toLocaleString('fr-FR')}</b> réseaux /64.</p><div class="v6-g-row v6-rng"><label for="${id}">Longueur</label><input id="${id}" type="range" min="48" max="64" step="4" value="64"><b class="v6-big v6-len"></b></div><p class="v6-pfx" aria-live="polite"></p><button type="button" class="btn v6-g-ok">Valider</button></div>`;
+  const inp = $(b, 'input'), out = $(b, '.v6-pfx'), len = $(b, '.v6-len');
+  const paint = () => {
+    const L = +inp.value, fix = (L - 48) / 4, free = 4 - fix, cnt = 16 ** free;
+    const g = base.slice(0, fix).split('').map(c => `<span class="fx">${c}</span>`).join('') + '<span class="fr">x</span>'.repeat(free);
+    len.textContent = '/' + L; inp.setAttribute('aria-valuetext', `/${L}, ${cnt} réseaux /64`);
+    out.innerHTML = `<code class="v6-mono"><span class="fx">2001:db8:a0:</span>${g}::/${L}</code><br>${free} chiffre${free > 1 ? 's' : ''} libre${free > 1 ? 's' : ''} (${free * 4} bits) avant le /64 → <b>${cnt.toLocaleString('fr-FR')}</b> réseau${cnt > 1 ? 'x' : ''} /64` + (free ? `, de :${base.slice(0, fix)}${'0'.repeat(free)}: à :${base.slice(0, fix)}${'f'.repeat(free)}:` : '');
+  };
+  inp.addEventListener('input', paint); paint();
+  $(b, '.v6-g-ok').addEventListener('click', () => {
+    if (b.dataset.lock) return; b.dataset.lock = 1; inp.disabled = true; $(b, '.v6-g-ok').disabled = true;
+    const ok = +inp.value === r.a;
+    done(ok, (ok ? '' : `Attendu : /${r.a}. `) + r.w);
+  });
+}, solve, 'Le /48 d\'Aurora est fixé par l\'opérateur. Chaque cran de 4 bits fixe un chiffre hexadécimal de plus dans le 4e groupe, et divise par 16 le nombre de réseaux /64 disponibles.');
+
 // ------------------------------------------------------------------ 1. forme canonique (RFC 5952)
 G.GAMES.v6Compress = (el, opts = {}, solve = () => {}) => K.rounds(el, [
   { full: '2001:0db8:00a0:0010:0000:0000:0000:0001', w: 'On supprime les zéros de tête de chaque groupe (00a0 → a0, 0010 → 10) et on remplace la plus longue suite de groupes nuls par « :: ».' },
