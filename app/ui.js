@@ -145,7 +145,13 @@ A.pattern = (dom, seed, cls = '') => {
 };
 
 // Flamme de série : trois couches, vacille doucement (coupée si reduced-motion)
-A.flame = (on = true, cls = '') => `<svg class="u-fl ${on ? '' : 'dead'} ${cls}" viewBox="0 0 32 40" aria-hidden="true"><path class="u-fl-o" d="M16 1.5c1.2 6.6 10.6 10.6 10.6 21.2A10.6 10.6 0 0 1 5.4 22.7c0-5 2.6-7.6 4.8-10.6.4 3.4 1.9 5.5 4 6.1C12.8 12.7 13.2 6.7 16 1.5z"/><path class="u-fl-m" d="M16.4 14.5c.6 3.6 6 5.8 6 11.2a6.4 6.4 0 0 1-12.8 0c0-2.9 1.5-4.4 2.8-6.1.3 2 1.2 3.2 2.4 3.6-.6-3.2-.2-6.1 1.6-8.7z"/><path class="u-fl-i" d="M16.2 24c.3 1.8 3.1 2.9 3.1 5.6a3.3 3.3 0 0 1-6.6 0c0-1.5.8-2.3 1.5-3.1.1 1 .6 1.6 1.2 1.8-.3-1.6-.1-3 .8-4.3z"/></svg>`;
+// trois calques empilés (un par flamme) : chacun s'anime par transform, composé par la carte graphique
+A.flame = (on = true, cls = '') => {
+  const P = [['o', 'M16 1.5c1.2 6.6 10.6 10.6 10.6 21.2A10.6 10.6 0 0 1 5.4 22.7c0-5 2.6-7.6 4.8-10.6.4 3.4 1.9 5.5 4 6.1C12.8 12.7 13.2 6.7 16 1.5z'],
+    ['m', 'M16.4 14.5c.6 3.6 6 5.8 6 11.2a6.4 6.4 0 0 1-12.8 0c0-2.9 1.5-4.4 2.8-6.1.3 2 1.2 3.2 2.4 3.6-.6-3.2-.2-6.1 1.6-8.7z'],
+    ['i', 'M16.2 24c.3 1.8 3.1 2.9 3.1 5.6a3.3 3.3 0 0 1-6.6 0c0-1.5.8-2.3 1.5-3.1.1 1 .6 1.6 1.2 1.8-.3-1.6-.1-3 .8-4.3z']];
+  return `<span class="u-fl ${on ? '' : 'dead'} ${cls}" aria-hidden="true">${P.map(([k, d]) => `<svg class="u-fl-l${k}" viewBox="0 0 32 40"><path class="u-fl-${k}" d="${d}"/></svg>`).join('')}</span>`;
+};
 
 // Insigne de rang : hexagone, chevrons selon le rang, ligne de signal
 A.emblem = (i, cls = '') => {
