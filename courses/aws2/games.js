@@ -46,7 +46,7 @@ W.aw2Az = (el, o = {}, solve = () => {}) => {
     const d = e.target.closest('[data-d]'); if (d) { const [i, s] = d.dataset.d.split('|').map(Number); n[i] = Math.max(0, Math.min(9, n[i] + s)); draw(); return; }
     if (e.target.closest('[data-next]')) { k++; start(); return; }
     if (!e.target.closest('[data-kill]')) return;
-    const r = R[k]; const tot = n.reduce((a, b) => a + b, 0); const worst = Math.min(...n.map((v, i) => tot - v)); const best = Math.ceil(r.need * r.azs / (r.azs - 1));
+    const r = R[k]; const tot = n.reduce((a, b) => a + b, 0); const worst = Math.min(...n.map((v, i) => tot - v)); const best = r.azs * Math.ceil(r.need / (r.azs - 1)); // formule du cours : Auto Scaling répartit à parts égales entre les zones
     const lines = n.map((v, i) => `Zone ${'abc'[i]} perdue : il reste <b>${tot - v}</b>`).join(' · ');
     if (worst < r.need) { fb(el, false, `${lines}.<br>Une panne laisse moins de ${r.need} instances : le site sature. Une zone ne doit jamais porter plus que ce que les autres peuvent absorber.`); return; }
     if (tot > best) { fb(el, false, `${lines}.<br>Tu tiens la charge, mais avec ${tot} instances : on peut faire avec ${best}. Équilibre la répartition.`); return; }

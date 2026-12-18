@@ -275,7 +275,7 @@ X.mount = function (el, ctx) {
     if (t.hasAttribute('data-tq')) { const s = V.tbl(t.getAttribute('data-tq')); s.q = t.value; s.pg = 1; render(); return; }
     const k = t.getAttribute('data-k'); if (!k) return;
     V.set(k, t.type === 'checkbox' ? t.checked : t.value);
-    if (t.hasAttribute('data-rc')) { if (e.type === 'change') render(); return; }
+    if (t.hasAttribute('data-rc')) { if (e.type === 'change') { render(); V.changed(); } return; } // un filtre appliqué (CloudTrail…) peut remplir une consigne d'exploration
     if (t.hasAttribute('data-rr') && (e.type === 'change' || t.type === 'checkbox' || t.type === 'radio' || t.tagName === 'SELECT')) render();
     else if (ui.dlg && ui.dlg.okDisabled) { const b = root.querySelector('[data-act="dlgok"]'); if (b) b.disabled = !!ui.dlg.okDisabled(V); }
     else if (t.hasAttribute('data-rr') && e.type === 'input' && t.tagName !== 'SELECT') { clearTimeout(V._rt); V._rt = setTimeout(render, 350); }
