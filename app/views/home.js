@@ -67,16 +67,32 @@ function rarity(nt) {
   if (!m) return ['new', 'À découvrir'];
   return m.b >= 5 ? ['epic', 'Épique'] : m.b >= 3 ? ['rare', 'Rare'] : ['common', 'Commune'];
 }
-function chestHTML(st) {
+function chestHTML(st, animate = false) {
   const { claimed, ready, gx, tx, goal } = st;
   const state = claimed ? 'open' : ready ? 'ready' : '';
   const title = claimed ? 'Coffre du jour ouvert' : ready ? 'Coffre du jour prêt' : 'Coffre du jour';
-  const sub = claimed ? `+${CHEST_XP} XP récupérés. Prochain coffre demain.` : ready ? 'Objectif atteint : ouvre-le pour récupérer ton bonus.' : `Encore <span class="u-num">${U.num(Math.max(0, gx - tx))}</span> XP pour l'ouvrir (objectif ${goal} min)`;
-  const right = claimed ? '<span class="u-pp-rw ok">Récupéré</span>' : ready ? `<button type="button" class="u-pp-open" data-chest>Ouvrir<em>+${CHEST_XP} XP</em></button>` : `<span class="u-pp-rw bonus">+${CHEST_XP} XP</span>`;
-  return `<div class="u-pp-chestrow ${state}">${CHEST}<span class="u-pp-burst" aria-hidden="true">${'<i></i>'.repeat(10)}</span>
+  const sub = claimed ? 'Prochain coffre demain.' : ready ? 'Objectif atteint : ouvre-le pour récupérer ton bonus.' : `Encore <span class="u-num">${U.num(Math.max(0, gx - tx))}</span> XP pour l'ouvrir (objectif ${goal} min)`;
+  const right = claimed ? `<span class="u-pp-rw ok u-pp-reward" tabindex="-1" aria-label="${CHEST_XP} XP récupérés">${U.icon('check')}+${CHEST_XP} XP</span>` : ready ? `<button type="button" class="u-pp-open" data-chest>Ouvrir<em>+${CHEST_XP} XP</em></button>` : `<span class="u-pp-rw bonus">+${CHEST_XP} XP</span>`;
+  return `<div class="u-pp-chestrow ${state}${animate ? ' unlocked' : ''}">${CHEST}
     <div class="u-pp-chest-t"><b>${title}</b><small>${sub}</small><div class="u-pp-chestbar"><i style="width:${(Math.min(1, tx / gx) * 100).toFixed(1)}%"></i></div></div>${right}</div>`;
 }
-const CHEST = '<svg class="u-pp-chest" viewBox="0 0 48 40" aria-hidden="true"><path class="lid" d="M6 16c0-6.6 5.4-12 12-12h12c6.6 0 12 5.4 12 12v2H6z"/><rect class="box" x="4" y="18" width="40" height="19" rx="4"/><rect class="band" x="4" y="18" width="40" height="5"/><rect class="lock" x="20" y="16" width="8" height="11" rx="2.5"/><circle class="key" cx="24" cy="22.5" r="1.6"/></svg>';
+const CHEST = `<svg class="u-pp-chest" viewBox="0 0 48 40" aria-hidden="true">
+  <path fill="#713e0e" d="M6 23l4-8h28l4 8v10H6z"/>
+  <path fill="#f3b84c" d="M8 23l3-6h26l3 6z"/>
+  <g class="u-pp-chest-lid">
+    <path fill="#e1a239" d="M5 24v-2a7 7 0 0 1 7-7h24a7 7 0 0 1 7 7v2z"/>
+    <path fill="none" stroke="#ffda83" stroke-linecap="round" d="M12 17.5h24"/>
+    <path fill="#ad671d" d="M5 22h38v3H5z"/>
+    <rect x="21" y="21" width="6" height="6" rx="2" fill="#ffe1a0"/>
+  </g>
+  <g class="u-pp-chest-coin">
+    <circle cx="24" cy="23" r="6" fill="#ffc957" stroke="#98601e"/>
+    <path d="M24 19.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" fill="#fff1bc"/>
+  </g>
+  <path fill="#a66420" d="M5 25h38v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/>
+  <path fill="#c98530" d="M5 25h38v5H5z"/>
+  <path fill="none" stroke="#f4b959" stroke-linecap="round" d="M9 33.5h5m20 0h5"/>
+</svg>`;
 U.views.home = main => {
   const S = U.store, P = S.P, CAT = U.catalog, r = S.rankInfo(), st = S.streakNow();
   const gf = M.globalFrac(), anim = !seen && !U.reduced(); seen = true;
@@ -179,9 +195,11 @@ U.views.home = main => {
     if (ch && !P.chest[U.dayKey()]) {
       const d0 = U.dayKey(); P.chest[d0] = Date.now();
       for (const k of Object.keys(P.chest)) if (k < U.dayKey(Date.now() - 14 * U.DAY)) delete P.chest[k];
-      const row = ch.closest('.u-pp-chestrow'); row.classList.add('opening');
-      S.addXP(CHEST_XP, ch, 'Coffre du jour'); U.sfx.win();
-      setTimeout(() => { const st2 = { claimed: true, ready: true, gx: S.goalXP(), tx: S.todayXP(), goal: P.goal || 15 }; row.outerHTML = chestHTML(st2); }, U.reduced() ? 0 : 1100);
+      const row = ch.closest('.u-pp-chestrow');
+      const hadFocus = document.activeElement === ch;
+      S.addXP(CHEST_XP); U.sfx.win();
+      row.outerHTML = chestHTML({ ...chest, claimed: true, tx: S.todayXP() }, e.detail > 0 && !U.reduced());
+      if (hadFocus && document.activeElement === document.body) main.querySelector('.u-pp-reward').focus({ preventScroll: true });
       return;
     }
     const d = e.target.closest('[data-dom]'); if (d) { U.roadmapFilter = d.dataset.dom; }
