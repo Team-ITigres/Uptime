@@ -1443,19 +1443,14 @@ body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minma
 @media (max-width:640px){.u-pp .u-noc{padding:18px 16px 14px}.u-pp .u-nrow{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:7px 0}.u-pp .u-nrow-n small{display:none}.u-pp .u-nbars{height:18px;gap:3px}.u-pp .u-noc-big b{font-size:34px}}
 
 /* ============================================================ fond « trame réseau »
-   Calque fixe .u-bg sous la page : grille de points, halo sous le pointeur, paquets lumineux qui circulent
-   le long des lignes. Seuls transform et opacity sont animés : la carte graphique compose, rien n'est redessiné.
-   Arrêté sous reduced-motion, avec le réglage Animations de l'app, et masqué pendant les chapitres et missions. */
+   Calque fixe .u-bg sous la page : grille de points et halo sous le pointeur (déplacé par transform : la carte
+   graphique compose, rien n'est redessiné). Masqué pendant les chapitres et missions. */
 .u-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
-  --bg-dot:rgba(16,58,38,.22);--bg-spot:rgba(0,190,110,.16);--bg-pk:#00b56a}
-:root[data-theme=dark] .u-bg{--bg-dot:rgba(170,255,210,.10);--bg-spot:rgba(47,227,154,.14);--bg-pk:#2fe39a}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .u-bg{--bg-dot:rgba(170,255,210,.10);--bg-spot:rgba(47,227,154,.14);--bg-pk:#2fe39a}}
+  --bg-dot:rgba(16,58,38,.22);--bg-spot:rgba(0,190,110,.16)}
+:root[data-theme=dark] .u-bg{--bg-dot:rgba(170,255,210,.10);--bg-spot:rgba(47,227,154,.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .u-bg{--bg-dot:rgba(170,255,210,.10);--bg-spot:rgba(47,227,154,.14)}}
 body.u-focus .u-bg{display:none}
 .u-bg-dots{position:absolute;inset:0;background:radial-gradient(circle,var(--bg-dot) 1.1px,transparent 1.6px) 0 0/24px 24px;
   -webkit-mask-image:radial-gradient(120% 90% at 50% 0%,#000 30%,rgba(0,0,0,.45));mask-image:radial-gradient(120% 90% at 50% 0%,#000 30%,rgba(0,0,0,.45))}
 .u-bg-spot{position:absolute;left:0;top:0;width:600px;height:600px;border-radius:50%;background:radial-gradient(closest-side,var(--bg-spot),transparent);transform:translate3d(-600px,-600px,0);transition:transform .25s ease-out;will-change:transform}
-.u-bg>i{position:absolute;left:0;top:0;width:64px;height:2px;margin:-1px 0 0 -64px;transform-origin:100% 50%;border-radius:2px;opacity:0;
-  background:linear-gradient(90deg,transparent,var(--bg-pk));will-change:transform,opacity}
-.u-bg>i::after{content:'';position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:var(--bg-pk);box-shadow:0 0 10px 2px var(--bg-pk)}
-@media (prefers-reduced-motion:reduce){.u-bg>i{display:none}.u-bg-spot{transition:none}}
-:root.u-still .u-bg>i{display:none}
+@media (prefers-reduced-motion:reduce){.u-bg-spot{transition:none}}
