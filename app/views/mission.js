@@ -68,7 +68,7 @@ function mission(main, cid, reg, lab) {
   let wm = null; const terms = {}; const consoles = []; let selR = rns[0] || null; let svg = null;
   const banner = r => `${r} — ${CO.termBanner || 'Terminal simulé. Tape « ? » pour l\'aide, Tab pour compléter.'}`;
   const record = (r, l, sec) => { rec.j.push(sec ? { r, l, s: 1 } : { r, l }); if (rec.j.length > 1500) rec.j.splice(0, rec.j.length - 1500); rec.cmds = (rec.cmds || 0) + 1; snap(); };
-  rns.forEach(r => { terms[r] = U.term.create({ E, L, name: r, banner: banner(r), onCommand: (l, res, f) => { record(r, l, f && f.secret); after(); }, onActivity: () => wm && wm.tabs() }); });
+  rns.forEach(r => { terms[r] = U.term.create({ cid, E, L, name: r, banner: banner(r), onCommand: (l, res, f) => { record(r, l, f && f.secret); after(); }, onActivity: () => wm && wm.tabs() }); });
   // Relecture du journal (moteurs sans snapshot)
   if (restored !== 'snap' && rec.j.length) {
     L.mute = true;
