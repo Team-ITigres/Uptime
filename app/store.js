@@ -6,7 +6,7 @@ const U = G.Uptime, KEY = 'uptime-v2', DAY = U.DAY;
 
 const fresh = () => ({
   v: 2, created: Date.now(), name: '', onboarded: false, xp: 0,
-  streak: { last: null, n: 0, best: 0 }, days: {}, courses: {}, labs: {}, cards: {}, ach: {},
+  streak: { last: null, n: 0, best: 0 }, days: {}, courses: {}, labs: {}, cards: {}, ach: {}, chest: {},
   set: { snd: true, anim: true }, stats: { rev: 0, quizOk: 0, quizN: 0, cmds: 0, explore: 0 },
   last: null, meta: {}, ret: null,
   goal: 15, // objectif de rythme (minutes par jour) : 15, 30 ou 45 ; sert au plan du jour et à l'anneau d'XP
