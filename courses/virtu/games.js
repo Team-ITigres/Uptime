@@ -3,7 +3,10 @@
    vzCapa   : placer des VM sur trois nœuds pour survivre à la perte de n'importe lequel (N+1).
    vzLic    : compter les cœurs à licencier (VMware sous Broadcom, Windows Server, Proxmox).
    vzQuorum : jouer avec les votes corosync, le QDevice et le split-brain.
-   vzMatrix : pondérer une matrice de décision et voir le classement bouger. */
+   vzMatrix : pondérer une matrice de décision et voir le classement bouger.
+   vzHost   : démarrer des VM sur un serveur physique (vCPU partagés, mémoire réservée, disque virtuel = fichier).
+   vzClust  : migrer une VM à chaud puis débrancher un hôte pour voir la haute disponibilité relancer ses VM.
+   vzSnap   : prendre un instantané, laisser grossir le delta, puis revenir en arrière ou consolider. */
 (function (G) {
 'use strict';
 const W = G.GAMES, K = G.GAMEKIT, VZ = G.VZ;
@@ -145,6 +148,104 @@ W.vzQuorum = (el, o = {}, solve = () => {}) => {
     }
   });
   init();
+};
+
+// ---------------------------------------------------------------------------------- 6. un serveur, plusieurs VM
+const HOST_VMS = [
+  ['srv-web01', 2, 8, 40], ['srv-erp01', 8, 32, 260], ['srv-pg01', 8, 64, 400], ['srv-gitlab01', 8, 32, 200],
+  ['srv-mon01', 4, 16, 80], ['srv-bi01', 8, 48, 300], ['srv-elk01', 16, 96, 500],
+];
+W.vzHost = (el, o = {}, solve = () => {}) => {
+  const CORES = 32, MEM = 240, DISK = 2000, on = new Set();
+  const ui = frame(el, 'Un serveur, plusieurs machines', 'esx01 · 2 × 16 cœurs · 256 Gio', `<p>esx01 est un vrai serveur : <b>2 processeurs</b> (on dit aussi <i>sockets</i>) de <b>16 cœurs</b>, 256 Gio de mémoire, dont 240 laissés aux VM, et 2 To de disque. L'<b>hyperviseur</b> installé dessus découpe ces ressources en <b>machines virtuelles</b> (VM) : chacune croit avoir son propre processeur, sa mémoire et son disque. Démarre les VM une par une et regarde les jauges.</p><div class="vz-capa" role="group" aria-label="Machines virtuelles à démarrer"></div><div class="vz-bars" aria-live="polite"></div><pre class="vz-out" aria-label="Fichiers sur le disque du serveur"></pre>`);
+  const tot = i => [...on].reduce((a, n) => a + HOST_VMS.find(v => v[0] === n)[i], 0);
+  const bar = (lbl, u, cap, txt) => `<div class="vz-bar"><span>${lbl}</span><div class="vz-track" role="img" aria-label="${lbl} : ${txt}"><i style="width:${Math.min(100, 100 * u / cap)}%"></i></div><b>${txt}</b></div>`;
+  const draw = () => {
+    ui.q('.vz-capa').innerHTML = HOST_VMS.map(([n, c, m, d]) => `<div class="vz-vm"><span><b>${esc(n)}</b> <small>${c} vCPU · ${m} Gio · disque ${d} Go</small></span><button type="button" data-vm="${esc(n)}"${on.has(n) ? ' disabled' : ''}>${on.has(n) ? 'En marche' : 'Démarrer'}</button></div>`).join('');
+    const c = tot(1), m = tot(2), d = tot(3);
+    ui.q('.vz-bars').innerHTML = bar('vCPU', c, CORES, `${c} / ${CORES} cœurs`) + bar('Mémoire', m, MEM, `${m} / ${MEM} Gio`) + bar('Disque', d, DISK, `${(d / 1000).toFixed(1).replace('.', ',')} / 2 To`);
+    ui.q('.vz-out').textContent = on.size ? 'Sur le disque d\'esx01, un fichier par disque virtuel :\n' + [...on].map(n => `  ${n}.vmdk   ${HOST_VMS.find(v => v[0] === n)[3]} Go`).join('\n') : '';
+  };
+  ui.root.addEventListener('click', e => {
+    const b = e.target.closest('[data-vm]'); if (!b || b.disabled) return;
+    const v = HOST_VMS.find(x => x[0] === b.dataset.vm);
+    if (tot(2) + v[2] > MEM) {
+      ui.fb(`<b>Refusé : mémoire insuffisante.</b> ${esc(v[0])} demande ${v[2]} Gio, il en reste ${MEM - tot(2)}. Les vCPU, eux, dépassent déjà les cœurs sans rien bloquer : les VM n'utilisent presque jamais tous leurs vCPU en même temps, l'hyperviseur les fait <b>se partager</b> les cœurs. La mémoire, non : chaque Gio donné à une VM lui est <b>réservé</b>. C'est presque toujours elle qui limite le nombre de VM par serveur.`, true);
+      solve(); return;
+    }
+    on.add(v[0]); draw();
+    const c = tot(1);
+    ui.fb(c > CORES ? `${c} vCPU pour ${CORES} cœurs : l'hyperviseur partage les cœurs entre les VM, chacune à son tour. Continue.` : `${esc(v[0])} tourne : ${v[1]} <b>vCPU</b> (processeurs virtuels), ${v[2]} Gio de mémoire, et un <b>disque virtuel</b> qui n'est qu'un fichier de ${v[3]} Go sur le disque du serveur. Continue.`, true);
+  });
+  draw();
+};
+
+// ---------------------------------------------------------------------------------- 7. cluster : migration à chaud et haute disponibilité
+W.vzClust = (el, o = {}, solve = () => {}) => {
+  const H = ['esx01', 'esx02', 'esx03'];
+  const st = { esx01: ['srv-web01', 'srv-erp01'], esx02: ['srv-pg01', 'srv-mon01'], esx03: ['srv-gitlab01', 'srv-ged01'] };
+  const vm = {}; Object.values(st).flat().forEach(n => { vm[n] = { s: 'run', note: '' }; });
+  let step = 0, sel = null, down = null;
+  const ui = frame(el, 'Le cluster CL-PROD', '3 hôtes · stockage partagé DS-SAN01', `<p class="vz-q"></p><div class="vz-clu" role="group" aria-label="Hôtes du cluster"></div><p class="vz-san">Stockage partagé <b>DS-SAN01</b> : les disques virtuels des six VM sont ici, visibles des trois hôtes.</p><div class="vz-acts"><button type="button" data-a="pull" hidden>Débrancher esx03</button></div>`);
+  const T = ['<b>Étape 1 — migration à chaud.</b> Karim veut redémarrer esx01 pour une mise à jour, sans couper l\'ERP. Clique sur <code>srv-erp01</code>, puis sur « Déplacer ici » sous esx02.', '<b>Étape 2 — panne.</b> Simule maintenant la panne d\'un hôte : débranche esx03 et observe ce que deviennent ses VM.', '<b>Terminé.</b> Relis les deux messages : migration à chaud (sans coupure) et haute disponibilité (redémarrage automatique, avec coupure).'];
+  const draw = () => {
+    ui.q('.vz-q').innerHTML = T[step];
+    ui.q('[data-a=pull]').hidden = step !== 1;
+    ui.q('.vz-clu').innerHTML = H.map(h => `<div class="vz-hcol${down === h ? ' vz-hdown' : ''}"><b>${h}</b><small>${down === h ? 'hors tension' : 'en ligne'}</small>${st[h].map(n => `<button type="button" class="vz-chip vz-${vm[n].s}${sel === n ? ' vz-sel' : ''}" data-vm="${n}" aria-pressed="${sel === n}">${n}<small>${vm[n].s === 'run' ? 'en marche' : vm[n].s === 'off' ? 'arrêtée' : 'redémarre…'}${vm[n].note ? ' · ' + vm[n].note : ''}</small></button>`).join('')}${step === 0 && sel && !st[h].includes(sel) ? `<button type="button" class="vz-primary" data-to="${h}">Déplacer ici</button>` : ''}</div>`).join('');
+  };
+  ui.root.addEventListener('click', e => {
+    const v = e.target.closest('[data-vm]'), to = e.target.closest('[data-to]'), a = e.target.closest('[data-a]');
+    if (v && step === 0) { sel = v.dataset.vm; draw(); return; }
+    if (to && sel) {
+      const from = H.find(h => st[h].includes(sel)); st[from] = st[from].filter(n => n !== sel); st[to.dataset.to].push(sel);
+      vm[sel].note = 'coupure : 0 s';
+      ui.fb(`<b>Migration à chaud réussie.</b> ${esc(sel)} n'a jamais cessé de tourner : l'hyperviseur a copié sa <b>mémoire</b> vers ${esc(to.dataset.to)} pendant qu'elle travaillait, puis l'a figée une fraction de seconde pour la reprendre de l'autre côté. Le disque, lui, n'a pas bougé : il est sur le stockage partagé. Chez VMware, cela s'appelle <b>vMotion</b>.`, true);
+      if (sel === 'srv-erp01') step = 1; sel = null; draw(); return;
+    }
+    if (a && a.dataset.a === 'pull' && step === 1) {
+      down = 'esx03'; const lost = st.esx03.slice(); lost.forEach(n => { vm[n].s = 'off'; }); draw();
+      ui.fb('esx03 vient de s\'éteindre : ses VM sont <b>arrêtées</b>, comme après une coupure de courant…', false);
+      setTimeout(() => {
+        lost.forEach((n, i) => { const t = i % 2 ? 'esx02' : 'esx01'; st[t].push(n); vm[n] = { s: 'run', note: 'redémarrée · coupure ≈ 2 min' }; });
+        st.esx03 = []; step = 2; draw();
+        ui.fb('<b>Haute disponibilité (HA).</b> Les hôtes restants ont constaté la panne et ont <b>redémarré</b> les VM perdues chez eux, sans intervention humaine. Ce n\'est pas une migration à chaud : la mémoire est morte avec esx03, les VM ont redémarré, d\'où une coupure de quelques minutes. Et c\'est possible parce que leurs disques sont sur le stockage <b>partagé</b>.', true);
+        solve();
+      }, K && K.reduce && K.reduce() ? 100 : 1500);
+    }
+  });
+  draw();
+};
+
+// ---------------------------------------------------------------------------------- 8. instantané (snapshot) : delta, retour, consolidation
+W.vzSnap = (el, o = {}, solve = () => {}) => {
+  const CAP = 300, OTHER = 180;
+  let snap = false, delta = 0, weeks = 0, data = 0, done = false;
+  const ui = frame(el, 'Un instantané sur srv-web01', 'datastore DS-SAN01 · 300 Go', `<p>srv-web01 a un disque de <b>60 Go</b> sur un datastore de 300 Go partagé avec d'autres VM (180 Go). Un <b>instantané</b> (<i>snapshot</i>) fige le disque à un instant donné. Essaie : prends-en un, laisse passer les semaines, puis décide.</p><div class="vz-bars" aria-live="polite"></div><pre class="vz-out"></pre><div class="vz-acts"><button type="button" data-a="snap">Prendre un instantané</button><button type="button" data-a="week">Une semaine passe</button><button type="button" data-a="revert">Revenir à l'instantané</button><button type="button" data-a="del">Supprimer l'instantané</button></div>`);
+  const draw = () => {
+    const used = OTHER + 60 + delta, full = used >= CAP * 0.95;
+    ui.q('.vz-bars').innerHTML = `<div class="vz-bar"><span>Espace</span><div class="vz-track" role="img" aria-label="Datastore : ${used} Go sur ${CAP}"><i style="width:${Math.min(100, 100 * used / CAP)}%" class="${full ? 'vz-over' : ''}"></i></div><b>${used} / ${CAP}</b></div>`;
+    ui.q('.vz-out').textContent = `srv-web01.vmdk          60 Go   ${snap ? '(figé : plus personne n\'y écrit)' : '(la VM écrit ici)'}\n` + (snap ? `srv-web01-000001.vmdk   ${delta} Go   (delta : toutes les écritures depuis l'instantané)\n` : '') + `Semaines écoulées : ${weeks}`;
+    ui.q('[data-a=snap]').disabled = snap; ui.q('[data-a=revert]').disabled = !snap; ui.q('[data-a=del]').disabled = !snap;
+    ui.q('[data-a=week]').disabled = full;
+  };
+  ui.root.addEventListener('click', e => {
+    const a = e.target.closest('[data-a]'); if (!a || a.disabled) return;
+    const k = a.dataset.a;
+    if (k === 'snap') { snap = true; delta = 0; data = 0; ui.fb('Instantané pris. Le disque d\'origine est <b>figé</b> ; à partir de maintenant, chaque écriture de la VM part dans un fichier <b>delta</b>. Laisse passer quelques semaines.', true); }
+    if (k === 'week') {
+      weeks++; data++; if (snap) delta += 15;
+      const used = OTHER + 60 + delta;
+      ui.fb(!snap ? 'Sans instantané, la VM écrit directement dans son disque : rien ne grossit. Prends un instantané d\'abord.' : used >= CAP * 0.95 ? `<b>Datastore presque plein.</b> Le delta fait ${delta} Go : s'il atteint la limite, <b>toutes</b> les VM de ce datastore se figent faute de place. Décide maintenant : revenir ou supprimer ?` : `Le delta grossit : ${delta} Go. Les lectures traversent maintenant le delta puis le disque figé : un peu plus lent.`, used < CAP * 0.95);
+    }
+    if (k === 'revert') { ui.fb(`<b>Retour à l'instantané.</b> Le delta est jeté : la VM revient exactement à l'état du jour de l'instantané… et <b>perd ${data} semaine(s)</b> de données. Utile juste après une mise à jour ratée, désastreux des semaines plus tard.`, false); snap = false; delta = 0; }
+    if (k === 'del') {
+      const d = delta; snap = false; delta = 0;
+      if (weeks >= 2 && d > 0) { done = true; ui.fb(`<b>Consolidation.</b> Supprimer un instantané ne jette rien : l'hyperviseur <b>fusionne</b> les ${d} Go du delta dans le disque d'origine (beaucoup d'écritures, donc à surveiller), puis efface le delta. Les données sont gardées, la place est rendue. Retiens : un instantané se garde quelques heures ou jours, pas des semaines.`, true); solve(); }
+      else ui.fb('Instantané supprimé (le petit delta a été fusionné dans le disque). Recommence en laissant passer au moins deux semaines avant de le supprimer, pour voir l\'effet.', false);
+    }
+    draw();
+  });
+  draw();
 };
 
 // ---------------------------------------------------------------------------------- 5. matrice de décision pondérée
