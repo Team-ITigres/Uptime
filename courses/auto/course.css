@@ -183,3 +183,4 @@
   .au-root .au-chip, .au-root .au-tok, .au-root .au-line, .au-root .au-ctxc { transition: none; }
   .au-root .au-chip:active:not(:disabled) { transform: none; }
 }
+.au-root .au-tsp { font-style: normal; color: var(--au-mut); opacity: .8; letter-spacing: .08em; }

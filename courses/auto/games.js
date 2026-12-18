@@ -143,7 +143,7 @@ W.auYang = rootd((el, o, solve) => K.rounds(el, o.rounds || [], (b, R, done) => 
 // ------------------------------------------------------------ auLint : ce que dirait ansible-lint
 W.auLint = rootd((el, o, solve) => K.rounds(el, o.rounds || [], (b, R, done) => {
   const pick = new Set();
-  b.innerHTML = `<p class="au-q">${R.p || 'Clique chaque ligne qu\'ansible-lint signalerait, puis valide.'}</p><div class="au-lines">${R.lines.map((l, j) => `<button type="button" class="au-line mono" data-j="${j}" aria-pressed="false">${esc(l[0])}</button>`).join('')}</div><div class="au-row"><button type="button" class="btn au-ok">Lancer ansible-lint</button></div>`;
+  b.innerHTML = `<p class="au-q">${R.p || 'Clique chaque ligne qu\'ansible-lint signalerait, puis valide.'}</p><div class="au-lines">${R.lines.map((l, j) => `<button type="button" class="au-line mono" data-j="${j}" aria-pressed="false">${esc(l[0].replace(/ +$/, ''))}${/ +$/.test(l[0]) ? `<i class="au-tsp" aria-label="espaces en fin de ligne">${'·'.repeat(l[0].match(/ +$/)[0].length)}</i>` : ''}</button>`).join('')}</div><div class="au-row"><button type="button" class="btn au-ok">Lancer ansible-lint</button></div>`;
   b.addEventListener('click', e => {
     if (b.dataset.lock) return; const t = e.target.closest('.au-line');
     if (t) { const j = +t.dataset.j; pick.has(j) ? pick.delete(j) : pick.add(j); t.classList.toggle('on'); t.setAttribute('aria-pressed', pick.has(j)); return; }
