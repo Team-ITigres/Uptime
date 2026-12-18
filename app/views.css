@@ -1265,7 +1265,7 @@ body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minma
 .u-pp-ring .u-ring-in{color:var(--amber)}
 .u-pp-ring .u-ic{width:26px;height:26px}
 .u-pp-main-b b{display:block;font:700 26px/1 var(--font-d);letter-spacing:-.02em;color:var(--amber)}
-.u-pp-main-b span{display:block;margin-top:5px;font-size:14px;color:var(--ink2);line-height:1.35}
+.u-pp-main-b>div>span{display:block;margin-top:5px;font-size:14px;color:var(--ink2);line-height:1.35}
 .u-pp-steps{display:flex;gap:4px}
 .u-pp-steps i{flex:1;height:8px;border-radius:3px;background:var(--lg-track)}
 .u-pp-steps i.p{background:color-mix(in srgb,var(--amber) 45%,var(--lg-track))}
