@@ -1,0 +1,185 @@
+/* Uptime · Automatisation réseau — styles propres au cours (préfixe au-).
+   Les jeux historiques toil, indent et jinja sont stylés par kit/kit.css ; la topologie par app/work.css.
+   Ici : la boîte NetBox de la topologie et les jeux auState, auPath, auDrift et auRecap, en clair et en sombre. */
+
+/* ------------------------------------------------------------------ palette (clair par défaut) */
+.au-root {
+  --au-ink: #1d2433;
+  --au-mut: #5d6678;
+  --au-bg: #ffffff;
+  --au-bg2: #f4f6fa;
+  --au-line: #d5dbe6;
+  --au-acc: #2f6fde;
+  --au-acc-bg: #e7efff;
+  --au-ok: #157a46;
+  --au-ok-bg: #e3f5ea;
+  --au-ko: #b3261e;
+  --au-ko-bg: #fde8e6;
+  --au-warn: #8a5a00;
+  --au-warn-bg: #fff3d6;
+  --au-code: #0f1a2e;
+  --au-code-bg: #eef2f8;
+  container-type: inline-size;
+  color: var(--au-ink);
+}
+:root[data-theme=dark] .au-root {
+  --au-ink: #e6eaf2;
+  --au-mut: #9aa4b6;
+  --au-bg: #141a24;
+  --au-bg2: #1b2330;
+  --au-line: #2e3949;
+  --au-acc: #7aa7ff;
+  --au-acc-bg: #1d2c4a;
+  --au-ok: #5fd39a;
+  --au-ok-bg: #133325;
+  --au-ko: #ff8a80;
+  --au-ko-bg: #3a1b1b;
+  --au-warn: #ffcf66;
+  --au-warn-bg: #3a2e12;
+  --au-code: #dce5f5;
+  --au-code-bg: #101722;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .au-root {
+    --au-ink: #e6eaf2;
+    --au-mut: #9aa4b6;
+    --au-bg: #141a24;
+    --au-bg2: #1b2330;
+    --au-line: #2e3949;
+    --au-acc: #7aa7ff;
+    --au-acc-bg: #1d2c4a;
+    --au-ok: #5fd39a;
+    --au-ok-bg: #133325;
+    --au-ko: #ff8a80;
+    --au-ko-bg: #3a1b1b;
+    --au-warn: #ffcf66;
+    --au-warn-bg: #3a2e12;
+    --au-code: #dce5f5;
+    --au-code-bg: #101722;
+  }
+}
+
+/* ------------------------------------------------------------------ éléments communs des jeux */
+.au-root .au-q { margin: 14px 0 10px; color: var(--au-ink); line-height: 1.55; }
+.au-root .au-mut { color: var(--au-mut); font-style: italic; }
+.au-root .au-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+.au-root h5 { margin: 0 0 8px; font-size: 13px; font-weight: 650; letter-spacing: .01em; color: var(--au-mut); }
+.au-root h5 code { font-size: 12.5px; color: var(--au-acc); background: var(--au-acc-bg); padding: 1px 6px; border-radius: 6px; }
+.au-root .mono { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); }
+.au-root button:focus-visible { outline: 2px solid var(--au-acc); outline-offset: 2px; }
+.au-root button:disabled { cursor: default; }
+
+/* ------------------------------------------------------------------ auState : VLAN avant / tâche / après */
+.au-root .au-st { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.au-root .au-st-col { background: var(--au-bg2); border: 1px solid var(--au-line); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+.au-root .au-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.au-root .au-tag { display: inline-flex; gap: 6px; align-items: baseline; padding: 4px 10px; border-radius: 999px; background: var(--au-bg); border: 1px solid var(--au-line); font: 500 13px/1.4 var(--mono, monospace); color: var(--au-ink); }
+.au-root .au-tag b { color: var(--au-acc); }
+.au-root .au-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.au-root .au-chip {
+  display: inline-flex; gap: 6px; align-items: baseline; padding: 8px 14px; border-radius: 999px;
+  border: 1.5px dashed var(--au-line); background: transparent; color: var(--au-mut);
+  font: 500 14px/1.3 var(--mono, monospace); cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
+}
+.au-root .au-chip b { font-weight: 700; }
+.au-root .au-chip:hover:not(:disabled) { border-color: var(--au-acc); color: var(--au-ink); }
+.au-root .au-chip:active:not(:disabled) { transform: scale(.97); }
+.au-root .au-chip.on { border-style: solid; border-color: var(--au-acc); background: var(--au-acc-bg); color: var(--au-ink); }
+.au-root .au-chip.on b { color: var(--au-acc); }
+.au-root .au-chip.good { border-style: solid; border-color: var(--au-ok); background: var(--au-ok-bg); color: var(--au-ink); }
+.au-root .au-chip.bad { border-style: solid; border-color: var(--au-ko); background: var(--au-ko-bg); color: var(--au-ink); text-decoration: line-through; text-decoration-color: var(--au-ko); }
+
+/* ------------------------------------------------------------------ auPath : assemblage de requêtes */
+.au-root .au-path {
+  min-height: 46px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--au-line);
+  background: var(--au-code-bg); color: var(--au-code); font-size: 14px; line-height: 1.5;
+  overflow-wrap: anywhere; word-break: break-all;
+}
+.au-root .au-path span + span { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--au-acc) 35%, transparent); padding-left: 1px; }
+.au-root .au-path.good { border-color: var(--au-ok); background: var(--au-ok-bg); }
+.au-root .au-path.bad { border-color: var(--au-ko); background: var(--au-ko-bg); }
+.au-root .au-toks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.au-root .au-tok {
+  padding: 7px 12px; border-radius: 10px; border: 1px solid var(--au-line); background: var(--au-bg);
+  color: var(--au-ink); font-size: 13.5px; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; text-align: left;
+  transition: border-color .15s ease, background-color .15s ease, opacity .15s ease;
+}
+.au-root .au-tok:hover:not(:disabled) { border-color: var(--au-acc); background: var(--au-acc-bg); }
+.au-root .au-tok:disabled { opacity: .38; }
+
+/* ------------------------------------------------------------------ auDrift : NetBox contre running-config */
+.au-root .au-dr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; align-items: start; }
+.au-root .au-dr-sot, .au-root .au-dr-run { min-width: 0; }
+.au-root .au-dr-sot .cfgx { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.au-root .au-lines { display: flex; flex-direction: column; gap: 3px; background: var(--au-code-bg); border: 1px solid var(--au-line); border-radius: 12px; padding: 8px; }
+.au-root .au-line {
+  display: block; width: 100%; text-align: left; padding: 5px 10px; border-radius: 7px; border: 1px solid transparent;
+  background: transparent; color: var(--au-code); font-size: 13.5px; white-space: pre; overflow-x: auto; cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease;
+}
+.au-root .au-line:hover:not(:disabled) { background: var(--au-bg); border-color: var(--au-line); }
+.au-root .au-line.on { background: var(--au-warn-bg); border-color: var(--au-warn); }
+.au-root .au-line.good { background: var(--au-ok-bg); border-color: var(--au-ok); }
+.au-root .au-line.bad { background: var(--au-ko-bg); border-color: var(--au-ko); }
+.au-root .au-line.miss { background: var(--au-ko-bg); border-color: var(--au-ko); border-style: dashed; }
+.au-root .au-line.miss::after { content: '  ← oubliée'; color: var(--au-ko); font-family: var(--font, system-ui, sans-serif); font-size: 12px; }
+
+/* ------------------------------------------------------------------ auRecap */
+.au-root .au-recap { overflow-x: auto; white-space: pre; font-size: 12.5px; margin: 0; }
+
+/* ------------------------------------------------------------------ auYang : arbre YANG cliquable */
+.au-root .au-tree .au-line { white-space: pre; font-size: 13px; padding: 4px 10px; }
+.au-root .au-tree .au-line.good::after { content: '  ✓'; color: var(--au-ok); }
+
+/* ------------------------------------------------------------------ auCtx : contextes de configuration NetBox */
+.au-root .au-ctx { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.au-root .au-ctxc {
+  display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px 14px; border-radius: 14px;
+  border: 1.5px dashed var(--au-line); background: var(--au-bg); color: var(--au-ink); cursor: pointer; min-width: 0;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.au-root .au-ctxc:hover:not(:disabled) { border-color: var(--au-acc); }
+.au-root .au-ctxc.on { border-style: solid; border-color: var(--au-acc); background: var(--au-acc-bg); }
+.au-root .au-ctxc.good { border-style: solid; border-color: var(--au-ok); background: var(--au-ok-bg); }
+.au-root .au-ctxc.bad { border-style: solid; border-color: var(--au-ko); background: var(--au-ko-bg); }
+.au-root .au-ctxc.neutral { opacity: .6; }
+.au-root .au-ctxh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.au-root .au-ctxh span { font-size: 12px; color: var(--au-mut); white-space: nowrap; }
+.au-root .au-ctxw { font-size: 12.5px; color: var(--au-mut); }
+.au-root .au-ctxc code { display: block; font-size: 12px; line-height: 1.45; color: var(--au-code); background: var(--au-code-bg); border-radius: 8px; padding: 6px 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.au-root .au-val b { color: inherit; }
+
+/* ------------------------------------------------------------------ brief des missions : « Pour aller plus loin » */
+.au-more { margin-top: 14px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 12px; padding: 8px 12px; }
+.au-more > summary { cursor: pointer; font-weight: 600; list-style-position: inside; }
+.au-more > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 6px; }
+.au-more ul { margin: 8px 0 2px; padding-left: 18px; }
+.au-more li { margin: 6px 0; overflow-wrap: anywhere; }
+.au-more code { word-break: break-all; }
+
+/* ------------------------------------------------------------------ topologie : NetBox, source de vérité */
+.au-nbbox { fill: hsl(160 45% 42% / .12); stroke: hsl(160 50% 38%); stroke-width: 1.8; }
+.au-nb .tnm { fill: hsl(160 55% 26%); }
+:root[data-theme=dark] .au-nbbox { fill: hsl(160 45% 45% / .16); stroke: hsl(160 45% 55%); }
+:root[data-theme=dark] .au-nb .tnm { fill: hsl(160 55% 72%); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .au-nbbox { fill: hsl(160 45% 45% / .16); stroke: hsl(160 45% 55%); }
+  :root:not([data-theme=light]) .au-nb .tnm { fill: hsl(160 55% 72%); }
+}
+
+/* ------------------------------------------------------------------ vue scindée et petits écrans */
+@container (max-width: 620px) {
+  .au-root .au-st, .au-root .au-dr { grid-template-columns: 1fr; }
+  .au-root .au-ctx { grid-template-columns: 1fr; }
+  .au-root .au-chip { padding: 7px 11px; font-size: 13px; }
+  .au-root .au-row { justify-content: stretch; }
+  .au-root .au-row .btn { flex: 1; }
+}
+@media (max-width: 640px) {
+  .au-root .au-st, .au-root .au-dr { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .au-root .au-chip, .au-root .au-tok, .au-root .au-line, .au-root .au-ctxc { transition: none; }
+  .au-root .au-chip:active:not(:disabled) { transform: none; }
+}
