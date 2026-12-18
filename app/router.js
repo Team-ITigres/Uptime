@@ -15,17 +15,83 @@ function shellHTML() {
   <nav class="u-tabbar" aria-label="Navigation"></nav>`;
 }
 function navKey() { const h = (location.hash.slice(1) || 'home'); if (h.startsWith('c-')) return 'roadmap'; return h; }
+// Barre latérale flottante : dépliée (libellés) ou repliée (icônes seules, info-bulles et sous-menu en volet).
+// Repliée par choix (mémorisé sur l'appareil) ou d'office sous 1000 px de large.
+const RAIL_KEY = 'uptime-rail', narrowMQ = G.matchMedia ? G.matchMedia('(max-width:1000px)') : { matches: false };
+let railMin = false, subOpen = null, meOpen = false;
+try { railMin = localStorage.getItem(RAIL_KEY) === 'min'; } catch (e) { /* stockage indisponible */ }
+const railIsMin = () => railMin || narrowMQ.matches;
+function applyRail() {
+  const sh = U.$('.u-shell'); if (!sh) return;
+  sh.classList.toggle('rail-min', railIsMin());
+  const t = U.$('[data-rail-tog]');
+  if (t) { t.setAttribute('aria-expanded', String(!railIsMin())); t.setAttribute('aria-label', railIsMin() ? 'Déplier le menu' : 'Replier le menu'); t.title = t.getAttribute('aria-label'); }
+}
+function railSub() {
+  // Sous-menu de « Parcours » : les cours commencés (et pas terminés), sinon le cours conseillé
+  const ready = U.catalog.courses.filter(c => c.status === 'ready');
+  let list = ready.filter(c => M.courseStarted(c.id) && !M.courseDone(c.id)).slice(0, 4);
+  if (!list.length) { const c = M.course(M.currentCourse()); if (c) list = [c]; }
+  return list;
+}
 function rail() {
-  const P = U.store.P, r = U.store.rankInfo(), due = M.dueCount(), st = U.store.streakNow(), k = navKey();
-  const links = NAV.map(([id, label, ic]) => `<a href="#${id}" class="${k === id ? 'on' : ''}" ${k === id ? 'aria-current="page"' : ''}>${U.icon(ic)}<span>${label}</span>${id === 'review' && due ? `<i class="bdg" aria-label="${due} cartes dues">${due}</i>` : ''}</a>`).join('');
-  U.$('.u-rail').innerHTML = `<a href="#home" class="u-brand" aria-label="Uptime, accueil">${U.logo()}<span class="u-word">uptime<small>Parcours responsable d'infra</small></span></a>
-    <button type="button" class="u-searchbtn" data-search>${U.icon('search')}<span>Rechercher</span><kbd>${isMac ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></button>
-    <nav class="u-nav">${links}</nav>
-    <div class="u-railfoot">${U.account ? U.account.railHTML() : ''}<div class="u-rf-rank"><b>${esc(r.name)}</b><span>${U.num(P.xp)} XP</span></div><div class="u-bar" title="${r.next ? `Prochain rang : ${esc(r.next)} à ${U.num(r.nextAt)} XP` : 'Rang maximal'}"><i style="width:${(r.frac * 100).toFixed(1)}%"></i></div>
-    <div class="u-rf-row"><span class="u-flame ${st ? '' : 'dead'}">${U.icon('flame')}</span><b>${st}</b><span>${st > 1 ? 'jours de série' : 'jour de série'}</span>${U.fsBtn('u-snd')}<button type="button" class="u-snd" data-snd aria-pressed="${P.set.snd !== false}" aria-label="${P.set.snd !== false ? 'Couper le son' : 'Activer le son'}">${U.icon(P.set.snd !== false ? 'sound' : 'mute')}</button></div></div>`;
+  const P = U.store.P, CAT = U.catalog, r = U.store.rankInfo(), due = M.dueCount(), st = U.store.streakNow(), k = navKey();
+  const h = location.hash.slice(1), curC = (/^c-([a-z0-9]+)$/.exec(h) || [])[1];
+  const sub = railSub(), open = subOpen == null ? (k === 'roadmap') : subOpen;
+  const item = (id, label, ic) => {
+    const on = k === id, bdg = id === 'review' && due ? `<i class="bdg" aria-label="${due} cartes dues">${due}</i>` : '';
+    const a = `<a href="#${id}" class="u-nav-a ${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''} data-tip="${esc(label)}">${U.icon(ic)}<span class="u-rl-t">${label}</span>${bdg}</a>`;
+    if (id !== 'roadmap' || !sub.length) return a;
+    return `<div class="u-nav-g ${open ? 'open' : ''} ${on ? 'on' : ''}"><div class="u-nav-row">${a.replace(' data-tip="Parcours"', '')}<button type="button" class="u-nav-x" data-rail-sub aria-expanded="${open}" aria-label="${open ? 'Masquer' : 'Afficher'} les cours en cours">${U.icon('chevron')}</button></div>
+      <div class="u-nav-sub"><div class="u-nav-subin" role="group" aria-label="Cours en cours"><span class="u-nav-subh">Cours en cours</span>${sub.map(c => `<a href="#c-${c.id}" class="${curC === c.id ? 'on' : ''}" ${curC === c.id ? 'aria-current="page"' : ''}><span>${esc(c.title)}</span><small class="u-num">${U.pct(M.courseFrac(c.id))}</small></a>`).join('')}</div></div></div>`;
+  };
+  const doms = CAT.domains.map(d => {
+    const cs = CAT.courses.filter(c => c.dom === d.id), f = M.domainFrac(d.id);
+    const stt = cs.some(c => M.courseDone(c.id)) ? 'up' : cs.some(c => M.courseStarted(c.id)) ? 'run' : 'off';
+    const lbl = `${d.short} · ${stt === 'off' ? 'pas commencé' : U.pct(f, f > 0 && f < .1 ? 1 : 0)}`;
+    return `<a href="#roadmap" class="u-rl-dom u-h" style="--h:${d.hue}" data-dom="${d.id}" data-tip="${esc(lbl)}" aria-label="${esc(lbl)}"><span class="u-rl-di">${U.domIcon(d.id)}<i class="${stt}"></i></span><span class="u-rl-t">${esc(d.short)}</span><small class="u-rl-t u-num">${stt === 'off' ? '' : U.pct(f, f > 0 && f < .1 ? 1 : 0)}</small></a>`;
+  }).join('');
+  const name = P.name || 'Invité', ini = esc((P.name || 'U').trim().charAt(0).toUpperCase());
+  U.$('.u-rail').innerHTML = `<div class="u-rl-top"><a href="#home" class="u-brand" aria-label="Uptime, accueil">${U.logo()}<span class="u-word u-rl-t">uptime<small>Parcours responsable d'infra</small></span></a>
+    <button type="button" class="u-rl-tog" data-rail-tog>${U.icon('chevron')}</button></div>
+    <button type="button" class="u-searchbtn" data-search data-tip="Rechercher" aria-label="Rechercher">${U.icon('search')}<span class="u-rl-t">Rechercher</span><span class="u-rl-k u-rl-t"><kbd>${isMac ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></span></button>
+    <div class="u-rl-scroll">
+      <p class="u-rl-sec">Menu</p>
+      <nav class="u-nav" aria-label="Pages">${NAV.map(([id, label, ic]) => item(id, label, ic)).join('')}</nav>
+      <hr class="u-rl-hr">
+      <p class="u-rl-sec">Domaines</p>
+      <div class="u-rl-doms">${doms}</div>
+    </div>
+    <div class="u-rl-me ${meOpen ? 'open' : ''}">
+      <div class="u-rl-pop" id="u-rl-pop" ${meOpen ? '' : 'hidden'}>${U.account ? U.account.railHTML() : ''}<div class="u-rf-rank"><b>${esc(r.name)}</b><span>${U.num(P.xp)} XP</span></div><div class="u-bar" title="${r.next ? `Prochain rang : ${esc(r.next)} à ${U.num(r.nextAt)} XP` : 'Rang maximal'}"><i style="width:${(r.frac * 100).toFixed(1)}%"></i></div>
+        <small class="u-rl-next">${r.next ? `${esc(r.next)} à ${U.num(r.nextAt)} XP` : 'Rang maximal atteint'}</small>
+        <div class="u-rf-row"><span class="u-flame ${st ? '' : 'dead'}">${U.icon('flame')}</span><b>${st}</b><span>${st > 1 ? 'jours de série' : 'jour de série'}</span>${U.fsBtn('u-snd')}<button type="button" class="u-snd" data-snd aria-pressed="${P.set.snd !== false}" aria-label="${P.set.snd !== false ? 'Couper le son' : 'Activer le son'}">${U.icon(P.set.snd !== false ? 'sound' : 'mute')}</button></div>
+        <a href="#profile" class="u-rl-prof">${U.icon('profile')}Voir le profil</a></div>
+      <button type="button" class="u-rl-card" data-rail-me aria-expanded="${meOpen}" aria-controls="u-rl-pop" aria-label="${esc(name)}, ${esc(r.name)} : progression et réglages"><span class="u-rl-av">${ini}</span><span class="u-rl-id u-rl-t"><b>${esc(name)}</b><small>${esc(r.name)}</small></span><span class="u-rl-chev u-rl-t">${U.icon('chevron')}</span></button>
+    </div>`;
+  applyRail();
   U.$('.u-tabbar').innerHTML = NAV.map(([id, label, ic]) => `<a href="#${id}" class="${k === id ? 'on' : ''}" ${k === id ? 'aria-current="page"' : ''}>${U.icon(ic)}<span>${label}</span>${id === 'review' && due ? `<i class="bdg">${due}</i>` : ''}</a>`).join('');
   U.$('.u-tb-stats').innerHTML = `<span class="u-flame ${st ? '' : 'dead'}">${U.icon('flame')}</span><b>${st}</b><span class="u-tb-xp">${U.icon('bolt')}<b>${U.num(P.xp)}</b></span>`;
   if (U.account && U.account.active()) U.account.boot();
+}
+function railEvents() {
+  const setMe = v => { meOpen = v; const me = U.$('.u-rl-me'); if (!me) return; me.classList.toggle('open', v); U.$('#u-rl-pop').hidden = !v; U.$('[data-rail-me]').setAttribute('aria-expanded', String(v)); };
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-rail-tog]')) {
+      railMin = !railMin; try { localStorage.setItem(RAIL_KEY, railMin ? 'min' : 'max'); } catch (er) { /* rien */ }
+      applyRail(); return;
+    }
+    const sb = e.target.closest('[data-rail-sub]');
+    if (sb) { const g = sb.closest('.u-nav-g'); subOpen = !g.classList.contains('open'); g.classList.toggle('open', subOpen); sb.setAttribute('aria-expanded', String(subOpen)); sb.setAttribute('aria-label', `${subOpen ? 'Masquer' : 'Afficher'} les cours en cours`); return; }
+    if (e.target.closest('[data-rail-me]')) { setMe(!meOpen); return; }
+    if (meOpen && !e.target.closest('.u-rl-pop')) setMe(false);
+    const d = e.target.closest('.u-rail [data-dom]');
+    if (d) { U.roadmapFilter = d.dataset.dom; if (location.hash === '#roadmap') { e.preventDefault(); route(); } }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && meOpen) { setMe(false); const b = U.$('[data-rail-me]'); if (b) b.focus(); } });
+  if (narrowMQ.addEventListener) narrowMQ.addEventListener('change', applyRail);
+  // pas d'animation au premier affichage : la transition de largeur ne s'active qu'ensuite
+  requestAnimationFrame(() => requestAnimationFrame(() => { const sh = U.$('.u-shell'); if (sh) sh.classList.add('rail-ready'); }));
 }
 U.shell = { refresh: () => { try { rail(); } catch (e) { console.warn(e); } } };
 
@@ -84,6 +150,7 @@ function boot() {
   const root = U.$('#u-root');
   root.innerHTML = shellHTML();
   applySettings();
+  railEvents();
   document.addEventListener('click', e => {
     if (e.target.closest('[data-search]') || e.target.closest('.u-tb-search')) { e.preventDefault(); U.search && U.search.open(); }
     const cp = e.target.closest('.copy');
