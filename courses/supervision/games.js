@@ -60,7 +60,7 @@ W.supAttempts=(el,opts={},solve=()=>{})=>{
       ended=true;
       draw();
       node(content,'[data-action=next]').remove();
-      feedback(root,true,'Les transitions sont exactes sur les trois chronologies.');
+      feedback(root,true,cases.length>1?'Les transitions sont exactes sur toutes les chronologies.':'Les transitions sont exactes sur cette chronologie.');
       solve();
     }else{
       draw();
