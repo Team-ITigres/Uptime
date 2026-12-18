@@ -11,6 +11,22 @@ const fresh = () => ({
   last: null, meta: {}, ret: null,
   goal: 15, // objectif de rythme (minutes par jour) : 15, 30 ou 45 ; sert au plan du jour et à l'anneau d'XP
 });
+// Poids de la progression. La sauvegarde d'état d'une mission (rec.snap) pèse jusqu'à 250 Ko : gardées toutes, elles
+// dépassent vite la taille admise par le serveur des comptes (et par le stockage du navigateur en mode local).
+// On ne garde donc que les sauvegardes des missions touchées le plus récemment (3 au plus, 500 Ko au total) ; une mission
+// sans sauvegarde reprend par son journal de commandes, rejoué. Les journaux des missions réussies ne sont gardés que pour
+// les 20 dernières touchées : au-delà, rouvrir la mission repart d'un labo neuf (elle reste réussie).
+const SNAP_MAX = 3, SNAP_BYTES = 500e3, JOURNAL_DONE_MAX = 20;
+function trimLabs(p) {
+  p = p || P; if (!p || !p.labs) return;
+  const recs = Object.values(p.labs).filter(r => r && typeof r === 'object'), recent = (a, b) => (b.t || 0) - (a.t || 0);
+  let n = 0, size = 0;
+  for (const r of recs.filter(r => r.snap != null).sort(recent)) {
+    let s = Infinity; try { s = JSON.stringify(r.snap).length; } catch (e) { /* sauvegarde illisible : on la retire */ }
+    if (n < SNAP_MAX && size + s <= SNAP_BYTES) { n++; size += s; } else delete r.snap;
+  }
+  recs.filter(r => r.done && Array.isArray(r.j) && r.j.length).sort(recent).slice(JOURNAL_DONE_MAX).forEach(r => { r.j = []; });
+}
 function migrate(p) {
   const f = fresh();
   if (!p || typeof p !== 'object') return f;
@@ -19,6 +35,7 @@ function migrate(p) {
   for (const k of Object.keys(f.stats)) if (p.stats[k] == null) p.stats[k] = f.stats[k];
   for (const k of Object.keys(f.streak)) if (p.streak[k] == null) p.streak[k] = f.streak[k];
   if (![10, 15, 20, 30, 45, 60].includes(p.goal)) p.goal = f.goal;
+  trimLabs(p);
   p.v = 2; return p;
 }
 // Ouvert en file:// (développement, outils de test) : progression dans localStorage, comme toujours.
@@ -170,7 +187,7 @@ function reset() { const meta = P.meta; P = fresh(); P.meta = meta; P.onboarded 
 U.store = {
   get P() { return P; }, set P(v) { P = v; },
   KEY, save, RANKS, rankOf, rankInfo, goalXP, todayXP, ACH, allAch, courseAch, unlock, addXP, touch, streakNow,
-  chRec, chPeek, chDone, labRec, labPeek, IV, unlockCards, grade,
+  chRec, chPeek, chDone, labRec, labPeek, trimLabs, IV, unlockCards, grade,
   exportJSON, importJSON, importV1, findV1, reset, replace, adopt, storageOK: () => storageOK,
   local: LOCAL, setSink: s => { sink = s; },
 };
