@@ -75,18 +75,12 @@ function shellHTML() {
   <nav class="u-tabbar" aria-label="Navigation"></nav>`;
 }
 function navKey() { const h = (location.hash.slice(1) || 'home'); if (h.startsWith('c-')) return 'roadmap'; return h; }
-// Barre latérale flottante : dépliée (libellés) ou repliée (icônes seules, info-bulles et sous-menu en volet).
-// Repliée par choix (mémorisé sur l'appareil) ou d'office sous 1000 px de large.
-const RAIL_KEY = 'uptime-rail', narrowMQ = G.matchMedia ? G.matchMedia('(max-width:1000px)') : { matches: false };
-let railMin = false, subOpen = null, meOpen = false;
-try { railMin = localStorage.getItem(RAIL_KEY) === 'min'; } catch (e) { /* stockage indisponible */ }
-const railIsMin = () => railMin || narrowMQ.matches;
-function applyRail() {
-  const sh = U.$('.u-shell'); if (!sh) return;
-  sh.classList.toggle('rail-min', railIsMin());
-  const t = U.$('[data-rail-tog]');
-  if (t) { t.setAttribute('aria-expanded', String(!railIsMin())); t.setAttribute('aria-label', railIsMin() ? 'Déplier le menu' : 'Replier le menu'); t.title = t.getAttribute('aria-label'); }
-}
+// Barre latérale flottante, toujours dépliée et fixe. Seule exception : sous 1000 px de large, elle passe
+// d'office en colonne d'icônes (info-bulles et sous-menu en volet), faute de place ; sous 640 px, barre d'onglets.
+const narrowMQ = G.matchMedia ? G.matchMedia('(max-width:1000px)') : { matches: false };
+let subOpen = null, meOpen = false;
+try { localStorage.removeItem('uptime-rail'); } catch (e) { /* ancien réglage de repli, devenu inutile */ }
+function applyRail() { const sh = U.$('.u-shell'); if (sh) sh.classList.toggle('rail-min', narrowMQ.matches); }
 function railSub() {
   // Sous-menu de « Parcours » : les cours commencés (et pas terminés), sinon le cours conseillé
   const ready = U.catalog.courses.filter(c => c.status === 'ready');
@@ -112,8 +106,7 @@ function rail() {
     return `<a href="#roadmap" class="u-rl-dom u-h" style="--h:${d.hue}" data-dom="${d.id}" data-tip="${esc(lbl)}" aria-label="${esc(lbl)}"><span class="u-rl-di">${U.domIcon(d.id)}<i class="${stt}"></i></span><span class="u-rl-t">${esc(d.short)}</span><small class="u-rl-t u-num">${stt === 'off' ? '' : U.pct(f, f > 0 && f < .1 ? 1 : 0)}</small></a>`;
   }).join('');
   const name = P.name || 'Invité', ini = esc((P.name || 'U').trim().charAt(0).toUpperCase());
-  U.$('.u-rail').innerHTML = `<div class="u-rl-top"><a href="#home" class="u-brand" aria-label="Uptime, accueil">${U.logo()}<span class="u-word u-rl-t">uptime<small>Parcours responsable d'infra</small></span></a>
-    <button type="button" class="u-rl-tog" data-rail-tog>${U.icon('chevron')}</button></div>
+  U.$('.u-rail').innerHTML = `<div class="u-rl-top"><a href="#home" class="u-brand" aria-label="Uptime, accueil">${U.logo()}<span class="u-word u-rl-t">uptime<small>Parcours responsable d'infra</small></span></a></div>
     <button type="button" class="u-searchbtn" data-search data-tip="Rechercher" aria-label="Rechercher">${U.icon('search')}<span class="u-rl-t">Rechercher</span><span class="u-rl-k u-rl-t"><kbd>${isMac ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></span></button>
     <div class="u-rl-scroll">
       <p class="u-rl-sec">Menu</p>
@@ -134,29 +127,9 @@ function rail() {
   U.$('.u-tb-stats').innerHTML = `<span class="u-flame ${st ? '' : 'dead'}">${U.icon('flame')}</span><b>${st}</b><span class="u-tb-xp">${U.icon('bolt')}<b>${U.num(P.xp)}</b></span>`;
   if (U.account && U.account.active()) U.account.boot();
 }
-// Repli / dépliage fluide (technique FLIP) : la colonne de la page change une seule fois, puis le contenu
-// glisse de son ancienne position à la nouvelle par une simple translation (gérée par la carte graphique).
-// Seule la carte de la barre anime sa largeur ; les flous de verre de la page sont coupés pendant le mouvement.
-let railAnim = null;
-function toggleRailAnimated() {
-  const sh = U.$('.u-shell'), movers = [U.$('#u-main'), U.$('#u-acctbar')].filter(x => x && !x.hidden);
-  if (!sh || U.reduced() || !sh.animate) { applyRail(); return; }
-  if (railAnim) railAnim.forEach(a => a.cancel());
-  const before = movers.map(m => m.getBoundingClientRect().left);
-  sh.classList.add('rail-anim');
-  applyRail();
-  const opts = { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' };
-  railAnim = movers.map((m, i) => m.animate([{ transform: `translateX(${before[i] - m.getBoundingClientRect().left}px)` }, { transform: 'translateX(0)' }], opts));
-  const done = railAnim;
-  Promise.all(done.map(a => a.finished.catch(() => null))).then(() => { if (railAnim === done) { railAnim = null; sh.classList.remove('rail-anim'); } });
-}
 function railEvents() {
   const setMe = v => { meOpen = v; const me = U.$('.u-rl-me'); if (!me) return; me.classList.toggle('open', v); U.$('#u-rl-pop').hidden = !v; U.$('[data-rail-me]').setAttribute('aria-expanded', String(v)); };
   document.addEventListener('click', e => {
-    if (e.target.closest('[data-rail-tog]')) {
-      railMin = !railMin; try { localStorage.setItem(RAIL_KEY, railMin ? 'min' : 'max'); } catch (er) { /* rien */ }
-      toggleRailAnimated(); return;
-    }
     const sb = e.target.closest('[data-rail-sub]');
     if (sb) { const g = sb.closest('.u-nav-g'); subOpen = !g.classList.contains('open'); g.classList.toggle('open', subOpen); sb.setAttribute('aria-expanded', String(subOpen)); sb.setAttribute('aria-label', `${subOpen ? 'Masquer' : 'Afficher'} les cours en cours`); return; }
     if (e.target.closest('[data-rail-me]')) { setMe(!meOpen); return; }
@@ -166,8 +139,6 @@ function railEvents() {
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && meOpen) { setMe(false); const b = U.$('[data-rail-me]'); if (b) b.focus(); } });
   if (narrowMQ.addEventListener) narrowMQ.addEventListener('change', applyRail);
-  // pas d'animation au premier affichage : la transition de largeur ne s'active qu'ensuite
-  requestAnimationFrame(() => requestAnimationFrame(() => { const sh = U.$('.u-shell'); if (sh) sh.classList.add('rail-ready'); }));
 }
 U.shell = { refresh: () => { try { rail(); } catch (e) { console.warn(e); } } };
 
