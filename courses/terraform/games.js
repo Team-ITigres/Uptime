@@ -35,11 +35,13 @@ W.tfBug = (el, o = {}, solve = () => {}) => {
     { code: 'terraform {\n  backend "s3" {\n    bucket = "aurora-tfstate"\n    key    = "${var.projet}/terraform.tfstate"\n    region = "eu-west-3"\n  }\n}', bad: 4, err: 'Error: Variables not allowed\n\n  on backend.tf line 4, in terraform:\n   4:     key    = "${var.projet}/terraform.tfstate"\n\nVariables may not be used here.', w: 'Le backend est lu <b>avant</b> l\'évaluation des variables. Valeurs littérales uniquement, ou configuration partielle : <code>terraform init -backend-config="key=…"</code>.' },
     { code: 'output "db_password" {\n  value = random_password.db.result\n}', bad: 1, err: 'Error: Output refers to sensitive values\n\n  on outputs.tf line 1:\n   1: output "db_password" {\n\nTo reduce the risk of accidentally exporting sensitive data that was\nintended to be only internal, Terraform requires that any root module\noutput containing sensitive data be explicitly marked as sensitive.', w: 'Il manque <code>sensitive = true</code> dans le bloc <code>output</code>. La valeur restera masquée dans les plans et la liste des sorties, mais elle est <b>toujours en clair dans l\'état</b>.' },
   ];
-  K.rounds(el, R, (b, r, done) => {
+  const RR = Array.isArray(o.only) ? o.only.map(i => R[i]).filter(Boolean) : R;
+  K.rounds(el, RR, (b, r, done) => {
     const ls = r.code.split('\n');
     b.innerHTML = `<div class="tf-g"><p class="tf-g-q">Clique sur la ligne que Terraform va refuser.</p><div class="tf-g-lines" role="group" aria-label="Lignes du fichier">${ls.map((l, i) => `<button type="button" class="tf-g-ln" data-i="${i + 1}"><span class="tf-g-no">${i + 1}</span><code>${hl(l) || ' '}</code></button>`).join('')}</div></div>`;
     b.addEventListener('click', e => { const t = e.target.closest('.tf-g-ln'); if (!t || b.dataset.lock) return; b.dataset.lock = 1; const ok = Number(t.dataset.i) === r.bad; t.classList.add(ok ? 'right' : 'wrong'); if (!ok) b.querySelector(`[data-i="${r.bad}"]`).classList.add('right'); b.querySelectorAll('.tf-g-ln').forEach(x => { x.disabled = true; }); done(ok, `<pre class="tf-g-err">${esc(r.err)}</pre><div class="tf-g-why">${r.w}</div>`); });
   }, solve, o.intro || 'Chaque extrait contient une erreur que terraform validate ou terraform plan signalera. Repère la ligne, puis lis le vrai message.');
+  // o.only : indices des manches à jouer (chaque chapitre ne pose que ce qu'il a déjà enseigné)
 };
 
 // ===================================================================== 3. Le bon outil pour changer sans casser
@@ -55,7 +57,8 @@ W.tfTool = (el, o = {}, solve = () => {}) => {
     { p: 'Le pipeline CI a été tué pendant un apply hier soir. Depuis, tous les plans échouent sur « Error acquiring the state lock ». Sofiane confirme qu\'aucun job ne tourne.', a: 'unlock', w: '<code>terraform force-unlock &lt;ID&gt;</code>, avec l\'identifiant du message d\'erreur. Jamais sans avoir vérifié que le détenteur est vraiment mort : deux écritures simultanées corrompent l\'état.' },
     { p: 'Le code passe de <code>version = "~> 5.0"</code> à <code>"~> 6.0"</code> pour le fournisseur AWS. Le plan échoue : la version verrouillée ne correspond plus.', a: 'upgrade', w: '<code>terraform init -upgrade</code> choisit une nouvelle version dans la contrainte et met à jour <code>.terraform.lock.hcl</code>, à committer avec le changement de code. Lire les notes de version d\'une majeure avant !' },
   ];
-  K.rounds(el, R, (b, r, done) => {
+  const RR = Array.isArray(o.only) ? o.only.map(i => R[i]).filter(Boolean) : R;
+  K.rounds(el, RR, (b, r, done) => {
     b.innerHTML = `<div class="tf-g"><p class="tf-g-q">${r.p}</p><div class="tf-g-tools" role="group" aria-label="Outils">${TOOLS.map(([k, c, d]) => `<button type="button" class="tf-g-tool" data-k="${k}"><code>${esc(c)}</code><span>${esc(d)}</span></button>`).join('')}</div></div>`;
     b.addEventListener('click', e => { const t = e.target.closest('.tf-g-tool'); if (!t || b.dataset.lock) return; b.dataset.lock = 1; const ok = t.dataset.k === r.a; t.classList.add(ok ? 'right' : 'wrong'); if (!ok) b.querySelector(`[data-k="${r.a}"]`).classList.add('right'); b.querySelectorAll('.tf-g-tool').forEach(x => { x.disabled = true; }); done(ok, `<div class="tf-g-why">${r.w}</div>`); });
   }, solve, o.intro || 'Huit situations réelles de la vie d\'un code Terraform. Choisis l\'outil qui obtient le résultat voulu sans rien détruire par accident.');

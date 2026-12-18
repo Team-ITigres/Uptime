@@ -81,7 +81,7 @@ const LABS = [
   ],
   hints: [
     'Commence par lire le ticket : <code>cat README.md</code>. Un projet Terraform se compose d\'un bloc <code>terraform { required_providers { … } }</code>, d\'un bloc <code>provider "aws"</code> et de blocs <code>resource</code>.',
-    'Depuis la version 4 du fournisseur AWS, le versionnement et le blocage public sont des ressources séparées : <code>aws_s3_bucket_versioning</code> (bloc <code>versioning_configuration { status = "Enabled" }</code>) et <code>aws_s3_bucket_public_access_block</code> (quatre booléens).',
+    'Depuis la version 4 du fournisseur AWS, le versionnement et le blocage public sont des ressources séparées : <code>aws_s3_bucket_versioning</code> (bloc <code>versioning_configuration { status = "Enabled" }</code>) et <code>aws_s3_bucket_public_access_block</code> (quatre booléens à <code>true</code> : <code>block_public_acls</code>, <code>block_public_policy</code>, <code>ignore_public_acls</code>, <code>restrict_public_buckets</code>, plus <code>bucket</code>).',
     'Les étiquettes communes se posent une fois dans le fournisseur : <code>default_tags { tags = { Projet = "artefacts", Gere_par = "terraform" } }</code>. Référence le compartiment avec <code>aws_s3_bucket.artefacts.id</code>.',
     'Enchaîne <code>terraform init</code>, <code>terraform fmt</code>, <code>terraform validate</code>, <code>terraform plan -out=tfplan</code> puis <code>terraform apply tfplan</code>. Termine par <code>terraform plan</code> : il doit répondre « No changes ».',
   ],
@@ -287,7 +287,7 @@ output "web_sg_id" {
   hints: [
     '<code>terraform plan -refresh-only</code> compare l\'état aux objets réels sans rien proposer de changer : tu y verras le type d\'instance, l\'étiquette ajoutée et le compartiment supprimé.',
     'Pour qu\'une étiquette posée par un autre outil ne soit plus « corrigée » à chaque plan : bloc <code>lifecycle { ignore_changes = [tags["DerniereSauvegarde"]] }</code> dans <code>aws_instance.web</code>.',
-    'La règle SSH ouverte par Hugo n\'a jamais été déclarée dans le code : Terraform ne la voit pas. Liste les règles réelles : <code>aws ec2 describe-security-group-rules --filters Name=group-id,Values=$(terraform output -raw web_sg_id)</code>.',
+    'La règle SSH ouverte par Hugo n\'a jamais été déclarée dans le code : Terraform ne la voit pas. Liste les règles réelles : <code>aws ec2 describe-security-group-rules --filters Name=group-id,Values=$(terraform output -raw web_sg_id)</code> (le shell remplace <code>$(…)</code> par la sortie de la commande qu\'il contient, ici l\'identifiant du groupe).',
     'Supprime-la avec <code>aws ec2 revoke-security-group-ingress --group-id … --security-group-rule-ids sgr-…</code>, puis <code>terraform apply</code> (réponds <code>yes</code>) et vérifie avec un dernier <code>terraform plan</code>.',
   ],
   solution: { [RT]: `cat INCIDENT.md
