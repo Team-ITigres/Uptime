@@ -1,0 +1,160 @@
+/* Uptime — cours ENCOR « Virtualisation, VRF et tunnels » : topologie (VRF colorées, tunnels, hôtes) et mini-jeux propres.
+   Préfixe unique .xv ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.xv, .tsvg :is(.xv-tag, .xv-tun, .xv-tl, .xv-h) {
+  --xv-ink: #16202b;
+  --xv-mute: #51616f;
+  --xv-line: #cad4de;
+  --xv-card: #ffffff;
+  --xv-soft: #f1f5f9;
+  --xv-acc: #2b4fa3;
+  --xv-acc-ink: #ffffff;
+  --xv-ok: #12643d;
+  --xv-ok-bg: #dcf2e5;
+  --xv-ko: #9b2733;
+  --xv-ko-bg: #f9e2e5;
+  --xv-warn: #855000;
+  --xv-warn-bg: #fdeccb;
+  --xv-focus: #0b7285;
+  --xv-c0: #1d4f9e; --xv-c0b: #dfe9fb;
+  --xv-c1: #9a3412; --xv-c1b: #fde6d8;
+  --xv-c2: #12643d; --xv-c2b: #d9f2e4;
+  --xv-c3: #5b2a9d; --xv-c3b: #ece2fb;
+  --xv-c4: #9b2733; --xv-c4b: #f9e2e5;
+  --xv-tun: #5b2a9d;
+}
+:root[data-theme=dark] :is(.xv, .tsvg .xv-tag, .tsvg .xv-tun, .tsvg .xv-tl, .tsvg .xv-h) {
+  --xv-ink: #e5edf5; --xv-mute: #a8b8c7; --xv-line: #35475a; --xv-card: #16212c; --xv-soft: #1c2a37;
+  --xv-acc: #8fb3ff; --xv-acc-ink: #0a1830; --xv-ok: #84dcaa; --xv-ok-bg: #12352a; --xv-ko: #f3a2ac; --xv-ko-bg: #3d1a21;
+  --xv-warn: #f7cd83; --xv-warn-bg: #46300c; --xv-focus: #66d9e8;
+  --xv-c0: #a9c7ff; --xv-c0b: #1b325c; --xv-c1: #ffbf9c; --xv-c1b: #4f2413; --xv-c2: #8fe3b4; --xv-c2b: #14392a; --xv-c3: #d3bbff; --xv-c3b: #38225c; --xv-c4: #f3a2ac; --xv-c4b: #3d1a21; --xv-tun: #c3a5ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.xv, .tsvg .xv-tag, .tsvg .xv-tun, .tsvg .xv-tl, .tsvg .xv-h) {
+    --xv-ink: #e5edf5; --xv-mute: #a8b8c7; --xv-line: #35475a; --xv-card: #16212c; --xv-soft: #1c2a37;
+    --xv-acc: #8fb3ff; --xv-acc-ink: #0a1830; --xv-ok: #84dcaa; --xv-ok-bg: #12352a; --xv-ko: #f3a2ac; --xv-ko-bg: #3d1a21;
+    --xv-warn: #f7cd83; --xv-warn-bg: #46300c; --xv-focus: #66d9e8;
+    --xv-c0: #a9c7ff; --xv-c0b: #1b325c; --xv-c1: #ffbf9c; --xv-c1b: #4f2413; --xv-c2: #8fe3b4; --xv-c2b: #14392a; --xv-c3: #d3bbff; --xv-c3b: #38225c; --xv-c4: #f3a2ac; --xv-c4b: #3d1a21; --xv-tun: #c3a5ff;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie */
+.tsvg .xv-tag, .tsvg .xv-tun, .tsvg .xv-tl, .tsvg .xv-h { pointer-events: none; }
+.tsvg .xv-tag text { font: 700 10.5px var(--mono); text-anchor: middle; }
+.tsvg .xv-tag rect { stroke-width: 1.2; }
+.tsvg .xv-c0 rect { fill: var(--xv-c0b); stroke: var(--xv-c0); } .tsvg .xv-c0 text { fill: var(--xv-c0); }
+.tsvg .xv-c1 rect { fill: var(--xv-c1b); stroke: var(--xv-c1); } .tsvg .xv-c1 text { fill: var(--xv-c1); }
+.tsvg .xv-c2 rect { fill: var(--xv-c2b); stroke: var(--xv-c2); } .tsvg .xv-c2 text { fill: var(--xv-c2); }
+.tsvg .xv-c3 rect { fill: var(--xv-c3b); stroke: var(--xv-c3); } .tsvg .xv-c3 text { fill: var(--xv-c3); }
+.tsvg .xv-c4 rect { fill: var(--xv-c4b); stroke: var(--xv-c4); } .tsvg .xv-c4 text { fill: var(--xv-c4); }
+.tsvg .xv-tun { fill: none; stroke: var(--xv-tun); stroke-width: 5; stroke-linecap: round; opacity: .85; }
+.tsvg .xv-tun.ko { stroke: var(--amber); stroke-width: 3.5; stroke-dasharray: 5 9; }
+.tsvg .xv-tl { fill: var(--xv-tun); font: 600 12px var(--font); text-anchor: middle; paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; }
+.tsvg .xv-tl.ko { fill: var(--xv-warn); }
+.tsvg .xv-h rect { fill: var(--xv-card); stroke: var(--xv-mute); stroke-width: 1.6; }
+.tsvg .xv-h path { stroke: var(--xv-mute); stroke-width: 2.4; stroke-linecap: round; }
+.tsvg .xv-h text { fill: var(--xv-ink); font: 600 12px var(--font); text-anchor: middle; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.tsvg .xv-h text.ip { fill: var(--xv-mute); font: 500 10.5px var(--mono); }
+
+/* ---------------------------------------------------------------- éléments communs */
+.xv { color: var(--xv-ink); container-type: inline-size; }
+.game.xv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.xv :focus-visible { outline: 3px solid var(--xv-focus); outline-offset: 2px; }
+.xv .btn.on, .xv .btn.on:hover, .xv .btn.on:focus { background: var(--xv-acc); border-color: var(--xv-acc); color: var(--xv-acc-ink); }
+.xv-q { margin: 12px 0 8px; font-size: 15px; font-weight: 600; }
+.xv-row, .xv-seg, .xv-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.xv-f { margin-bottom: 14px; }
+.xv-l { display: block; margin-bottom: 5px; font-size: 13.5px; font-weight: 600; color: var(--xv-mute); }
+.xv .chip.right { background: var(--xv-ok-bg); border-color: var(--xv-ok); color: var(--xv-ok); }
+.xv .chip.xv-bad { background: var(--xv-ko-bg); border-color: var(--xv-ko); color: var(--xv-ko); }
+.xv .cfgx { margin: 0; padding: 12px 14px; font-size: 13px; }
+.xv-bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+
+/* ---------------------------------------------------------------- consignes cochées et terminal de leçon */
+.xv-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.xv-tasks li { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 9px 12px; border: 1px solid var(--xv-line); border-radius: 12px; background: var(--xv-card); font-size: 15px; max-width: none; }
+.xv-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--xv-mute); position: relative; }
+.xv-tasks li.y { background: var(--xv-ok-bg); border-color: var(--xv-ok); }
+.xv-tasks li.y .xv-dot { background: var(--xv-ok); border-color: var(--xv-ok); }
+.xv-tasks li.y .xv-dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border: solid var(--xv-card); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.xv-tasks li > span:last-child { min-width: 0; }
+.xv-tasks code { white-space: normal; overflow-wrap: anywhere; }
+.xv-mount { height: min(400px, 60vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term); }
+.xv-mount > * { flex: 1; min-width: 0; }
+.xv-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; }
+
+/* ---------------------------------------------------------------- lire une sortie */
+.xv-lines { padding: 10px 6px; border-radius: 14px; border: 1px solid var(--term-line); background: var(--term); overflow-x: auto; }
+.xv-lines button, .xv-nl { display: block; min-width: 100%; width: max-content; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: var(--term-ink); font: 13px/1.6 var(--mono); text-align: left; white-space: pre; cursor: pointer; }
+.xv-nl { cursor: default; }
+.xv-lines button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.xv-lines button.ok { background: #1b5a3f; color: #fff; }
+.xv-lines button.ko { background: #6b2530; color: #fff; }
+
+/* ---------------------------------------------------------------- qui tombe ? */
+.xv-stack { display: grid; gap: 8px; max-width: 760px; }
+.xv-vms { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.xv-vm, .xv-lay { padding: 12px; border: 1.5px solid var(--xv-line); border-radius: 12px; background: var(--xv-card); color: var(--xv-ink); font: 15px var(--font); text-align: left; cursor: pointer; }
+.xv-vm { display: grid; gap: 2px; }
+.xv-vm span { color: var(--xv-mute); font-size: 13px; }
+.xv-vm em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--xv-ok); }
+.xv-vm.app { border-style: dashed; }
+.xv-lay { text-align: center; font-weight: 600; background: var(--xv-soft); }
+.xv-vm:hover, .xv-lay:hover { border-color: var(--xv-acc); }
+.xv-vm.slow { background: var(--xv-warn-bg); border-color: var(--xv-warn); }
+.xv-vm.slow em { color: var(--xv-warn); }
+.xv-vm.dead, .xv-lay.dead { background: var(--xv-ko-bg); border-color: var(--xv-ko); }
+.xv-vm.dead em { color: var(--xv-ko); }
+
+/* ---------------------------------------------------------------- banc du commutateur virtuel */
+.xv-svg { width: 100%; height: auto; display: block; }
+.xv-svg text { fill: var(--xv-ink); font: 600 13px var(--font); text-anchor: middle; }
+.xv-svg text.h { text-anchor: start; fill: var(--xv-mute); }
+.xv-svg text.s { font: 500 11.5px var(--mono); fill: var(--xv-mute); }
+.xv-svg text.e { text-anchor: end; }
+.xv-svg rect.host { fill: var(--xv-soft); stroke: var(--xv-line); stroke-width: 1.5; }
+.xv-svg rect.vs, .xv-svg rect.ps { fill: var(--xv-card); stroke: var(--xv-mute); stroke-width: 1.5; }
+.xv-svg line.w { stroke: var(--xv-mute); stroke-width: 2.5; }
+.xv-svg line.cut { stroke: var(--xv-ko); stroke-width: 2.5; stroke-dasharray: 3 8; }
+.xv-svg .xv-v10 rect { fill: var(--xv-c0b); stroke: var(--xv-c0); stroke-width: 1.5; }
+.xv-svg .xv-v10 text { fill: var(--xv-c0); }
+.xv-svg .xv-v20 rect { fill: var(--xv-c1b); stroke: var(--xv-c1); stroke-width: 1.5; }
+.xv-svg .xv-v20 text { fill: var(--xv-c1); }
+
+.xv-svg line.good { stroke: var(--xv-ok); stroke-width: 4; }
+.xv h5 { margin: 0 0 8px; font-size: 14px; color: var(--xv-ink); }
+.xv .cfgx + h5, .xv-row + h5, .xv-steps + h5 { margin-top: 16px; }
+.xv-fig { max-width: 640px; margin: 18px 0; padding: 14px; border: 1px solid var(--xv-line); border-radius: 14px; background: var(--xv-card); }
+
+/* ---------------------------------------------------------------- table des négociations IKEv2 */
+.xv-card { padding: 14px; border: 1px solid var(--xv-line); border-radius: 14px; background: var(--xv-soft); min-width: 0; }
+.xv-card .xv-f:last-child { margin-bottom: 0; }
+.xv-steps { list-style: none; display: grid; gap: 6px; margin: 14px 0; padding: 0; }
+.xv-steps li { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 9px 12px; border: 1.5px solid var(--xv-line); border-radius: 10px; background: var(--xv-card); font-size: 14.5px; max-width: none; }
+.xv-steps li span { color: var(--xv-mute); }
+.xv-steps li.ok { background: var(--xv-ok-bg); border-color: var(--xv-ok); }
+.xv-steps li.ko { background: var(--xv-ko-bg); border-color: var(--xv-ko); }
+.xv-dbg { white-space: pre-wrap; }
+
+/* ---------------------------------------------------------------- le paquet cherche sa table */
+.xv-pkt { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--xv-warn); background: var(--xv-warn-bg); font-size: 14.5px; }
+.xv-pkt code { background: none; padding: 0; color: var(--xv-ink); font: 600 15px var(--mono); }
+.xv-tbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
+.xv-tb { padding: 10px 12px; border: 1px solid var(--xv-line); border-radius: 12px; background: var(--xv-card); min-width: 0; }
+.xv-tb b { font-size: 14px; }
+.xv-tb pre { margin: 6px 0 0; color: var(--xv-ink); font: 12.5px/1.55 var(--mono); overflow-x: auto; background: none; border: 0; padding: 0; }
+
+/* ---------------------------------------------------------------- banc des enveloppes */
+.xv-bytes { display: grid; gap: 4px; }
+.xv-by { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--xv-line); background: var(--xv-soft); font-size: 14.5px; }
+.xv-by b { font: 600 14.5px var(--mono); }
+.xv-by.ip { background: var(--xv-c0b); border-color: var(--xv-c0); color: var(--xv-c0); }
+.xv-by.gre { background: var(--xv-c2b); border-color: var(--xv-c2); color: var(--xv-c2); }
+.xv-by.esp { background: var(--xv-c3b); border-color: var(--xv-c3); color: var(--xv-c3); }
+.xv-by.in { padding-block: 18px; background: var(--xv-card); }
+.xv-by.pad { background: none; border-style: dashed; color: var(--xv-mute); }
+.xv-dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 14px 0 0; font-size: 15px; }
+.xv-dl dt { color: var(--xv-mute); }
+.xv-dl dd { margin: 0; font: 600 15px var(--mono); text-align: right; }
+
+@container (max-width: 640px) { .xv-bench { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .tsvg .xv-tun { animation: none; } }
