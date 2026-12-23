@@ -310,12 +310,12 @@ function classQueue(items, a, cl, C) {
   res.light = { q, j, loss: li }; return res;
 }
 // ---------------------------------------------------------------- WRED : seuils et point d'équilibre
-// Seuils par défaut, en fraction du seuil maximal : table classique de Cisco (AF21 32/40, AF22 28/40, AF23 24/40, défaut 20/40).
+// Seuils par défaut, en fraction du seuil maximal : échelle d'IOS XE par seizièmes (AF21 28/32, AF22 24/32, AF23 20/32, défaut 16/32).
 // Le seuil maximal par défaut est pris à la moitié de la file.
 function wredMinRatio(kind, v) {
-  if (kind === 'precedence') return 0.5 + 0.05 * v;
-  if (v === 46) return 0.9; if (v && v % 8 === 0) return 0.5 + 0.05 * (v / 8);
-  const af = v >= 10 && v <= 38 && v % 2 === 0 && v % 8; return af ? 0.9 - 0.1 * (af / 2) : 0.5;
+  if (kind === 'precedence') return 0.5 + v / 16;
+  if (v === 46) return 0.9375; if (v && v % 8 === 0) return 0.5 + v / 128;
+  const af = v >= 10 && v <= 38 && v % 2 === 0 && v % 8; return af ? 1 - 0.125 * (af / 2) : 0.5;
 }
 function wredTh(cl, dscp, ql) {
   const k = cl.wred === 'dscp' ? dscp : dscp >> 3; const c = cl.wt && cl.wt[k];

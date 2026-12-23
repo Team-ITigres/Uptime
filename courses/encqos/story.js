@@ -34,7 +34,7 @@ const must = l => `<ol class="must">${l.map(x => `<li>${x}</li>`).join('')}</ol>
 
 const CH = [];
 // =================================================================== c0
-CH.push({ id: 'c0', name: 'Prologue', title: 'La configuration de quelqu\'un d\'autre', mins: 20,
+CH.push({ id: 'c0', name: 'Prologue', title: 'La configuration de quelqu\'un d\'autre', mins: 15,
   pitch: 'Ondalis a livré une politique QoS de deux cents lignes, sans un mot d\'explication. Karim te demande ce qu\'elle fait.',
   learn: ['Situer le point 1.4 du programme ENCOR et son verbe : interpréter', 'Suivre une politique MQC de l\'interface jusqu\'aux critères', 'Distinguer ce que la configuration promet de ce que les compteurs prouvent'],
   scenes: [
@@ -63,7 +63,7 @@ interface GigabitEthernet0/0/0
 
 // =================================================================== c1
 const TOS = `<svg viewBox="0 0 620 150" class="eq-fig" role="img" aria-label="L'octet ToS : six bits de DSCP, dont trois de precedence, puis deux bits ECN"><g>${[1, 0, 1, 1, 1, 0, 0, 0].map((v, i) => `<rect x="${70 + i * 60}" y="46" width="56" height="44" rx="6" class="eq-bit b${i < 3 ? 1 : i < 6 ? 2 : 3}"/><text x="${98 + i * 60}" y="75" class="eq-bt">${v}</text>`).join('')}</g><text x="158" y="34" class="eq-bl">precedence (3 bits) : 5</text><path d="M70 40h176" class="eq-br"/><text x="248" y="118" class="eq-bl">DSCP (6 bits) : 101110 = 46 = EF</text><path d="M70 98h356" class="eq-br"/><text x="488" y="118" class="eq-bl">ECN (2 bits)</text><path d="M430 98h116" class="eq-br"/><text x="310" y="142" class="eq-bs">octet complet : 10111000 = 184 = 0xB8</text></svg>`;
-CH.push({ id: 'c1', name: 'Chapitre 1', title: 'Les étiquettes, chiffre à chiffre', mins: 35,
+CH.push({ id: 'c1', name: 'Chapitre 1', title: 'Les étiquettes, chiffre à chiffre', mins: 22,
   pitch: 'CoS, precedence, DSCP, octet ToS : quatre façons d\'écrire presque la même chose, et autant de pièges.',
   learn: ['Convertir CS, AF et EF en décimal, et retrouver la precedence', 'Distinguer la CoS (couche 2) du DSCP (couche 3)', 'Repérer l\'endroit où un marquage se perd'],
   scenes: [
@@ -94,7 +94,7 @@ tout le reste           <b>DF</b>     0    precedence 0`)}<p>Deux lignes mérite
   cards: [['Valeur décimale d\'AF31 ?', '26 (8 × 3 + 2 × 1).'], ['Valeur décimale d\'EF, et son octet ToS ?', 'DSCP 46, octet ToS 184 (46 × 4).'], ['AF21 ou AF23 : lequel est jeté en premier ?', 'AF23 : le second chiffre est la priorité de rejet.'], ['Que reconnaît match precedence 5 ?', 'Tout DSCP commençant par 101 : CS5 (40), EF (46), et les autres de 40 à 47.'], ['Où vit la CoS ?', 'Dans l\'étiquette 802.1Q, 3 bits : seulement sur les trames étiquetées.'], ['À quel DSCP correspond d\'habitude CoS 5 ?', '40 (CS5), pas 46. EF doit être demandé explicitement.'], ['Valeur décimale de CS3, et sa precedence ?', 'DSCP 24, precedence 3. Écrire match dscp 3 serait une erreur d\'unité.']] });
 
 // =================================================================== c2
-CH.push({ id: 'c2', name: 'Chapitre 2', title: 'class-map : ce qui est vraiment reconnu', mins: 50,
+CH.push({ id: 'c2', name: 'Chapitre 2', title: 'class-map : ce qui est vraiment reconnu', mins: 45,
   pitch: 'Une classe à zéro paquet n\'est pas une classe tranquille. C\'est une classe qui ne reconnaît personne, ou qui arrive trop tard.',
   learn: ['Évaluer match-any, match-all, match not et les listes de valeurs', 'Appliquer la règle de la première classe qui reconnaît', 'Lire une ACL utilisée comme critère, deny compris'],
   scenes: [
@@ -143,7 +143,7 @@ policy-map OUT
   cards: [['class-map NOM, sans mot-clé : any ou all ?', 'match-all.'], ['match dscp af21 af23 dans une match-all ?', 'Reconnaît AF21 ou AF23 : sur une même ligne, les valeurs se lisent « ou ».'], ['Un paquet correspond à deux classes : laquelle le prend ?', 'La première écrite dans la policy-map.'], ['Effet d\'un deny dans une ACL de class-map ?', 'Le paquet n\'est pas reconnu par ce critère ; il n\'est pas jeté.'], ['À quoi sert match-all ?', 'À croiser des critères de nature différente : ACL et DSCP, par exemple.'], ['Où se place une classe ajoutée à une policy-map ?', 'À la fin, juste avant class-default.'], ['Une classe est un cas particulier d\'une autre : où la placer ?', 'Avant l\'autre, sinon elle ne recevra jamais de paquet.']] });
 
 // =================================================================== c3
-CH.push({ id: 'c3', name: 'Chapitre 3', title: 'NBAR2, et l\'art de marquer à l\'entrée', mins: 55,
+CH.push({ id: 'c3', name: 'Chapitre 3', title: 'NBAR2, et l\'art de marquer à l\'entrée', mins: 45,
   pitch: 'Reconnaître une application à son comportement plutôt qu\'à son port, puis lui coller la bonne étiquette, du bon côté du routeur.',
   learn: ['Lire match protocol et match protocol attribute', 'Savoir ce que NBAR2 ne peut pas distinguer', 'Interpréter set dscp, set cos et set qos-group, et le sens d\'application'],
   scenes: [
@@ -194,7 +194,7 @@ policy-map ${c('…')}MARKING-IN
   cards: [['YouTube est-il reconnu par match protocol ssl ?', 'Non : NBAR2 retient le nom le plus précis, youtube.'], ['Les deux attributs NBAR2 utiles à la QoS ?', 'business-relevance et traffic-class.'], ['Portée de set qos-group ?', 'Interne à l\'équipement, de l\'entrée à la sortie ; rien n\'est écrit dans le paquet.'], ['Que devient AF21 après set precedence 2 ?', 'CS2 (16) : les trois bits suivants passent à 0.'], ['Danger de set dscp default dans class-default ?', 'Il efface le marquage de tout trafic sans classe, même bien marqué à la source.'], ['Où placer le marquage, où placer les files ?', 'Marquage en entrée du LAN, files en sortie du WAN.'], ['Pourquoi une ACL pour l\'ERP plutôt que match protocol ssl ?', 'NBAR voit ssl pour tout trafic chiffré non identifié, navigation comprise.']] });
 
 // =================================================================== c4
-CH.push({ id: 'c4', name: 'Chapitre 4', title: 'Lire les files : garantir, prioriser, partager', mins: 50,
+CH.push({ id: 'c4', name: 'Chapitre 4', title: 'Lire les files : garantir, prioriser, partager', mins: 30,
   pitch: 'bandwidth, bandwidth percent, bandwidth remaining, priority : quatre mots, quatre calculs. Celui qui se trompe de base se trompe de facteur dix.',
   learn: ['Calculer ce que garantit chaque forme de bandwidth', 'Décrire priority : première servie, plafonnée en cas de saturation', 'Expliquer class-default, fair-queue et queue-limit'],
   scenes: [
@@ -227,7 +227,7 @@ bandwidth remaining ratio 4    ${c('! des parts : 4 contre 1 par défaut')}`)}<p
   cards: [['bandwidth percent 30 limite-t-il la classe ?', 'Non : il garantit un minimum quand le lien est saturé.'], ['Base de calcul de bandwidth remaining percent ?', 'Ce qui reste du débit de la politique après la file prioritaire.'], ['Unités de bandwidth et de shape ?', 'bandwidth et priority : kbit/s ; shape et police : bit/s.'], ['Quand le plafond de priority 1000 agit-il ?', 'Seulement quand le lien est saturé (policer conditionnel).'], ['priority + police cir dans la même classe ?', 'Priorité stricte avec un policer permanent.'], ['Effet de fair-queue dans class-default ?', 'Une sous-file par flux : les petits échanges ne patientent plus derrière les gros.'], ['bandwidth remaining : pire cas, meilleur cas ?', 'Pire : toutes les files pleines, la part exacte du reste. Meilleur : les autres dorment, tout le lien.']] });
 
 // =================================================================== c5
-CH.push({ id: 'c5', name: 'Chapitre 5', title: 'show policy-map interface, ligne à ligne', mins: 55,
+CH.push({ id: 'c5', name: 'Chapitre 5', title: 'show policy-map interface, ligne à ligne', mins: 45,
   pitch: 'La commande la plus bavarde de la QoS. Une fois qu\'on sait où regarder, elle avoue tout en dix secondes.',
   learn: ['Lire l\'en-tête, le débit offert et le débit rejeté d\'une classe', 'Interpréter queue depth, total drops et b/w exceed drops', 'Associer une signature de compteurs à une cause'],
   scenes: [
@@ -280,7 +280,7 @@ Class-map: class-default (match-any)
   cards: [['Que mesure offered rate ?', 'Le débit demandé à la classe, avant tout rejet.'], ['Que signifie b/w exceed drops ?', 'Paquets jetés par le plafond de la file prioritaire.'], ['58/1210/0 dans le bloc Queueing ?', '58 paquets en file, 1 210 jetés depuis le début, 0 faute de mémoire.'], ['show policy-map interface ne répond rien ?', 'Aucune politique n\'est attachée à l\'interface dans ce sens.'], ['Différence entre show policy-map et show policy-map interface ?', 'La configuration, contre la mise en œuvre avec ses compteurs.'], ['Comment savoir si des rejets sont actuels ?', 'Lire drop rate, ou clear counters puis relire.']] });
 
 // =================================================================== c6
-CH.push({ id: 'c6', name: 'Chapitre 6', title: 'Shaping : reprendre la file, puis la partager', mins: 55,
+CH.push({ id: 'c6', name: 'Chapitre 6', title: 'Shaping : reprendre la file, puis la partager', mins: 45,
   pitch: 'Un routeur qui sort à 1 Gbit/s vers un contrat de 20 Mbit/s ne décide de rien. shape lui rend le gouvernail.',
   learn: ['Expliquer pourquoi une politique de files a besoin d\'un shaper', 'Calculer Tc, Bc et CIR', 'Lire une politique hiérarchique parent et enfant'],
   scenes: [
@@ -336,7 +336,7 @@ policy-map ENFANT-AGENCE
   cards: [['Formule de Tc ?', 'Tc = Bc / CIR (Bc en bits, CIR en bit/s).'], ['Bc pour un Tc de 10 ms à 19 Mbit/s ?', '190 000 bits (CIR / 100).'], ['Tc par défaut d\'un shaper IOS XE ?', '4 ms affichés : bc = CIR / 250. Valeur indicative : le shaper d\'IOS XE ignore Bc et Be.'], ['Pourquoi mettre en forme sous le débit du contrat ?', 'Pour que la file se forme sur le routeur, où les classes savent trier.'], ['Que contient le parent d\'une politique hiérarchique ?', 'class-default, avec shape average et service-policy ENFANT.'], ['Conséquence d\'un Tc de 100 ms pour la voix ?', 'Sur IOS classique, du jitter : même la file prioritaire attend la rafale suivante. IOS XE ignore ce Bc.'], ['Contrat égal au débit du port : faut-il un shaper parent ?', 'Non : la file se forme déjà sur le routeur.']] });
 
 // =================================================================== c7
-CH.push({ id: 'c7', name: 'Chapitre 7', title: 'Policing : conforme, excédent, violation', mins: 60,
+CH.push({ id: 'c7', name: 'Chapitre 7', title: 'Policing : conforme, excédent, violation', mins: 45,
   pitch: 'Le policer ne fait jamais patienter. Il regarde, il juge, et il a jusqu\'à trois verdicts.',
   learn: ['Distinguer police et shape par leurs effets', 'Lire les policers à une et deux vitesses, à deux et trois couleurs', 'Interpréter Bc et Be en octets, et les actions de chaque couleur'],
   scenes: [
@@ -380,7 +380,7 @@ CH.push({ id: 'c7', name: 'Chapitre 7', title: 'Policing : conforme, excédent, 
   cards: [['police ou shape en entrée d\'interface ?', 'police : il n\'y a pas de file en entrée.'], ['Unité de Bc dans police, et dans shape ?', 'Octets dans police, bits dans shape.'], ['Bc par défaut d\'un policer ?', 'CIR / 32 octets, soit 250 ms de trafic.'], ['À quel mot reconnaît-on un policer à deux vitesses ?', 'pir (peak information rate).'], ['Que signifie exceed avec cir 2M pir 4M ?', 'Débit entre 2 et 4 Mbit/s.'], ['Des paquets exceeded sont-ils toujours jetés ?', 'Non : cela dépend de l\'action écrite dessous (transmit, set-dscp-transmit, drop).'], ['Signature d\'un Bc trop petit ?', 'Des rejets alors que le débit moyen reste sous le CIR.']] });
 
 // =================================================================== c8
-CH.push({ id: 'c8', name: 'Chapitre 8', title: 'WRED : jeter un peu, jeter tôt, jeter juste', mins: 50,
+CH.push({ id: 'c8', name: 'Chapitre 8', title: 'WRED : jeter un peu, jeter tôt, jeter juste', mins: 42,
   pitch: 'Trois nombres par étiquette, et la congestion choisit ses victimes au lieu de frapper tout le monde.',
   learn: ['Expliquer pourquoi une file pleine synchronise les flux TCP', 'Lire minimum, maximum et mark probability', 'Distinguer random-detect par precedence et par DSCP'],
   scenes: [
@@ -406,7 +406,7 @@ CH.push({ id: 'c8', name: 'Chapitre 8', title: 'WRED : jeter un peu, jeter tôt,
     { p: 'WRED ne distingue pas l\'ERP du catalogue. Quelle ligne le <b>prouve</b> ?', out: ['      Mean queue depth: 38 packets', '      class   Transmitted      Random drop    Tail drop   Minimum  Maximum  Mark', '      2       24251/33951400   484/677600     0/0             20       40   1/10'], a: [1, 2], w: 'La colonne s\'appelle <code>class</code> et l\'unique ligne « 2 » : WRED par precedence. AF21 et AF23 y sont confondus.' },
     { p: 'Quelle étiquette est la <b>mieux protégée</b> dans cette classe ?', out: ['      dscp    Minimum  Maximum  Mark', '      af11        24       40   1/10', '      af12        32       40   1/10', '      af13        20       40   1/10'], a: 2, w: 'Le minimum le plus haut est celui d\'<b>af12</b> : ses rejets commencent en dernier. Le nom promettait l\'inverse, la configuration décide. À corriger !' },
     { p: 'Quelle ligne montre qu\'un flux a dépassé son <b>seuil maximal</b> ?', out: ['      Mean queue depth: 30 packets', '      dscp    Transmitted      Random drop    Tail drop    Minimum  Maximum', '      af21    12143/17000200     0/0            0/0           40       60', '      af23    12108/16951200   484/677600     727/1017800     15       30'], a: 3, w: 'La colonne <i>Tail drop</i> d\'af23 n\'est pas nulle, et la moyenne (30) atteint son maximum (30).' }] }),
-  say('Choisir des seuils, ou les juger', `<p>Une politique WRED se relit avec quatre questions :</p>${must(['<b>Les minimums sont-ils dans le bon ordre ?</b> AFx3 le plus bas, AFx1 le plus haut.', '<b>L\'écart est-il franc ?</b> 24 contre 32 sépare à peine. 15 contre 40 sépare vraiment.', '<b>Le plus haut maximum tient-il dans la file ?</b> Un maximum de 200 avec un <code>queue-limit</code> de 64 ne sera jamais atteint : c\'est le tail drop qui décidera.', '<b>La classe contient-elle du trafic qui ralentit ?</b> TCP, oui. Voix et caméras, non.'])}<p>Par défaut, IOS propose des seuils par étiquette, dans le bon ordre mais proches les uns des autres. C'est un point de départ honnête, rarement un point d'arrivée.</p>`),
+  say('Choisir des seuils, ou les juger', `<p>Une politique WRED se relit avec quatre questions :</p>${must(['<b>Les minimums sont-ils dans le bon ordre ?</b> AFx3 le plus bas, AFx1 le plus haut.', '<b>L\'écart est-il franc ?</b> 24 contre 32 sépare à peine. 15 contre 40 sépare vraiment.', '<b>Le plus haut maximum tient-il dans la file ?</b> Un maximum de 200 avec un <code>queue-limit</code> de 64 ne sera jamais atteint : c\'est le tail drop qui décidera.', '<b>La classe contient-elle du trafic qui ralentit ?</b> TCP, oui. Voix et caméras, non.'])}<p>Par défaut, IOS XE calcule des seuils par étiquette à partir de la longueur de file : le maximum vaut la moitié du <code>queue-limit</code>. Pour 64 paquets, AF21, AF22 et AF23 commencent à 28, 24 et 20, avec un maximum de 32. L'ordre est bon, l'écart est mince. C'est un point de départ honnête, rarement un point d'arrivée.</p>`),
   quiz('Une classe a queue-limit 64 packets, random-detect dscp af11 100 200 10 et random-detect dscp af13 90 200 10. La file déborde régulièrement. Que voit-on dans la table WRED ?', 'Aucun rejet anticipé : la file est pleine avant le premier seuil', ['Des rejets d\'AF13 surtout, comme prévu par les seuils', 'Des rejets égaux d\'AF11 et d\'AF13, entre les deux seuils', 'Aucun rejet d\'aucune sorte : les seuils sont très hauts'], 3, 'La file contient au plus 64 paquets, la moyenne ne peut donc pas atteindre 90. WRED est configuré et muet. Les seuils ne jouent ni pour AF13 ni pour les deux. Des rejets ont bien lieu, mais ce sont ceux de la file pleine, qui frappent tout le monde : exactement ce qu\'on voulait éviter.'),
   say('ECN : prévenir au lieu de jeter', `<p>WRED avertit TCP en jetant. On peut aussi l'avertir <b>poliment</b>. Avec <code>random-detect ecn</code>, le routeur utilise les deux derniers bits de l'octet ToS :</p>${grid([['00', 'l\'émetteur ne connaît pas ECN : on le jette comme avant'], ['01 ou 10', 'l\'émetteur sait réagir : on écrit 11 au lieu de jeter'], ['11 <small>CE</small>', '<i>congestion experienced</i> : « ralentis »']])}<p>Le destinataire voit 11, prévient l'émetteur, qui ralentit. Aucun paquet perdu, aucun paquet à renvoyer.</p><p>Deux limites : les <b>deux extrémités</b> doivent accepter ECN, et au-dessus du seuil maximal, on jette quand même.</p>`),
   game('eqTerm', 'Des seuils par défaut aux bons seuils', 'Active WRED sur la classe DONNEES, lis ce qu\'IOS a choisi, puis creuse l\'écart.', { scene: 'wred', fin: 'Toute la perte est passée sur af23 : le y d\'AFxy sert enfin à quelque chose.' }),
@@ -419,7 +419,7 @@ CH.push({ id: 'c8', name: 'Chapitre 8', title: 'WRED : jeter un peu, jeter tôt,
   cards: [['Que compare WRED à ses seuils ?', 'La profondeur moyenne de la file, lissée dans le temps.'], ['random-detect dscp af23 15 30 5 ?', 'Rejets à partir de 15 paquets, jusqu\'à 1 sur 5 à 30, puis 100 % au-delà.'], ['random-detect sans mot-clé : fondé sur quoi ?', 'L\'IP precedence : AF21 et AF23 ont le même profil.'], ['Où lit-on les rejets au-dessus du seuil maximal ?', 'Colonne Tail drop.'], ['Que fait random-detect ecn ?', 'Il marque CE (11) au lieu de jeter, pour les flux compatibles ECN.'], ['Pourquoi pas de WRED sur la voix ?', 'UDP ne ralentit pas quand il perd : on dégrade l\'appel sans soulager la file.'], ['Seuil minimal WRED supérieur à queue-limit : effet ?', 'WRED reste muet : la file déborde avant, en tail drop.']] });
 
 // =================================================================== c9
-CH.push({ id: 'c9', name: 'Chapitre 9', title: 'Sur le commutateur : confiance et files matérielles', mins: 45,
+CH.push({ id: 'c9', name: 'Chapitre 9', title: 'Sur le commutateur : confiance et files matérielles', mins: 25,
   pitch: 'Le même MQC, d\'autres habitudes. Un Catalyst 9000 fait confiance par défaut, trie dans le silicium et compte autrement.',
   learn: ['Prédire le DSCP après un port d\'accès Catalyst 9000', 'Interpréter trust device cisco-phone', 'Lire une politique de files et une sortie de Catalyst 9000'],
   scenes: [
@@ -473,7 +473,7 @@ CH.push({ id: 'c9', name: 'Chapitre 9', title: 'Sur le commutateur : confiance e
   cards: [['DSCP reçu sur un port de Catalyst 9000 sans configuration ?', 'Conservé tel quel.'], ['Effet de trust device cisco-phone sans téléphone ?', 'Le marquage reçu est remis à 0.'], ['Que veut dire 2P6Q3T ?', '2 files prioritaires, 6 files ordinaires, 3 seuils de rejet.'], ['priority level 1 ou level 2 : qui passe en premier ?', 'level 1.'], ['Que règle queue-buffers ratio ?', 'La part de mémoire tampon d\'une file, pas son débit.'], ['À quoi reconnaît-on une politique AutoQoS ?', 'À son nom : AutoQos-4.0-…'], ['Comment corriger une caméra qui marque EF sur un Catalyst 9000 ?', 'Politique d\'entrée sur son port : une classe match any, set dscp cs5.']] });
 
 // =================================================================== c10
-CH.push({ id: 'c10', name: 'Chapitre 10', title: 'L\'audit : lire une configuration comme un suspect', mins: 60,
+CH.push({ id: 'c10', name: 'Chapitre 10', title: 'L\'audit : lire une configuration comme un suspect', mins: 50,
   pitch: 'Les fautes de QoS sont toujours les mêmes. Une bonne liste vaut mieux qu\'une bonne mémoire.',
   learn: ['Suivre un flux de bout en bout, étiquette après étiquette', 'Reconnaître les fautes classiques d\'une politique', 'Savoir ce qu\'IOS refuse, et ce qu\'il accepte sans rien dire'],
   scenes: [
@@ -502,7 +502,7 @@ ${c('Correction')}  no trust device sur ce port ; vérifier que VISIO compte`)}<
   cards: [['Que contrôle IOS dans une politique QoS ?', 'La grammaire et la somme des garanties, pas le sens.'], ['Où est le défaut quand une étiquette disparaît ?', 'Entre le dernier point où elle est juste et le premier où elle est fausse.'], ['Actions refusées en entrée d\'interface ?', 'Les files : priority, bandwidth, shape, fair-queue, random-detect.'], ['Combien de politiques par interface ?', 'Une par sens.'], ['Comment supprimer une class-map utilisée ?', 'La retirer d\'abord des policy-maps qui la citent.'], ['Un shaper au siège améliore-t-il la voix venant de l\'entrepôt ?', 'Non : chaque sens se règle à l\'extrémité d\'où il part.'], ['Les quatre lignes d\'un constat d\'audit ?', 'Fait (configuration), effet, preuve (compteurs), correction.']] });
 
 // =================================================================== c11
-CH.push({ id: 'c11', name: 'Finale', title: 'La révision, puis le cahier des charges', mins: 90,
+CH.push({ id: 'c11', name: 'Finale', title: 'La révision, puis le cahier des charges', mins: 60,
   pitch: 'Tout le point 1.4 en une fiche, huit questions, et une politique complète à écrire avant l\'ouverture du nouvel entrepôt.',
   learn: ['Réviser l\'ensemble du point 1.4', 'Enchaîner lecture, calcul et décision sans notes', 'Écrire une politique complète à partir d\'un cahier des charges'],
   scenes: [
