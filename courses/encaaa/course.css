@@ -1,0 +1,544 @@
+/* Uptime — cours ENCAAA : topologie, terminal guidé, lecture de sorties et mini-jeux. Préfixe .eaa- ;
+   palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.eaa-g, .tsvg .eaa-swi, .tsvg .eaa-hst, .tsvg .eaa-cld, .tsvg .eaa-seg {
+  --eaa-ink: #142430;
+  --eaa-mute: #4d6273;
+  --eaa-line: #c3d2dd;
+  --eaa-line2: #96acbc;
+  --eaa-card: #ffffff;
+  --eaa-soft: #edf3f7;
+  --eaa-accent: #0f6b78;
+  --eaa-accent-soft: #d9eff2;
+  --eaa-lead: #8a5a00;
+  --eaa-lead-bg: #fbefd2;
+  --eaa-ok: #11643f;
+  --eaa-ok-bg: #dcf2e5;
+  --eaa-ko: #9a2b38;
+  --eaa-ko-bg: #f9e2e5;
+  --eaa-focus: #6d45b8;
+  --eaa-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.eaa-g, .tsvg .eaa-swi, .tsvg .eaa-hst, .tsvg .eaa-cld, .tsvg .eaa-seg) {
+  --eaa-ink: #e2ecf4;
+  --eaa-mute: #a7bac9;
+  --eaa-line: #33495a;
+  --eaa-line2: #4d6679;
+  --eaa-card: #15212b;
+  --eaa-soft: #1c2a36;
+  --eaa-accent: #6fcbd6;
+  --eaa-accent-soft: #12333a;
+  --eaa-lead: #f3c66d;
+  --eaa-lead-bg: #3a2b0f;
+  --eaa-ok: #7ddba7;
+  --eaa-ok-bg: #133526;
+  --eaa-ko: #f2a0aa;
+  --eaa-ko-bg: #3c1a20;
+  --eaa-focus: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.eaa-g, .tsvg .eaa-swi, .tsvg .eaa-hst, .tsvg .eaa-cld, .tsvg .eaa-seg) {
+    --eaa-ink: #e2ecf4;
+    --eaa-mute: #a7bac9;
+    --eaa-line: #33495a;
+    --eaa-line2: #4d6679;
+    --eaa-card: #15212b;
+    --eaa-soft: #1c2a36;
+    --eaa-accent: #6fcbd6;
+    --eaa-accent-soft: #12333a;
+    --eaa-lead: #f3c66d;
+    --eaa-lead-bg: #3a2b0f;
+    --eaa-ok: #7ddba7;
+    --eaa-ok-bg: #133526;
+    --eaa-ko: #f2a0aa;
+    --eaa-ko-bg: #3c1a20;
+    --eaa-focus: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ topologie (svg 760×340 dessiné par engine.js) */
+.tsvg .eaa-swi rect,
+.tsvg .eaa-hst rect {
+  fill: var(--eaa-soft);
+  stroke: var(--eaa-line2);
+  stroke-width: 1.6;
+}
+.tsvg .eaa-swi path,
+.tsvg .eaa-hst path {
+  stroke: var(--eaa-mute);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tsvg .eaa-swi.root rect,
+.tsvg .eaa-hst.root rect {
+  fill: var(--eaa-lead-bg);
+  stroke: var(--eaa-lead);
+  stroke-width: 2.4;
+}
+.tsvg .eaa-swi.root path,
+.tsvg .eaa-hst.root path {
+  stroke: var(--eaa-lead);
+}
+.tsvg .eaa-cld {
+  fill: var(--eaa-soft);
+  stroke: var(--eaa-line2);
+  stroke-width: 1.6;
+}
+.tsvg .eaa-seg rect {
+  fill: var(--eaa-card);
+  stroke: var(--eaa-line2);
+  stroke-width: 1.4;
+}
+.tsvg .eaa-seg text {
+  fill: var(--eaa-mute);
+  font: 600 11px var(--eaa-mono);
+  text-anchor: middle;
+}
+.tsvg .eaa-tbg {
+  fill: var(--card);
+  opacity: .9;
+  pointer-events: none;
+}
+.tsvg .eaa-passive {
+  cursor: default;
+}
+.tsvg .tnode.sel .eaa-swi rect,
+.tsvg .tnode.sel .eaa-hst rect,
+.tsvg .tnode:hover:not(.eaa-passive) .eaa-swi rect,
+.tsvg .tnode:hover:not(.eaa-passive) .eaa-hst rect {
+  stroke: var(--eaa-accent);
+  stroke-width: 3;
+}
+.tsvg .tnode:focus-visible {
+  outline: none;
+}
+.tsvg .tnode:focus-visible .eaa-swi rect,
+.tsvg .tnode:focus-visible .eaa-hst rect {
+  stroke: var(--eaa-focus);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+.tsvg .eaa-hst.bad rect {
+  fill: var(--eaa-ko-bg);
+  stroke: var(--eaa-ko);
+}
+.tsvg .eaa-hst.bad path {
+  stroke: var(--eaa-ko);
+}
+.tsvg .eaa-hott {
+  fill: #b3261e;
+  font-weight: 700;
+}
+:root[data-theme=dark] .tsvg .eaa-hott {
+  fill: #f2a0aa;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .tsvg .eaa-hott {
+    fill: #f2a0aa;
+  }
+}
+.tsvg .eaa-flt {
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ structure commune des mini-jeux */
+.eaa-g {
+  display: grid;
+  gap: 12px;
+  color: var(--eaa-ink);
+  container-type: inline-size;
+}
+.eaa-g > * {
+  min-width: 0;
+}
+.eaa-g p {
+  margin: 0;
+  line-height: 1.55;
+}
+.eaa-mono,
+.eaa-g p code,
+.eaa-task code {
+  font-family: var(--eaa-mono);
+  font-size: .92em;
+  background: var(--eaa-soft);
+  border: 1px solid var(--eaa-line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--eaa-ink);
+  overflow-wrap: anywhere;
+}
+.eaa-ch {
+  display: grid;
+  gap: 8px;
+}
+.eaa-g .eaa-opt {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.7;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--eaa-line);
+  background: var(--eaa-card);
+  color: var(--eaa-ink);
+  border-radius: 12px;
+  transition: border-color .15s, background-color .15s;
+}
+.eaa-g .eaa-opt:hover:not(:disabled) {
+  border-color: var(--eaa-accent);
+  background: var(--eaa-accent-soft);
+}
+.eaa-g :is(.eaa-opt, .eaa-ln, .btn, input[type=range], .eaa-tabs button):focus-visible {
+  outline: 3px solid var(--eaa-focus);
+  outline-offset: 2px;
+}
+.eaa-g .eaa-opt:disabled {
+  cursor: default;
+  opacity: .75;
+  color: var(--eaa-ink);
+  background: var(--eaa-card);
+  border-color: var(--eaa-line);
+}
+.eaa-g .eaa-opt.eaa-picked {
+  border-color: var(--eaa-ko);
+  background: var(--eaa-ko-bg);
+  opacity: 1;
+}
+.eaa-g .eaa-opt.eaa-good {
+  border-color: var(--eaa-ok);
+  background: var(--eaa-ok-bg);
+  opacity: 1;
+}
+.eaa-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.eaa-steps {
+  color: var(--eaa-mute);
+  font-size: 13px;
+}
+.eaa-task {
+  min-height: 1.6em;
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------ terminal guidé */
+.eaa-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.eaa-tabs button {
+  font: 600 13px var(--eaa-mono);
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--eaa-line);
+  background: var(--eaa-card);
+  color: var(--eaa-mute);
+  cursor: pointer;
+}
+.eaa-tabs button.on {
+  border-color: var(--eaa-accent);
+  background: var(--eaa-accent-soft);
+  color: var(--eaa-ink);
+}
+.eaa-term {
+  border: 1px solid var(--eaa-line2);
+  border-radius: 10px;
+  background: #0f1820;
+  color: #d7e3ec;
+  font-family: var(--eaa-mono);
+  font-size: 13px;
+  overflow: hidden;
+}
+.eaa-term:focus-within {
+  outline: 3px solid var(--eaa-focus);
+  outline-offset: 2px;
+}
+.eaa-g .eaa-scr {
+  margin: 0;
+  padding: 10px 12px 2px;
+  height: 260px;
+  overflow: auto;
+  white-space: pre;
+  font: inherit;
+  line-height: 1.45;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+}
+.eaa-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 12px 10px;
+}
+.eaa-pr {
+  color: #8fd3a8;
+  white-space: nowrap;
+}
+.eaa-g .eaa-term input.eaa-in {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  outline: none;
+  background: transparent !important;
+  color: #ffffff;
+  caret-color: #8fd3a8;
+  font: inherit;
+  padding: 4px 2px;
+  appearance: none;
+}
+
+/* ------------------------------------------------------------ lecture d'une sortie */
+.eaa-out {
+  background: #0f1820;
+  color: #d7e3ec;
+  border: 1px solid var(--eaa-line2);
+  border-radius: 10px;
+  padding: 10px 6px;
+  overflow-x: auto;
+  font: 500 12.5px/1.5 var(--eaa-mono);
+}
+.eaa-cmd {
+  color: #8fd3a8;
+  padding: 0 6px 6px;
+  white-space: pre;
+}
+.eaa-ln {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+}
+button.eaa-ln {
+  cursor: pointer;
+}
+button.eaa-ln:hover:not(:disabled) {
+  background: #24394a;
+}
+button.eaa-ln:disabled {
+  cursor: default;
+}
+button.eaa-ln.eaa-good {
+  background: #1d5a3c;
+  color: #ffffff;
+}
+button.eaa-ln.eaa-picked {
+  background: #6b2530;
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------ topologie vivante */
+.eaa-topo {
+  background: var(--card);
+  border: 1px solid var(--eaa-line);
+  border-radius: 14px;
+  padding: 6px;
+}
+.eaa-topo svg {
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  display: block;
+}
+.eaa-info {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--eaa-soft);
+  border: 1px solid var(--eaa-line);
+}
+.eaa-acts .btn.eaa-on {
+  border-color: var(--eaa-ko);
+  color: var(--eaa-ko);
+  background: var(--eaa-ko-bg);
+}
+
+/* ------------------------------------------------------------ liste d'accès : le paquet et le refus implicite */
+.eaa-pk {
+  padding: 10px 14px;
+  border: 1.5px solid var(--eaa-accent);
+  border-radius: 10px;
+  background: var(--eaa-accent-soft);
+}
+button.eaa-ln.eaa-imp {
+  color: #f0c987;
+  font-style: italic;
+}
+button.eaa-ln.eaa-imp.eaa-good {
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------ chaîne de méthodes AAA */
+.eaa-chain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.eaa-chain > i {
+  font-style: normal;
+  color: var(--eaa-mute);
+}
+.eaa-m {
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--eaa-line2);
+  border-radius: 12px;
+  background: var(--eaa-card);
+}
+.eaa-m small {
+  color: var(--eaa-mute);
+}
+.eaa-m b {
+  font: 600 14px var(--eaa-mono);
+}
+.eaa-m span {
+  color: var(--eaa-mute);
+  font-size: 13.5px;
+}
+.eaa-m em {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 1.3em;
+  color: var(--eaa-ok);
+}
+.eaa-m.off {
+  border-style: dashed;
+  background: var(--eaa-ko-bg);
+}
+.eaa-m.off em {
+  color: var(--eaa-ko);
+}
+
+/* ------------------------------------------------------------ plan de contrôle : jauges et champ texte */
+.eaa-br {
+  display: grid;
+  grid-template-columns: minmax(130px, 200px) 1fr;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.eaa-row .btn.eaa-on {
+  border-color: var(--eaa-ok);
+  background: var(--eaa-ok-bg);
+  color: var(--eaa-ok);
+}
+.eaa-fld {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  max-width: 320px;
+}
+.eaa-g input.eaa-txt {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--eaa-line2);
+  border-radius: 10px;
+  background: var(--eaa-card);
+  color: var(--eaa-ink);
+  font: 500 14px var(--eaa-mono);
+}
+.eaa-g input.eaa-txt:focus-visible {
+  outline: 3px solid var(--eaa-focus);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ curseurs et jauges */
+.eaa-sl {
+  display: grid;
+  grid-template-columns: minmax(130px, 220px) 1fr 74px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.eaa-sl input {
+  width: 100%;
+  accent-color: var(--eaa-accent);
+}
+.eaa-sl output {
+  font: 600 13px var(--eaa-mono);
+  text-align: right;
+}
+.eaa-bar {
+  position: relative;
+  height: 34px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--eaa-soft);
+  border: 1px solid var(--eaa-line);
+}
+.eaa-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--eaa-accent-soft);
+  border-right: 3px solid var(--eaa-accent);
+  transition: width .2s;
+}
+.eaa-bar span {
+  position: relative;
+  line-height: 32px;
+  padding: 0 12px;
+  font: 600 13px/32px var(--eaa-mono);
+}
+
+/* ------------------------------------------------------------ petits écrans et mouvement réduit */
+@container (max-width: 560px) {
+  .eaa-br {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .eaa-chain {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .eaa-sl {
+    grid-template-columns: 1fr 74px;
+  }
+  .eaa-sl span {
+    grid-column: 1 / -1;
+  }
+  .eaa-out {
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eaa-g .eaa-opt,
+  .eaa-bar i {
+    transition: none;
+  }
+  .tsvg .lk.stuck {
+    animation: none;
+  }
+}
+
+.tsvg .rt.eaa-hot .rt-top {
+  fill: #c9453c;
+}
+.tsvg .rt.eaa-hot .rt-side {
+  fill: #8e2a24;
+}
