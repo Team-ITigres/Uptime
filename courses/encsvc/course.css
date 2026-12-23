@@ -1,0 +1,513 @@
+/* Uptime — cours ENCSVC : topologie, terminal guidé, lecture de sorties et mini-jeux. Préfixe .evs- ;
+   palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.evs-g, .tsvg .evs-swi, .tsvg .evs-hst, .tsvg .evs-cld, .tsvg .evs-seg {
+  --evs-ink: #142430;
+  --evs-mute: #4d6273;
+  --evs-line: #c3d2dd;
+  --evs-line2: #96acbc;
+  --evs-card: #ffffff;
+  --evs-soft: #edf3f7;
+  --evs-accent: #0f6b78;
+  --evs-accent-soft: #d9eff2;
+  --evs-lead: #8a5a00;
+  --evs-lead-bg: #fbefd2;
+  --evs-ok: #11643f;
+  --evs-ok-bg: #dcf2e5;
+  --evs-ko: #9a2b38;
+  --evs-ko-bg: #f9e2e5;
+  --evs-focus: #6d45b8;
+  --evs-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.evs-g, .tsvg .evs-swi, .tsvg .evs-hst, .tsvg .evs-cld, .tsvg .evs-seg) {
+  --evs-ink: #e2ecf4;
+  --evs-mute: #a7bac9;
+  --evs-line: #33495a;
+  --evs-line2: #4d6679;
+  --evs-card: #15212b;
+  --evs-soft: #1c2a36;
+  --evs-accent: #6fcbd6;
+  --evs-accent-soft: #12333a;
+  --evs-lead: #f3c66d;
+  --evs-lead-bg: #3a2b0f;
+  --evs-ok: #7ddba7;
+  --evs-ok-bg: #133526;
+  --evs-ko: #f2a0aa;
+  --evs-ko-bg: #3c1a20;
+  --evs-focus: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.evs-g, .tsvg .evs-swi, .tsvg .evs-hst, .tsvg .evs-cld, .tsvg .evs-seg) {
+    --evs-ink: #e2ecf4;
+    --evs-mute: #a7bac9;
+    --evs-line: #33495a;
+    --evs-line2: #4d6679;
+    --evs-card: #15212b;
+    --evs-soft: #1c2a36;
+    --evs-accent: #6fcbd6;
+    --evs-accent-soft: #12333a;
+    --evs-lead: #f3c66d;
+    --evs-lead-bg: #3a2b0f;
+    --evs-ok: #7ddba7;
+    --evs-ok-bg: #133526;
+    --evs-ko: #f2a0aa;
+    --evs-ko-bg: #3c1a20;
+    --evs-focus: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ topologie (svg 760×340 dessiné par engine.js) */
+.tsvg .evs-swi rect,
+.tsvg .evs-hst rect {
+  fill: var(--evs-soft);
+  stroke: var(--evs-line2);
+  stroke-width: 1.6;
+}
+.tsvg .evs-swi path,
+.tsvg .evs-hst path {
+  stroke: var(--evs-mute);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tsvg .evs-swi.root rect,
+.tsvg .evs-hst.root rect {
+  fill: var(--evs-lead-bg);
+  stroke: var(--evs-lead);
+  stroke-width: 2.4;
+}
+.tsvg .evs-swi.root path,
+.tsvg .evs-hst.root path {
+  stroke: var(--evs-lead);
+}
+.tsvg .evs-cld {
+  fill: var(--evs-soft);
+  stroke: var(--evs-line2);
+  stroke-width: 1.6;
+}
+.tsvg .evs-seg rect {
+  fill: var(--evs-card);
+  stroke: var(--evs-line2);
+  stroke-width: 1.4;
+}
+.tsvg .evs-seg text {
+  fill: var(--evs-mute);
+  font: 600 11px var(--evs-mono);
+  text-anchor: middle;
+}
+.tsvg .evs-tbg {
+  fill: var(--card);
+  opacity: .9;
+  pointer-events: none;
+}
+.tsvg .evs-passive {
+  cursor: default;
+}
+.tsvg .tnode.sel .evs-swi rect,
+.tsvg .tnode.sel .evs-hst rect,
+.tsvg .tnode:hover:not(.evs-passive) .evs-swi rect,
+.tsvg .tnode:hover:not(.evs-passive) .evs-hst rect {
+  stroke: var(--evs-accent);
+  stroke-width: 3;
+}
+.tsvg .tnode:focus-visible {
+  outline: none;
+}
+.tsvg .tnode:focus-visible .evs-swi rect,
+.tsvg .tnode:focus-visible .evs-hst rect {
+  stroke: var(--evs-focus);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+/* ------------------------------------------------------------ structure commune des mini-jeux */
+.evs-g {
+  display: grid;
+  gap: 12px;
+  color: var(--evs-ink);
+  container-type: inline-size;
+}
+.evs-g > * {
+  min-width: 0;
+}
+.evs-g p {
+  margin: 0;
+  line-height: 1.55;
+}
+.evs-mono,
+.evs-g p code,
+.evs-task code {
+  font-family: var(--evs-mono);
+  font-size: .92em;
+  background: var(--evs-soft);
+  border: 1px solid var(--evs-line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--evs-ink);
+  overflow-wrap: anywhere;
+}
+.evs-ch {
+  display: grid;
+  gap: 8px;
+}
+.evs-g .evs-opt {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.7;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--evs-line);
+  background: var(--evs-card);
+  color: var(--evs-ink);
+  border-radius: 12px;
+  transition: border-color .15s, background-color .15s;
+}
+.evs-g .evs-opt:hover:not(:disabled) {
+  border-color: var(--evs-accent);
+  background: var(--evs-accent-soft);
+}
+.evs-g :is(.evs-opt, .evs-ln, .btn, input[type=range], .evs-tabs button):focus-visible {
+  outline: 3px solid var(--evs-focus);
+  outline-offset: 2px;
+}
+.evs-g .evs-opt:disabled {
+  cursor: default;
+  opacity: .75;
+  color: var(--evs-ink);
+  background: var(--evs-card);
+  border-color: var(--evs-line);
+}
+.evs-g .evs-opt.evs-picked {
+  border-color: var(--evs-ko);
+  background: var(--evs-ko-bg);
+  opacity: 1;
+}
+.evs-g .evs-opt.evs-good {
+  border-color: var(--evs-ok);
+  background: var(--evs-ok-bg);
+  opacity: 1;
+}
+.evs-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.evs-steps {
+  color: var(--evs-mute);
+  font-size: 13px;
+}
+.evs-task {
+  min-height: 1.6em;
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------ terminal guidé */
+.evs-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.evs-tabs button {
+  font: 600 13px var(--evs-mono);
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--evs-line);
+  background: var(--evs-card);
+  color: var(--evs-mute);
+  cursor: pointer;
+}
+.evs-tabs button.on {
+  border-color: var(--evs-accent);
+  background: var(--evs-accent-soft);
+  color: var(--evs-ink);
+}
+.evs-term {
+  border: 1px solid var(--evs-line2);
+  border-radius: 10px;
+  background: #0f1820;
+  color: #d7e3ec;
+  font-family: var(--evs-mono);
+  font-size: 13px;
+  overflow: hidden;
+}
+.evs-term:focus-within {
+  outline: 3px solid var(--evs-focus);
+  outline-offset: 2px;
+}
+.evs-g .evs-scr {
+  margin: 0;
+  padding: 10px 12px 2px;
+  height: 260px;
+  overflow: auto;
+  white-space: pre;
+  font: inherit;
+  line-height: 1.45;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+}
+.evs-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 12px 10px;
+}
+.evs-pr {
+  color: #8fd3a8;
+  white-space: nowrap;
+}
+.evs-g .evs-term input.evs-in {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  outline: none;
+  background: transparent !important;
+  color: #ffffff;
+  caret-color: #8fd3a8;
+  font: inherit;
+  padding: 4px 2px;
+  appearance: none;
+}
+
+/* ------------------------------------------------------------ lecture d'une sortie */
+.evs-out {
+  background: #0f1820;
+  color: #d7e3ec;
+  border: 1px solid var(--evs-line2);
+  border-radius: 10px;
+  padding: 10px 6px;
+  overflow-x: auto;
+  font: 500 12.5px/1.5 var(--evs-mono);
+}
+.evs-cmd {
+  color: #8fd3a8;
+  padding: 0 6px 6px;
+  white-space: pre;
+}
+.evs-ln {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+}
+button.evs-ln {
+  cursor: pointer;
+}
+button.evs-ln:hover:not(:disabled) {
+  background: #24394a;
+}
+button.evs-ln:disabled {
+  cursor: default;
+}
+button.evs-ln.evs-good {
+  background: #1d5a3c;
+  color: #ffffff;
+}
+button.evs-ln.evs-picked {
+  background: #6b2530;
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------ topologie vivante */
+.evs-topo {
+  background: var(--card);
+  border: 1px solid var(--evs-line);
+  border-radius: 14px;
+  padding: 6px;
+}
+.evs-topo svg {
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  display: block;
+}
+.evs-info {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--evs-soft);
+  border: 1px solid var(--evs-line);
+}
+.evs-acts .btn.evs-on {
+  border-color: var(--evs-ko);
+  color: var(--evs-ko);
+  background: var(--evs-ko-bg);
+}
+
+/* ------------------------------------------------------------ trajet d'un paquet NAT */
+.evs-path {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.evs-node {
+  padding: 10px 12px;
+  border: 1.5px solid var(--evs-line2);
+  border-radius: 10px;
+  background: var(--evs-soft);
+  font: 600 13px var(--evs-mono);
+}
+.evs-node.rt {
+  border-color: var(--evs-accent);
+  background: var(--evs-accent-soft);
+}
+.evs-wire {
+  flex: 1;
+  min-width: 92px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-size: 13px;
+  color: var(--evs-mute);
+  border: 1.5px dashed var(--evs-line);
+  border-radius: 10px;
+  padding: 4px 8px;
+}
+.evs-wire i {
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1;
+}
+.evs-wire.on {
+  color: var(--evs-lead);
+  border: 2px solid var(--evs-lead);
+  background: var(--evs-lead-bg);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ élections : tableau PTP, cartes FHRP */
+.evs-scrx {
+  overflow-x: auto;
+}
+.evs-tab {
+  border-collapse: collapse;
+  width: 100%;
+  font: 500 13px var(--evs-mono);
+  background: var(--evs-card);
+  border: 1px solid var(--evs-line);
+}
+.evs-tab th,
+.evs-tab td {
+  padding: 7px 10px;
+  font: inherit;
+  border-bottom: 1px solid var(--evs-line);
+  text-align: left;
+  color: var(--evs-ink);
+  white-space: nowrap;
+}
+.evs-tab thead th {
+  background: var(--evs-soft);
+  font-weight: 600;
+}
+.evs-tab tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.evs-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.evs-card {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  padding: 12px 14px;
+  border: 1.5px solid var(--evs-line);
+  border-radius: 12px;
+  background: var(--evs-card);
+  font-size: 14px;
+}
+.evs-card em {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--evs-lead);
+}
+.evs-card span {
+  color: var(--evs-mute);
+}
+.evs-card.off {
+  border-style: dashed;
+  opacity: .7;
+}
+
+/* ------------------------------------------------------------ minuteurs */
+.evs-sl {
+  display: grid;
+  grid-template-columns: minmax(130px, 220px) 1fr 74px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.evs-sl input {
+  width: 100%;
+  accent-color: var(--evs-accent);
+}
+.evs-sl output {
+  font: 600 13px var(--evs-mono);
+  text-align: right;
+}
+.evs-bar {
+  position: relative;
+  height: 34px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--evs-soft);
+  border: 1px solid var(--evs-line);
+}
+.evs-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--evs-accent-soft);
+  border-right: 3px solid var(--evs-accent);
+  transition: width .2s;
+}
+.evs-bar span {
+  position: relative;
+  line-height: 32px;
+  padding: 0 12px;
+  font: 600 13px/32px var(--evs-mono);
+}
+
+/* ------------------------------------------------------------ petits écrans et mouvement réduit */
+@container (max-width: 560px) {
+  .evs-path {
+    flex-direction: column;
+  }
+  .evs-sl {
+    grid-template-columns: 1fr 74px;
+  }
+  .evs-sl span {
+    grid-column: 1 / -1;
+  }
+  .evs-out {
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .evs-g .evs-opt,
+  .evs-bar i {
+    transition: none;
+  }
+  .tsvg .lk.stuck {
+    animation: none;
+  }
+}
+
