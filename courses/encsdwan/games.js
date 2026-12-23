@@ -1,0 +1,113 @@
+/* Uptime — cours Catalyst SD-WAN : mini-jeux propres (arrivée d'un routeur dans l'overlay, atelier de tunnels, arbitrage OMP, SLA en direct,
+   effet d'une politique, passage à l'échelle, lecture de sorties réelles) et terminal guidé branché sur le vrai simulateur.
+   Les verdicts viennent d'une règle ou de l'état simulé, et comparent des index, jamais des libellés. */
+(function (G) {
+'use strict';
+const W = G.GAMES, K = G.GAMEKIT, NS = G.ENSW, E = G.ENGINE, LABS = G.LABS; // références gardées : le chargeur efface ENGINE et LABS ensuite
+const { rounds, fb, esc } = K;
+const $ = (r, s) => r.querySelector(s);
+const keys = (root, sel, fn) => { root.addEventListener('click', e => { const t = e.target.closest(sel); if (t && root.contains(t)) fn(t); }); root.addEventListener('keydown', e => { const t = e.target.closest(sel); if (t && (e.key === 'Enter' || e.key === ' ') && t.tagName !== 'BUTTON') { e.preventDefault(); fn(t); } }); };
+
+// Réseau prêt à l'emploi : départ d'une mission, solution rejouée ou non, commandes en plus
+function world(o) {
+  const lab = LABS.find(l => l.id === 'encsdwan-' + o.lab), L = E.createLab(lab), old = Object.keys(L.R); L.mute = true; for (const n of o.r || []) if (!L.R[n]) L.R[n] = { out: [] };
+  const play = m => { for (const n of Object.keys(m)) { const S = E.session(L, n); S.mode = 'priv'; for (const l of String(m[n]).split('\n')) E.exec(S, l); } };
+  if (o.solved) { if (lab.solve) lab.solve(L, E.api); else { const s = {}; for (const n of lab.solOrder || Object.keys(lab.solution)) s[n] = lab.solution[n]; play(s); } } if (o.run) play(o.run);
+  const t = Date.now() - 1254000; for (const k of Object.keys(L.st.t)) L.st.t[k] = t - NS.hash(k) % 90000; for (const n of [...old, ...(o.r || [])]) L.R[n].out.length = 0; L.st.ev = []; L.mute = false; return L;
+}
+
+// ---------------------------------------------------------------- swterm : terminal guidé
+// opts : { lab, solved?, run?, r: ['STADE-E1', …], try: ['commande', …], goals: [{ t, c(L, api, log) }], end }
+W.swterm = (el, o = {}, solve = () => {}) => {
+  const L = world(o), names = o.r, S = {}, buf = {}, log = [], done = o.goals.map(() => false); let cur = names[0], won = false, hist = [], hp = -1; for (const n of names) { S[n] = E.session(L, n); S[n].mode = 'priv'; buf[n] = []; }
+  el.innerHTML = `<div class="game sw-g sw-term"><div class="sw-goals"><h5>À faire</h5><ol>${o.goals.map(g => `<li>${g.t}</li>`).join('')}</ol>${o.try ? `<h5>Commandes utiles</h5><div class="sw-try">${o.try.map((c, i) => `<button type="button" data-c="${i}">${esc(c)}</button>`).join('')}</div>` : ''}</div><div class="sw-tt">${names.length > 1 ? `<div class="sw-tn" role="tablist">${names.map(n => `<button type="button" role="tab" data-t="${n}">${n}</button>`).join('')}</div>` : ''}<div class="sw-scr" role="log" tabindex="0" aria-label="Sortie du terminal"></div><label class="sw-inp"><span></span><input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Commande"></label></div><div class="gfb" aria-live="polite"></div></div>`;
+  const scr = $(el, '.sw-scr'), inp = $(el, 'input');
+  const draw = () => { scr.innerHTML = buf[cur].map(([c, t]) => `<div class="${c || ''}">${esc(t) || '&nbsp;'}</div>`).join(''); scr.scrollTop = scr.scrollHeight; $(el, '.sw-inp span').textContent = E.prompt(S[cur]); el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === cur)); };
+  const put = (n, t) => { for (const l of String(t).split('\n')) buf[n].push([E.classify(l), l]); if (buf[n].length > 500) buf[n].splice(0, buf[n].length - 500); };
+  const check = () => { o.goals.forEach((g, i) => { if (!done[i]) { try { done[i] = !!g.c(L, E.api, log); } catch (e) { done[i] = false; } } }); el.querySelectorAll('.sw-goals li').forEach((li, i) => li.classList.toggle('done', done[i])); if (done.every(Boolean) && !won) { won = true; fb(el, true, '<b>Bien joué.</b> ' + (o.end || '')); solve(); } };
+  const run = l => { buf[cur].push(['sw-c', E.prompt(S[cur]) + l]); const r = E.exec(S[cur], l) || {}; if (r.out) put(cur, r.out); log.push({ r: cur, cmd: l.trim(), out: r.out || '' }); for (const n of names) { const x = L.R[n].out.splice(0); if (x.length) put(n, x.join('\n')); } draw(); check(); };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); const v = inp.value; inp.value = ''; if (v.trim()) { hist.push(v); hp = -1; } run(v); }
+    else if (e.key === 'Tab' && inp.value) { e.preventDefault(); const c = E.complete(S[cur], inp.value); if (c) inp.value = c; } else if (e.key === '?') { e.preventDefault(); buf[cur].push(['sw-c', E.prompt(S[cur]) + inp.value + '?']); put(cur, E.help(S[cur], inp.value)); draw(); }
+    else if (e.key === 'ArrowUp' && hist.length) { e.preventDefault(); hp = hp < 0 ? hist.length - 1 : Math.max(0, hp - 1); inp.value = hist[hp]; } else if (e.key !== 'Shift') e.stopPropagation();
+  });
+  el.addEventListener('click', e => { const t = e.target.closest('[data-t]'), c = e.target.closest('[data-c]'); if (t) { cur = t.dataset.t; draw(); inp.focus({ preventScroll: true }); } else if (c) { inp.value = o.try[+c.dataset.c]; inp.focus({ preventScroll: true }); } });
+  draw(); check(); fb(el, true, o.intro || 'Tape les commandes, ou clique une suggestion puis Entrée. « ? » affiche l\'aide.');
+};
+NS.saw = (cmd, re, r) => (L, A, log) => log.some(x => cmd.test(x.cmd) && (!r || x.r === r) && (!re || re.test(x.out)));
+
+// ---------------------------------------------------------------- swread : trouver l'information dans une vraie sortie
+// opts : { lab, solved?, run?, r: ['X'], cmd, from?, rounds: [{ q, re, w }] }
+W.swread = (el, o = {}, solve = () => {}) => {
+  const L = world(o); let t = NS.show(L, o.r[0], o.cmd).split('\n'); if (o.from) { const i = t.findIndex(l => o.from.test(l)); if (i > 0) t = t.slice(i); } while (t.length && !t[t.length - 1].trim()) t.pop(); const pr = `${o.r[0]}# ${o.cmd}`;
+  rounds(el, o.rounds, (b, r, done) => {
+    b.innerHTML = `<p class="pickq">${r.q}</p><div class="sw-g sw-out"><div class="sw-c">${esc(pr)}</div>${t.map((l, i) => !l.trim() ? '<div>&nbsp;</div>' : /^-+$/.test(l) || (/^[A-Z() -]+$/.test(l.trim()) && !/\d/.test(l)) ? `<div>${esc(l)}</div>` : `<button type="button" data-i="${i}">${esc(l)}</button>`).join('')}</div>`;
+    b.addEventListener('click', e => { const x = e.target.closest('[data-i]'); if (!x || b.dataset.lock) return; b.dataset.lock = 1; const good = r.re.test(t[+x.dataset.i]); b.querySelectorAll('[data-i]').forEach(z => { z.disabled = true; if (r.re.test(t[+z.dataset.i])) z.classList.add('right'); }); if (!good) x.classList.add('wrong'); done(good, r.w); });
+  }, solve, o.intro || 'Clique la ligne qui répond à la question. Fais défiler vers la droite pour voir toutes les colonnes.');
+};
+
+// ---------------------------------------------------------------- swboot : l'arrivée d'un routeur, étape par étape
+W.swboot = (el, o = {}, solve = () => {}) => {
+  const N = { val: [150, 52, 'Validator'], mgr: [345, 52, 'Manager'], ctl: [540, 52, 'Controllers'], edge: [195, 226, 'Nouveau routeur'], site: [500, 226, 'Routeur du siège'] };
+  const ST = [['val', 'Le routeur ne connaît qu\'une adresse : celle du <b>Validator</b>. Ils s\'authentifient par certificat.'], ['mgr', 'Le Validator a donné l\'adresse du <b>Manager</b>. Le routeur y monte une connexion DTLS et reçoit sa configuration.'], ['ctl', 'Puis les <b>Controllers</b>. La session <b>OMP</b> démarre : le routeur annonce ses TLOC et ses réseaux, et reçoit ceux des autres. La connexion au Validator, elle, est refermée.'], ['site', 'Il connaît maintenant la TLOC du siège et sa clé de chiffrement : il monte un tunnel <b>IPsec</b> en direct, surveillé par BFD. Aucun contrôleur sur ce chemin.']];
+  const NO = { mgr: ['Trop tôt : il ne connaît pas encore l\'adresse du Manager. Qui la lui donnera ?'], ctl: ['Pas encore. Il lui manque l\'adresse des Controllers, ou sa configuration.'], site: ['Impossible pour l\'instant : il ne connaît ni la TLOC du siège, ni sa clé. Ces informations viennent d\'OMP.'], val: ['C\'est déjà fait, et cette connexion ne sert qu\'à l\'entrée.'] }; let i = 0;
+  el.innerHTML = '<div class="game sw-g sw-boot"><svg viewBox="0 0 690 280" role="group" aria-label="Composants de l\'overlay"></svg><ol class="sw-bs"></ol><div class="gfb" aria-live="polite"></div></div>'; const svg = $(el, 'svg');
+  const draw = () => {
+    const ln = (a, b, c) => `<line x1="${N[a][0]}" y1="${N[a][1]}" x2="${N[b][0]}" y2="${N[b][1]}" class="${c}"/>`; let s = ''; ST.slice(0, i).forEach(([k], j) => { s += ln('edge', k, k === 'site' ? 'data' : k === 'val' && i > 2 ? 'old' : 'ctl'); void j; }); s += ln('site', 'ctl', 'ctl dim') + ln('site', 'mgr', 'ctl dim');
+    for (const [k, [x, y, t]] of Object.entries(N)) { const act = k !== 'edge'; s += `<g class="nd ${k === 'edge' ? 'me' : ''} ${ST.slice(0, i).some(z => z[0] === k) ? 'ok' : ''}" ${act ? `data-n="${k}" tabindex="0" role="button" aria-label="Contacter ${t}"` : ''}><rect x="${x - 82}" y="${y - 25}" width="164" height="50" rx="11"/><text x="${x}" y="${y + 5}">${t}</text></g>`; } svg.innerHTML = s; $(el, '.sw-bs').innerHTML = ST.slice(0, i).map(z => `<li>${z[1]}</li>`).join('');
+  };
+  keys(svg, '[data-n]', g => { if (i >= ST.length) return; const k = g.dataset.n; if (k !== ST[i][0]) { fb(el, false, NO[k][0]); return; } i++; draw(); const n = svg.querySelector(`[data-n="${k}"]`); if (n) n.focus({ preventScroll: true }); if (i === ST.length) { fb(el, true, '<b>Il est dans l\'overlay.</b> Trois contacts pour le contrôle, puis des tunnels directs pour les données.'); solve(); } else fb(el, true, `Étape ${i} sur ${ST.length}. À qui parle-t-il ensuite ?`); }); draw(); fb(el, true, 'Le routeur vient de démarrer. Clique le premier équipement qu\'il contacte.');
+};
+
+// ---------------------------------------------------------------- swtloc : atelier de tunnels
+// Même règle que le simulateur : restrict, encapsulation, private ou public color, NAT
+const NATS = [['', 'aucun NAT'], ['full-cone', 'full cone'], ['port-restricted', 'port-restricted cone'], ['symmetric', 'symmetric']], TC = ['biz-internet', 'public-internet', 'private1', 'mpls'];
+function tunnel(a, b) { if ((a.r || b.r) && a.c !== b.c) return ['absent', 'restrict']; if (a.e !== b.e) return ['absent', 'encap']; const pv = NS.isPriv(a.c) && NS.isPriv(b.c); if (pv && (a.n || b.n)) return ['down', 'priv']; const S = [a.n, b.n].filter(x => x === 'symmetric').length; if (S === 2 || (S && [a.n, b.n].includes('port-restricted'))) return ['down', 'nat']; return ['up', pv ? 'privé' : 'public']; }
+W.swtloc = (el, o = {}, solve = () => {}) => {
+  const T = [{ t: 'Un tunnel <b>up</b> entre deux colors différentes', ok: (a, b, r) => r[0] === 'up' && a.c !== b.c }, { t: 'Un tunnel <b>absent</b> à cause de <code>restrict</code>', ok: (a, b, r) => r[1] === 'restrict' }, { t: 'Un tunnel <b>down</b> à cause des types de NAT', ok: (a, b, r) => r[1] === 'nat' }, { t: 'Un tunnel <b>down</b> parce que deux private colors visent une adresse cachée par un NAT', ok: (a, b, r) => r[1] === 'priv' }], got = T.map(() => false); let won = false; const X = [{ c: 'biz-internet', r: false, e: 'ipsec', n: '' }, { c: 'biz-internet', r: false, e: 'ipsec', n: '' }];
+  const box = (i, t) => `<fieldset><legend>${t}</legend><label>Color<select data-k="${i}c">${TC.map(c => `<option>${c}</option>`).join('')}</select></label><label>NAT devant ce routeur<select data-k="${i}n">${NATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label><label>Encapsulation<select data-k="${i}e"><option>ipsec</option><option>gre</option></select></label><label class="ck"><input type="checkbox" data-k="${i}r">restrict</label></fieldset>`;
+  el.innerHTML = `<div class="game sw-g sw-atl"><div class="sw-atr">${box(0, 'Boutique')}<div class="sw-res" role="status"></div>${box(1, 'Entrepôt')}</div><ul class="sw-tg"></ul><div class="gfb" aria-live="polite"></div></div>`;
+  const TX = { restrict: 'Les colors diffèrent et l\'une des deux TLOC porte <code>restrict</code> : le tunnel n\'est même pas tenté. Aucune ligne dans <code>show sdwan bfd sessions</code>.', encap: 'Pas d\'encapsulation commune : aucun tunnel tenté.', priv: 'Deux private colors : chacun vise l\'adresse <b>privée</b> de l\'autre. Avec un NAT au milieu, elle n\'est pas joignable. La session existe, et reste down.', nat: 'Un NAT symétrique change de port pour chaque destination. L\'autre côté filtre trop pour s\'en accommoder : la session reste down.', 'privé': 'Deux private colors sans NAT : le tunnel se monte entre les adresses <b>privées</b>.', public: 'Au moins une public color : le tunnel se monte entre les adresses <b>publiques</b>, apprises grâce au Validator.' };
+  const draw = () => { const r = tunnel(X[0], X[1]), q = $(el, '.sw-res'); q.className = 'sw-res ' + r[0]; q.innerHTML = `<span aria-hidden="true"></span><b>${r[0] === 'absent' ? 'aucune session' : 'BFD ' + r[0]}</b>`; T.forEach((t, i) => { if (t.ok(X[0], X[1], r)) got[i] = true; }); $(el, '.sw-tg').innerHTML = T.map((t, i) => `<li class="${got[i] ? 'done' : ''}">${t.t}</li>`).join(''); const all = got.every(Boolean); fb(el, r[0] === 'up', TX[r[1]] + (all ? ' <b>Les quatre situations sont trouvées.</b>' : '')); if (all && !won) { won = true; solve(); } };
+  el.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; X[+k[0]][k[1]] = k[1] === 'r' ? e.target.checked : e.target.value; draw(); }); draw();
+};
+
+// ---------------------------------------------------------------- swomp : quelle route OMP l'emporte ?
+// candidats : { via, up, pref, tpref, origin, src } — règle : résolue, preference, TLOC preference, origine
+const ORI = ['connected', 'static', 'bgp', 'ospf'], RANK = ['connected', 'static', 'bgp', 'eigrp', 'ospf'];
+const better = (a, b) => (b.up - a.up) || (b.pref - a.pref) || (b.tpref - a.tpref) || (RANK.indexOf(a.origin) - RANK.indexOf(b.origin)); void ORI;
+W.swomp = (el, o = {}, solve = () => {}) => rounds(el, o.rounds, (b, r, done) => {
+  const best = r.c.map((x, i) => i).sort((i, j) => better(r.c[i], r.c[j]))[0]; b.innerHTML = `<p class="pickq">Vers <code>${r.p}</code> : ${r.q || 'quelle route est installée ?'}</p><div class="sw-g sw-omp">${r.c.map((x, i) => `<button type="button" class="opt" data-i="${i}"><b>${x.via}</b><dl><div><dt>Tunnel (BFD)</dt><dd>${x.up ? 'up' : 'down'}</dd></div><div><dt>Preference OMP</dt><dd>${x.pref}</dd></div><div><dt>TLOC preference</dt><dd>${x.tpref}</dd></div><div><dt>Origine</dt><dd>${x.origin}</dd></div></dl></button>`).join('')}</div>`;
+  b.addEventListener('click', e => { const x = e.target.closest('[data-i]'); if (!x || b.dataset.lock) return; b.dataset.lock = 1; const i = +x.dataset.i; b.querySelectorAll('[data-i]').forEach(z => { z.disabled = true; if (+z.dataset.i === best) z.classList.add('right'); }); if (i !== best) x.classList.add('wrong'); done(i === best, r.w); });
+}, solve, 'Compare dans l\'ordre : tunnel up, preference OMP, TLOC preference, origine.');
+
+// ---------------------------------------------------------------- swsla : la SLA en direct
+W.swsla = (el, o = {}, solve = () => {}) => {
+  const V = { loss: 0, lat: 40, loss2: 0, strict: false }, seen = new Set(), GO = { pref: 'La voix sort par le MPLS, sa couleur préférée', sla: 'Le MPLS est hors SLA, la voix passe par Internet', none: 'Plus aucun lien conforme, la voix passe quand même', drop: 'Plus aucun lien conforme et « strict » : la voix est jetée' }; let won = false;
+  const rg = (k, l, m, u) => `<label>${l} : <b data-o="${k}"></b> ${u}<input type="range" data-k="${k}" min="0" max="${m}" step="${k === 'lat' ? 10 : .5}" value="${V[k]}"></label>`;
+  el.innerHTML = `<div class="game sw-g sw-sla"><div class="sw-sc2">${rg('loss', 'MPLS, pertes', 5, '%')}${rg('lat', 'MPLS, latence', 300, 'ms')}${rg('loss2', 'Internet, pertes', 5, '%')}<label class="ck"><input type="checkbox" data-k="strict">strict</label></div><svg viewBox="0 0 640 200" role="img" aria-label="Chemin choisi pour la voix"></svg><ul class="sw-tg"></ul><div class="gfb" aria-live="polite"></div></div>`;
+  const draw = () => {
+    const m = V.loss <= 1 && V.lat <= 150, n = V.loss2 <= 1, k = m ? 'pref' : n ? 'sla' : V.strict ? 'drop' : 'none', use = k === 'pref' ? ['m'] : k === 'sla' ? ['i'] : k === 'none' ? ['m', 'i'] : []; seen.add(k); const p = (id, y, c, t, ok) => `<path d="M118 100 Q320 ${y} 522 100" class="p ${c} ${use.includes(id) ? 'use' : ''}"/><text x="320" y="${y > 100 ? y - 22 : y + 32}" class="${ok ? 'ok' : 'ko'}">${t} · ${ok ? 'conforme' : 'hors SLA'}</text>`;
+    $(el, 'svg').innerHTML = p('m', 4, 'mpls', 'MPLS', m) + p('i', 196, 'inet', 'Internet', n) + `<rect x="24" y="76" width="98" height="48" rx="10"/><text x="73" y="105">Boutique</text><rect x="518" y="76" width="98" height="48" rx="10"/><text x="567" y="105">Siège</text>`; for (const q of ['loss', 'lat', 'loss2']) $(el, `[data-o="${q}"]`).textContent = String(V[q]).replace('.', ',');
+    $(el, '.sw-tg').innerHTML = Object.entries(GO).map(([i, t]) => `<li class="${seen.has(i) ? 'done' : ''}">${t}</li>`).join(''); const all = seen.size === 4; fb(el, k !== 'drop', { pref: 'Les deux conditions sont remplies : le tunnel MPLS tient la SLA, et c\'est la <b>preferred color</b>.', sla: 'La preferred color ne tient plus la SLA. Le routeur prend un autre tunnel qui la tient. Aucune route n\'a changé.', none: 'Aucun tunnel ne tient la SLA. Sans « strict », le trafic garde les chemins de la table de routage.', drop: 'Avec <b>strict</b>, mieux vaut rien que mal : les paquets sont jetés. À réserver aux flux qui l\'exigent.' }[k] + (all ? ' <b>Tu as vu les quatre cas.</b>' : '')); if (all && !won) { won = true; solve(); }
+  };
+  el.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; V[k] = k === 'strict' ? e.target.checked : +e.target.value; draw(); }); draw();
+};
+
+// ---------------------------------------------------------------- swmesh : quels tunnels restent ?
+const PT = { S: [320, 42, 'Siège'], T: [110, 110, 'Stade'], B: [205, 226, 'Boutique'], E: [440, 226, 'Entrepôt'], A: [532, 110, 'Agence'] };
+W.swmesh = (el, o = {}, solve = () => {}) => rounds(el, o.rounds, (b, r, done) => {
+  const ks = r.n, P = []; ks.forEach((x, i) => ks.slice(i + 1).forEach(y => P.push([x, y]))); const keep = P.map(([x, y]) => r.hub ? x === r.hub || y === r.hub : r.reg ? r.reg.some(g => g.includes(x) && g.includes(y)) : true), on = P.map(() => false);
+  b.innerHTML = `<p class="pickq">${r.q}</p><div class="sw-g sw-msh"><svg viewBox="0 0 640 272" role="group" aria-label="Liens possibles entre les sites"></svg><button type="button" class="btn">Vérifier</button></div>`; const svg = $(b, 'svg');
+  const draw = end => { svg.innerHTML = P.map(([x, y], i) => { const [a, c] = PT[x], [d, e] = PT[y], k = end ? (keep[i] ? (on[i] ? 'good' : 'miss') : on[i] ? 'bad' : 'off') : on[i] ? 'on' : 'off'; return `<g data-p="${i}" class="${k}" ${end ? '' : `tabindex="0" role="button" aria-pressed="${on[i]}"`} aria-label="${PT[x][2]} – ${PT[y][2]}"><line x1="${a}" y1="${c}" x2="${d}" y2="${e}" class="hit"/><line x1="${a}" y1="${c}" x2="${d}" y2="${e}" class="ln"/></g>`; }).join('') + ks.map(k => `<g class="st"><rect x="${PT[k][0] - 52}" y="${PT[k][1] - 20}" width="104" height="40" rx="10"/><text x="${PT[k][0]}" y="${PT[k][1] + 5}">${PT[k][2]}</text></g>`).join(''); }; draw();
+  keys(svg, '[data-p]', g => { if (b.dataset.lock) return; const i = +g.dataset.p; on[i] = !on[i]; draw(); const n = svg.querySelector(`[data-p="${i}"]`); if (n) n.focus({ preventScroll: true }); }); $(b, '.btn').addEventListener('click', e => { if (b.dataset.lock) return; b.dataset.lock = 1; e.target.disabled = true; draw(true); done(keep.every((k, i) => k === on[i]), r.w); });
+}, solve, 'Clique les liens où un tunnel direct subsiste, puis vérifie.');
+
+// ---------------------------------------------------------------- swscale : combien de tunnels ?
+W.swscale = (el, o = {}, solve = () => {}) => {
+  const V = { n: 4, c: 2, m: 'mesh', r: false }, seen = {}; let won = false; const LIM = 100;
+  el.innerHTML = `<div class="game sw-g sw-scl"><div class="sw-sc2"><label>Sites (un routeur chacun) : <b data-o="n"></b><input type="range" data-k="n" min="3" max="200" value="4"></label><label>Liens par site : <b data-o="c"></b><input type="range" data-k="c" min="1" max="3" value="2"></label><label class="ck"><input type="checkbox" data-k="r">restrict sur toutes les colors</label><div class="sw-md" role="group" aria-label="Topologie"><button type="button" data-m="mesh">Maillage complet</button><button type="button" data-m="hub">Hub-and-spoke</button></div></div><div class="sw-num"><div><b data-o="t"></b><span>tunnels dans tout l'overlay</span></div><div><b data-o="e"></b><span>sessions BFD sur un routeur de site</span></div><div><b data-o="h"></b><span>sessions BFD au siège</span></div></div><div class="sw-bar"><i></i></div><div class="gfb" aria-live="polite"></div></div>`;
+  const draw = () => { const k = V.r ? V.c : V.c * V.c, e = V.m === 'mesh' ? (V.n - 1) * k : k, h = (V.n - 1) * k, t = V.m === 'mesh' ? V.n * (V.n - 1) / 2 * k : (V.n - 1) * k, f = x => x.toLocaleString('fr-FR'); for (const [i, v] of [['n', V.n], ['c', V.c], ['t', f(t)], ['e', f(e)], ['h', f(h)]]) $(el, `[data-o="${i}"]`).textContent = v; el.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === V.m)); const p = Math.min(100, e / LIM * 100), br = $(el, '.sw-bar'); br.className = 'sw-bar ' + (e > LIM ? 'ko' : ''); $(el, '.sw-bar i').style.width = p + '%'; if (V.m === 'mesh' && e > LIM) seen.a = 1; if (V.m === 'hub' && V.n >= 50) seen.b = 1; const ok = seen.a && seen.b; fb(el, e <= LIM, (V.m === 'mesh' ? (e > LIM ? `Chaque petit routeur de site devrait tenir <b>${f(e)}</b> tunnels, au-delà du petit modèle pris ici en exemple (${LIM}).` : 'Le maillage complet est confortable à cette taille.') : `Un routeur de site ne garde que <b>${e}</b> session${e > 1 ? 's' : ''}. Le siège, lui, porte tout : c'est lui qu'il faut dimensionner.`) + (ok ? ' <b>Tu as vu les deux extrêmes.</b>' : ' Trouve un maillage trop grand pour un petit routeur, puis passe en hub-and-spoke avec au moins 50 sites.')); if (ok && !won) { won = true; solve(); } };
+  el.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; V[k] = k === 'r' ? e.target.checked : +e.target.value; draw(); }); el.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { V.m = b.dataset.m; draw(); } }); draw();
+};
+})(typeof window !== 'undefined' ? window : globalThis);
