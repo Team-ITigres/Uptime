@@ -200,7 +200,7 @@ function iosExec(S, line) {
   const L = S.L; line = String(line == null ? '' : line);
   if (S.pending) { const f = S.pending; S.pending = null; const r = wrap(S, f(line.trim())); if (!L.boot) X.compute(L); return r; }
   if (!L.boot) X.advance(L, SPEND); const pl = place(S); if (pl === 'sby') return { out: line.trim() ? `${STBY}\n(simulateur) Les deux châssis forment un seul équipement : travaille dans l'onglet de l'actif, ${DV(S).mem[DV(S).act].ch}.` : '' };
-  const d0 = DV(S); if (!L.boot && L.t < d0.down) return { out: line.trim() ? '(simulateur) L\'équipement redémarre. Patiente quelques secondes, puis recommence.' : '' }; if (pl === 'rec') { if (S.mode === 'exec') S.mode = 'priv'; if (!/^\s*(sh|do sh|en|ex|end|reload)/i.test(line) && line.trim()) return { out: '% Configuration is not allowed in recovery mode. Restore the StackWise Virtual link first.' }; }
+  const d0 = DV(S); if (!L.boot && L.t < d0.down) return { out: line.trim() ? '(simulateur) L\'équipement redémarre. Patiente quelques secondes, puis recommence.' : '' }; if (pl === 'rec') { if (S.mode === 'exec') S.mode = 'priv'; if (!/^\s*(sh|do sh|en|ex|end|reload)/i.test(line) && line.trim()) return { out: '(simulateur) Châssis en mode de récupération : ne modifie pas sa configuration. Rétablis d\'abord le lien StackWise Virtual.' }; }
   S.pl = iosPrompt(S).length; const cut = /^\s*(do\s+)?sh/i.test(line) ? line.split('|') : [line], [cmd, ...ps] = cut; let t = tokenize(cmd); if (!t.length || t[0][0] === '!') return { out: '' }; const mode = S.mode;
   if (isCfg(mode) && t[0].toLowerCase() === 'do' && t.length > 1) { const sv = [S.mode, S.ifs, S.x]; S.mode = 'priv'; const r = iosExec(S, line.replace(/^\s*do\s+/i, '')); if (S.mode === 'priv') [S.mode, S.ifs, S.x] = sv; if (r.out) r.out = r.out.replace(/^ *\^/m, m => ' '.repeat(iosPrompt(S).length - (DV(S).host.length + 1) + 3) + m); return r; }
   let neg = false, off = 0; if (t[0].toLowerCase() === 'no' && isCfg(mode)) { neg = true; t = t.slice(1); off = 1; if (!t.length) return { out: INC }; }
@@ -251,7 +251,7 @@ const exec = (S, l) => S.kind === 'ios' ? iosExec(S, l) : hostExec(S, String(l |
 function complete(S, l) { if (S.kind === 'ios') return iosComplete(S, l); const t = tokenize(l); if (t.length !== 1 || /\s$/.test(l)) return null; const o = HCMD.filter(x => x.startsWith(t[0])); return o.length === 1 ? o[0] + ' ' : null; }
 const help = (S, l) => S.kind === 'ios' ? iosHelp(S, l) : '';
 function classify(t) {
-  if (/^\*\w{3} \d+ [\d:.]+: %(DUAL_ACTIVE|REDUNDANCY-3|LINK-3|OSPF-5-ADJCHG.*DOWN)/.test(t)) return 'err'; if (/^\*\w{3} \d+ [\d:.]+: %/.test(t)) return 'chg'; if (/^\(simulateur\)/.test(t)) return 'sys';
+  if (/^\*\w{3} \d+ [\d:.]+: %(NIF_MGR-6-DAD|REDUNDANCY-3|LINK-3|OSPF-5-ADJCHG.*DOWN)/.test(t)) return 'err'; if (/^\*\w{3} \d+ [\d:.]+: %/.test(t)) return 'chg'; if (/^\(simulateur\)/.test(t)) return 'sys';
   if (/^!+$|^Success rate is 100 percent|, 0% packet loss/.test(t)) return 'okk'; if (/^\.+$|^Success rate is 0 percent|100% packet loss|^% /.test(t)) return 'err'; return null;
 }
 
