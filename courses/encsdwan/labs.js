@@ -202,7 +202,7 @@ G.LABS = [
     { t: 'Listes SPOKES (200,300,400), ENTREPOT (400), METIER (10,20) et CAISSES (20) créées', c: L => { const l = L.st.mgr.lists, eq = (a, b) => !!a && a.slice().sort().join() === b; return eq(l.site.SPOKES, '200,300,400') && eq(l.site.ENTREPOT, '400') && eq(l.vpn.METIER, '10,20') && eq(l.vpn.CAISSES, '20'); } },
     { t: 'Une politique centralisée est active sur les deux Controllers', c: (L, A) => !!A.active(L) && hubActive(L) },
     { t: 'Plus aucun tunnel direct entre le stade, la boutique et l\'entrepôt', c: (L, A) => noDirect(L, A) },
-    { t: 'Chaque site garde ses deux tunnels vers le siège', c: (L, A) => ['STADE-E1', 'BOUT-E1', 'ENTREPOT-E1'].every(n => A.bfd(L, n, 'SIEGE-E1') === 2) },
+    { t: 'Politique active, chaque site garde ses deux tunnels vers le siège', c: (L, A) => hubActive(L) && ['STADE-E1', 'BOUT-E1', 'ENTREPOT-E1'].every(n => A.bfd(L, n, 'SIEGE-E1') === 2) },
     { t: 'La boutique joint le stade en VPN 10 en passant par SIEGE-E1', c: L => { const r = NS.both(L, 'BOUT-E1', 'STADE-E1', 10, '10.3.10.10', '10.2.10.10'); return r.ok && r.x.hops.join() === 'BOUT-E1,SIEGE-E1,STADE-E1'; } },
     { t: 'L\'entrepôt joint les caisses du siège, mais ne reçoit aucune route de la VPN 10', c: L => NS.both(L, 'ENTREPOT-E1', 'SIEGE-E1', 20, '10.4.20.10', '10.1.20.10').ok && !L.c.routes['ENTREPOT-E1'].some(r => r.vpn === 10) },
   ],
