@@ -2,6 +2,12 @@
 
 Ce fichier suffit pour reprendre le travail sans aucun historique de conversation. Il est tenu à jour à chaque étape.
 
+> **État au 23/12/2026, 19 h 30 UTC : la certification ENCOR est terminée.** 14 cours publiés, relus par un second
+> agent et republiés ; simulateurs alignés ; examen blanc en ligne avec une banque de 300 questions relue.
+> Suite : parcours BTS SIO SISR, **en attente des réponses de Matteo** aux questions de `tools/bts/SISR.md` (g)
+> (39 ou 33 cours, public visé, guide labo, portfolio, pilote de 3 cours, option SLAM). Tant qu'il n'a pas répondu,
+> l'orchestrateur ne lance rien et répond « en attente des réponses de Matteo ».
+
 ## Mission (consigne de Matteo, 23/12/2026)
 1. Finir entièrement la certification CCNP Enterprise ENCOR 350-401 : les 14 cours de `tools/certif/ENCOR.md`, puis
    l'examen blanc dans l'application.
@@ -70,17 +76,17 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 ## Ensuite
 - [x] Moteur de l'examen blanc publié (`ed6304e`, `app/exam.js`, `app/views/exam.js`, format dans `tools/certif/EXAMEN.md`).
 - [x] Banque de 300 questions publiée et relue par 3 agents indépendants (20 questions corrigées, 0 supprimée, aucune bonne réponse fausse).
-- [ ] À corriger dans `courses/encqos` (signalé par le relecteur, source Cisco Live BRKENT-2731) : le cours enseigne Tc = Bc / CIR sans dire que les shapers IOS XE ignorent Bc et Be (`story.js` lignes ~293, 314, 325, 326, 334, 542 ; `games.js` ~151). Vérifier le fait, puis nuancer le cours et republier avec `accept.sh`.
+- [x] Corrigé dans `courses/encqos` (signalé par le relecteur, source Cisco Live BRKENT-2731) : le cours enseigne Tc = Bc / CIR sans dire que les shapers IOS XE ignorent Bc et Be (`story.js` lignes ~293, 314, 325, 326, 334, 542 ; `games.js` ~151). Vérifier le fait, puis nuancer le cours et republier avec `accept.sh`.
 - (historique) Banque de questions : 4 agents lancés le 23/12 selon `tools/certif/BANQUE.md` (cibles : infra 90, sec 60, arch 45, virt 30, assur 30, auto 45). Au retour : `node tools/certif/check-exam.js certif/encor/q-<xdom>.js` doit afficher `EXAMEN OK`, puis commit et push de `certif/`. Faire ensuite relire la banque par un agent (exactitude).
 - [ ] (ancien point, détail) Examen blanc ENCOR dans l'application (emplacement prévu dans `app/views/certs.js`) : banque de questions
       originales par domaine (au moins 40 par domaine, en français, termes Cisco en anglais, explication de chaque
       proposition), tirage pondéré 15/10/30/10/20/15, chronomètre de 120 minutes, bilan par domaine avec renvoi vers
       les cours. Un agent pour l'application, des agents pour la banque de questions (fichier de données à part).
-- [ ] Relecture croisée des 14 cours (brief `tools/certif/REVUE-COURS.md`) : 12 relus et republiés le 23/12
+- [x] Relecture croisée des 14 cours (brief `tools/certif/REVUE-COURS.md`) : 12 relus et republiés le 23/12
       (encl2, encigp, encbgp, encsvc, encmcast, encvirt, encassur, encaaa, encdesign, encsda, encsdwan, encqos).
       Reste : (encsec, encprog), agent lancé le 23/12. Au retour : `bash tools/certif/accept.sh <id> "<id> : relecture
       (exactitude et couverture du programme)"`.
-- [ ] Écarts de simulateur après relecture (agent « Écarts de simulateur ENCOR » lancé le 23/12) : PFS et modes en
+- [x] Écarts de simulateur après relecture (agent « Écarts de simulateur ENCOR » lancé le 23/12) : PFS et modes en
       IKEv2 dans `encvirt`, `local` puis `group tacacs+` dans `encaaa`, pair OMP en Staging dans `encsdwan`. Au retour :
       `accept.sh` sur les trois cours.
 - Source de sorties IOS XE réelles lisible par les agents : dépôt GitHub public `CiscoTestAutomation/genieparser`.
