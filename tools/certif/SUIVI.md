@@ -47,7 +47,7 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 (≤ 15 lignes) plus les points incertains. »
 
 ## État des cours (source de vérité : `catalog.js`, un cours publié y est en `status: 'ready'`)
-- [ ] `encdesign` (1.1) — agent lancé le 23/12
+- [x] `encdesign` (1.1) — publié. À relire : formats `show power`, `show redundancy switchover history`, `show stackwise-virtual`, messages `%DUAL_ACTIVE` ; erreur du recovery mode inventée ; ratios 20:1 et 4:1 non sourcés.
 - [x] `encl2` (3.1) — publié. À relire : affichages LACP `(s)`, textes `PVSTSIM_FAIL` et `CANNOT_BUNDLE2` non confirmés par la doc Cisco ; durée annoncée 600 min ; jeu « réserve LACP » rogné à 390 px.
 - [x] `encigp` (3.2.a, 3.2.b) — publié. À relire : `traffic share count`, motif `PEER-TERMINATION`, `show ospfv3 database`, coût d'un résumé OSPF (plus petit composant, RFC 1583) non vérifiés.
 - [x] `encbgp` (3.2.c, 3.2.d) — publié `70c5ab3`. À relire : libellés `best-path-reason` et texte de `debug ip policy` non confirmés par la doc Cisco.
