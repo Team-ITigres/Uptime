@@ -21,6 +21,22 @@ U.catalog = {
     { id: 'p3', n: 3, name: 'Le cloud et le datacenter', when: 'Mois 9 à 10', goal: 'Concevoir, sécuriser, relier et coder une infra cloud.', cert: { name: 'AWS SAA', full: 'AWS Certified Solutions Architect – Associate' } },
     { id: 'p4', n: 4, name: 'Le rôle de responsable', when: 'Mois 11 à 12', goal: 'Piloter les services, les projets, le budget, la conformité, la continuité et une équipe d\'infra.', cert: { name: 'ITIL 5', full: 'ITIL (Version 5) Foundation' } },
   ],
+  // Certifications : sections à part du parcours « responsable d'infra ». Un cours de certification porte
+  // track (la certification) et xdom (le domaine de l'examen), sans phase : il ne compte pas dans le parcours.
+  tracks: [
+    { id: 'encor', name: 'CCNP Enterprise', exam: 'ENCOR 350-401', vendor: 'Cisco', version: 'v1.2', minutes: 120, hue: 200,
+      desc: 'L\'examen central du CCNP Enterprise : architecture, virtualisation, infrastructure, assurance, sécurité et automatisation.',
+      note: 'Préparation indépendante, écrite à partir du programme officiel de l\'examen. Uptime n\'est pas affilié à Cisco.',
+      needs: ['netsvc', 'l2', 'ospf', 'ipv6', 'vpn', 'bgp', 'qos', 'vxlan', 'ha', 'auto'],
+      domains: [
+        { id: 'arch', n: '1.0', name: 'Architecture', weight: 15 },
+        { id: 'virt', n: '2.0', name: 'Virtualization', weight: 10 },
+        { id: 'infra', n: '3.0', name: 'Infrastructure', weight: 30 },
+        { id: 'assur', n: '4.0', name: 'Network Assurance', weight: 10 },
+        { id: 'sec', n: '5.0', name: 'Security', weight: 20 },
+        { id: 'auto', n: '6.0', name: 'Automation and Artificial Intelligence', weight: 15 },
+      ] },
+  ],
   courses: [
     // ---- Phase 0 : le socle réseau et système
     { id: 'netsvc', dom: 'reseau', phase: 'p0', title: 'DNS, DHCP et NTP', sub: 'Les services qui font tout tomber quand ils tombent.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
@@ -78,6 +94,21 @@ U.catalog = {
     { id: 'compliance', dom: 'pilotage', phase: 'p4', title: 'Conformité', sub: 'NIS2, ISO 27001 et RGPD en pratique.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'bcp', dom: 'pilotage', phase: 'p4', title: 'Continuité d\'activité', sub: 'PCA/PRA, analyse d\'impact et exercices de crise.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
     { id: 'lead', dom: 'pilotage', phase: 'p4', title: 'Piloter une équipe', sub: 'Équipe, prestataires et reporting à la direction.', status: 'ready', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    // ---- Certification ENCOR 350-401 (track 'encor'), dans l'ordre conseillé
+    { id: 'encdesign', dom: 'reseau', track: 'encor', xdom: 'arch', title: 'Concevoir un réseau d\'entreprise', sub: 'Modèles 2-tier, 3-tier, fabric et cloud ; redondance, FHRP et SSO.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encl2', dom: 'reseau', track: 'encor', xdom: 'infra', title: 'Commutation : dépanner au niveau CCNP', sub: 'Trunks 802.1q, EtherChannel, RSTP, MST, root guard et BPDU guard.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encigp', dom: 'reseau', track: 'encor', xdom: 'infra', title: 'EIGRP et OSPF avancé', sub: 'Comparer EIGRP et OSPF ; OSPFv2 et v3 multi-aires, summarization et filtrage.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encbgp', dom: 'reseau', track: 'encor', xdom: 'infra', title: 'eBGP et policy-based routing', sub: 'Voisinage eBGP, algorithme du meilleur chemin et routage par politique.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encsvc', dom: 'reseau', track: 'encor', xdom: 'infra', title: 'Services IP : NTP, PTP, NAT, HSRP, VRRP', sub: 'Le temps, la traduction d\'adresses et la redondance du premier saut.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encmcast', dom: 'reseau', track: 'encor', xdom: 'infra', title: 'Multicast', sub: 'RPF check, IGMP v2 et v3, PIM sparse mode, SSM, bidir et MSDP.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encvirt', dom: 'reseau', track: 'encor', xdom: 'virt', title: 'Virtualisation, VRF et tunnels', sub: 'Hyperviseurs, commutation virtuelle, VRF, tunnels GRE et IPsec.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encsda', dom: 'reseau', track: 'encor', xdom: 'arch', title: 'SD-Access, LISP et VXLAN', sub: 'La fabric de campus : plans de contrôle et de données, cohabitation avec l\'existant.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encsdwan', dom: 'reseau', track: 'encor', xdom: 'arch', title: 'Catalyst SD-WAN', sub: 'Les contrôleurs, les plans de contrôle et de données, avantages et limites.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encqos', dom: 'reseau', track: 'encor', xdom: 'arch', title: 'Lire une configuration QoS', sub: 'Interpréter classification, marquage, files, shaping et policing.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encassur', dom: 'reseau', track: 'encor', xdom: 'assur', title: 'Assurance réseau', sub: 'Debugs, SNMP, syslog, Flexible NetFlow, SPAN, RSPAN, ERSPAN et IP SLA.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encaaa', dom: 'reseau', track: 'encor', xdom: 'sec', title: 'Sécuriser les équipements : AAA, ACL, CoPP', sub: 'Lignes, comptes locaux, AAA, listes de contrôle d\'accès et protection du plan de contrôle.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encsec', dom: 'reseau', track: 'encor', xdom: 'sec', title: 'Architecture de sécurité', sub: 'Threat defense, endpoint, pare-feu nouvelle génération, TrustSec, MACsec et sécurité des API REST.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
+    { id: 'encprog', dom: 'reseau', track: 'encor', xdom: 'auto', title: 'Programmabilité et Catalyst Center', sub: 'Python, JSON, YANG, NETCONF, RESTCONF, EEM, API de Catalyst Center et de SD-WAN Manager.', status: 'soon', files: ['course.css', 'sim.js', 'console.js', 'engine.js', 'labs.js', 'games.js', 'story.js'] },
   ],
 };
 })(typeof window !== 'undefined' ? window : globalThis);
