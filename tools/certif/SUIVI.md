@@ -57,7 +57,7 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 - [ ] `encsda` (1.3, 2.3)
 - [ ] `encsdwan` (1.2)
 - [x] `encqos` (1.4) — publié. À relire : seuils WRED par défaut, Bc par défaut, politiques AutoQoS, attributs NBAR2, libellés de refus approchés ; durée annoncée 625 min.
-- [ ] `encassur` (4.1 à 4.4)
+- [x] `encassur` (4.1 à 4.4) — publié. À relire : textes d'erreur SPAN et FNF, `%RTT-3-IPSLATHRESHOLD`, `show snmp group`, `show flow interface`, MTU ERSPAN 1464, symbole `&` du ping.
 - [ ] `encaaa` (5.1, 5.2)
 - [ ] `encsec` (5.3, 5.4)
 - [ ] `encprog` (4.5, 4.6, 6.1 à 6.7)
