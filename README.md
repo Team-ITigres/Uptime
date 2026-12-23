@@ -2,3 +2,6 @@ Ceci est la liste de tous les points à améliorer pour toi, continue dans ta m�
 
 - Une fois les cours pour le parcours BTS fini, fais la certif cisco CCIE
 
+- Une fois la certif CCIE finie, fais la CISSP
+
+- Une fois la certif CISSP finie, fais la OSCP
