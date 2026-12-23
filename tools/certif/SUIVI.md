@@ -68,14 +68,17 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 - [ ] `encprog` (4.5, 4.6, 6.1 à 6.7)
 
 ## Ensuite
-- [ ] Examen blanc ENCOR dans l'application (emplacement prévu dans `app/views/certs.js`) : banque de questions
+- [x] Moteur de l'examen blanc publié (`ed6304e`, `app/exam.js`, `app/views/exam.js`, format dans `tools/certif/EXAMEN.md`).
+- [ ] Banque de questions : 4 agents lancés le 23/12 selon `tools/certif/BANQUE.md` (cibles : infra 90, sec 60, arch 45, virt 30, assur 30, auto 45). Au retour : `node tools/certif/check-exam.js certif/encor/q-<xdom>.js` doit afficher `EXAMEN OK`, puis commit et push de `certif/`. Faire ensuite relire la banque par un agent (exactitude).
+- [ ] (ancien point, détail) Examen blanc ENCOR dans l'application (emplacement prévu dans `app/views/certs.js`) : banque de questions
       originales par domaine (au moins 40 par domaine, en français, termes Cisco en anglais, explication de chaque
       proposition), tirage pondéré 15/10/30/10/20/15, chronomètre de 120 minutes, bilan par domaine avec renvoi vers
       les cours. Un agent pour l'application, des agents pour la banque de questions (fichier de données à part).
 - [ ] Relecture croisée : un agent vérifie que chaque point du programme de `ENCOR.md` est couvert par un cours.
 - [ ] Mettre à jour la note Obsidian `/home/matteo/brain/Projets/Projet - Uptime.md` puis resynchroniser (commande dans
       `/home/matteo/brain/CLAUDE.md`).
-- [ ] Plan du parcours BTS SIO SISR (voir « Mission », point 2).
+- [x] Plan du parcours BTS SIO SISR : `tools/bts/SISR.md` (39 cours `bts*` + 3 modules d'épreuve ; épreuves renumérotées E5, E6, E7 depuis la session 2025). **Dix questions ouvertes en fin de plan, posées à Matteo le 23/12 : ne pas lancer les cours BTS sans ses réponses.**
+- Le « F5 qui perd l'état d'une mission » signalé par deux agents est un artefact de test (`addInitScript` réécrit le `localStorage` à chaque chargement) : amorcer avec `page.evaluate`. À confirmer une fois par un test propre.
 
 ## Fait
 - 23/12 : catalogue (`tracks`, 14 cours), plan et brief (`8a16ea3`) ; section « Certifications » de l'application (`7baf252`).
