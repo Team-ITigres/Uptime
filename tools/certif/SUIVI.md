@@ -58,7 +58,8 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 - [x] `encsvc` (3.3.a à 3.3.c) — publié. À relire : formats `show vrrp brief`, `show ip nat statistics`, ordre des `ntp access-group`, effet de `fhrp version vrrp v3` ; largeur mobile non testée.
 - [x] `encmcast` (3.3.d) — publié. À relire : formats de `show ip mroute`, `show ip msdp`, `show ip mfib` écrits de mémoire ; rejet d'une SA sans `originator-id` ; flux gardé sur l'arbre partagé si le RPF source échoue.
 - [x] `encvirt` (2.1, 2.2) — publié. À relire : textes exacts (`show vrf detail`, « Tunnel linestate evaluation down », debugs IKE), proposition IKEv2 par défaut, transform-sets de modes différents.
-- [ ] `encsda` (1.3, 2.3)
+- [x] `encsda` (1.3, 2.3) — publié. À relire : colonnes de `show nve vni` et `show wireless fabric summary` écrites de mémoire ; « LISP Pub/Sub depuis 17.6 » non sourcé.
+- [ ] À vérifier dans l'application : état d'une mission perdu après F5 en pleine mission (signalé par l'agent encsda, vu aussi sur encmcast ; quitter puis rouvrir le restaure).
 - [ ] `encsdwan` (1.2)
 - [x] `encqos` (1.4) — publié. À relire : seuils WRED par défaut, Bc par défaut, politiques AutoQoS, attributs NBAR2, libellés de refus approchés ; durée annoncée 625 min.
 - [x] `encassur` (4.1 à 4.4) — publié. À relire : textes d'erreur SPAN et FNF, `%RTT-3-IPSLATHRESHOLD`, `show snmp group`, `show flow interface`, MTU ERSPAN 1464, symbole `&` du ping.
