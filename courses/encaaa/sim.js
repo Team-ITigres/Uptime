@@ -319,7 +319,8 @@ function askGroup(L, d, g, q) {
 
 // ================================================================ connexion : authentification puis autorisation du shell
 const pwOk = (sec, pw) => !!sec && sec.pw === pw;
-function localAuth(d, user, pw) { const u = d.users[user]; return u ? (u.sec ? (pwOk(u.sec, pw) ? 'PASS' : 'FAIL') : pw === '' ? 'PASS' : 'FAIL') : 'FAIL'; }
+// base locale : un nom absent rend ERROR (méthode suivante), un mauvais secret rend FAIL (arrêt)
+function localAuth(d, user, pw) { const u = d.users[user]; return u ? (u.sec ? (pwOk(u.sec, pw) ? 'PASS' : 'FAIL') : pw === '' ? 'PASS' : 'FAIL') : 'ERROR'; }
 // méthodes de connexion en vigueur sur une ligne : [{ m, g }], et le nom de la liste
 function loginMethods(d, l, kind) {
   if (!d.aaa.nm) return { n: null, ms: l.login === 'none' ? [{ m: 'none' }] : l.login === 'local' ? [{ m: 'local' }] : [{ m: 'line' }] };
