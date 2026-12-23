@@ -129,7 +129,7 @@ W.xvline = (el, o = {}, solve = () => {}) => rounds(el, o.rounds, (b, r, done) =
 W.xvike = (el, o = {}, solve = () => {}) => {
   const st = { g: '14', k: 'derby-2027', id: '203.0.113.6', t: 'aes', f: '1' }; let won = false; const seen = new Set();
   const F = [['g', 'proposal · group', [['14', '14'], ['20', '20']]], ['id', 'profile · match identity', [['203.0.113.6', '203.0.113.6'], ['203.0.113.2', '203.0.113.2']]], ['k', 'keyring · pre-shared-key', [['derby-2027', 'derby-2027'], ['Derby-2027', 'Derby-2027']]], ['t', 'transform-set', [['aes', 'esp-aes 256 + sha256'], ['gcm', 'esp-gcm 256']]], ['f', 'ACL de l\'opérateur', [['1', 'UDP 500 seul'], ['2', 'UDP 500 + ESP']]]];
-  const ST = [['init', 'IKE_SA_INIT', 'algorithmes'], ['auth', 'IKE_AUTH', 'identité et clé'], ['child', 'Association ESP', 'transform-set, PFS'], ['data', 'Données', 'ESP circule']];
+  const ST = [['init', 'IKE_SA_INIT', 'algorithmes'], ['auth', 'IKE_AUTH', 'identité et clé'], ['child', 'Association ESP', 'transform-set'], ['data', 'Données', 'ESP circule']];
   const L = solved(labOf('encvirt-6'));
   el.innerHTML = `<div class="game xv xv-ikeg"><div class="xv-bench"><div class="xv-card"><h5>SIEGE (à toi)</h5>${F.map(([k, t, v]) => seg('ike-' + k, t, v)).join('')}</div><div><div class="xv-card"><h5>STADE (bien configuré)</h5><pre class="cfgx">proposal   aes-gcm-256, sha384, group 20
 adresse    203.0.113.2
