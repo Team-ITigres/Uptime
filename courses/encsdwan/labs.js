@@ -215,7 +215,7 @@ G.LABS = [
   world: world(['SIEGE-E1', 'STADE-E1', 'BOUT-E1'], { 'SIEGE-E1': { x: DEF }, 'BOUT-E1': { perf: { mpls: { loss: 3 } } } }, { ctlManaged: true, templates: TPL, lists: LISTS, policies: [{ ...HUB, active: true }] }),
   objectives: [
     { t: 'SLA class VOIX : 1 % de pertes, 150 ms, 30 ms', c: L => { const s = L.st.mgr.sla.VOIX; return !!s && +s.loss === 1 && +s.latency === 150 && +s.jitter === 30; } },
-    { t: 'Le stade et la boutique ont reçu la règle : TELEPHONIE, SLA VOIX, preferred-color mpls', c: L => ['STADE-E1', 'BOUT-E1'].every(n => { const k = L.c.omp[n][0], r = k && NS.aarRule(L.st.ctl[k].cfg, +NS.leaf(L.st.edges[n].cfg.system, 'site-id'), 10, { app: 'rtp-audio' }); return !!r && !!r.sla && r.sla.name === 'VOIX' && r.color === 'mpls'; }) },
+    { t: 'Le stade et la boutique ont reçu la règle : TELEPHONIE, SLA VOIX, preferred-color mpls', c: L => ['STADE-E1', 'BOUT-E1'].every(n => { const k = L.c.omp[n][0], r = k && !L.c.ctl[n].staging && NS.aarRule(L.st.ctl[k].cfg, +NS.leaf(L.st.edges[n].cfg.system, 'site-id'), 10, { app: 'rtp-audio' }); return !!r && !!r.sla && r.sla.name === 'VOIX' && r.color === 'mpls'; }) },
     { t: 'Au stade, la voix vers le siège sort par le MPLS', c: L => usedPath(L, 'STADE-E1', '10.1.10.10', 'rtp-audio').join() === 'mpls' },
     { t: 'À la boutique, la voix évite le MPLS et sort par biz-internet', c: L => usedPath(L, 'BOUT-E1', '10.1.10.10', 'rtp-audio').join() === 'biz-internet' },
     { t: 'Le trafic web de la boutique reste réparti sur les deux liens, avec la règle voix en place', c: L => usedPath(L, 'BOUT-E1', '10.1.10.10', 'ssl').length === 2 && usedPath(L, 'BOUT-E1', '10.1.10.10', 'rtp-audio').length === 1 },

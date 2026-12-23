@@ -273,12 +273,14 @@ const perf = (a, b) => { const x = a.l.perf || {}, y = b.l.perf || {}; return { 
 const edgesOf = L => Object.values(L.st.edges);
 function compute(L) {
   const C = { ctl: {}, omp: {}, tl: {}, known: {}, bfd: {}, routes: {}, rib: {}, orig: {} }, E = edgesOf(L); L.c = C;
-  for (const e of E) { const c = C.ctl[e.name] = control(L, e), off = ((e.cfg.sdwan || {}).omp || {}).hasOwnProperty('shutdown'); C.omp[e.name] = off || c.staging ? [] : CTLS.filter(k => c.conns.some(x => x.id === k && x.state === 'up')); C.tl[e.name] = c.T.filter(t => t.up && Object.keys(t.encs).length && C.omp[e.name].length && (t.noctl || (t.ctl || []).length)); }
+  for (const e of E) { const c = C.ctl[e.name] = control(L, e), off = ((e.cfg.sdwan || {}).omp || {}).hasOwnProperty('shutdown'); C.omp[e.name] = off ? [] : CTLS.filter(k => c.conns.some(x => x.id === k && x.state === 'up')); C.tl[e.name] = c.T.filter(t => !c.staging && t.up && Object.keys(t.encs).length && C.omp[e.name].length && (t.noctl || (t.ctl || []).length)); }
+  // Staging : la session OMP monte, mais aucune route, TLOC ni politique ne circule. xch : Controllers avec qui l'échange a lieu
+  const xch = n => C.ctl[n].staging ? [] : C.omp[n];
   const by = {}; for (const e of E) for (const t of C.tl[e.name]) by[`${t.sys}|${t.color}`] = t;
   // TLOC reçues par chaque routeur, après la politique de sortie de chaque Controller
   for (const e of E) {
     const me = C.ctl[e.name].T[0], site = me ? me.site : 0, K = C.known[e.name] = {};
-    for (const k of C.omp[e.name]) { const P = L.st.ctl[k].cfg, po = applied(P, site, 'control-policy').map(x => x.split(' ')).find(x => x[1] === 'out'); for (const o of E) { if (o === e || !C.omp[o.name].includes(k)) continue; for (const t of C.tl[o.name]) { if (t.site === site) continue; const pi = applied(P, t.site, 'control-policy').map(x => x.split(' ')).find(x => x[1] === 'in'); let a = { pref: (t.encs.ipsec || t.encs.gre).pref }; for (const p of [pi, po]) if (p && a) { const r = ctlPolicy(P, p[0], 'tloc', t); a = r && { ...a, ...r }; } if (a) (K[`${t.sys}|${t.color}`] ||= { t, pref: a.pref, from: [] }).from.push(k); } } }
+    for (const k of xch(e.name)) { const P = L.st.ctl[k].cfg, po = applied(P, site, 'control-policy').map(x => x.split(' ')).find(x => x[1] === 'out'); for (const o of E) { if (o === e || !xch(o.name).includes(k)) continue; for (const t of C.tl[o.name]) { if (t.site === site) continue; const pi = applied(P, t.site, 'control-policy').map(x => x.split(' ')).find(x => x[1] === 'in'); let a = { pref: (t.encs.ipsec || t.encs.gre).pref }; for (const p of [pi, po]) if (p && a) { const r = ctlPolicy(P, p[0], 'tloc', t); a = r && { ...a, ...r }; } if (a) (K[`${t.sys}|${t.color}`] ||= { t, pref: a.pref, from: [] }).from.push(k); } } }
   }
   // Sessions BFD : une par couple de TLOC de sites différents
   for (const e of E) {
@@ -291,9 +293,9 @@ function compute(L) {
   for (const e of E) { const o = C.orig[e.name] = []; for (const v of vrfs(e)) { const ad = advOf(e, v); if (ad.includes('connected')) for (const n of connected(e, v)) o.push({ vpn: +v, p: n.p, len: n.len, proto: 'connected' }); if (ad.includes('static')) for (const s of statics(e, v)) o.push({ vpn: +v, p: s.p, len: s.len, proto: 'static' }); } }
   for (const e of E) {
     const me = C.ctl[e.name].T[0], site = me ? me.site : 0, R = C.routes[e.name] = [], mine = vrfs(e).map(Number); let id = 0;
-    for (const k of C.omp[e.name]) {
+    for (const k of xch(e.name)) {
       const P = L.st.ctl[k].cfg, po = applied(P, site, 'control-policy').map(x => x.split(' ')).find(x => x[1] === 'out'), lim = +(leaf(P.omp, 'send-path-limit') || 4), got = [];
-      for (const o of E) { if (o === e || !C.omp[o.name].includes(k)) continue; const os = (C.ctl[o.name].T[0] || {}).site; if (os === site) continue; const pi = applied(P, os, 'control-policy').map(x => x.split(' ')).find(x => x[1] === 'in');
+      for (const o of E) { if (o === e || !xch(o.name).includes(k)) continue; const os = (C.ctl[o.name].T[0] || {}).site; if (os === site) continue; const pi = applied(P, os, 'control-policy').map(x => x.split(' ')).find(x => x[1] === 'in');
         for (const r of C.orig[o.name]) { if (!mine.includes(r.vpn) || !vpnAllowed(P, site, r.vpn) || !vpnAllowed(P, os, r.vpn)) continue; let a = { pref: 0 }; for (const p of [pi, po]) if (p && a) { const x = ctlPolicy(P, p[0], 'route', { ...r, site: os }); a = x && { ...a, ...x }; } if (!a) continue; const hops = a.tl || C.tl[o.name].map(t => ({ sys: t.sys, color: t.color, encap: t.encs.ipsec ? 'ipsec' : 'gre' })); for (const h of hops) got.push({ ...r, from: CTRL[k].sys, k, sys: h.sys, color: h.color, encap: h.encap || 'ipsec', pref: a.pref, origin: leaf(o.cfg.system, 'system-ip'), osite: os }); } }
       const seen = {}; got.sort((x, y) => x.vpn - y.vpn || x.p - y.p || x.len - y.len || y.pref - x.pref || ip2n(x.sys) - ip2n(y.sys) || x.color.localeCompare(y.color)); for (const x of got) { const q = `${x.vpn}|${x.p}|${x.len}`; seen[q] = (seen[q] || 0) + 1; if (seen[q] <= lim) R.push({ ...x, id: ++id, label: 1001 + [10, 20, 30].indexOf(x.vpn) + 1 }); }
     }
