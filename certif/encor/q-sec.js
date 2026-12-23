@@ -1,0 +1,92 @@
+/* Banque de l'examen blanc ENCOR — 5.0 Security. Format et règles : tools/certif/EXAMEN.md. Questions originales. */
+(function (G) {
+'use strict';
+const B = G.UPTIME_EXAM = G.UPTIME_EXAM || {}; B.encor = B.encor || {};
+B.encor.sec = [
+  { id: 'sec-001', pt: '5.1.a', see: 'encaaa',
+    q: "Des comptes nominatifs existent sur R1, mais une connexion distante ne demande qu'un mot de passe, sans nom d'utilisateur. AAA n'est pas activé. Quelle commande corrige cela ?",
+    code: ["username ines privilege 15 secret 9 $9$...", "username paul privilege 1 secret 9 $9$...", "!", "line vty 0 4", " password 7 0822455D0A16", " login", " transport input ssh telnet"],
+    o: [
+      { t: "`login local` sur les lignes vty", ok: 1, why: "`login` seul vérifie le mot de passe de la ligne. `login local` utilise la base des commandes `username`." },
+      { t: "`no login` sur les lignes vty", why: "Ce serait pire : la ligne n'exigerait plus aucune authentification." },
+      { t: "`privilege level 15` sur les lignes vty", why: "Cette commande donne un niveau de privilège à la ligne. Elle ne change pas la méthode d'authentification." },
+      { t: "`service password-encryption` en global", why: "Elle masque les mots de passe en clair dans la configuration (type 7), sans demander de nom d'utilisateur." },
+    ] },
+  { id: 'sec-002', pt: '5.1.a', see: 'encaaa',
+    q: "Un audit demande que le mot de passe du compte local `ops` résiste au mieux à une attaque hors ligne si la configuration fuit. Quelle commande choisir ?",
+    o: [
+      { t: "`username ops password Aur0ra-2026`, avec `service password-encryption`", why: "Le type 7 obtenu est réversible : des outils publics le décodent immédiatement." },
+      { t: "`username ops privilege 1 password Aur0ra-2026`", why: "Le mot de passe est gardé en clair (type 0). Le niveau de privilège ne le protège pas." },
+      { t: "`enable algorithm-type sha256 secret Aur0ra-2026`", why: "Le hachage est solide, mais cette commande protège le mode privilégié, pas le compte `ops`." },
+      { t: "`username ops algorithm-type scrypt secret Aur0ra-2026`", ok: 1, why: "scrypt (type 9) est un hachage à sens unique, volontairement coûteux en calcul et en mémoire : chaque essai de l'attaquant prend du temps." },
+    ] },
+  { id: 'sec-003', pt: '5.1.b', see: 'encaaa',
+    q: "Paul se connecte à R1 avec le mot de passe de son compte local. Le serveur TACACS+ est joignable et refuse ce mot de passe. Que se passe-t-il ?",
+    code: ["aaa new-model", "aaa authentication login default group tacacs+ local", "username paul secret 9 $9$..."],
+    o: [
+      { t: "R1 essaie ensuite la base locale et accepte Paul", why: "La méthode suivante ne sert que si la précédente ne répond pas. Un refus est une réponse." },
+      { t: "R1 refuse la connexion sans consulter la base locale", ok: 1, why: "Un refus du serveur est définitif. `local` prend le relais seulement si aucun serveur TACACS+ ne répond." },
+      { t: "R1 accepte Paul, mais avec le niveau de privilège 1", why: "L'authentification a échoué : il n'y a pas de session, donc pas de niveau de privilège à attribuer." },
+      { t: "R1 demande le mot de passe enable à la place", why: "Il faudrait que la méthode `enable` figure dans la liste. Et elle ne serait pas essayée après un refus." },
+    ] },
+  { id: 'sec-004', pt: '5.1.b', see: 'encaaa', pick: 2,
+    q: "Aurora veut autoriser ou refuser chaque commande saisie par ses administrateurs réseau. Quelles caractéristiques font de TACACS+ un bon choix face à RADIUS ?",
+    o: [
+      { t: "Il utilise UDP, plus rapide pour les commandes", why: "TACACS+ utilise TCP, port 49. C'est RADIUS qui utilise UDP." },
+      { t: "Il ne chiffre que le mot de passe, donc reste léger", why: "C'est une description de RADIUS. TACACS+ protège tout le corps du message." },
+      { t: "Il sépare authentification, autorisation et accounting", ok: 1, why: "Les trois fonctions sont indépendantes : le routeur peut demander une autorisation pour chaque commande après la connexion." },
+      { t: "Il est requis pour authentifier des postes en 802.1X", why: "802.1X s'appuie sur RADIUS, qui transporte EAP. TACACS+ sert à l'administration des équipements." },
+      { t: "Il masque tout le corps du message, commandes comprises", ok: 1, why: "Le contenu entier est protégé, pas seulement le mot de passe. Un observateur ne lit pas les commandes envoyées au serveur." },
+    ] },
+  { id: 'sec-005', pt: '5.2.a', see: 'encaaa',
+    q: "Les postes du VLAN 10 doivent aussi interroger le serveur DNS 10.2.0.53 en UDP. L'ACL est appliquée en entrée de l'interface Vlan10. Quelle ligne ajouter ?",
+    code: ["ip access-list extended POSTES", " 10 permit tcp 10.1.10.0 0.0.0.255 host 10.2.0.80 eq 443", " 20 deny ip 10.1.10.0 0.0.0.255 10.2.0.0 0.0.255.255", " 30 permit ip any any"],
+    o: [
+      { t: "`permit udp 10.1.10.0 0.0.0.255 host 10.2.0.53 eq 53`", why: "Sans numéro, la ligne s'ajoute à la fin : la ligne 20 a déjà refusé le paquet." },
+      { t: "`40 permit udp 10.1.10.0 0.0.0.255 host 10.2.0.53 eq 53`", why: "La première correspondance l'emporte : la ligne 20 refuse le paquet avant que la ligne 40 soit lue." },
+      { t: "`15 permit udp 10.1.10.0 0.0.0.255 host 10.2.0.53 eq 53`", ok: 1, why: "Placée avant le `deny` de la ligne 20, elle est évaluée en premier et laisse passer les requêtes DNS." },
+      { t: "`15 permit udp host 10.2.0.53 eq 53 10.1.10.0 0.0.0.255`", why: "Source et destination sont inversées : cette ligne décrit les réponses du serveur, qui n'entrent pas par Vlan10." },
+    ] },
+  { id: 'sec-006', pt: '5.2.b', see: 'encaaa',
+    q: "La supervision signale des pertes sur les pings envoyés à R1. Les pings vers les serveurs situés derrière R1 n'ont aucune perte. Quelle est l'explication ?",
+    code: ["R1# show policy-map control-plane", " Control Plane", "  Service-policy input: PROTEGE-CPU", "    Class-map: ICMP (match-all)", "      police:", "          cir 32000 bps, bc 1500 bytes", "        conformed 5120 packets, 501760 bytes; actions:", "          transmit", "        exceeded 1875 packets, 183750 bytes; actions:", "          drop"],
+    o: [
+      { t: "CoPP limite l'ICMP destiné à R1 lui-même, pas le trafic en transit", ok: 1, why: "La politique du control plane ne traite que ce qui monte au CPU. Le trafic qui traverse R1 est commuté sans passer par elle." },
+      { t: "CoPP limite tout l'ICMP qui traverse R1, serveurs compris", why: "Dans ce cas, les pings vers les serveurs perdraient aussi des paquets." },
+      { t: "Une ACL d'interface rejette une partie des pings vers R1", why: "Une ACL laisse passer ou bloque : elle ne perd pas une partie d'un même flux. Les compteurs `exceeded` montrent un policer." },
+      { t: "R1 est saturé, donc son interface supprime des paquets au hasard", why: "Une interface saturée toucherait aussi le trafic vers les serveurs, qui passe par R1." },
+    ] },
+  { id: 'sec-007', pt: '5.3', see: 'encsec',
+    q: "Un script de sauvegarde lit la configuration d'un contrôleur par son API REST. Quelle pratique protège le mieux cet accès ?",
+    o: [
+      { t: "HTTP avec un identifiant et un mot de passe encodés en Base64", why: "Base64 est un encodage, pas un chiffrement : quiconque écoute le réseau relit le mot de passe." },
+      { t: "HTTPS avec une clé d'API permanente placée dans l'URL", why: "Les URL sont gardées dans des journaux et des historiques, et une clé permanente reste valable après une fuite." },
+      { t: "HTTPS avec le compte administrateur utilisé par toute l'équipe", why: "Le transport est chiffré, mais le script a trop de droits et ses actions ne sont pas attribuables." },
+      { t: "HTTPS avec un jeton de courte durée et un compte en lecture seule", ok: 1, why: "Le transport est chiffré, le jeton volé expire vite et le compte ne peut rien modifier : c'est le principe du moindre privilège." },
+    ] },
+  { id: 'sec-008', pt: '5.4.b', see: 'encsec',
+    q: "Un fichier jugé sain a été ouvert lundi sur douze postes. Mercredi, il est reconnu comme malveillant. Quelle capacité d'une solution d'endpoint security permet de retrouver et de bloquer ce fichier sur les postes touchés ?",
+    o: [
+      { t: "Le filtrage d'URL sur la passerelle web", why: "Il bloque l'accès à des sites. Il ne sait pas quels postes ont déjà exécuté le fichier." },
+      { t: "La posture vérifiée à la connexion au réseau", why: "La posture contrôle l'état du poste (antivirus, correctifs) à son arrivée, pas l'historique des fichiers." },
+      { t: "L'analyse rétrospective de l'activité des fichiers", ok: 1, why: "L'agent garde la trace des fichiers vus. Quand le verdict change, la solution retrouve les postes concernés et met le fichier en quarantaine." },
+      { t: "L'analyse par signatures au moment du téléchargement", why: "Elle a eu lieu lundi, avec un verdict sain. Seule, elle ne revient pas sur sa décision." },
+    ] },
+  { id: 'sec-009', pt: '5.4.c', see: 'encsec',
+    q: "Aurora veut bloquer une application de partage de fichiers qui utilise TCP 443, comme les sites web autorisés. Pourquoi un next-generation firewall est-il nécessaire ?",
+    o: [
+      { t: "Il suit l'état des connexions TCP, contrairement aux anciens pare-feu", why: "Le suivi d'état existe déjà dans un pare-feu stateful classique. Il ne distingue pas deux applications sur le même port." },
+      { t: "Il identifie l'application quel que soit le port utilisé", ok: 1, why: "L'Application Visibility and Control reconnaît l'application par son contenu et son comportement : la règle porte sur elle, pas sur le port." },
+      { t: "Il traduit les adresses internes avant de contrôler le port", why: "Le NAT ne donne aucune information sur l'application, et un pare-feu classique sait déjà le faire." },
+      { t: "Il ferme le port 443 pour toutes les adresses inconnues", why: "Fermer 443 couperait aussi des sites autorisés, et un filtrage par adresse ne demande pas de NGFW." },
+    ] },
+  { id: 'sec-010', pt: '5.4.d', see: 'encsec',
+    q: "Un lien fibre entre deux switches traverse un local partagé. Il faut chiffrer le trafic de tous les VLAN qui y passent, requêtes ARP comprises, sans créer de tunnel IP. Que choisir ?",
+    o: [
+      { t: "TrustSec avec des SGT, qui marquent les trames selon le groupe", why: "Un SGT sert à appliquer une politique par groupe. Un marquage n'est pas un chiffrement." },
+      { t: "IPsec en mode transport, qui protège le contenu des paquets IP", why: "IPsec protège des paquets IP : les requêtes ARP, qui ne sont pas de l'IP, resteraient en clair." },
+      { t: "802.1X, qui authentifie l'équipement raccordé au port", why: "802.1X contrôle l'accès au port. Seul, il ne chiffre pas les trames qui suivent." },
+      { t: "MACsec, qui chiffre les trames Ethernet sur ce lien", ok: 1, why: "MACsec (802.1AE) chiffre et authentifie au Layer 2, de saut en saut : la trame est déchiffrée à l'arrivée sur l'autre switch." },
+    ] },
+];
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -118,6 +118,8 @@ U.loader = {
   // Précharge un cours en arrière-plan (après le premier rendu) ; un échec reste silencieux.
   preload(cid) { const c = U.model.course(cid); if (c && c.status === 'ready' && (c.files || []).length && !state[cid] && queue.indexOf(cid) < 0) { bg[cid] = true; queue.push(cid); pump(); } },
   idle: () => !busy && !queue.length,
+  // Fichier .js hors cours, chargé à la demande (banque de questions d'un examen blanc : app/exam.js)
+  file: url => inject(url),
   // Active la feuille de style du cours affiché et neutralise celles des autres (appelé à chaque changement de vue)
   activate(cid) { cid = cid || null; if (cid === active) return; active = cid; for (const k in sheets) { const m = sheetMedia(k); sheets[k].forEach(l => { if (l.media !== m) l.media = m; }); } },
 };

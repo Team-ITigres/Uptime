@@ -1,0 +1,93 @@
+/* Banque de l'examen blanc ENCOR — 2.0 Virtualization. Format et règles : tools/certif/EXAMEN.md. Questions originales. */
+(function (G) {
+'use strict';
+const B = G.UPTIME_EXAM = G.UPTIME_EXAM || {}; B.encor = B.encor || {};
+B.encor.virt = [
+  { id: 'virt-001', pt: '2.1.a', see: 'encvirt',
+    q: "Une technicienne installe VMware Workstation sur son portable Windows pour monter une maquette. Quelle affirmation décrit cet hyperviseur ?",
+    o: [
+      { t: "C'est un type 1, car il exécute plusieurs machines virtuelles à la fois", why: "Les deux types exécutent plusieurs machines virtuelles. Ce n'est pas ce qui les distingue." },
+      { t: "C'est un type 1, car il s'installe directement sur le matériel", why: "Il est installé sur Windows, pas sur le matériel. ESXi, lui, est un type 1." },
+      { t: "C'est un type 2, car il ne prend en charge que des invités Linux", why: "Un type 2 accepte des systèmes invités variés, Windows compris. Le type ne dépend pas de l'invité." },
+      { t: "C'est un type 2, car il s'appuie sur le système d'exploitation hôte", ok: 1, why: "Un type 2 est une application du système hôte, qui gère le matériel. C'est pratique pour une maquette, moins performant qu'un type 1." },
+    ] },
+  { id: 'virt-002', pt: '2.1.b', see: 'encvirt',
+    q: "Deux applications doivent tourner sur le même serveur physique : l'une exige Windows Server, l'autre un noyau Linux précis. Quelle solution les isole en respectant ces contraintes ?",
+    o: [
+      { t: "Deux machines virtuelles, chacune avec son système invité", ok: 1, why: "Chaque machine virtuelle reçoit du matériel virtuel et démarre son propre noyau : les deux systèmes cohabitent, isolés l'un de l'autre." },
+      { t: "Deux conteneurs lancés par le même moteur sur l'hôte Linux", why: "Les conteneurs partagent le noyau de l'hôte. Un conteneur Windows ne tourne pas sur un noyau Linux." },
+      { t: "Deux VRF configurées sur la carte réseau du serveur", why: "Une VRF sépare des tables de routage, pas des systèmes d'exploitation." },
+      { t: "Deux sous-interfaces 802.1Q reliées à des VLAN distincts", why: "Les VLAN isolent le trafic réseau. Ils ne permettent pas d'exécuter deux noyaux différents." },
+    ] },
+  { id: 'virt-003', pt: '2.1.c', see: 'encvirt',
+    q: "Une nouvelle VM est rattachée au port group « VLAN 30 » d'un vSwitch. Elle joint les autres VM du même port group sur cet hôte, mais pas sa passerelle, hébergée sur le réseau physique. Le port du switch physique relié à l'hôte affiche ceci. Quelle est la cause ?",
+    code: ["SW1# show interfaces GigabitEthernet1/0/10 trunk", "", "Port        Mode         Encapsulation  Status        Native vlan", "Gi1/0/10    on           802.1q         trunking      1", "", "Port        Vlans allowed on trunk", "Gi1/0/10    10,20", "", "Port        Vlans allowed and active in management domain", "Gi1/0/10    10,20"],
+    o: [
+      { t: "Le port physique est en mode access au lieu de trunk", why: "Le statut est `trunking` : le port est bien un trunk." },
+      { t: "Le native VLAN doit être le VLAN 30 pour cette VM", why: "Le vSwitch envoie les trames du port group avec le tag 30. Le native VLAN ne concerne que les trames sans tag." },
+      { t: "Le VLAN 30 n'est pas autorisé sur le trunk", ok: 1, why: "La liste ne contient que 10 et 20 : les trames marquées 30 sont ignorées. `switchport trunk allowed vlan add 30` corrige le problème." },
+      { t: "Le vSwitch bloque le port à cause de spanning tree", why: "Un vSwitch standard ne participe pas à spanning tree, et la sortie ne montre rien de tel." },
+    ] },
+  { id: 'virt-004', pt: '2.2.a', see: 'encvirt',
+    q: "Depuis R1, un administrateur veut tester l'adresse 10.20.0.1 du client A. Le ping échoue. Quelle commande faut-il utiliser ?",
+    code: ["R1# ping 10.20.0.1", "Sending 5, 100-byte ICMP Echos to 10.20.0.1, timeout is 2 seconds:", ".....", "Success rate is 0 percent (0/5)", "", "R1# show ip route vrf CLIENT-A | include 10.20", "O        10.20.0.0/24 [110/2] via 10.0.12.2, 00:41:07, GigabitEthernet0/0/1"],
+    o: [
+      { t: "`ping 10.20.0.1 source GigabitEthernet0/0/1`", why: "Préciser la source ne change pas à lui seul la table consultée : le ping reste dans la table globale, qui n'a pas cette route." },
+      { t: "`ping vrf CLIENT-A 10.20.0.1`", ok: 1, why: "La route n'existe que dans la table de la VRF. Sans le mot-clé `vrf`, IOS XE consulte la table globale." },
+      { t: "`ping 10.20.0.1 repeat 100 timeout 5`", why: "Envoyer plus de paquets ou attendre plus longtemps ne crée pas de route dans la table globale." },
+      { t: "`ping CLIENT-A 10.20.0.1`", why: "Il manque le mot-clé `vrf` : IOS XE ne comprend pas cette syntaxe." },
+    ] },
+  { id: 'virt-005', pt: '2.2.a', see: 'encvirt',
+    q: "Après cette manipulation, le voisin de R1 ne répond plus. Quelle est l'étape suivante ?",
+    code: ["R1(config)# interface GigabitEthernet0/0/1", "R1(config-if)# vrf forwarding CLIENT-A", "% Interface GigabitEthernet0/0/1 IPv4 disabled and address(es) removed due to enabling VRF CLIENT-A"],
+    o: [
+      { t: "Ressaisir `ip address` sur l'interface", ok: 1, why: "Changer la VRF d'une interface retire son adresse IPv4, comme le dit le message. Il faut la configurer de nouveau." },
+      { t: "Saisir `no shutdown` sur l'interface", why: "L'interface n'a pas été arrêtée : c'est l'adresse IPv4 qui a disparu." },
+      { t: "Redémarrer R1 pour appliquer la VRF", why: "La VRF s'applique tout de suite. Un redémarrage ne rendrait pas l'adresse supprimée." },
+      { t: "Saisir `ip routing vrf CLIENT-A`", why: "Cette commande n'existe pas. Le routage est actif dans la VRF dès que sa famille d'adresses est définie." },
+    ] },
+  { id: 'virt-006', pt: '2.2.b', see: 'encvirt',
+    q: "Un tunnel GRE monte, OSPF s'établit dessus, puis le tunnel tombe et le cycle recommence. R1 affiche ce message. Quelle est la cause ?",
+    code: ["%TUN-5-RECURDOWN: Tunnel0 temporarily disabled due to recursive routing"],
+    o: [
+      { t: "La MTU du tunnel est plus grande que celle de l'interface physique", why: "Un écart de MTU provoque de la fragmentation ou des pertes de gros paquets, pas ce message." },
+      { t: "La tunnel key n'est pas la même aux deux extrémités du tunnel", why: "Avec des clés différentes, les paquets reçus sont rejetés : OSPF ne se serait pas établi." },
+      { t: "Les deux extrémités utilisent le même numéro d'interface Tunnel0", why: "Le numéro d'interface est local. Il peut être identique des deux côtés." },
+      { t: "La meilleure route vers la tunnel destination passe par le tunnel", ok: 1, why: "OSPF a annoncé dans le tunnel l'adresse qui sert de tunnel destination. Il faut garder cette adresse joignable par le réseau physique, par exemple en la retirant d'OSPF." },
+    ] },
+  { id: 'virt-007', pt: '2.2.b', see: 'encvirt', pick: 2,
+    q: "Un tunnel GRE sans keepalive affiche `Tunnel0 is up, line protocol is down` sur R1. Quelles causes sont possibles ?",
+    o: [
+      { t: "R1 n'a aucune route vers la tunnel destination", ok: 1, why: "Sans route vers la destination, IOS XE garde le line protocol à down." },
+      { t: "Le tunnel n'est pas encore configuré sur le routeur distant", why: "GRE est sans état. Sans keepalive, R1 ne peut pas savoir que l'autre extrémité manque : son tunnel serait up." },
+      { t: "L'interface utilisée comme tunnel source est down", ok: 1, why: "Le tunnel dépend de sa source : si elle est down ou n'a pas d'adresse, le line protocol tombe." },
+      { t: "Les adresses IP des deux Tunnel0 ne sont pas dans le même sous-réseau", why: "Le trafic aura des problèmes, mais l'état du tunnel sur R1 ne dépend pas de l'adresse distante." },
+      { t: "La commande `ip mtu 1400` est absente de l'interface Tunnel0", why: "Régler la MTU évite la fragmentation. Son absence ne fait pas tomber le tunnel." },
+    ] },
+  { id: 'virt-008', pt: '2.2.b', see: 'encvirt',
+    q: "Un tunnel IPsec entre R1 et R2 est établi, mais les utilisateurs derrière R1 n'obtiennent aucune réponse. Que montre cette sortie ?",
+    code: ["R1# show crypto ipsec sa | include pkts", "    #pkts encaps: 120, #pkts encrypt: 120, #pkts digest: 120", "    #pkts decaps: 0, #pkts decrypt: 0, #pkts verify: 0"],
+    o: [
+      { t: "R1 ne chiffre rien, car son trafic n'atteint pas le tunnel", why: "Le compteur `encaps` est à 120 : le trafic des utilisateurs est bien chiffré par R1." },
+      { t: "R1 reçoit les réponses de R2, mais échoue à les authentifier", why: "Des paquets reçus et rejetés feraient monter des compteurs d'erreurs. Ici rien n'indique que R1 reçoit quoi que ce soit." },
+      { t: "R1 émet du trafic chiffré, mais n'en reçoit pas en retour", ok: 1, why: "120 paquets partent, aucun ne revient. On cherche du côté de R2 : route de retour, trafic qui n'entre pas dans le tunnel, ou filtrage d'ESP en chemin." },
+      { t: "R1 et R2 n'ont pas pu se mettre d'accord sur la phase 1", why: "Si la négociation IKE avait échoué, il n'y aurait pas de SA IPsec et `encaps` resterait à 0." },
+    ] },
+  { id: 'virt-009', pt: '2.3.a', see: 'encsda',
+    q: "Avec LISP, un ITR reçoit un paquet pour un EID absent de son map-cache. Que fait-il pour connaître l'emplacement (RLOC) de cette destination ?",
+    o: [
+      { t: "Il envoie un Map-Register au Map-Server", why: "Le Map-Register est envoyé par un ETR, pour déclarer les EID qu'il dessert." },
+      { t: "Il envoie un Map-Request au Map-Resolver", ok: 1, why: "LISP fonctionne à la demande, un peu comme DNS : l'ITR interroge, reçoit un Map-Reply, puis garde la réponse en cache." },
+      { t: "Il diffuse une requête ARP vers tous les RLOC", why: "LISP remplace justement la diffusion par une base de correspondances que l'on interroge." },
+      { t: "Il attend la prochaine mise à jour envoyée par l'ETR", why: "LISP n'envoie pas toutes les correspondances à l'avance : c'est un modèle pull, pas push." },
+    ] },
+  { id: 'virt-010', pt: '2.3.b', see: 'encsda',
+    q: "Des serveurs envoient des paquets IP de 1500 octets dans un overlay VXLAN. Les trames d'origine n'ont pas de tag 802.1Q et l'underlay est en IPv4. Quelle est la plus petite MTU IP de l'underlay qui évite la fragmentation ?",
+    o: [
+      { t: "1500 octets", why: "Il ne resterait aucune place pour l'encapsulation : le paquet externe dépasserait la MTU." },
+      { t: "1508 octets", why: "8 octets correspondent au seul en-tête VXLAN. Il manque l'UDP, l'IP externe et l'Ethernet interne." },
+      { t: "1524 octets", why: "24 octets correspondent à l'ajout de GRE (IP 20 + GRE 4), pas à celui de VXLAN." },
+      { t: "1550 octets", ok: 1, why: "On ajoute l'Ethernet interne (14), VXLAN (8), UDP (8) et l'IP externe (20), soit 50 octets. En pratique on active souvent les jumbo frames." },
+    ] },
+];
+})(typeof window !== 'undefined' ? window : globalThis);

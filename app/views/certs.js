@@ -10,6 +10,13 @@ const stText = (cid, st) => st === 'run' ? `En cours · ${U.pct(M.courseFrac(cid
 const facts = t => `<div class="u-xfacts"><span class="u-chip">${U.icon('cert')}Examen ${esc(t.exam)}</span><span class="u-chip">Version ${esc(t.version)}</span><span class="u-chip">${U.icon('clock')}${t.minutes} min</span></div>`;
 const prep = (t, size, sw) => { const f = M.trackFrac(t); return U.ring(f, size, sw, '', `<b class="u-num">${Math.round(f * 100)}%</b>`); };
 
+// Accès à l'examen blanc (app/exam.js), s'il existe pour cette certification
+const examCard = t => {
+  if (!U.exam.has(t.id)) return `<div class="u-milestone u-xexam"><span class="u-ms-ic">${U.icon('clock')}</span><div><b>Examen blanc : bientôt</b><span>Un entraînement de ${t.minutes} minutes, réparti entre les domaines comme l'examen.</span></div></div>`;
+  const run = U.exam.running(t.id), h = U.exam.rec(t.id).hist[0];
+  return `<a class="u-milestone u-xexam" href="#exam-${t.id}"><span class="u-ms-ic">${U.icon('clock')}</span><div><b>${run ? 'Examen blanc en cours' : 'Examen blanc'}</b><span>${run ? 'Le chronomètre tourne : reprends où tu en étais.' : 'Des questions réparties entre les domaines comme l\'examen, chronométrées, ou un entraînement par domaine.'}${h && !run ? ` Dernière note : ${U.pct(h.ok / h.n)}.` : ''}</span></div>${U.icon('arrow')}</a>`;
+};
+
 U.views.certs = main => {
   const T = U.catalog.tracks || [];
   main.innerHTML = `<div class="u-page u-road u-xcert">
@@ -47,7 +54,7 @@ U.views.cert = (main, r) => {
     <section class="u-sec" aria-labelledby="xc-h"><div class="u-sech"><h2 id="xc-h">Cours</h2><span class="mut">${done} / ${cs.length} terminés</span></div>
       <p class="mut u-xhint">L'ordre est conseillé : chaque cours jouable s'ouvre librement.</p>
       <ol class="u-labs u-xcourses">${cs.map(courseRow).join('')}</ol>
-      <div class="u-milestone u-xexam"><span class="u-ms-ic">${U.icon('clock')}</span><div><b>Examen blanc : bientôt</b><span>Un entraînement de ${t.minutes} minutes, réparti entre les domaines comme l'examen.</span></div></div></section>
+      ${examCard(t)}</section>
 
     ${needs.length ? `<section class="u-sec" aria-labelledby="xn-h"><div class="u-sech"><h2 id="xn-h">Prérequis</h2><span class="mut">${needsOk} / ${needs.length} terminés</span></div>
       <p class="mut u-xhint">Les cours du parcours sur lesquels cette préparation s'appuie. Rien n'est bloqué si tu connais déjà ces sujets.</p>

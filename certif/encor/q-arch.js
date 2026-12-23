@@ -1,0 +1,91 @@
+/* Banque de l'examen blanc ENCOR — 1.0 Architecture. Format et règles : tools/certif/EXAMEN.md. Questions originales. */
+(function (G) {
+'use strict';
+const B = G.UPTIME_EXAM = G.UPTIME_EXAM || {}; B.encor = B.encor || {};
+B.encor.arch = [
+  { id: 'arch-001', pt: '1.1.a', see: 'encdesign',
+    q: "Aurora ouvre un site d'un seul bâtiment : trois étages, 250 prises, pas d'extension prévue. Le site doit survivre à la panne d'un équipement en amont des switches d'accès, avec le moins de matériel possible. Quel modèle convient ?",
+    o: [
+      { t: "Un modèle 3-tier avec une paire de switches core dédiée", why: "Une couche core séparée se justifie quand il faut relier plusieurs blocs de distribution. Ici il n'y en a qu'un : elle ajoute du matériel sans bénéfice." },
+      { t: "Un modèle 2-tier avec une paire de switches en collapsed core", ok: 1, why: "Le collapsed core réunit core et distribution sur une paire redondante. C'est le choix habituel pour un bâtiment unique de taille modeste." },
+      { t: "Une fabric spine-leaf avec deux spines et une leaf par étage", why: "Le spine-leaf répond au trafic est-ouest massif d'un datacenter. Pour 250 prises utilisateurs, il est surdimensionné." },
+      { t: "Une chaîne de switches d'accès reliés les uns aux autres", why: "Sans paire de distribution, la panne d'un switch de la chaîne isole ou fragilise les étages suivants : l'exigence de redondance n'est pas tenue." },
+    ] },
+  { id: 'arch-002', pt: '1.1.a', see: 'encdesign',
+    q: "Dans un campus 3-tier classique, les liens entre l'accès et la couche supérieure sont en Layer 2. Où place-t-on d'habitude les passerelles des VLAN, les ACL entre VLAN et la summarization des routes ?",
+    o: [
+      { t: "Sur la couche distribution", ok: 1, why: "La distribution est la frontière entre Layer 2 et Layer 3 : passerelles, politique et agrégation des routes s'y trouvent." },
+      { t: "Sur la couche access", why: "L'accès ne porte les passerelles que dans un modèle routed access, où ses uplinks sont en Layer 3. L'énoncé dit le contraire." },
+      { t: "Sur la couche core", why: "Le core doit commuter vite et rester simple : on évite d'y appliquer des politiques et d'y terminer des VLAN." },
+      { t: "Sur les routeurs WAN", why: "Le bloc WAN relie le campus aux autres sites. Le trafic entre VLAN du campus n'a pas à passer par lui." },
+    ] },
+  { id: 'arch-003', pt: '1.1.b', see: 'encdesign',
+    q: "Un switch de distribution modulaire a deux supervisors en mode SSO, mais ni NSF ni NSR ne sont configurés pour OSPF. Le supervisor actif tombe en panne. Que se passe-t-il ?",
+    o: [
+      { t: "Le châssis redémarre entièrement, puis toutes les cartes de ligne se réinitialisent", why: "C'est ce que SSO évite : le supervisor de secours est déjà démarré et synchronisé, les cartes de ligne ne redémarrent pas." },
+      { t: "Les adjacences OSPF sont conservées, car SSO synchronise la base OSPF en permanence", why: "SSO synchronise la configuration et des états comme ceux du Layer 2, pas les sessions des protocoles de routage. C'est le rôle de NSR." },
+      { t: "Les ports restent up, mais les adjacences OSPF tombent et doivent se reformer", ok: 1, why: "SSO garde les liens et l'état Layer 2. Sans NSF (graceful restart) ni NSR, les voisins perdent l'adjacence et le routage doit converger de nouveau." },
+      { t: "Le supervisor de secours attend une commande `redundancy force-switchover`", why: "Cette commande déclenche une bascule volontaire. En cas de panne, la bascule est automatique." },
+    ] },
+  { id: 'arch-004', pt: '1.1.b', see: 'encdesign',
+    q: "Deux switches de distribution, DIST-1 et DIST-2, desservent le VLAN 10. Les switches d'accès sont reliés en Layer 2 aux deux. D'après ces extraits, quel est le défaut de conception ?",
+    code: ["DIST-1# show spanning-tree vlan 10 | include root", "             This bridge is the root", "", "DIST-1# show standby brief", "                     P indicates configured to preempt.", "                     |", "Interface   Grp  Pri P State    Active          Standby         Virtual IP", "Vl10        10   90  P Standby  10.1.10.3       local           10.1.10.1"],
+    o: [
+      { t: "Le groupe HSRP n'a pas de routeur Active, donc le VLAN 10 n'a pas de passerelle", why: "La colonne Active indique 10.1.10.3 : la passerelle existe, c'est DIST-2." },
+      { t: "La priorité HSRP de 90 est invalide, car elle doit dépasser la valeur 100", why: "La priorité va de 0 à 255, et 100 n'est que la valeur par défaut. 90 est valide." },
+      { t: "Preempt doit être retiré, car il empêche DIST-1 de devenir Active", why: "Preempt permet au contraire de reprendre le rôle Active, à condition d'avoir la meilleure priorité." },
+      { t: "Le root STP et le HSRP Active sont sur deux switches différents", ok: 1, why: "Le trafic de l'accès monte vers DIST-1 (root), puis traverse le lien entre distributions pour atteindre la passerelle sur DIST-2. On aligne les deux rôles." },
+    ] },
+  { id: 'arch-005', pt: '1.2.a', see: 'encsdwan', pick: 2,
+    q: "Quelles affirmations décrivent correctement le control plane de Cisco Catalyst SD-WAN ?",
+    o: [
+      { t: "Le SD-WAN Controller diffuse routes, clés et politiques aux WAN Edge avec OMP", ok: 1, why: "OMP (Overlay Management Protocol) transporte entre le Controller et les WAN Edge les routes, les TLOC, les clés IPsec et les politiques." },
+      { t: "Le SD-WAN Manager relaie le trafic des utilisateurs entre les sites distants", why: "Le Manager est le management plane. Le trafic des utilisateurs passe directement d'un WAN Edge à l'autre." },
+      { t: "Les WAN Edge négocient leurs clés IPsec entre eux avec IKEv2", why: "Dans l'overlay SD-WAN, il n'y a pas de négociation IKE entre WAN Edge : les clés sont distribuées par OMP." },
+      { t: "Le SD-WAN Validator authentifie les équipements et les oriente vers les contrôleurs", ok: 1, why: "Le Validator est le premier point de contact : il authentifie, donne l'adresse des Controllers et du Manager, et aide à traverser le NAT." },
+      { t: "Les WAN Edge établissent une session OMP avec chaque autre WAN Edge", why: "Les sessions OMP relient les WAN Edge aux Controllers, jamais les WAN Edge entre eux." },
+    ] },
+  { id: 'arch-006', pt: '1.2.b', see: 'encsdwan',
+    q: "Une agence a deux transports, MPLS et Internet. La voix doit quitter MPLS dès que sa gigue dépasse 30 ms, puis y revenir quand la qualité redevient bonne. Quelle fonction de Catalyst SD-WAN répond à ce besoin ?",
+    o: [
+      { t: "Direct Internet Access avec NAT sur l'interface Internet", why: "DIA fait sortir du trafic vers Internet depuis l'agence. Il ne choisit pas un tunnel selon sa qualité." },
+      { t: "Un TLOC extension entre les deux routeurs de l'agence", why: "Le TLOC extension partage un transport entre deux WAN Edge d'un même site. Il ne mesure pas la gigue." },
+      { t: "Une préférence OMP plus élevée sur le TLOC Internet", why: "Une préférence est fixe : elle enverrait la voix sur Internet en permanence, quelle que soit la qualité de MPLS." },
+      { t: "Application-aware routing avec une SLA class", ok: 1, why: "Les sondes BFD mesurent perte, latence et gigue de chaque tunnel. La politique déplace l'application quand le tunnel ne respecte plus la SLA class." },
+    ] },
+  { id: 'arch-007', pt: '1.3.a', see: 'encsda',
+    q: "Dans une fabric SD-Access, un poste classé dans un Scalable Group envoie un paquet vers un serveur raccordé à un autre edge node. Comment le tag (SGT) parvient-il jusqu'à l'edge node de destination ?",
+    o: [
+      { t: "Dans le Map-Request LISP envoyé au control plane node", why: "LISP sert à trouver l'emplacement d'un endpoint. Il ne transporte pas les paquets de données ni leur SGT." },
+      { t: "Dans l'en-tête VXLAN du paquet encapsulé", ok: 1, why: "SD-Access utilise l'extension Group Policy de VXLAN : l'en-tête porte le VNI (macro-segmentation) et le SGT (micro-segmentation)." },
+      { t: "Dans un attribut RADIUS renvoyé par ISE pour chaque paquet", why: "RADIUS attribue le SGT à la connexion de l'endpoint. Il n'intervient pas paquet par paquet." },
+      { t: "Dans le champ DSCP de l'en-tête IP d'origine", why: "Le DSCP sert à la QoS. Ses 6 bits ne portent pas le SGT, codé sur 16 bits." },
+    ] },
+  { id: 'arch-008', pt: '1.3.b', see: 'encsda',
+    q: "Pendant une migration vers SD-Access, des postes d'un même sous-réseau sont répartis entre la fabric et d'anciens switches d'accès. Ils doivent garder leurs adresses IP et communiquer entre eux. Que faut-il configurer ?",
+    o: [
+      { t: "Un Layer 2 handoff sur un border node", ok: 1, why: "Le Layer 2 handoff relie un VLAN du réseau traditionnel au segment correspondant de la fabric : le même sous-réseau existe des deux côtés." },
+      { t: "Un Layer 3 handoff avec une VRF par réseau virtuel", why: "Le Layer 3 handoff échange des routes avec l'extérieur. Il suppose des sous-réseaux différents de chaque côté." },
+      { t: "Un fusion router entre deux réseaux virtuels", why: "Le fusion router fait communiquer des VRF entre elles ou avec des services partagés. Il n'étend pas un sous-réseau." },
+      { t: "Un second control plane node dans la fabric", why: "Il apporte la redondance de la base LISP, mais ne relie pas les anciens switches à la fabric." },
+    ] },
+  { id: 'arch-009', pt: '1.4', see: 'encqos',
+    q: "Cette politique est appliquée en sortie d'une interface à 100 Mb/s, saturée. La classe VOIX reçoit 30 Mb/s de trafic. Que devient ce trafic ?",
+    code: ["class-map match-any VOIX", " match dscp ef", "!", "policy-map SORTIE-WAN", " class VOIX", "  priority percent 20", " class class-default", "  fair-queue", "!", "interface GigabitEthernet0/0/0", " service-policy output SORTIE-WAN"],
+    o: [
+      { t: "Les 30 Mb/s passent en priorité, car une priority queue n'est jamais limitée", why: "C'est l'erreur classique : en congestion, LLQ est limitée à son débit réservé, pour ne pas affamer les autres classes." },
+      { t: "20 Mb/s passent en priorité, le reste attend dans la file de class-default", why: "L'excédent d'une classe prioritaire ne change pas de classe. Il est supprimé." },
+      { t: "20 Mb/s passent en priorité, l'excédent est supprimé", ok: 1, why: "`priority percent 20` réserve 20 Mb/s en file prioritaire et applique, en congestion, un policer à cette valeur." },
+      { t: "20 Mb/s passent en priorité, l'excédent est remarqué en best effort", why: "Aucune action de remarquage n'est écrite dans la politique, et le policer implicite de `priority` supprime les paquets." },
+    ] },
+  { id: 'arch-010', pt: '1.4', see: 'encqos',
+    q: "Le trafic de la classe SAUVEGARDE arrive marqué AF11, à 14 Mb/s. Quel est l'effet de cette configuration sur les 4 Mb/s au-dessus du débit configuré ?",
+    code: ["policy-map ENTREE-LAN", " class SAUVEGARDE", "  police cir 10000000", "   conform-action transmit", "   exceed-action set-dscp-transmit af13"],
+    o: [
+      { t: "Ils sont supprimés dès l'entrée, comme avec tout policer", why: "Un policer ne supprime que si l'action le demande (`drop`). Ici l'action d'excès est `set-dscp-transmit`." },
+      { t: "Ils sont transmis avec une drop precedence plus forte", ok: 1, why: "AF13 est la même classe AF1 avec la drop precedence la plus élevée : ces paquets passent, mais seront sacrifiés en premier par WRED en cas de congestion." },
+      { t: "Ils sont mis en mémoire tampon, puis émis plus tard", why: "Lisser le trafic avec un tampon, c'est le shaping (`shape average`). Un policer ne retarde rien." },
+      { t: "Ils sont transmis dans une classe plus prioritaire", why: "Le premier chiffre d'AF désigne la classe : AF11 et AF13 appartiennent tous deux à la classe 1. Seul le risque de rejet change." },
+    ] },
+];
+})(typeof window !== 'undefined' ? window : globalThis);

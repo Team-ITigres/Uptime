@@ -1,0 +1,92 @@
+/* Banque de l'examen blanc ENCOR — 6.0 Automation and Artificial Intelligence. Format et règles : tools/certif/EXAMEN.md. Questions originales. */
+(function (G) {
+'use strict';
+const B = G.UPTIME_EXAM = G.UPTIME_EXAM || {}; B.encor = B.encor || {};
+B.encor.auto = [
+  { id: 'auto-001', pt: '6.1', see: 'encprog',
+    q: "Qu'affiche ce script Python ?",
+    code: ["vlans = [", "    {\"id\": 10, \"nom\": \"VOIX\"},", "    {\"id\": 20, \"nom\": \"DATA\"},", "    {\"id\": 30, \"nom\": \"INVITES\"},", "]", "for v in vlans:", "    if v[\"id\"] > 10:", "        print(v[\"nom\"])"],
+    o: [
+      { t: "VOIX, puis DATA, puis INVITES", why: "La condition `> 10` est stricte : le VLAN 10 (VOIX) est écarté." },
+      { t: "20, puis 30", why: "Le `print` affiche la clé `nom`, pas la clé `id`." },
+      { t: "DATA seulement", why: "La boucle continue après la première correspondance : rien ne l'arrête (pas de `break`)." },
+      { t: "DATA, puis INVITES", ok: 1, why: "La boucle parcourt les trois dictionnaires et affiche le nom de ceux dont l'`id` dépasse 10 : 20 et 30." },
+    ] },
+  { id: 'auto-002', pt: '6.1', see: 'encprog',
+    q: "Dans ce script, quel est l'effet du paramètre `verify=False` ?",
+    code: ["import requests", "", "url = \"https://10.9.0.5/restconf/data/ietf-interfaces:interfaces\"", "entetes = {\"Accept\": \"application/yang-data+json\"}", "r = requests.get(url, headers=entetes, auth=(\"script\", mdp), verify=False)", "print(r.status_code)"],
+    o: [
+      { t: "La requête part en HTTP, sans aucun chiffrement", why: "L'URL commence par `https` : l'échange reste chiffré. C'est l'identité du serveur qui n'est plus contrôlée." },
+      { t: "Le certificat du serveur n'est pas contrôlé", ok: 1, why: "C'est toléré en maquette avec un certificat autosigné. En production, cela ouvre la porte à une interception." },
+      { t: "Le mot de passe du compte n'est pas vérifié", why: "C'est l'équipement qui vérifie les identifiants, quel que soit ce paramètre." },
+      { t: "Le code de réponse HTTP n'est pas vérifié", why: "`requests` ne lève jamais d'erreur sur un code HTTP sans `raise_for_status()`. `verify` n'a pas de lien avec cela." },
+    ] },
+  { id: 'auto-003', pt: '6.2', see: 'encprog',
+    q: "Lequel de ces textes est un JSON valide ?",
+    o: [
+      { t: '`{"hostname": "SW1", "vlans": [10, 20]}`', ok: 1, why: "Les clés et les chaînes sont entre guillemets doubles, le tableau est entre crochets et rien ne traîne en fin de liste." },
+      { t: "`{'hostname': 'SW1', 'vlans': [10, 20]}`", why: "Les guillemets simples sont acceptés par Python, pas par JSON." },
+      { t: '`{"hostname": "SW1", "vlans": [10, 20],}`', why: "La virgule après le dernier élément est interdite en JSON." },
+      { t: '`{"hostname": "SW1", "vlans": (10, 20)}`', why: "Les parenthèses forment un tuple Python. En JSON, un tableau s'écrit entre crochets." },
+    ] },
+  { id: 'auto-004', pt: '6.2', see: 'encprog',
+    q: "Un contrôleur rejette ce corps de requête avec l'erreur « invalid JSON ». Les numéros de ligne ont été ajoutés pour la lecture. Quelle correction faut-il faire ?",
+    code: ["1  {", "2    \"interface\": {", "3      \"name\": \"Loopback10\"", "4      \"enabled\": true,", "5      \"mtu\": 1500", "6    }", "7  }"],
+    o: [
+      { t: "Mettre `true` entre guillemets, ligne 4", why: "`true` sans guillemets est un booléen JSON valide. Entre guillemets, ce serait une chaîne." },
+      { t: "Ajouter une virgule à la fin de la ligne 5", why: "`mtu` est le dernier membre de l'objet : une virgule à cet endroit créerait une nouvelle erreur." },
+      { t: "Ajouter une virgule à la fin de la ligne 3", ok: 1, why: "Les membres d'un objet sont séparés par des virgules. Il en manque une entre `name` et `enabled`." },
+      { t: "Remplacer les accolades par des crochets, lignes 2 et 6", why: "`interface` contient des couples clé-valeur : c'est un objet, donc des accolades. Les crochets servent aux tableaux." },
+    ] },
+  { id: 'auto-005', pt: '6.3', see: 'encprog',
+    q: "Quel est l'intérêt principal d'un langage de modélisation comme YANG pour automatiser un réseau ?",
+    o: [
+      { t: "Il chiffre les échanges entre le script et les équipements", why: "Le chiffrement vient du transport : SSH pour NETCONF, TLS pour RESTCONF." },
+      { t: "Il décrit la structure, les types et les contraintes des données", ok: 1, why: "Le modèle dit quelles données existent et quelles valeurs sont permises. Un outil peut valider une configuration avant de l'envoyer." },
+      { t: "Il remplace JSON et XML pour transporter les données", why: "YANG décrit les données. Leur encodage se fait toujours en XML ou en JSON." },
+      { t: "Il exécute les scripts Python directement sur les équipements", why: "YANG n'est pas un langage de programmation : il ne s'exécute pas." },
+    ] },
+  { id: 'auto-006', pt: '6.4', see: 'encprog',
+    q: "Un script a obtenu un jeton de Catalyst Center avec une requête POST vers `/dna/system/api/v1/auth/token`. Comment doit-il présenter ce jeton dans les requêtes suivantes ?",
+    o: [
+      { t: "Dans l'en-tête `X-Auth-Token`", ok: 1, why: "Catalyst Center attend le jeton dans cet en-tête. L'authentification Basic ne sert qu'à la demande du jeton." },
+      { t: "Dans l'en-tête `Authorization: Basic`", why: "Basic transporte un identifiant et un mot de passe. Il est utilisé pour obtenir le jeton, pas pour le présenter." },
+      { t: "Dans le cookie `JSESSIONID`", why: "Ce cookie de session est celui de l'API de SD-WAN Manager." },
+      { t: "Dans l'en-tête `X-XSRF-TOKEN`", why: "Cet en-tête accompagne les requêtes vers SD-WAN Manager, en complément du cookie de session." },
+    ] },
+  { id: 'auto-007', pt: '6.5', see: 'encprog',
+    q: "Un script interroge Catalyst Center toutes les cinq minutes avec le même jeton. Tout fonctionne pendant une heure, puis chaque requête renvoie le code 401. Que doit faire le script ?",
+    o: [
+      { t: "Attendre, car le contrôleur limite le nombre de requêtes", why: "Une limitation de débit se signale par le code 429, pas par 401." },
+      { t: "Corriger l'URL, car la ressource demandée a disparu", why: "Une ressource introuvable donne le code 404." },
+      { t: "Demander plus de droits, car le compte n'a pas accès", why: "Un compte authentifié mais sans droit reçoit le code 403. Et les mêmes requêtes fonctionnaient avant." },
+      { t: "Demander un nouveau jeton, car l'ancien a expiré", ok: 1, why: "401 signifie que l'authentification n'est pas ou plus valable. Les jetons de Catalyst Center ont une durée de vie limitée : le script doit en redemander un." },
+    ] },
+  { id: 'auto-008', pt: '6.5', see: 'encprog',
+    q: "Une requête RESTCONF PATCH modifie la description d'une interface. La réponse a le code 204 et un corps vide. Que faut-il en conclure ?",
+    o: [
+      { t: "La modification est en attente de validation", why: "Un traitement accepté mais pas terminé se signale par le code 202." },
+      { t: "La modification a échoué, car il n'y a pas de contenu", why: "Tous les codes 2xx sont des succès. Un corps vide n'est pas une erreur." },
+      { t: "La modification est appliquée", ok: 1, why: "204 No Content : la requête a réussi et le serveur n'a rien à renvoyer. C'est la réponse habituelle d'un PATCH réussi." },
+      { t: "La modification a créé une nouvelle interface", why: "Une création se signale par le code 201 Created." },
+    ] },
+  { id: 'auto-009', pt: '6.6', see: 'encprog',
+    q: "Cet applet EEM doit réactiver Loopback10 quand quelqu'un l'arrête. Il se déclenche, mais l'interface reste arrêtée. Que faut-il ajouter ?",
+    code: ["event manager applet RELANCE-LO10", " event syslog pattern \"Interface Loopback10, changed state to administratively down\"", " action 2.0 cli command \"configure terminal\"", " action 3.0 cli command \"interface Loopback10\"", " action 4.0 cli command \"no shutdown\"", " action 5.0 syslog msg \"Loopback10 relancee par EEM\""],
+    o: [
+      { t: "`action 6.0 cli command \"write memory\"`", why: "Enregistrer la configuration ne change rien : `no shutdown` n'a pas été appliqué." },
+      { t: "`action 1.0 cli command \"enable\"`", ok: 1, why: "L'applet ouvre une session CLI en mode utilisateur. Sans `enable`, `configure terminal` est refusé et les actions suivantes échouent." },
+      { t: "`event timer watchdog time 60`", why: "Un watchdog relancerait l'applet à intervalle régulier. L'événement syslog le déclenche déjà correctement." },
+      { t: "`action 1.0 wait 30`", why: "Attendre ne donne pas les droits nécessaires pour passer en mode configuration." },
+    ] },
+  { id: 'auto-010', pt: '6.7', see: 'encprog', pick: 2,
+    q: "Aurora compare des outils d'orchestration pour ses équipements réseau. Quelles affirmations sont exactes ?",
+    o: [
+      { t: "Ansible exige un agent Python permanent sur chaque routeur", why: "Ansible est agentless. Pour un équipement réseau, les modules s'exécutent sur la machine de contrôle." },
+      { t: "Ansible pousse les changements par SSH ou par API, sans agent", ok: 1, why: "La machine de contrôle se connecte aux équipements au moment d'appliquer le playbook : c'est un modèle push." },
+      { t: "Chef est agentless et décrit ses tâches dans des playbooks YAML", why: "Les playbooks YAML sont ceux d'Ansible. Chef utilise un client installé et des recipes écrites en Ruby." },
+      { t: "Un outil sans agent ne peut gérer que des serveurs Linux", why: "C'est l'inverse pour le réseau : sans agent à installer, on gère facilement des équipements fermés." },
+      { t: "Puppet s'appuie d'ordinaire sur un agent qui interroge un serveur", ok: 1, why: "L'agent Puppet demande régulièrement sa configuration au serveur, puis corrige les écarts : c'est un modèle pull." },
+    ] },
+];
+})(typeof window !== 'undefined' ? window : globalThis);

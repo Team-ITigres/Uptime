@@ -28,7 +28,7 @@ function shellHTML() {
   <div class="u-shell${U.account && U.account.active() ? ' has-acct' : ''}">${bgHTML()}<aside class="u-rail" aria-label="Navigation principale"></aside>${U.account ? U.account.shellBar() : ''}<main class="u-main" id="u-main" tabindex="-1"></main></div>
   <nav class="u-tabbar" aria-label="Navigation"></nav>`;
 }
-function navKey() { const h = (location.hash.slice(1) || 'home'); if (h.startsWith('cert-')) return 'certs'; if (h.startsWith('c-')) return (M.course(h.slice(2)) || {}).track ? 'certs' : 'roadmap'; return h; }
+function navKey() { const h = (location.hash.slice(1) || 'home'); if (h.startsWith('cert-') || h.startsWith('exam-')) return 'certs'; if (h.startsWith('c-')) return (M.course(h.slice(2)) || {}).track ? 'certs' : 'roadmap'; return h; }
 // Barre latérale flottante, toujours dépliée et fixe. Seule exception : sous 1000 px de large, elle passe
 // d'office en colonne d'icônes (info-bulles et sous-menu en volet), faute de place ; sous 640 px, barre d'onglets.
 const narrowMQ = G.matchMedia ? G.matchMedia('(max-width:1000px)') : { matches: false };
@@ -117,17 +117,20 @@ function parse(h) {
   if (['roadmap', 'certs', 'review', 'codex', 'profile'].includes(h)) return { v: h };
   let m;
   if ((m = /^cert-([a-z0-9-]+)$/.exec(h))) return { v: 'cert', tid: m[1] };
+  if ((m = /^exam-([a-z0-9]+)(?:-([a-z]+))?$/.exec(h))) return { v: 'exam', tid: m[1], sub: m[2] || '' };
   if ((m = /^c-([a-z0-9]+)$/.exec(h))) return { v: 'course', cid: m[1] };
   if ((m = /^p-([a-z0-9]+)-([a-z0-9-]+)$/.exec(h))) return { v: 'player', cid: m[1], chid: m[2] };
   if ((m = /^m-([a-z0-9]+)-([a-z0-9-]+)$/.exec(h))) return { v: 'mission', cid: m[1], lid: m[2] };
   return { v: 'home' };
 }
+// Vues plein écran : chapitre, mission, et les questions d'un examen blanc (pas son accueil ni son bilan)
+const isFull = r => r.v === 'player' || r.v === 'mission' || (r.v === 'exam' && !!r.sub && r.sub !== 'bilan');
 let current = null;
 function route() {
   U.leave();
   const h = location.hash.slice(1);
   const r = parse(h); current = r;
-  const focus = r.v === 'player' || r.v === 'mission';
+  const focus = isFull(r);
   document.body.classList.toggle('u-focus', focus);
   document.body.dataset.view = r.v;
   U.loader.activate(r.cid); // seule la feuille de style du cours affiché s'applique
@@ -175,14 +178,14 @@ function boot() {
       e.preventDefault();
       const row = (k, t) => `<li><span>${k.map(x => `<kbd>${x}</kbd>`).join('')}</span>${t}</li>`;
       U.dialog({ title: 'Raccourcis clavier', ok: 'Fermer', cancel: '', wide: true, body: `<div class="u-keys"><div><h3>Partout</h3><ul>${row([isMac ? '⌘' : 'Ctrl', 'K'], 'Rechercher')}${row(['?'], 'Cette aide')}</ul><h3>Lecture d'un chapitre</h3><ul>${row(['Entrée'], 'Continuer')}${row(['→'], 'Écran suivant')}${row(['←'], 'Écran précédent')}${row(['1', '…', '9'], 'Répondre à une question')}${row(['Échap'], 'Fermer le plan')}</ul></div>
-        <div><h3>Terminal de mission</h3><ul>${row(['Tab'], 'Compléter la commande')}${row(['?'], 'Aide contextuelle')}${row(['↑', '↓'], 'Historique')}${row(['Ctrl', 'Z'], 'Sortir du mode configuration')}${row(['Ctrl', 'C'], 'Annuler')}${row(['Ctrl', 'L'], 'Effacer l\'écran')}</ul><h3>Mémoire</h3><ul>${row(['Espace'], 'Retourner la carte')}${row(['1', '2', '3', '4'], 'À revoir, difficile, bien, facile')}</ul></div></div>` });
+        <div><h3>Terminal de mission</h3><ul>${row(['Tab'], 'Compléter la commande')}${row(['?'], 'Aide contextuelle')}${row(['↑', '↓'], 'Historique')}${row(['Ctrl', 'Z'], 'Sortir du mode configuration')}${row(['Ctrl', 'C'], 'Annuler')}${row(['Ctrl', 'L'], 'Effacer l\'écran')}</ul><h3>Examen blanc</h3><ul>${row(['1', '…', '9'], 'Choisir une réponse')}${row(['Entrée'], 'Question suivante')}${row(['M'], 'Marquer « à revoir »')}</ul><h3>Mémoire</h3><ul>${row(['Espace'], 'Retourner la carte')}${row(['1', '2', '3', '4'], 'À revoir, difficile, bien, facile')}</ul></div></div>` });
     }
   });
   // Transitions de vue : View Transitions API si disponible (fondu-glissé), sinon animation CSS d'entrée.
   // Pas de transition pour entrer / sortir des vues plein écran (chapitre, mission) ni sous reduced-motion.
   G.addEventListener('hashchange', () => {
-    const next = parse(location.hash.slice(1)), full = v => v === 'player' || v === 'mission';
-    const soft = !U.reduced() && current && !full(next.v) && !full(current.v) && !document.querySelector('.u-modal,.u-welcome,.u-rankup');
+    const next = parse(location.hash.slice(1));
+    const soft = !U.reduced() && current && !isFull(next) && !isFull(current) && !document.querySelector('.u-modal,.u-welcome,.u-rankup');
     if (soft && document.startViewTransition) { try { document.startViewTransition(() => route()); return; } catch (e) { /* repli */ } }
     route();
     if (soft) { const pg = U.$('#u-main > .u-page'); if (pg) pg.classList.add('u-enter'); }
