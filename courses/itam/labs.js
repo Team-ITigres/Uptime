@@ -283,7 +283,7 @@ G.LABS = [
   console: { start: 'report/elp' },
   brief: `<p>Une lettre d'audit Microsoft est arrivée vendredi (Gestion &gt; Documents). Avant de répondre quoi que ce soit, tu calcules toi-même la position de licences d'Aurora sur le périmètre visé : SQL Server et CAL Windows Server (Windows Server Datacenter est déjà calculé par hôte).</p>
   <ul><li>Les six machines virtuelles SQL Server tournent sur le cluster VMware esx01 à esx03 (vMotion et DRS actifs).</li>
-  <li>Droits d'Aurora : 16 cœurs SQL Server Standard en <b>abonnement</b> CSP (8 packs de 2 cœurs, jusqu'au 31/03/2027), aucun cœur Enterprise.</li>
+  <li>Droits d'Aurora : 16 cœurs SQL Server Standard en <b>abonnement</b> CSP, acheté chez un revendeur du programme <i>Cloud Solution Provider</i> de Microsoft (8 packs de 2 cœurs, jusqu'au 31/03/2027), aucun cœur Enterprise.</li>
   <li>Règles : licence par machine virtuelle = cœurs virtuels, minimum 4 par VM ; un réplica réellement passif ne se licencie pas tant que l'abonnement (ou la Software Assurance) est actif ; Express est gratuite ; Developer est interdite en production.</li>
   <li>Une édition installée se licencie telle qu'elle est installée, pas telle qu'on aurait voulu l'installer.</li></ul>`,
   objectives: [
