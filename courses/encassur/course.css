@@ -1,0 +1,516 @@
+/* Uptime — cours ENCASSUR : topologie, terminal guidé, lecture de sorties et mini-jeux. Préfixe .eas- ;
+   palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.eas-g, .tsvg .eas-swi, .tsvg .eas-hst, .tsvg .eas-cld, .tsvg .eas-seg {
+  --eas-ink: #142430;
+  --eas-mute: #4d6273;
+  --eas-line: #c3d2dd;
+  --eas-line2: #96acbc;
+  --eas-card: #ffffff;
+  --eas-soft: #edf3f7;
+  --eas-accent: #0f6b78;
+  --eas-accent-soft: #d9eff2;
+  --eas-lead: #8a5a00;
+  --eas-lead-bg: #fbefd2;
+  --eas-ok: #11643f;
+  --eas-ok-bg: #dcf2e5;
+  --eas-ko: #9a2b38;
+  --eas-ko-bg: #f9e2e5;
+  --eas-focus: #6d45b8;
+  --eas-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.eas-g, .tsvg .eas-swi, .tsvg .eas-hst, .tsvg .eas-cld, .tsvg .eas-seg) {
+  --eas-ink: #e2ecf4;
+  --eas-mute: #a7bac9;
+  --eas-line: #33495a;
+  --eas-line2: #4d6679;
+  --eas-card: #15212b;
+  --eas-soft: #1c2a36;
+  --eas-accent: #6fcbd6;
+  --eas-accent-soft: #12333a;
+  --eas-lead: #f3c66d;
+  --eas-lead-bg: #3a2b0f;
+  --eas-ok: #7ddba7;
+  --eas-ok-bg: #133526;
+  --eas-ko: #f2a0aa;
+  --eas-ko-bg: #3c1a20;
+  --eas-focus: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.eas-g, .tsvg .eas-swi, .tsvg .eas-hst, .tsvg .eas-cld, .tsvg .eas-seg) {
+    --eas-ink: #e2ecf4;
+    --eas-mute: #a7bac9;
+    --eas-line: #33495a;
+    --eas-line2: #4d6679;
+    --eas-card: #15212b;
+    --eas-soft: #1c2a36;
+    --eas-accent: #6fcbd6;
+    --eas-accent-soft: #12333a;
+    --eas-lead: #f3c66d;
+    --eas-lead-bg: #3a2b0f;
+    --eas-ok: #7ddba7;
+    --eas-ok-bg: #133526;
+    --eas-ko: #f2a0aa;
+    --eas-ko-bg: #3c1a20;
+    --eas-focus: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ topologie (svg 760×340 dessiné par engine.js) */
+.tsvg .eas-swi rect,
+.tsvg .eas-hst rect {
+  fill: var(--eas-soft);
+  stroke: var(--eas-line2);
+  stroke-width: 1.6;
+}
+.tsvg .eas-swi path,
+.tsvg .eas-hst path {
+  stroke: var(--eas-mute);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tsvg .eas-swi.root rect,
+.tsvg .eas-hst.root rect {
+  fill: var(--eas-lead-bg);
+  stroke: var(--eas-lead);
+  stroke-width: 2.4;
+}
+.tsvg .eas-swi.root path,
+.tsvg .eas-hst.root path {
+  stroke: var(--eas-lead);
+}
+.tsvg .eas-cld {
+  fill: var(--eas-soft);
+  stroke: var(--eas-line2);
+  stroke-width: 1.6;
+}
+.tsvg .eas-seg rect {
+  fill: var(--eas-card);
+  stroke: var(--eas-line2);
+  stroke-width: 1.4;
+}
+.tsvg .eas-seg text {
+  fill: var(--eas-mute);
+  font: 600 11px var(--eas-mono);
+  text-anchor: middle;
+}
+.tsvg .eas-tbg {
+  fill: var(--card);
+  opacity: .9;
+  pointer-events: none;
+}
+.tsvg .eas-passive {
+  cursor: default;
+}
+.tsvg .tnode.sel .eas-swi rect,
+.tsvg .tnode.sel .eas-hst rect,
+.tsvg .tnode:hover:not(.eas-passive) .eas-swi rect,
+.tsvg .tnode:hover:not(.eas-passive) .eas-hst rect {
+  stroke: var(--eas-accent);
+  stroke-width: 3;
+}
+.tsvg .tnode:focus-visible {
+  outline: none;
+}
+.tsvg .tnode:focus-visible .eas-swi rect,
+.tsvg .tnode:focus-visible .eas-hst rect {
+  stroke: var(--eas-focus);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+/* ------------------------------------------------------------ structure commune des mini-jeux */
+.eas-g {
+  display: grid;
+  gap: 12px;
+  color: var(--eas-ink);
+  container-type: inline-size;
+}
+.eas-g > * {
+  min-width: 0;
+}
+.eas-g p {
+  margin: 0;
+  line-height: 1.55;
+}
+.eas-mono,
+.eas-g p code,
+.eas-task code {
+  font-family: var(--eas-mono);
+  font-size: .92em;
+  background: var(--eas-soft);
+  border: 1px solid var(--eas-line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--eas-ink);
+  overflow-wrap: anywhere;
+}
+.eas-ch {
+  display: grid;
+  gap: 8px;
+}
+.eas-g .eas-opt {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.7;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--eas-line);
+  background: var(--eas-card);
+  color: var(--eas-ink);
+  border-radius: 12px;
+  transition: border-color .15s, background-color .15s;
+}
+.eas-g .eas-opt:hover:not(:disabled) {
+  border-color: var(--eas-accent);
+  background: var(--eas-accent-soft);
+}
+.eas-g :is(.eas-opt, .eas-ln, .btn, input[type=range], .eas-tabs button):focus-visible {
+  outline: 3px solid var(--eas-focus);
+  outline-offset: 2px;
+}
+.eas-g .eas-opt:disabled {
+  cursor: default;
+  opacity: .75;
+  color: var(--eas-ink);
+  background: var(--eas-card);
+  border-color: var(--eas-line);
+}
+.eas-g .eas-opt.eas-picked {
+  border-color: var(--eas-ko);
+  background: var(--eas-ko-bg);
+  opacity: 1;
+}
+.eas-g .eas-opt.eas-good {
+  border-color: var(--eas-ok);
+  background: var(--eas-ok-bg);
+  opacity: 1;
+}
+.eas-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.eas-steps {
+  color: var(--eas-mute);
+  font-size: 13px;
+}
+.eas-task {
+  min-height: 1.6em;
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------ terminal guidé */
+.eas-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.eas-tabs button {
+  font: 600 13px var(--eas-mono);
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--eas-line);
+  background: var(--eas-card);
+  color: var(--eas-mute);
+  cursor: pointer;
+}
+.eas-tabs button.on {
+  border-color: var(--eas-accent);
+  background: var(--eas-accent-soft);
+  color: var(--eas-ink);
+}
+.eas-term {
+  border: 1px solid var(--eas-line2);
+  border-radius: 10px;
+  background: #0f1820;
+  color: #d7e3ec;
+  font-family: var(--eas-mono);
+  font-size: 13px;
+  overflow: hidden;
+}
+.eas-term:focus-within {
+  outline: 3px solid var(--eas-focus);
+  outline-offset: 2px;
+}
+.eas-g .eas-scr {
+  margin: 0;
+  padding: 10px 12px 2px;
+  height: 260px;
+  overflow: auto;
+  white-space: pre;
+  font: inherit;
+  line-height: 1.45;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+}
+.eas-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 12px 10px;
+}
+.eas-pr {
+  color: #8fd3a8;
+  white-space: nowrap;
+}
+.eas-g .eas-term input.eas-in {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  outline: none;
+  background: transparent !important;
+  color: #ffffff;
+  caret-color: #8fd3a8;
+  font: inherit;
+  padding: 4px 2px;
+  appearance: none;
+}
+
+/* ------------------------------------------------------------ lecture d'une sortie */
+.eas-out {
+  background: #0f1820;
+  color: #d7e3ec;
+  border: 1px solid var(--eas-line2);
+  border-radius: 10px;
+  padding: 10px 6px;
+  overflow-x: auto;
+  font: 500 12.5px/1.5 var(--eas-mono);
+}
+.eas-cmd {
+  color: #8fd3a8;
+  padding: 0 6px 6px;
+  white-space: pre;
+}
+.eas-ln {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+}
+button.eas-ln {
+  cursor: pointer;
+}
+button.eas-ln:hover:not(:disabled) {
+  background: #24394a;
+}
+button.eas-ln:disabled {
+  cursor: default;
+}
+button.eas-ln.eas-good {
+  background: #1d5a3c;
+  color: #ffffff;
+}
+button.eas-ln.eas-picked {
+  background: #6b2530;
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------ topologie vivante */
+.eas-topo {
+  background: var(--card);
+  border: 1px solid var(--eas-line);
+  border-radius: 14px;
+  padding: 6px;
+}
+.eas-topo svg {
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  display: block;
+}
+.eas-info {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--eas-soft);
+  border: 1px solid var(--eas-line);
+}
+.eas-acts .btn.eas-on {
+  border-color: var(--eas-ko);
+  color: var(--eas-ko);
+  background: var(--eas-ko-bg);
+}
+
+/* ------------------------------------------------------------ tableaux de résultats */
+.eas-scrx {
+  overflow-x: auto;
+}
+.eas-tab {
+  border-collapse: collapse;
+  width: 100%;
+  font: 500 13px var(--eas-mono);
+  background: var(--eas-card);
+  border: 1px solid var(--eas-line);
+}
+.eas-tab th,
+.eas-tab td {
+  padding: 7px 10px;
+  font: inherit;
+  border-bottom: 1px solid var(--eas-line);
+  text-align: left;
+  color: var(--eas-ink);
+  white-space: nowrap;
+}
+.eas-tab thead th {
+  background: var(--eas-soft);
+  font-weight: 600;
+}
+.eas-tab tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+/* ------------------------------------------------------------ ateliers NetFlow et SPAN, seuils syslog */
+.eas-g .eas-key {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  font: 600 13px var(--eas-mono);
+  min-height: 48px;
+  white-space: normal;
+}
+.eas-key small {
+  font: 500 12px/1.3 system-ui, sans-serif;
+  color: var(--eas-mute);
+}
+.eas-g .eas-key.eas-on {
+  border-color: var(--eas-accent);
+  background: var(--eas-accent-soft);
+  color: var(--eas-ink);
+}
+.eas-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.eas-pick {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.eas-g .eas-pick select {
+  min-height: 42px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1.5px solid var(--eas-line2);
+  border-radius: 9px;
+  background: var(--eas-card);
+  color: var(--eas-ink);
+  font: 500 14px system-ui, sans-serif;
+}
+.eas-g .eas-pick select:focus-visible {
+  outline: 3px solid var(--eas-focus);
+  outline-offset: 2px;
+}
+.eas-g .eas-pick select:disabled {
+  opacity: .5;
+}
+.eas-g .eas-cfg {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #0f1820;
+  color: #d7e3ec;
+  font: 500 13px/1.5 var(--eas-mono);
+  overflow-x: auto;
+  white-space: pre;
+}
+.eas-tab td.eas-yes {
+  background: var(--eas-ok-bg);
+  color: var(--eas-ok);
+  font-weight: 700;
+}
+.eas-tab td.eas-non {
+  color: var(--eas-mute);
+}
+.tsvg .lk.eas-cap {
+  stroke: var(--eas-cap, #6d45b8);
+  stroke-dasharray: 7 5;
+}
+:root[data-theme=dark] .tsvg .lk.eas-cap {
+  stroke: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .tsvg .lk.eas-cap {
+    stroke: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ minuteurs */
+.eas-sl {
+  display: grid;
+  grid-template-columns: minmax(130px, 200px) 1fr 128px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.eas-sl input {
+  width: 100%;
+  accent-color: var(--eas-accent);
+}
+.eas-sl output {
+  font: 600 13px var(--eas-mono);
+  text-align: right;
+}
+.eas-bar {
+  position: relative;
+  height: 34px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--eas-soft);
+  border: 1px solid var(--eas-line);
+}
+.eas-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--eas-accent-soft);
+  border-right: 3px solid var(--eas-accent);
+  transition: width .2s;
+}
+.eas-bar span {
+  position: relative;
+  line-height: 32px;
+  padding: 0 12px;
+  font: 600 13px/32px var(--eas-mono);
+}
+
+/* ------------------------------------------------------------ petits écrans et mouvement réduit */
+@container (max-width: 560px) {
+  .eas-sl {
+    grid-template-columns: 1fr 128px;
+  }
+  .eas-sl span {
+    grid-column: 1 / -1;
+  }
+  .eas-out {
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eas-g .eas-opt,
+  .eas-bar i {
+    transition: none;
+  }
+  .tsvg .lk.stuck {
+    animation: none;
+  }
+}
+
