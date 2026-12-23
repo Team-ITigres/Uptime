@@ -5,10 +5,14 @@ Ce fichier suffit pour reprendre le travail sans aucun historique de conversatio
 ## Mission (consigne de Matteo, 23/12/2026)
 1. Finir entièrement la certification CCNP Enterprise ENCOR 350-401 : les 14 cours de `tools/certif/ENCOR.md`, puis
    l'examen blanc dans l'application.
-2. Ensuite seulement : un nouveau parcours BTS SIO option SISR (partie informatique, selon le référentiel du diplôme),
-   section à part dans l'interface. **Quatre questions sont posées à Matteo et restent sans réponse** (périmètre des
-   blocs, niveau débutant avec nouveaux cours, préparation des épreuves E4/E5/E6, XP commune ou séparée) : ne pas
-   commencer le BTS sans ses réponses ; préparer seulement le plan (lecture du référentiel officiel) et le lui présenter.
+2. Ensuite seulement : un nouveau parcours BTS SIO option SISR, section à part dans l'interface, différente du
+   parcours responsable d'infra. Réponses de Matteo (23/12) : périmètre informatique seulement (blocs professionnels
+   1, 2 SISR et 3 cybersécurité ; pas de maths, anglais, culture générale ni CEJM) ; niveau grand débutant qui ne
+   connaît rien à l'informatique, donc de nouveaux cours (les simulateurs existants sont réutilisables) ; oui aux
+   aides pour les épreuves (E4, E5, E6 : cas pratiques type examen, portfolio, fiches de situation) ; XP, rangs et
+   succès communs à tous les parcours (pas de séparation). Commencer par lire le référentiel officiel du diplôme
+   (arrêté et annexes, à chercher sur le web), écrire `tools/bts/SISR.md` sur le modèle de `tools/certif/ENCOR.md`
+   (compétences officielles, découpage en cours, forme dans l'application, brief des agents), puis lancer.
 3. Travailler jusqu'à la limite d'usage, s'arrêter, reprendre au reset, et ainsi de suite.
 
 ## Règles
@@ -70,4 +74,4 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 
 ## Fait
 - 23/12 : catalogue (`tracks`, 14 cours), plan et brief (`8a16ea3`) ; section « Certifications » de l'application (`7baf252`).
-- À trancher par Matteo : les cours de certification donnent de l'XP et des succès communs avec le parcours principal.
+- Tranché par Matteo (23/12) : XP et succès communs à tous les parcours, on laisse tel quel.
