@@ -56,7 +56,7 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 - [x] `encvirt` (2.1, 2.2) — publié. À relire : textes exacts (`show vrf detail`, « Tunnel linestate evaluation down », debugs IKE), proposition IKEv2 par défaut, transform-sets de modes différents.
 - [ ] `encsda` (1.3, 2.3)
 - [ ] `encsdwan` (1.2)
-- [ ] `encqos` (1.4)
+- [x] `encqos` (1.4) — publié. À relire : seuils WRED par défaut, Bc par défaut, politiques AutoQoS, attributs NBAR2, libellés de refus approchés ; durée annoncée 625 min.
 - [ ] `encassur` (4.1 à 4.4)
 - [ ] `encaaa` (5.1, 5.2)
 - [ ] `encsec` (5.3, 5.4)
