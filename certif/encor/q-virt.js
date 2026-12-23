@@ -163,7 +163,7 @@ B.encor.virt = [
       { t: "`router ospf 20`, puis `network 10.0.12.0 0.0.0.3 area 0`", why: "Le processus serait créé dans la table globale. Sa commande `network` ne verrait pas les interfaces de CLIENT-A." },
       { t: "`router ospf 20`, puis `vrf CLIENT-A` et `network 10.0.12.0 0.0.0.3 area 0`", why: "La VRF se précise à la création du processus, sur la même ligne. `vrf` n'est pas une sous-commande de `router ospf`." },
       { t: "`router ospf 20 vrf CLIENT-A`, puis `network 10.0.12.0 0.0.0.3 area 0`", ok: 1, why: "Le processus est lié à la VRF dès sa création. Il ne considère alors que les interfaces de CLIENT-A." },
-      { t: "`router ospf 20 vrf CLIENT-A`, puis `network 10.0.12.0 255.255.255.252 area 0`", why: "OSPF attend un wildcard mask. Pour un /30, il faut écrire 0.0.0.3." },
+      { t: "`router ospf 20 vrf CLIENT-A`, puis `network 10.0.12.0 0.0.0.0 area 0`", why: "Le wildcard 0.0.0.0 exige une correspondance exacte. Il ne retient que l'adresse 10.0.12.0, alors que l'interface porte 10.0.12.1." },
     ] },
   { id: 'virt-020', pt: '2.2.a', see: 'encvirt',
     q: "R1 a une interface vers Internet dans la table globale, avec le voisin 203.0.113.1. Quel est l'effet de cette commande ?",
@@ -222,7 +222,7 @@ B.encor.virt = [
     ] },
   { id: 'virt-026', pt: '2.3.a', see: 'encsda',
     q: "Un routeur LISP possède cette entrée dans son map-cache. Comment envoie-t-il le trafic destiné à 10.2.0.0/16 ?",
-    code: ["10.2.0.0/16, uptime: 01:10:22, expires: 22:49:37, via map-reply, complete", "  Locator       Uptime     State   Pri/Wgt", "  203.0.113.2   01:10:22   up        1/50", "  203.0.113.6   01:10:22   up        2/50"],
+    code: ["10.2.0.0/16, uptime: 01:10:22, expires: 22:49:37, via map-reply, complete", "  Locator       Uptime     State  Pri/Wgt     Encap-IID", "  203.0.113.2   01:10:22   up       1/50        -", "  203.0.113.6   01:10:22   up       2/50        -"],
     o: [
       { t: "Vers 203.0.113.6 seulement, car sa priorité est plus élevée", why: "En LISP, la priorité la plus basse est préférée. La valeur 2 désigne ici un secours." },
       { t: "Vers les deux RLOC à parts égales, car les poids sont égaux", why: "Le poids répartit le trafic entre des RLOC de même priorité. Les priorités sont ici différentes." },

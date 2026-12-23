@@ -338,7 +338,7 @@ B.encor.auto = [
       { t: "`event timer cron cron-entry \"2 0 * * *\"`", why: "La minute vient en premier : cette ligne signifie 0 h 02." },
     ] },
   { id: 'auto-039', pt: '6.6', see: 'encprog',
-    q: "Lancé à la main, cet applet ne ferme pas le port. Toutes les commandes sont pourtant justes. Quelle est la cause ?",
+    q: "Cet applet est affiché tel qu'il a été saisi. Lancé à la main, il ne ferme pas le port. Toutes les commandes sont pourtant justes. Quelle est la cause ?",
     code: ["event manager applet FERME-PORT", " event none", " action 1.0 cli command \"enable\"", " action 2.0 cli command \"configure terminal\"", " action 3.0 cli command \"interface GigabitEthernet1/0/4\"", " action 10.0 cli command \"shutdown\""],
     o: [
       { t: "L'action 10.0 s'exécute avant l'action 2.0", ok: 1, why: "EEM trie les étiquettes comme du texte : `10.0` passe avant `2.0`. Le `shutdown` part hors du mode interface. Une étiquette `4.0` corrige l'ordre." },

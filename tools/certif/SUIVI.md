@@ -69,7 +69,9 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 
 ## Ensuite
 - [x] Moteur de l'examen blanc publié (`ed6304e`, `app/exam.js`, `app/views/exam.js`, format dans `tools/certif/EXAMEN.md`).
-- [ ] Banque de questions : 4 agents lancés le 23/12 selon `tools/certif/BANQUE.md` (cibles : infra 90, sec 60, arch 45, virt 30, assur 30, auto 45). Au retour : `node tools/certif/check-exam.js certif/encor/q-<xdom>.js` doit afficher `EXAMEN OK`, puis commit et push de `certif/`. Faire ensuite relire la banque par un agent (exactitude).
+- [x] Banque de 300 questions publiée et relue par 3 agents indépendants (20 questions corrigées, 0 supprimée, aucune bonne réponse fausse).
+- [ ] À corriger dans `courses/encqos` (signalé par le relecteur, source Cisco Live BRKENT-2731) : le cours enseigne Tc = Bc / CIR sans dire que les shapers IOS XE ignorent Bc et Be (`story.js` lignes ~293, 314, 325, 326, 334, 542 ; `games.js` ~151). Vérifier le fait, puis nuancer le cours et republier avec `accept.sh`.
+- (historique) Banque de questions : 4 agents lancés le 23/12 selon `tools/certif/BANQUE.md` (cibles : infra 90, sec 60, arch 45, virt 30, assur 30, auto 45). Au retour : `node tools/certif/check-exam.js certif/encor/q-<xdom>.js` doit afficher `EXAMEN OK`, puis commit et push de `certif/`. Faire ensuite relire la banque par un agent (exactitude).
 - [ ] (ancien point, détail) Examen blanc ENCOR dans l'application (emplacement prévu dans `app/views/certs.js`) : banque de questions
       originales par domaine (au moins 40 par domaine, en français, termes Cisco en anglais, explication de chaque
       proposition), tirage pondéré 15/10/30/10/20/15, chronomètre de 120 minutes, bilan par domaine avec renvoi vers
