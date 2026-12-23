@@ -65,7 +65,7 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 - [x] `encassur` (4.1 à 4.4) — publié. À relire : textes d'erreur SPAN et FNF, `%RTT-3-IPSLATHRESHOLD`, `show snmp group`, `show flow interface`, MTU ERSPAN 1464, symbole `&` du ping.
 - [x] `encaaa` (5.1, 5.2) — publié. Rapport final de l'agent non reçu (rendu pendant son contrôle sombre et mobile) : points incertains inconnus, à relire en entier.
 - [x] `encsec` (5.3, 5.4) — publié. À relire : sorties `show cts`, `show mka`, `show macsec` de mémoire ; corps JSON des erreurs Catalyst Center et ISE ; un objectif de la mission 5 vrai au départ.
-- [ ] `encprog` (4.5, 4.6, 6.1 à 6.7)
+- [x] `encprog` (4.5, 4.6, 6.1 à 6.7) — publié. À relire : sorties `show event manager`, erreurs RESTCONF, corps d'erreur des contrôleurs, ports Puppet/Chef/Salt de mémoire ; un tiers des bonnes réponses sont les plus longues.
 
 ## Ensuite
 - [x] Moteur de l'examen blanc publié (`ed6304e`, `app/exam.js`, `app/views/exam.js`, format dans `tools/certif/EXAMEN.md`).
