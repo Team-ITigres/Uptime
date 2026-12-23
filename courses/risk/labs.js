@@ -192,7 +192,7 @@ G.LABS = [
   hints: [
     'Ouvre chaque ligne de <b>Événements redoutés</b> : la fiche liste les faits (un par dimension, dans l\'ordre : missions, financier, juridique, image, personnes). Lis l\'échelle en bas de la liste et choisis le niveau dont la description correspond au fait.',
     'Pièges : ER2 n\'arrête pas la vente (missions 1) mais impose une notification à la CNIL (juridique 3). ER3 provoque le report du match (missions 4) et une foule bloquée (personnes 3). ER4 et ER5 coûtent moins de 150 000 € et restent sur les réseaux sociaux : niveau 2.',
-    'Socle : le PSP porte tout le paiement et le SAQ A est signé, donc PCI DSS est « Appliqué sans restriction ». L\'hygiène, l\'ISO 27001 et le RGPD ont des écarts : « Appliqué avec restrictions ». Aucun n\'est « Non appliqué ».',
+    'Socle : le PSP (prestataire de services de paiement) porte tout le paiement et le SAQ A est signé, donc PCI DSS est « Appliqué sans restriction ». L\'hygiène, l\'ISO 27001 et le RGPD ont des écarts : « Appliqué avec restrictions ». Aucun n\'est « Non appliqué ».',
     'Écarts : enregistre EC1, EC2, EC3, EC4 et EC7 avec une conséquence en une phrase. EC5 (boutique) et EC6 (stagiaires) existent mais sortent du périmètre. Puis <b>Valider l\'atelier 1</b> dans Cadre et participants.',
   ],
   solutionSteps: [
