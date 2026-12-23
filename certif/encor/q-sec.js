@@ -169,7 +169,7 @@ B.encor.sec = [
     q: "Ines ouvre une session SSH sur R1. Elle arrive au niveau 1 alors que son compte est de niveau 15. Quelle commande corrige cela ?",
     code: ["aaa new-model", "aaa authentication login default local", "username ines privilege 15 secret 9 $9$...", "!", "R1> show privilege", "Current privilege level is 1"],
     o: [
-      { t: "`aaa authentication enable default local`", why: "Elle concernerait la vérification faite par la commande `enable`, pas le niveau obtenu à la connexion." },
+      { t: "`aaa authentication enable default enable`", why: "Elle règle la vérification faite par la commande `enable`, pas le niveau obtenu à la connexion." },
       { t: "`login local` sur les lignes vty", why: "Une fois `aaa new-model` actif, les lignes suivent les listes AAA : cette commande n'y est plus disponible." },
       { t: "`aaa authorization exec default local`", ok: 1, why: "Avec AAA, le niveau du compte relève de l'autorisation exec. Sans elle, la session vty s'ouvre au niveau 1." },
       { t: "`aaa accounting exec default start-stop group tacacs+`", why: "L'accounting enregistre le début et la fin des sessions. Il n'accorde aucun droit." },
@@ -309,7 +309,7 @@ B.encor.sec = [
     ] },
   { id: 'sec-035', pt: '5.2.a', see: 'encaaa',
     q: "Il est 14 h, un mardi. Un prestataire ne parvient pas à joindre 10.2.0.80 en SSH, alors que cet accès est prévu en semaine de 8 h à 18 h. Quelle est la cause ?",
-    code: ["R1# show clock", "*02:14:07.318 UTC Tue Feb 2 2027", "R1# show access-lists PRESTA-IN", "Extended IP access list PRESTA-IN", "    10 permit tcp any host 10.2.0.80 eq 22 time-range JOUR (inactive)", "    20 deny ip any any (37 matches)", "R1# show running-config | section time-range JOUR", "time-range JOUR", " periodic weekdays 8:00 to 18:00"],
+    code: ["R1# show clock", "*02:14:07.318 UTC Tue Feb 2 2027", "R1# show access-lists PRESTA-IN", "Extended IP access list PRESTA-IN", "    10 permit tcp any host 10.2.0.80 eq 22 time-range JOUR (inactive)", "    20 deny ip any any (37 matches)", "R1# show running-config | section ^time-range", "time-range JOUR", " periodic weekdays 8:00 to 18:00"],
     o: [
       { t: "La ligne 20 doit être placée avant la ligne 10 pour activer la plage", why: "Le refus général serait alors lu en premier, et plus rien ne passerait, à aucune heure." },
       { t: "Une plage `periodic` doit aussi contenir une date de début `absolute`", why: "`absolute` est facultatif : il borne la validité d'une plage, mais `periodic` fonctionne seul." },
@@ -331,7 +331,7 @@ B.encor.sec = [
     o: [
       { t: "La ligne 20 accepte le ping de R1, car sa source est une interface de R1", why: "Si le paquet était comparé à la liste, la ligne 10 le refuserait : elle vise toutes les sources." },
       { t: "Le ping de R1 utilise UDP, celui du poste utilise ICMP", why: "`ping` envoie un ICMP echo dans les deux cas. C'est `traceroute` qui utilise UDP sur IOS XE." },
-      { t: "Une ACL en sortie n'examine pas les paquets créés par R1 lui-même", ok: 1, why: "Elle ne filtre que le trafic en transit. Il faut donc tester une telle liste depuis un poste, pas depuis le routeur." },
+      { t: "Par défaut, une ACL en sortie n'examine pas les paquets créés par R1", ok: 1, why: "Elle ne filtre que le trafic en transit. Il faut donc tester une telle liste depuis un poste, pas depuis le routeur." },
       { t: "L'ACL n'est active que pour les paquets reçus sur Gi0/0/0", why: "Ce serait le cas avec `in`. Avec `out`, elle vise les paquets qui sortent par cette interface." },
     ] },
   { id: 'sec-038', pt: '5.2.a', see: 'encaaa',
@@ -345,7 +345,7 @@ B.encor.sec = [
   // 5.2.b — CoPP
   { id: 'sec-039', pt: '5.2.b', see: 'encaaa',
     q: "Pendant une inondation, les voisins OSPF de R1 tombent. CoPP est pourtant en place, avec une classe réservée au routage. Quelle est la cause ?",
-    code: ["R1# show policy-map control-plane | include Class|packets", "    Class-map: CM-ROUTAGE (match-all)", "      0 packets, 0 bytes", "    Class-map: class-default (match-any)", "      948210 packets, 86287110 bytes", "        conformed 61044 packets, 5555004 bytes; actions:", "        exceeded 887166 packets, 80732106 bytes; actions:", "R1# show access-lists CP-ROUTAGE", "Extended IP access list CP-ROUTAGE", "    10 permit tcp any any eq bgp", "    20 permit eigrp any any"],
+    code: ["R1# show policy-map control-plane | include Class|packets", "    Class-map: CM-ROUTAGE (match-all)", "      0 packets, 0 bytes", "        conformed 0 packets, 0 bytes; actions:", "        exceeded 0 packets, 0 bytes; actions:", "    Class-map: class-default (match-any)", "      948210 packets, 86287110 bytes", "        conformed 61044 packets, 5555004 bytes; actions:", "        exceeded 887166 packets, 80732106 bytes; actions:", "R1# show access-lists CP-ROUTAGE", "Extended IP access list CP-ROUTAGE", "    10 permit tcp any any eq bgp", "    20 permit eigrp any any"],
     o: [
       { t: "L'ACL `CP-ROUTAGE` ne reconnaît pas OSPF, qui finit dans `class-default`", ok: 1, why: "La classe reste à zéro paquet. Les Hello OSPF partagent la limite de `class-default` avec l'inondation. Il manque `permit ospf any any`." },
       { t: "Le débit de `CM-ROUTAGE` est trop faible pour tous les voisins OSPF", why: "Cette classe n'a reçu aucun paquet : son débit ne peut pas être en cause." },

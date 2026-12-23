@@ -158,7 +158,7 @@ B.encor.assur = [
     o: [
       { t: "`show flow exporter COLLECTEUR statistics`", why: "Elle compte les paquets envoyés au collecteur. Elle ne montre pas le contenu des flux." },
       { t: "`show flow monitor SUIVI cache sort highest counter bytes long top 5`", ok: 1, why: "Le cache du monitor contient les flux. `sort highest` les trie par volume et `top 5` limite l'affichage." },
-      { t: "`show flow record SUIVI`", why: "Un record est une liste de champs. Il ne contient aucune mesure, et SUIVI est ici le nom d'un monitor." },
+      { t: "`show flow monitor SUIVI cache sort lowest counter bytes long top 5`", why: "`lowest` trie dans l'ordre croissant : la commande afficherait les cinq flux les plus petits." },
       { t: "`show flow interface GigabitEthernet0/0/1`", why: "Elle indique quel monitor est appliqué à l'interface et dans quel sens, sans aucun volume." },
     ] },
   { id: 'assur-019', pt: '4.3', see: 'encassur',
