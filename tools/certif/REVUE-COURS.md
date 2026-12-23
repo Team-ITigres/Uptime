@@ -24,7 +24,7 @@ uniquement dans les dossiers de tes cours ; n'enlève pas de volume (certains co
 du seuil de taille). Validation de chaque cours modifié : `sh tools/level.sh <id>` doit afficher
 `NIVEAU OSPF OK : <id>`, et `UPTIME_PLAYWRIGHT=/home/matteo/outils/layout-shift/node_modules/playwright-core node
 tools/e2e-browser.js <id>` doit afficher `<id> ok` (un seul Chromium à la fois sur cette machine : attends que
-`pgrep -f chrome-headless` ne renvoie rien). Aucun commit, aucun push, aucun `git stash`.
+`pgrep chrome-headless` ne renvoie rien). Aucun commit, aucun push, aucun `git stash`.
 
 Réponse finale (≤ 18 lignes) par cours : erreurs corrigées (une ligne chacune, avec la source), éléments du programme
 ajoutés, ce qui reste douteux, les lignes de validation.
