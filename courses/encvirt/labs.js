@@ -133,7 +133,7 @@ const LABS = [
   objectives: [
     { t: 'IKE SA établie avec la suite demandée : AES-GCM-256, SHA-384, groupe 20', c: (L, A) => { const s = A.sa(L, 'STADE', 'Tu0'); return !!s && s.ch.enc === 'aes-gcm-256' && s.ch.prf === 'sha384' && s.ch.grp === '20'; } },
     { t: 'Clé Derby-2027, et profils IKEv2 limités à l\'adresse exacte du pair', c: (L, A) => !!A.sa(L, 'STADE', 'Tu0') && [['SIEGE', '203.0.113.2'], ['STADE', '198.51.100.2']].every(([r, p]) => { const R = A.R(L, r), f = R.prof[A.sa(L, r, 'Tu0').prof]; return f.match.length === 1 && A.n2ip(f.match[0].ip) === p && f.match[0].mask === 0xFFFFFFFF && Object.values(R.kr[f.kr]).some(k => k.psk === 'Derby-2027'); }) },
-    { t: 'ESP en AES-GCM 256, mode tunnel, PFS groupe 20', c: (L, A) => { const s = A.sa(L, 'STADE', 'Tu0'); return !!s && s.ts.enc === 'gcm-256' && s.ts.mode === 'tunnel' && s.pfs === '20'; } },
+    { t: 'ESP en AES-GCM 256, mode tunnel, PFS groupe 20 dans les deux profils IPsec', c: (L, A) => { const s = A.sa(L, 'STADE', 'Tu0'); return !!s && s.ts.enc === 'gcm-256' && s.ts.mode === 'tunnel' && s.pfs === '20'; } },
     { t: 'Tunnel0 est un VTI (tunnel mode ipsec ipv4) protégé et up/up des deux côtés', c: (L, A) => ['SIEGE', 'STADE'].every(r => A.up(L, r, 'Tu0') && A.ifc(L, r, 'Tu0').tun.mode === 'ipsec' && A.ifc(L, r, 'Tu0').tun.prot) },
     { t: 'OSPF FULL dans le tunnel chiffré, CAISSE-2 joint PC-1', c: (L, A) => !!A.sa(L, 'STADE', 'Tu0') && A.full(L, 'STADE', 'Tu0') && A.host(L, 'CAISSE-2', 'PC-1') },
     { t: 'Trafic chiffré constaté sur STADE : encaps et decaps supérieurs à zéro', c: (L, A) => { const c = A.cnt(L, 'STADE', 'Tu0'); return !!A.sa(L, 'STADE', 'Tu0') && c.enc > 0 && c.dec > 0; } },

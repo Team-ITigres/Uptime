@@ -34,7 +34,7 @@ const mkTun = () => ({ src: null, dst: null, mode: 'gre', key: null, vrf: '', pr
 function mkIf(name) { return { name, ip: null, mask: null, shut: false, pd: false, desc: '', vrf: '', vlan: null, acg: null, acgOut: null, mtu: null, mss: null, bw: null, ka: null, tun: isTu(name) ? mkTun() : null, os: { pid: null, area: null, cost: null, net: null, hello: null, dead: null, mtuIgn: false } }; }
 const mkOspf = (pid, vrf) => ({ pid, vrf, rid: null, nets: [], pass: [], passDef: false, act: [], defO: null, red: {} });
 function mkR(name) { return { name, host: name, vrf: {}, ifs: {}, routes: [], ospf: {}, acl: {}, prop: {}, pol: {}, kr: {}, prof: {}, tset: {}, ipsp: {}, isa: {}, isk: [], log: [], out: [], dbg: {}, startup: null, init: null }; }
-const freshSt = () => ({ up: {}, t: {}, cnt: {}, ifs: {}, adj: {}, sa: {}, why: {}, rec: {} });
+const freshSt = () => ({ up: {}, t: {}, cnt: {}, ifs: {}, adj: {}, sa: {}, why: {}, rec: {}, gap: {} });
 
 function createLab(spec) {
   const L = { spec, R: {}, st: freshSt(), quiet: true, mute: false, c: null };
@@ -187,13 +187,23 @@ function nego(L, rn, i) {
   const e1 = side(r, ka, t.vrf, t.dst), e2 = side(b, kb, u.vrf, s.ip), e = e1 || e2; if (e) return E('auth', e[0], e[1], e1 ? e[2] : 'Received NOTIFY payload: AUTHENTICATION_FAILED');
   if (pskOf(r, ka.kr, t.dst) !== pskOf(b, kb.kr, s.ip)) return E('auth', 'psk', 'les clés pré-partagées sont différentes', 'Received NOTIFY payload: AUTHENTICATION_FAILED');
   const ko = childSa(r, b, pf, pb, E); if (ko) return ko;
-  return { ok: true, ch, peer: b.name, pif: m.i.name, me, pe, fv: t.vrf, ts: r.tset[pf.tset], pfs: pf.pfs, prof: pf.prof };
+  // IKEv2 : la première Child SA naît dans IKE_AUTH, sans groupe DH. Un écart de PFS n'apparaît qu'au renouvellement (RFC 7296, 1.2 et 1.3).
+  const gap = (pf.pfs || '') !== (pb.pfs || ''), mate = b.name + '|' + m.i.name;
+  if (gap && gapDue(L, rn + '|' + i.name)) return { ...E('child', 'pfs', 'la PFS diffère entre les deux profils IPsec : le renouvellement des clés échoue', 'Received NOTIFY payload: NO_PROPOSAL_CHOSEN'), mate };
+  return { ok: true, ch, peer: b.name, pif: m.i.name, me, pe, fv: t.vrf, ts: r.tset[pf.tset], pfs: gap ? null : pf.pfs, gap, mate, prof: pf.prof };
 }
-// Association ESP : transform-sets et PFS doivent être identiques (null si tout concorde)
+// Renouvellement des clés ESP, en secondes : un peu avant la fin des 3600 s de vie de l'association
+const REKEY = 3500;
+const gapDue = (L, k) => L.st.gap[k] != null && Date.now() - L.st.gap[k] >= REKEY * 1000;
+// Un tunnel encore monté dont le renouvellement vient d'échouer : l'état est à recalculer
+const rekeyDue = L => Object.keys(L.st.gap).some(k => L.c.tun[k] && L.c.tun[k].up && gapDue(L, k));
+// Association ESP : mêmes algorithmes et même mode ; en IKEv1, même PFS aussi (null si tout concorde).
+// En IKEv2, le mode transport est une demande (USE_TRANSPORT_MODE) que le pair peut décliner ; faute de source sur le répondeur IOS XE, le simulateur refuse.
 function childSa(r, b, pf, pb, E) {
   const ta = r.tset[pf.tset], tb = b.tset[pb.tset];
-  if (!ta || !tb || ta.enc !== tb.enc || (ta.int || '') !== (tb.int || '') || ta.mode !== tb.mode) return E('child', 'tset', 'les transform-sets ne correspondent pas', 'Received NOTIFY payload: NO_PROPOSAL_CHOSEN');
-  if ((pf.pfs || '') !== (pb.pfs || '')) return E('child', 'pfs', 'la PFS diffère entre les deux profils IPsec', 'Received NOTIFY payload: NO_PROPOSAL_CHOSEN');
+  if (!ta || !tb || ta.enc !== tb.enc || (ta.int || '') !== (tb.int || '')) return E('child', 'tset', 'les transform-sets ne correspondent pas', 'Received NOTIFY payload: NO_PROPOSAL_CHOSEN');
+  if (ta.mode !== tb.mode) return E('child', 'tmode', 'les transform-sets n\'ont pas le même mode (simulateur)', 'Received NOTIFY payload: NO_PROPOSAL_CHOSEN\n(simulateur) Un côté est en mode transport, l\'autre en mode tunnel : ici, l\'association est refusée.');
+  if (!pf.prof && (pf.pfs || '') !== (pb.pfs || '')) return E('child', 'pfs', 'la PFS diffère entre les deux profils IPsec', 'Received NOTIFY payload: NO_PROPOSAL_CHOSEN');
   return null;
 }
 // IKEv1 (historique) : première politique ISAKMP commune, puis clé pré-partagée. « crypto isakmp key … address » ne vaut que pour la table globale.
@@ -297,6 +307,8 @@ function logs(L) {
   for (const [k, a] of Object.entries(st.adj)) if (a.st === 'FULL' && (!adj[k] || adj[k].st !== 'FULL')) { const [rn, ifn] = split2(k), i = L.R[rn] && L.R[rn].ifs[ifn]; emit(L, rn, `${OSD}${a.pid}, Nbr ${n2ip(a.rid)} on ${longIf(ifn)} from FULL to DOWN, Neighbor Down: ${i && ifUp(L, L.R[rn], i) ? 'Dead timer expired' : 'Interface down or detached'}`); }
   // debug crypto ikev2 : une trace par échec différent
   for (const [k, n] of Object.entries(C.nego)) { const w = n.ok ? '' : n.stage + n.code; if (!n.ok && st.why[k] !== w && L.R[split2(k)[0]].dbg.ike) ikeKo(L, k); if (!n.ok && st.why[k] !== w && L.R[split2(k)[0]].dbg.isa) isaKo(L, k); st.why[k] = w; }
+  // écart de PFS : l'heure où il apparaît fixe celle du renouvellement qui échouera
+  for (const k of Object.keys(st.gap)) { const n = C.nego[k]; if (!n || !(n.gap || n.code === 'pfs')) delete st.gap[k]; } for (const [k, n] of Object.entries(C.nego)) if (n.gap) st.gap[k] ??= Date.now();
   st.ifs = ifs; st.adj = adj; st.sa = sa; st.rec = { ...C.rec };
 }
 function split2(k) { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(i + 1)]; }
@@ -305,6 +317,7 @@ function ikeHead(L, k) { const [rn, ifn] = split2(k), r = L.R[rn], i = r.ifs[ifn
 function ikeOk(L, k) { if (L.c.tun[k].sa.v1) return; const h = ikeHead(L, k); h.snd('IKEv2 IKE_SA_INIT Exchange REQUEST'); h.rcv('IKEv2 IKE_SA_INIT Exchange RESPONSE'); h.say('Verify SA init message'); h.snd('IKEv2 IKE_AUTH Exchange REQUEST'); h.rcv('IKEv2 IKE_AUTH Exchange RESPONSE'); h.say('Verification of peer\'s authenctication data PASSED'); h.say('Session with IKE ID PAIR (' + h.b + ', ' + h.a + ') is UP'); }
 function ikeKo(L, k) {
   const n = L.c.nego[k], h = ikeHead(L, k); if (!n || n.ok || !L.R[h.rn].ipsp[L.R[h.rn].ifs[split2(k)[1]].tun.prot]?.prof) return; if (n.stage === 'cfg') { h.err(n.dbg || 'Failed to initiate sa'); return; }
+  if (n.code === 'pfs') { h.snd('IKEv2 CREATE_CHILD_SA Exchange REQUEST'); h.rcv('IKEv2 CREATE_CHILD_SA Exchange RESPONSE'); h.err(n.dbg); return; }
   h.snd('IKEv2 IKE_SA_INIT Exchange REQUEST'); if (n.stage === 'timeout') { h.say('Retransmitting packet'); h.err('Maximum number of retransmissions reached'); return; }
   h.rcv('IKEv2 IKE_SA_INIT Exchange RESPONSE'); if (n.stage === 'init') { h.err(n.dbg); return; }
   if (!/Failed to locate|not configured/.test(n.dbg)) { h.snd('IKEv2 IKE_AUTH Exchange REQUEST'); h.rcv('IKEv2 IKE_AUTH Exchange RESPONSE'); if (n.stage === 'child') h.say('Verification of peer\'s authenctication data PASSED'); } h.err(n.dbg);
@@ -385,5 +398,5 @@ const api = {
   passive: (L, rn, ifn) => { const r = L.R[rn], o = r.ifs[ifn] && osIf(r, r.ifs[ifn]); return !!o && osPass(o.p, ifn); },
   whatIf: (L, f) => { const M = restore(L.spec, snapshot(L)); M.mute = true; f(M); compute(M); return M; },
 };
-Object.assign(NS, { ip2n, n2ip, bits, validMask, len2mask, netOf, pk, pad, lpad, hash, hms, normIf, longIf, isTu, isLo, isSub, baseOf, ifOrder, ifRank, clone, FULL, mkIf, mkOspf, createLab, snapshot, restore, emit, lineUp, ifUp, peerIf, hostsOn, aclEnt, aclText, lpm, ribOf, nextHop, vrfs, espRoom, tunMtu, ipMtu, walk, tunSrc, tunMate, nego, propsFor, DEFPROP, DHN, osIf, osPass, osCost, osType, osHello, osDead, osRid, compute, ikeKo, isaKo, isaOf, ping, hostPing, srcFor, back, ifText, runText, tsetTxt, srcTxt, saved, api });
+Object.assign(NS, { ip2n, n2ip, bits, validMask, len2mask, netOf, pk, pad, lpad, hash, hms, normIf, longIf, isTu, isLo, isSub, baseOf, ifOrder, ifRank, clone, FULL, mkIf, mkOspf, createLab, snapshot, restore, emit, lineUp, ifUp, peerIf, hostsOn, aclEnt, aclText, lpm, ribOf, nextHop, vrfs, espRoom, tunMtu, ipMtu, walk, tunSrc, tunMate, nego, REKEY, rekeyDue, propsFor, DEFPROP, DHN, osIf, osPass, osCost, osType, osHello, osDead, osRid, compute, ikeKo, isaKo, isaOf, ping, hostPing, srcFor, back, ifText, runText, tsetTxt, srcTxt, saved, api });
 })(typeof window !== 'undefined' ? window : globalThis);
