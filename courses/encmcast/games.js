@@ -83,7 +83,7 @@ W.mcmac = (el, o = {}, solve = () => {}) => {
   const draw = () => {
     const n = NS.ip2n(inp.value.trim()), my = $(el, '.mc-my'), b = $(el, '[data-b="1"]'); if (n == null || !NS.isMc(n)) { b.innerHTML = ''; my.textContent = '…'; my.className = 'mc-my'; fb(el, n == null, n == null ? 'Tape une adresse complète, de 224.0.0.0 à 239.255.255.255.' : 'Ce n\'est pas une adresse multicast : le premier octet va de 224 à 239.'); return; }
     const m = NS.mcMac(n), ok = m === want; b.innerHTML = bin(n); my.textContent = m; my.className = 'mc-my ' + (ok ? 'ok' : '');
-    if (n === base) fb(el, true, 'Même adresse, forcément la même MAC. Change un ou plusieurs des 5 bits <b>perdus</b> : le dernier du premier octet n\'en fait pas partie, regarde les couleurs.');
+    if (n === base) fb(el, true, 'Même adresse, forcément la même MAC. Change un ou plusieurs des 5 bits <b>perdus</b> : les quatre derniers du premier octet et le premier du deuxième.');
     else if (ok) { fb(el, true, `<b>Collision trouvée.</b> ${NS.n2ip(n)} et ${NS.n2ip(base)} donnent toutes deux ${m}. 5 bits perdus : 2⁵ = <b>32 groupes par adresse MAC</b>. Un commutateur qui filtre sur la MAC ne sait pas les distinguer, d'où l'intérêt de choisir des groupes qui ne se recouvrent pas.`); if (!won) { won = true; solve(); } }
     else fb(el, false, 'La MAC diffère : tu as changé un des 23 bits copiés. Essaie de ne modifier que le premier octet, ou d\'ajouter 128 au deuxième.');
   };
