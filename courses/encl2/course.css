@@ -1,0 +1,595 @@
+/* Uptime — cours ENCL2 : topologie (commutateurs, postes, mini-commutateur, rôles des ports) et mini-jeux.
+   Préfixe unique .el- ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+
+.el-g, .tsvg .el-swi, .tsvg .el-hst, .tsvg .el-dmb, .tsvg .el-role, .tsvg .el-storm, .tsvg .el-rootx, .tsvg .el-cap {
+  --el-ink: #142430;
+  --el-mute: #4d6273;
+  --el-line: #c3d2dd;
+  --el-line2: #96acbc;
+  --el-card: #ffffff;
+  --el-soft: #edf3f7;
+  --el-accent: #1c5fa8;
+  --el-accent-ink: #ffffff;
+  --el-accent-soft: #dde9f7;
+  --el-root: #8a5a00;
+  --el-root-bg: #fbefd2;
+  --el-ok: #11643f;
+  --el-ok-bg: #dcf2e5;
+  --el-ko: #9a2b38;
+  --el-ko-bg: #f9e2e5;
+  --el-warn: #8a4b00;
+  --el-focus: #6d45b8;
+  --el-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.el-g, .tsvg .el-swi, .tsvg .el-hst, .tsvg .el-dmb, .tsvg .el-role, .tsvg .el-storm, .tsvg .el-rootx, .tsvg .el-cap) {
+  --el-ink: #e2ecf4;
+  --el-mute: #a7bac9;
+  --el-line: #33495a;
+  --el-line2: #4d6679;
+  --el-card: #15212b;
+  --el-soft: #1c2a36;
+  --el-accent: #7fb3ee;
+  --el-accent-ink: #08192b;
+  --el-accent-soft: #17304a;
+  --el-root: #f3c66d;
+  --el-root-bg: #3a2b0f;
+  --el-ok: #7ddba7;
+  --el-ok-bg: #133526;
+  --el-ko: #f2a0aa;
+  --el-ko-bg: #3c1a20;
+  --el-warn: #f5b35c;
+  --el-focus: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.el-g, .tsvg .el-swi, .tsvg .el-hst, .tsvg .el-dmb, .tsvg .el-role, .tsvg .el-storm, .tsvg .el-rootx, .tsvg .el-cap) {
+    --el-ink: #e2ecf4;
+    --el-mute: #a7bac9;
+    --el-line: #33495a;
+    --el-line2: #4d6679;
+    --el-card: #15212b;
+    --el-soft: #1c2a36;
+    --el-accent: #7fb3ee;
+    --el-accent-ink: #08192b;
+    --el-accent-soft: #17304a;
+    --el-root: #f3c66d;
+    --el-root-bg: #3a2b0f;
+    --el-ok: #7ddba7;
+    --el-ok-bg: #133526;
+    --el-ko: #f2a0aa;
+    --el-ko-bg: #3c1a20;
+    --el-warn: #f5b35c;
+    --el-focus: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ topologie (svg 760×400 dessiné par engine.js) */
+.tsvg .el-swi rect {
+  fill: var(--el-soft);
+  stroke: var(--el-line2);
+  stroke-width: 1.6;
+}
+.tsvg .el-swi path {
+  stroke: var(--el-mute);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tsvg .el-swi.root rect {
+  fill: var(--el-root-bg);
+  stroke: var(--el-root);
+  stroke-width: 2.2;
+}
+.tsvg .el-swi.root path {
+  stroke: var(--el-root);
+}
+.tsvg .tnode.sel .el-swi rect {
+  stroke: var(--el-accent);
+  stroke-width: 3;
+}
+.tsvg .tnode:hover .el-swi rect,
+.tsvg .tnode:focus-visible .el-swi rect {
+  stroke: var(--el-accent);
+}
+.tsvg .tnode:focus-visible {
+  outline: none;
+}
+.tsvg .tnode:focus-visible .el-swi rect {
+  stroke: var(--el-focus);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+.tsvg .el-hst rect {
+  fill: var(--el-soft);
+  stroke: var(--el-line2);
+  stroke-width: 1.4;
+}
+.tsvg .el-hst path {
+  stroke: var(--el-mute);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+}
+.tsvg .el-hst.bad rect {
+  fill: var(--el-ko-bg);
+  stroke: var(--el-ko);
+}
+.tsvg .el-dmb rect {
+  fill: var(--el-card);
+  stroke: var(--el-warn);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+}
+.tsvg .el-dmb circle {
+  fill: var(--el-warn);
+}
+.tsvg .el-passive {
+  cursor: default;
+}
+.tsvg .el-passive .tnm {
+  font-weight: 500;
+}
+.tsvg .tif.el-role {
+  font-size: 10px;
+  fill: var(--el-mute);
+}
+.tsvg .tif.el-role.el-blk {
+  fill: var(--el-warn);
+  font-weight: 700;
+}
+.tsvg .tif.el-role.el-err {
+  fill: var(--el-ko);
+  font-weight: 700;
+}
+.tsvg .el-storm {
+  fill: var(--el-ko);
+  font-weight: 700;
+  text-anchor: middle;
+  font-size: 13px;
+}
+.tsvg .el-tbg {
+  fill: var(--card);
+  opacity: .9;
+  pointer-events: none;
+}
+.tsvg .el-cap {
+  fill: var(--el-mute);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tsvg .trid .el-rootx {
+  fill: var(--el-root);
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tsvg .lk.stuck {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------ mini-jeux : structure commune */
+.el-g {
+  display: grid;
+  gap: 12px;
+  color: var(--el-ink);
+  container-type: inline-size;
+}
+.el-g p {
+  margin: 0;
+  line-height: 1.55;
+}
+.el-mono,
+.el-g code {
+  font-family: var(--el-mono);
+  font-size: .92em;
+  background: var(--el-soft);
+  border: 1px solid var(--el-line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--el-ink);
+  overflow-wrap: anywhere;
+}
+.el-ch {
+  display: grid;
+  gap: 8px;
+}
+.el-g .el-opt {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.4;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--el-line);
+  background: var(--el-card);
+  color: var(--el-ink);
+  border-radius: 12px;
+  transition: border-color .15s, background-color .15s;
+}
+.el-g .el-opt:hover:not(:disabled) {
+  border-color: var(--el-accent);
+  background: var(--el-accent-soft);
+}
+.el-g .el-opt:focus-visible,
+.el-g .el-ok:focus-visible,
+.el-g select:focus-visible {
+  outline: 3px solid var(--el-focus);
+  outline-offset: 2px;
+}
+.el-g .el-opt:disabled {
+  cursor: default;
+  opacity: .78;
+}
+.el-g .el-opt.el-picked {
+  border-color: var(--el-ko);
+  background: var(--el-ko-bg);
+  opacity: 1;
+}
+.el-g .el-opt.el-good,
+.el-g .el-opt.el-good.el-picked {
+  border-color: var(--el-ok);
+  background: var(--el-ok-bg);
+  opacity: 1;
+  font-weight: 600;
+}
+.el-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* ------------------------------------------------------------ tableaux */
+.el-tab {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--el-mono);
+  font-size: 13px;
+  background: var(--el-card);
+  border: 1px solid var(--el-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.el-tab caption {
+  text-align: left;
+  font: 600 12.5px var(--el-mono);
+  color: var(--el-mute);
+  padding: 0 0 6px;
+}
+.el-tab th,
+.el-tab td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--el-line);
+  text-align: left;
+  color: var(--el-ink);
+}
+.el-tab th {
+  background: var(--el-soft);
+  font-weight: 600;
+}
+.el-tab tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ------------------------------------------------------------ paires de ports */
+.el-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.el-box {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--el-line2);
+  background: var(--el-soft);
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--el-ink);
+  max-width: 100%;
+}
+.el-arw {
+  color: var(--el-accent);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+/* ------------------------------------------------------------ topologies à lire (rôles RSTP) */
+.el-gsvg {
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+  display: block;
+  background: var(--el-card);
+  border: 1px solid var(--el-line);
+  border-radius: 14px;
+}
+.el-gsvg .el-gl {
+  stroke: var(--el-line2);
+  stroke-width: 3;
+}
+.el-gsvg .el-nd rect {
+  fill: var(--el-soft);
+  stroke: var(--el-line2);
+  stroke-width: 1.6;
+}
+.el-gsvg .el-nd text {
+  fill: var(--el-ink);
+  font: 600 12px var(--el-mono);
+  text-anchor: middle;
+}
+.el-gsvg .el-nd.on rect {
+  fill: var(--el-root-bg);
+  stroke: var(--el-root);
+  stroke-width: 2.6;
+}
+/* ------------------------------------------------------------ sorties de commandes */
+.el-log {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--el-soft);
+  border-left: 4px solid var(--el-ko);
+  font: 500 12.5px/1.5 var(--el-mono);
+  color: var(--el-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.el-g select {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--el-line2);
+  background: var(--el-card);
+  color: var(--el-ink);
+  font: inherit;
+  font-weight: 500;
+  max-width: 100%;
+}
+.el-g .el-ok {
+  min-height: 40px;
+}
+
+/* ------------------------------------------------------------ terminal guidé (elTerm) */
+.el-task {
+  min-height: 3em;
+}
+.el-term {
+  border: 1px solid var(--el-line2);
+  border-radius: 10px;
+  background: #0f1820;
+  color: #d7e3ec;
+  font-family: var(--el-mono);
+  font-size: 13px;
+  overflow: hidden;
+}
+.el-scr {
+  margin: 0;
+  padding: 10px 12px 2px;
+  max-height: 340px;
+  min-height: 200px;
+  overflow: auto;
+  white-space: pre;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+.el-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 12px 10px;
+}
+.el-pr {
+  color: #8fd3a8;
+  white-space: nowrap;
+}
+.el-g .el-term input.el-in {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  outline: none;
+  background: transparent !important;
+  color: #ffffff;
+  caret-color: #8fd3a8;
+  font: inherit;
+  padding: 4px 2px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.el-term:focus-within {
+  outline: 3px solid var(--el-focus);
+  outline-offset: 2px;
+}
+.el-steps {
+  color: var(--el-mute);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------ lecture de sortie : une ligne = un bouton (elLire) */
+.el-log.el-neutral {
+  border-left-color: var(--el-accent);
+  white-space: pre;
+  overflow-x: auto;
+}
+.el-out {
+  display: grid;
+  border: 1px solid var(--el-line2);
+  border-radius: 10px;
+  background: #0f1820;
+  padding: 8px 0;
+  overflow-x: auto;
+}
+.el-ln {
+  display: block;
+  min-width: max-content;
+  padding: 5px 14px;
+  border: 0;
+  border-left: 4px solid transparent;
+  background: none;
+  color: #d7e3ec;
+  font: 500 13px/1.5 var(--el-mono);
+  text-align: left;
+  white-space: pre;
+  cursor: pointer;
+}
+/* le texte est dans <code> pour échapper à la typographie française de l'application */
+.el-g .el-ln code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: normal;
+}
+.el-void {
+  cursor: default;
+}
+.el-ln:hover:not(:disabled) {
+  background: #1d2e3b;
+  border-left-color: #7fb3ee;
+}
+.el-ln:focus-visible {
+  outline: 2px solid #b896f2;
+  outline-offset: -2px;
+}
+.el-ln:disabled {
+  cursor: default;
+}
+.el-ln.el-good {
+  background: #133526;
+  border-left-color: #7ddba7;
+  color: #c9f5dc;
+}
+.el-ln.el-picked {
+  background: #3c1a20;
+  border-left-color: #f2a0aa;
+  color: #fbd5da;
+}
+
+/* ------------------------------------------------------------ réserve LACP, rôles, régions */
+.el-scroll {
+  overflow-x: auto;
+}
+.el-tab small {
+  color: var(--el-mute);
+  font-weight: 500;
+}
+.el-tab tr.el-goodrow td {
+  background: var(--el-ok-bg);
+}
+.el-ck {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.el-ck input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--el-accent);
+}
+.el-ck input:focus-visible {
+  outline: 3px solid var(--el-focus);
+  outline-offset: 2px;
+}
+.el-gsvg .el-num {
+  fill: var(--el-accent);
+  stroke: var(--el-card);
+  stroke-width: 2;
+}
+.el-gsvg .el-numt {
+  fill: var(--el-accent-ink);
+  font: 700 12px var(--el-mono);
+  text-anchor: middle;
+}
+.el-asks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.el-asks label {
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+  color: var(--el-ink);
+}
+.el-g select.el-good {
+  border-color: var(--el-ok);
+  background: var(--el-ok-bg);
+  opacity: 1;
+}
+.el-g select.el-picked {
+  border-color: var(--el-ko);
+  background: var(--el-ko-bg);
+  opacity: 1;
+}
+.el-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.el-card {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 10px 12px;
+  border: 1.5px solid var(--el-line);
+  border-radius: 12px;
+  background: var(--el-card);
+}
+.el-card small {
+  color: var(--el-mute);
+}
+.el-card pre {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--el-soft);
+  color: var(--el-ink);
+  font: 500 12.5px/1.5 var(--el-mono);
+  white-space: pre;
+  overflow-x: auto;
+}
+.el-card.el-good {
+  border-color: var(--el-ok);
+  background: var(--el-ok-bg);
+}
+.el-card.el-out2 {
+  border-color: var(--el-ko);
+  background: var(--el-ko-bg);
+}
+
+/* ------------------------------------------------------------ vue scindée et petits écrans */
+@container (max-width: 560px) {
+  .el-tab {
+    font-size: 12px;
+  }
+  .el-tab th,
+  .el-tab td {
+    padding: 5px 6px;
+  }
+  .el-box {
+    font-size: 13px;
+  }
+  .el-arw {
+    transform: rotate(90deg);
+    align-self: center;
+  }
+  .el-flow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .el-g .el-opt {
+    transition: none;
+  }
+}
