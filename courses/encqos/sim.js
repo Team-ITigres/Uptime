@@ -380,7 +380,7 @@ function applyPolice(items, pol, C) {
   return st;
 }
 // une politique (récursive) appliquée à un débit C
-function runPol(d, pname, C, items, depth, tc = 0) {
+function runPol(d, pname, C, items, depth) {
   const pm = d.pmaps[pname]; const node = { name: pname, C, classes: [] };
   if (!pm || depth > 2) { const r = classQueue(items, C, null, C); node.fifo = r; return node; }
   const cls = polClasses(pm).map(cl => ({ name: cl.name, cl, items: [], a: 0, child: null, pst: null }));
@@ -399,8 +399,9 @@ function runPol(d, pname, C, items, depth, tc = 0) {
     const pr = c.cl.prio; const rate = pr.kbps ? pr.kbps * 1000 : pr.pct ? C * pr.pct / 100 : Infinity;
     const s = Math.min(c.D, cong ? rate : c.D, C - served); c.a = s; served += s; c.prate = rate;
     const ls = c.D > 0 ? clamp(1 - s / c.D, 0, 1) : 0; c.llq = ls;
-    // un shaper émet par rafales toutes les Tc ms : même la file prioritaire attend l'intervalle suivant
-    const w = cong && tc > 5 ? tc / 2 : 0, q = ser(C) + 0.4 + w, jq = 0.6 + w * 0.8;
+    // IOS XE accepte et affiche le Bc et le Be d'un shaper, mais ne les applique pas (Cisco Live BRKENT-2731 ; guide QoS 17.x) :
+    // un Tc long, calculé par Bc / CIR, ne retarde donc pas la file prioritaire
+    const q = ser(C) + 0.4, jq = 0.6;
     c.items.forEach(it => { if (it.el) { it.thrR = it.ecap == null ? s / Math.max(1, c.items.length) : Math.min(it.ecap, s); it.lossR = ls; it.pR = ls > 0 ? 0.05 : 0; } else it.lossR = 1 - (1 - ls) * (1 - (it.lossPol || 0)); it.qR = q; it.jR = jq; });
     c.light = { q, j: jq, loss: ls }; c.q = { ql: 512, depth: 0, D: c.D, a: s };
   }
@@ -414,7 +415,7 @@ function runPol(d, pname, C, items, depth, tc = 0) {
   });
   waterfill(np, R);
   for (const c of np) {
-    if (c.cl.child) { const sub = runPol(d, c.cl.child, c.cl.shape ? Math.min(shapeRate(c.cl, C), C) : Math.max(c.a, 1), c.items, depth + 1, c.cl.shape ? shapeTc(c.cl, C) : tc); c.child = sub; continue; }
+    if (c.cl.child) { const sub = runPol(d, c.cl.child, c.cl.shape ? Math.min(shapeRate(c.cl, C), C) : Math.max(c.a, 1), c.items, depth + 1); c.child = sub; continue; }
     let cap = c.cl.shape ? Math.min(shapeRate(c.cl, C), c.a) : c.a;
     if (c.D > 0 && c.a >= c.D * 0.999 && !c.cl.shape) cap = Math.max(c.a, c.D / 0.7);
     const r = classQueue(c.items, cap, c.cl, C); c.q = r; c.light = r.light;
@@ -701,8 +702,8 @@ function policeLines(c, C, ind, el, sw) {
     `${ind}  conformed ${fmtRate(k.conf)} bps, exceeded ${fmtRate(k.exc)} bps${p.violate ? `, violated ${fmtRate(k.vio)} bps` : ''}`];
 }
 const shapeRate = (cl, C) => Math.round(cl.shape.pct != null ? C * cl.shape.pct / 100 : cl.shape.avg);
-const shapeBc = (cl, C) => cl.shape.bc || Math.round(shapeRate(cl, C) / 250);        // bits ; IOS XE : 4 ms par défaut
-const shapeTc = (cl, C) => shapeBc(cl, C) / shapeRate(cl, C) * 1000;                  // Tc = Bc / CIR, en ms
+const shapeBc = (cl, C) => cl.shape.bc || Math.round(shapeRate(cl, C) / 250);        // bits ; IOS XE affiche 4 ms par défaut
+const shapeTc = (cl, C) => shapeBc(cl, C) / shapeRate(cl, C) * 1000;                  // Tc = Bc / CIR, en ms (valeur théorique, sans effet sur le trafic)
 const shapeLines = (cl, C, ind) => { const r = shapeRate(cl, C), bc = shapeBc(cl, C); return [`${ind}shape (average) cir ${r}, bc ${bc}, be ${cl.shape.be != null ? cl.shape.be : bc}`, `${ind}target shape rate ${r}`]; };
 const bwLine = (cl, C, ind) => cl.bw ? [cl.bw.kbps ? `${ind}bandwidth ${cl.bw.kbps} kbps` : `${ind}bandwidth ${cl.bw.pct}% (${Math.round(C * cl.bw.pct / 100 / 1000)} kbps)`] : cl.bwr ? [cl.bwr.pct != null ? `${ind}bandwidth remaining ${cl.bwr.pct}%` : `${ind}bandwidth remaining ratio ${cl.bwr.ratio} `] : [];
 const setLines = (cl, i2) => { const o = []; const s = t => { if (!o.length) o.push(`${i2}QoS Set`); o.push(`${i2}  ${t}`, `${i2}    Marker statistics: Disabled`); }; if (cl.set != null) s(cl.setK === 'prec' ? 'precedence ' + (cl.set >> 3) : `${cl.setK} ${dscpName(cl.set)}`); if (cl.setCos != null) s('cos ' + cl.setCos); if (cl.setQg != null) s('qos-group ' + cl.setQg); return o; };

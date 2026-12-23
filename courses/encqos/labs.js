@@ -279,7 +279,7 @@ ${PARENT()}` } },
   id: 'encqos-4', n: 4, title: 'Une politique qui ne décidait de rien', level: 'Intermédiaire', mins: 30,
   brief: `<p>Changement de site : <code>rt-log</code>, à l'entrepôt. La politique enfant est irréprochable, relue deux fois. Et pourtant la voix qui <b>part de l'entrepôt</b> hache dès que la sauvegarde démarre. Les compteurs du routeur, eux, n'affichent <b>aucun rejet</b>.</p>
 <p>Le contrat de l'opérateur vaut 20 Mbit/s sur un port à 1 Gbit/s. Termine le travail d'Ondalis :</p>
-<ul><li>politique <b>hiérarchique</b> <code>WAN-PARENT</code> : mise en forme à <b>19 000 000 bit/s</b> (95 % du contrat) ;</li><li>intervalle <b>Tc de 10 ms au plus</b>, pour que la voix n'attende pas entre deux rafales ;</li><li><code>WAN-ENFANT</code> à l'intérieur du parent ;</li><li>le parent, et lui seul, en sortie de <code>Gi0/0/0</code>.</li></ul>${PLAN_LOG}`,
+<ul><li>politique <b>hiérarchique</b> <code>WAN-PARENT</code> : mise en forme à <b>19 000 000 bit/s</b> (95 % du contrat) ;</li><li>Bc écrit pour un <b>Tc de 10 ms au plus</b> : c'est la règle du modèle commun à tous les routeurs. Un IOS classique en a besoin pour la voix ; ce routeur IOS XE affichera la valeur sans l'appliquer ;</li><li><code>WAN-ENFANT</code> à l'intérieur du parent ;</li><li>le parent, et lui seul, en sortie de <code>Gi0/0/0</code>.</li></ul>${PLAN_LOG}`,
   routers: { 'rt-log': {} },
   net: { devs: ALL, flows: LOG, ios: { 'rt-log': `${MARQ_LOG}
 ${CLASSES_LOG}
@@ -300,7 +300,7 @@ interface GigabitEthernet0/0/0
   ],
   hints: [
     'Une file ne se forme que là où ça coince. Le port sort à 1 Gbit/s : tout y passe sans attendre, et c\'est l\'équipement de l\'opérateur qui jette, sans lire tes classes. Regarde <code>show policy-map interface gi0/0/0</code> : aucune file occupée.',
-    'Tc = Bc / CIR. Ici 2 500 000 bits / 25 000 000 bit/s = 100 ms. Pour 10 ms à 19 Mbit/s : Bc = 190 000 bits.',
+    'Tc = Bc / CIR. Ici 2 500 000 bits / 25 000 000 bit/s = 100 ms. Pour 10 ms à 19 Mbit/s : Bc = 190 000 bits. Ce n\'est pas ce Bc qui hache la voix : IOS XE l\'ignore. La cause est la file chez l\'opérateur.',
     'Une seule politique par sens et par interface : retire l\'ancienne avec <code>no service-policy output WAN-ENFANT</code> avant de poser <code>WAN-PARENT</code>.',
     '<code>policy-map WAN-PARENT</code>, <code>class class-default</code>, <code>shape average 19000000 190000 0</code>, <code>service-policy WAN-ENFANT</code> (sans <code>input</code> ni <code>output</code> : c\'est une imbrication).',
   ],
@@ -420,7 +420,7 @@ interface GigabitEthernet1/0/22
   id: 'encqos-8', n: 8, title: 'Boss : le cahier des charges du 1er avril', level: 'Avancé', mins: 45,
   brief: `<p>Le nouvel entrepôt ouvre le 1<sup>er</sup> avril. Vingt appels par sens, le catalogue complet à recopier, des transporteurs partout. Karim te remet une page : le cahier des charges. Le marquage d'entrée est fait et juste des deux côtés. <b>Le reste est à toi.</b></p>
 <p><b>rt-siege</b> : les classes existent, aucune politique de sortie. Écris <code>WAN-ENFANT</code> et <code>WAN-PARENT</code> :</p>
-<ul><li>parent : 19 Mbit/s, Tc de 10 ms au plus ;</li><li>VOIX : <code>priority</code> suffisante pour 20 appels G.711, 3 000 kbit/s au plus ;</li><li>du reste : SIGNALISATION 5 %, VISIO 25 %, DONNEES 40 %, FOND 5 %, class-default 25 % avec <code>fair-queue</code> ;</li><li>DONNEES : WRED par DSCP, AF23 rejeté avant AF21 (à toi de choisir les seuils).</li></ul>
+<ul><li>parent : 19 Mbit/s, Bc écrit pour un Tc de 10 ms au plus (règle du modèle commun, même si IOS XE n'applique pas ce Bc) ;</li><li>VOIX : <code>priority</code> suffisante pour 20 appels G.711, 3 000 kbit/s au plus ;</li><li>du reste : SIGNALISATION 5 %, VISIO 25 %, DONNEES 40 %, FOND 5 %, class-default 25 % avec <code>fair-queue</code> ;</li><li>DONNEES : WRED par DSCP, AF23 rejeté avant AF21 (à toi de choisir les seuils).</li></ul>
 <p><b>rt-log</b> : une politique existe, avec <b>trois défauts</b>. Trouve-les. Cibles : mêmes règles pour le parent et la voix, caméras sans perte, transporteurs limités (CIR 2 Mbit/s, PIR 4 Mbit/s, l'excédent remarqué CS1, au-delà jeté).</p>${PLAN_SIEGE}${PLAN_LOG}`,
   routers: { 'rt-siege': {}, 'rt-log': {} },
   net: { devs: ALL, flows: Object.assign({}, SIEGE, LOG, { G2: {}, V1: { calls: 20 }, V2: { calls: 20 } }), ios: {
@@ -448,7 +448,7 @@ interface GigabitEthernet0/0/2
   hints: [
     'Fais le calcul avant de taper : 20 × 87,2 = 1 744 kbit/s, donc <code>priority 2000</code>. Tc = Bc / CIR : à 19 Mbit/s, 10 ms font Bc = 190 000 bits.',
     'Sur <code>rt-siege</code>, écris l\'enfant d\'abord : le parent ne peut imbriquer qu\'une politique qui existe déjà. Puis <code>service-policy output WAN-PARENT</code> sur <code>Gi0/0/0</code>.',
-    'Sur <code>rt-log</code>, cherche : une class-map <code>match-all</code> impossible, un Bc de 1 900 000 bits, un policer dix fois trop large. Et <code>priority 1000</code> ne couvre pas 20 appels : c\'est le cahier des charges qui a changé.',
+    'Sur <code>rt-log</code>, cherche : une class-map <code>match-all</code> impossible, un Bc de 1 900 000 bits (contraire au modèle, même sans effet sur IOS XE), un policer dix fois trop large. Et <code>priority 1000</code> ne couvre pas 20 appels : c\'est le cahier des charges qui a changé.',
     'WRED : <code>random-detect dscp-based</code>, puis par exemple <code>random-detect dscp af21 40 60 10</code> et <code>random-detect dscp af23 15 30 5</code>. Transporteurs : <code>police cir 2000000 pir 4000000 conform-action transmit exceed-action set-dscp-transmit cs1 violate-action drop</code>.',
   ],
   solution: {
