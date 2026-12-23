@@ -163,7 +163,6 @@ function setVerify(S, a, n) { // set ip next-hop verify-availability A.B.C.D <se
   if (a.length < 4) return '% Incomplete command.'; if (!(q >= 1 && q <= 65535) || !/^tr/i.test(a[2]) || !(tk >= 1 && tk <= 1000)) return INV;
   s.va = (s.va || []).filter(v => v.seq !== q); s.va.push({ ip, seq: q, trk: tk }); s.va.sort((x, y) => x.seq - y.seq); return '';
 }
-const DSCP = ['default', 'ef', 'af11', 'af12', 'af13', 'af21', 'af22', 'af23', 'af31', 'af32', 'af33', 'af41', 'af42', 'af43', 'cs1', 'cs2', 'cs3', 'cs4', 'cs5', 'cs6', 'cs7'];
 const rmE = S => R_(S).rm[S.ctx.rm[0]][S.ctx.rm[1]];
 function setComm(S, a, n) {
   const e = rmE(S); if (n) { delete e.set.cm; return ''; }
@@ -286,7 +285,6 @@ CMD.rm = [
   C_('set ip next-hop recursive', (S, a, n) => { const s = rmE(S).set; if (n) { delete s.rec; return ''; } const v = ips(a.slice(0, 1)); if (!v) return a.length ? INV : '% Incomplete command.'; s.rec = v[0]; return ''; }, { rest: 1, ph: 'A.B.C.D' }),
   C_('set ip default next-hop', setIps('dnh'), { rest: 1, ph: 'A.B.C.D [A.B.C.D…]' }), C_('set interface', setIfs('oif'), { rest: 1, ph: '<interface>' }), C_('set default interface', setIfs('doif'), { rest: 1, ph: '<interface>' }),
   C_('set ip precedence', (S, a, n) => { if (n) { delete rmE(S).set.prec; return ''; } if (!/^[0-7]$/.test(a[0] || '')) return a[0] ? INV : '% Incomplete command.'; rmE(S).set.prec = +a[0]; return ''; }, { rest: 1, ph: '<0-7>' }),
-  C_('set ip dscp', (S, a, n) => { if (n) { delete rmE(S).set.dscp; return ''; } const v = (a[0] || '').toLowerCase(); if (!(DSCP.includes(v) || (/^\d+$/.test(v) && +v < 64))) return a[0] ? INV : '% Incomplete command.'; rmE(S).set.dscp = v; return ''; }, { rest: 1, ph: '<0-63>|ef|af31…' }),
   C_('set origin', (S, a, n) => { if (n) { delete rmE(S).set.ori; return ''; } const k = (a[0] || '').toLowerCase(); const v = k && 'igp'.startsWith(k) ? 'i' : k && 'incomplete'.startsWith(k) && k.length > 1 ? '?' : null; if (!v) return a[0] ? INV : '% Incomplete command.'; rmE(S).set.ori = v; return ''; }, { rest: 1, sub: [['igp', 'local IGP'], ['incomplete', 'unknown heritage']] }),
   C_('set local-preference', (S, a, n) => { if (!n && !(+a[0] >= 0)) return a[0] ? INV : '% Incomplete command.'; rmE(S).set.lp = n ? null : +a[0]; return ''; }, { rest: 1, ph: '<0-4294967295>' }),
   C_('set metric', (S, a, n) => { if (!n && !(+a[0] >= 0)) return a[0] ? INV : '% Incomplete command.'; rmE(S).set.med = n ? null : +a[0]; return ''; }, { rest: 1, ph: '<0-4294967295>' }),
@@ -435,7 +433,7 @@ const TBLHDR = ['Status codes: s suppressed, d damped, h history, * valid, > bes
 const tblHead = (S, r) => [`BGP table version is ${S.L.st.ver}, local router ID is ${n2ip(rid(r))}`, ...TBLHDR];
 const byPfx = (x, y) => ip2n(x.split('/')[0]) - ip2n(y.split('/')[0]) || +x.split('/')[1] - +y.split('/')[1];
 // Motif affiché par « best-path-reason » (IOS XE 16.10.1 et suivants) pour chaque chemin perdant
-const REASON = { weight: 'Lower weight', lp: 'Lower local preference', local: 'Not locally originated', aspath: 'Longer AS path', origin: 'Less favorable origin', med: 'Higher MED', ebgp: 'Internal path', igp: 'Higher IGP metric', age: 'Path is younger', rid: 'Higher router ID', cluster: 'Longer cluster length', peer: 'Higher peer address' };
+const REASON = { weight: 'Lower weight', lp: 'Lower local preference', local: 'Not sourced', aspath: 'Longer AS path', origin: 'Less favorable origin', med: 'Higher MED', ebgp: 'Internal path', igp: 'Higher IGP metric', age: 'Path is younger', rid: 'Higher router ID', cluster: 'Longer cluster length', peer: 'Higher peer address' };
 const UPD = () => { const d = new Date(Date.now() - 754e3); return `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${d.getDate()} ${d.getFullYear()} ${d.toTimeString().slice(0, 8)} CET`; };
 function showBgp(S, a) {
   const r = R_(S); if (!r.bgp) return '% BGP not active';
