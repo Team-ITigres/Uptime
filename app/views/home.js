@@ -23,10 +23,10 @@ function planRows() {
   // Objectif de rythme : si le plan est plus court que le temps choisi, proposer un chapitre de plus
   const goal = S.P.goal || 15; let tot = rows.filter(x => x.state === 'todo').reduce((a, x) => a + (x.mins || 0), 0);
   if (tot && tot < goal - 5) {
-    const cur = M.currentCourse(), order = [cur].concat(U.catalog.courses.filter(c => c.status === 'ready' && c.id !== cur).map(c => c.id));
+    const cur = M.currentCourse(), order = [cur].concat(M.infra().filter(c => c.status === 'ready' && c.id !== cur).map(c => c.id));
     outer: for (const cid of order) { const m = M.meta(cid); if (!m) continue; for (const ch of m.ch) { const href = `#p-${cid}-${ch.id}`; if (S.chDone(cid, ch.id) || rows.some(x => x.href === href)) continue; rows.push({ ic: 'bolt', state: 'todo', t: `Pour tes ${goal} min : ${ch.title}`, s: `${M.course(cid).title} · ${ch.name} · ${ch.mins || 8} min`, href, cta: 'Ouvrir', hue: M.hue(cid), mins: ch.mins || 8 }); tot += ch.mins || 8; break outer; } }
   }
-  if (rows.length < 3) rows.push({ ic: 'route', state: 'todo', t: 'Explorer le parcours', s: `${U.catalog.phases.length} phases et ${U.catalog.courses.length} cours, du socle réseau au rôle de responsable`, href: '#roadmap', cta: 'Voir' });
+  if (rows.length < 3) rows.push({ ic: 'route', state: 'todo', t: 'Explorer le parcours', s: `${U.catalog.phases.length} phases et ${M.infra().length} cours, du socle réseau au rôle de responsable`, href: '#roadmap', cta: 'Voir' });
   rows.sort((a, b) => (a.state === 'done') - (b.state === 'done'));
   const first = rows.find(x => x.state === 'todo'); if (first) first.primary = true;
   return rows;
@@ -36,17 +36,17 @@ function relDay(t) { const d = Math.round((new Date(U.dayKey(t)) - new Date(U.da
 // Notion du jour : une carte débloquée (ou, à défaut, une carte du parcours), stable sur la journée
 function notion() {
   let pool = M.unlockedCards();
-  if (!pool.length) pool = U.catalog.courses.filter(c => M.meta(c.id)).flatMap(c => M.meta(c.id).ch.flatMap(ch => ch.cards.map((k, i) => ({ id: `${c.id}:${ch.id}:${i}`, cid: c.id, ch, q: k[0], a: k[1] }))));
+  if (!pool.length) pool = M.infra().filter(c => M.meta(c.id)).flatMap(c => M.meta(c.id).ch.flatMap(ch => ch.cards.map((k, i) => ({ id: `${c.id}:${ch.id}:${i}`, cid: c.id, ch, q: k[0], a: k[1] }))));
   if (!pool.length) return null;
   const R = U.art.rng(U.dayKey()); return pool[Math.floor(R() * pool.length)];
 }
 
 // Tableau de disponibilité : une ligne par domaine, une barre par cours qui se remplit avec la progression
 function board(anim) {
-  const CAT = U.catalog, cols = Math.max(...CAT.domains.map(d => CAT.courses.filter(c => c.dom === d.id).length));
+  const CAT = U.catalog, cols = Math.max(...CAT.domains.map(d => M.infra().filter(c => c.dom === d.id).length));
   let k = 0;
   return CAT.domains.map(d => {
-    const cs = CAT.courses.filter(c => c.dom === d.id), f = M.domainFrac(d.id), rd = cs.filter(c => c.status === 'ready').length;
+    const cs = M.infra().filter(c => c.dom === d.id), f = M.domainFrac(d.id), rd = cs.filter(c => c.status === 'ready').length;
     const st = cs.some(c => M.courseDone(c.id)) ? ['up', 'Opérationnel'] : cs.some(c => M.courseStarted(c.id)) ? ['run', 'En montée'] : rd ? ['ready', 'Prêt'] : ['plan', 'Planifié'];
     const bars = cs.map(c => {
       const fr = M.courseFrac(c.id), soon = c.status !== 'ready', cls = soon ? 's' : fr >= 1 ? 'y' : fr > 0 ? 'p' : 'r', dl = anim ? `animation-delay:${(.15 + (k++) * .028).toFixed(3)}s;` : '';
@@ -96,7 +96,7 @@ const CHEST = `<svg class="u-pp-chest" viewBox="0 0 48 40" aria-hidden="true">
 U.views.home = main => {
   const S = U.store, P = S.P, CAT = U.catalog, r = S.rankInfo(), st = S.streakNow();
   const gf = M.globalFrac(), anim = !seen && !U.reduced(); seen = true;
-  const courses = CAT.courses;
+  const courses = M.infra();
   const done = courses.filter(c => M.courseDone(c.id)).length, run = courses.filter(c => M.courseStarted(c.id) && !M.courseDone(c.id)).length, soon = courses.filter(c => c.status !== 'ready').length;
   const rows = planRows(), todo = rows.filter(x => x.state === 'todo'), first = todo[0];
   const cert = M.nextCert(), due = M.dueCount();

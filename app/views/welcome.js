@@ -1,5 +1,5 @@
 /* Uptime — premier lancement : une séquence d'ouverture en quatre écrans.
-   1. le battement « uptime » se dessine ; 2. il parcourt la carte du parcours et allume les 43 cours ;
+   1. le battement « uptime » se dessine ; 2. il parcourt la carte du parcours et allume les cours ;
    3. la méthode + le prénom ; 4. l'objectif de rythme (15 / 30 / 45 min), stocké dans le profil (P.goal). */
 (function (G) {
 'use strict';
@@ -35,21 +35,21 @@ function mapSVG() {
   }).join('');
   const zones = bands.map((z, k) => `<rect x="${(z.a + 3).toFixed(1)}" y="8" width="${(z.b - z.a - 6).toFixed(1)}" height="${H - 16}" rx="18" class="wm-zone ${k % 2 ? 'alt' : ''}"/>`).join('');
   U.welcome.bands = bands.map(z => ((z.b - z.a) / W * 100).toFixed(3));
-  return `<svg class="u-wl-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte du parcours : ${CAT.phases.length} phases, ${CAT.courses.length} cours">${zones}<path d="${d}" class="wm-track"/><path d="${d}" class="wm-sig" pathLength="1" style="animation-duration:${T}s"/>${dots}</svg>`;
+  return `<svg class="u-wl-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte du parcours : ${CAT.phases.length} phases, ${M.infra().length} cours">${zones}<path d="${d}" class="wm-track"/><path d="${d}" class="wm-sig" pathLength="1" style="animation-duration:${T}s"/>${dots}</svg>`;
 }
 
 U.welcome = () => {
   const CAT = U.catalog, S = U.store;
   const ov = document.createElement('div'); ov.className = 'u-welcome'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Bienvenue dans Uptime');
   let step = 0, goal = [15, 30, 45].includes(S.P.goal) ? S.P.goal : 15, name = S.P.name || '';
-  const nReady = CAT.courses.filter(c => c.status === 'ready').length;
+  const nReady = M.infra().filter(c => c.status === 'ready').length;
   const word = 'uptime'.split('').map((ch, i) => `<span style="animation-delay:${(1.5 + i * .06).toFixed(2)}s">${ch}</span>`).join('');
   const steps = [
     () => `<div class="u-wl-s s0"><div class="u-wl-beat" aria-hidden="true"><svg viewBox="0 0 1000 160" preserveAspectRatio="xMidYMid meet"><path d="M0 92H330l22-58 34 112 26-86 18 32h570" class="u-wl-line" pathLength="1"/><circle cx="960" cy="92" r="11" class="u-wl-dot"/><circle cx="960" cy="92" r="11" class="u-wl-ping"/></svg></div>
       <h1 class="u-wl-word" aria-label="uptime">${word}</h1><p class="u-wl-tag">${esc(CAT.tagline)}</p>
       <p class="u-wl-p">Réseau, identité, sécurité, cloud, pilotage : un parcours complet en cours courts et interactifs. Chaque notion acquise passe au vert.</p>${acct()}</div>`,
     () => `<div class="u-wl-s s1"><h2>Ton parcours, du socle réseau au rôle de responsable.</h2>
-      <div class="u-wl-kpi"><span><b class="u-num">${CAT.phases.length}</b>phases</span><span><b class="u-num">${CAT.domains.length}</b>domaines</span><span><b class="u-num">${CAT.courses.length}</b>cours</span><span><b class="u-num">${CAT.phases.filter(p => p.cert).length}</b>certifications</span></div>
+      <div class="u-wl-kpi"><span><b class="u-num">${CAT.phases.length}</b>phases</span><span><b class="u-num">${CAT.domains.length}</b>domaines</span><span><b class="u-num">${M.infra().length}</b>cours</span><span><b class="u-num">${CAT.phases.filter(p => p.cert).length}</b>certifications</span></div>
       <div class="u-wl-mapw">${mapSVG()}<div class="u-wl-phs" style="grid-template-columns:${U.welcome.bands.map(w => `${w}fr`).join(' ')}">${CAT.phases.map(p => `<div><b><i class="u-num">${p.n}</i><span>${esc(p.name)}</span></b><small>${esc(p.when)}</small></div>`).join('')}</div></div>
       <div class="u-wl-doms">${CAT.domains.map(d => `<span class="u-h" style="--h:${d.hue}"><i class="u-dot"></i>${esc(d.short)}</span>`).join('')}</div>
       <p class="u-wl-p sm">Les points pleins sont jouables dès aujourd'hui (${nReady}), les autres arrivent au fil des mois. Chaque losange est un jalon de certification.</p></div>`,

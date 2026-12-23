@@ -6,9 +6,10 @@ let open = false;
 
 function index() {
   const out = [];
+  for (const t of U.catalog.tracks || []) out.push({ g: 'Certifications', ic: U.icon('cert'), t: `${t.name} · ${t.exam}`, s: `${M.trackCourses(t.id).length} cours · ${t.domains.length} domaines`, hay: `certification ${t.vendor} ${t.name} ${t.exam} ${t.desc}`, href: '#cert-' + t.id, hue: t.hue, w: 4 });
   for (const c of U.catalog.courses) {
-    const d = M.dom(c.dom);
-    out.push({ g: 'Cours', ic: c.status === 'ready' ? U.domIcon(c.dom) : U.icon('lock'), t: c.title, s: `${d.short} · ${c.status === 'ready' ? c.sub : 'bientôt'}`, hay: `${c.title} ${c.sub} ${d.name}`, href: c.status === 'ready' ? '#c-' + c.id : '#roadmap', hue: d.hue, w: 4 });
+    const d = M.dom(c.dom), t = c.track && M.track(c.track), place = t ? M.trackName(t) : d.short;
+    out.push({ g: 'Cours', ic: c.status === 'ready' ? U.domIcon(c.dom) : U.icon('lock'), t: c.title, s: `${place} · ${c.status === 'ready' ? c.sub : 'bientôt'}`, hay: `${c.title} ${c.sub} ${d.name} ${t ? `${t.name} ${t.exam}` : ''}`, href: c.status === 'ready' ? '#c-' + c.id : U.ui.upLink(c)[0], hue: d.hue, w: 4 });
     const m = M.meta(c.id); if (!m) continue;
     for (const ch of m.ch) {
       out.push({ g: 'Chapitres', ic: U.icon(U.store.chDone(c.id, ch.id) ? 'check' : 'play'), t: ch.title, s: `${c.title} · ${ch.name}`, hay: `${ch.title} ${ch.name} ${ch.pitch} ${(ch.learn || []).join(' ')}`, href: `#p-${c.id}-${ch.id}`, hue: d.hue, w: 3 });
@@ -29,7 +30,7 @@ function search(all, q) {
     res.push([sc, it]);
   }
   res.sort((a, b) => b[0] - a[0]);
-  const by = {}; const order = ['Cours', 'Chapitres', 'Missions', 'Notions'];
+  const by = {}; const order = ['Certifications', 'Cours', 'Chapitres', 'Missions', 'Notions'];
   res.forEach(([, it]) => { (by[it.g] ||= []).length < (it.g === 'Notions' ? 8 : 6) && by[it.g].push(it); });
   return order.filter(g => by[g]).flatMap(g => by[g]);
 }
@@ -45,7 +46,7 @@ U.search = {
     const inp = U.$('input', ov), box = U.$('.u-srch-r', ov);
     let res = [], sel = 0;
     const sugg = () => { const cid = M.currentCourse(); const out = []; const r = M.resume(); if (r && r.kind === 'p') out.push({ g: 'Suggestions', ic: U.icon('play'), t: `Reprendre : ${r.ch.title}`, s: M.course(r.cid).title, href: `#p-${r.cid}-${r.chid}`, hue: M.hue(r.cid) });
-      out.push({ g: 'Suggestions', ic: U.icon('memory'), t: 'Réviser ma mémoire', s: `${U.plural(M.dueCount(), 'carte due', 'cartes dues')}`, href: '#review' }, { g: 'Suggestions', ic: U.icon('route'), t: 'Voir le parcours', s: '5 phases, 43 cours', href: '#roadmap' });
+      out.push({ g: 'Suggestions', ic: U.icon('memory'), t: 'Réviser ma mémoire', s: `${U.plural(M.dueCount(), 'carte due', 'cartes dues')}`, href: '#review' }, { g: 'Suggestions', ic: U.icon('route'), t: 'Voir le parcours', s: `${U.catalog.phases.length} phases, ${M.infra().length} cours`, href: '#roadmap' });
       if (cid) out.push({ g: 'Suggestions', ic: U.domIcon(M.course(cid).dom), t: M.course(cid).title, s: 'Cours en cours', href: '#c-' + cid, hue: M.hue(cid) }); return out; };
     const draw = () => {
       const q = inp.value.trim(); res = q ? search(all, q) : sugg(); sel = Math.min(sel, Math.max(0, res.length - 1));

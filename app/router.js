@@ -4,8 +4,9 @@
 const U = G.Uptime, M = U.model, esc = U.esc;
 U.views = U.views || {};
 
+// identifiant, libellé, icône, libellé court pour la barre mobile
 const NAV = [
-  ['home', 'Aujourd\'hui', 'today'], ['roadmap', 'Parcours', 'route'], ['review', 'Mémoire', 'memory'], ['codex', 'Codex', 'codex'], ['profile', 'Profil', 'profile'],
+  ['home', 'Aujourd\'hui', 'today'], ['roadmap', 'Parcours', 'route'], ['certs', 'Certifications', 'cert', 'Certifs'], ['review', 'Mémoire', 'memory'], ['codex', 'Codex', 'codex'], ['profile', 'Profil', 'profile'],
 ];
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 
@@ -27,7 +28,7 @@ function shellHTML() {
   <div class="u-shell${U.account && U.account.active() ? ' has-acct' : ''}">${bgHTML()}<aside class="u-rail" aria-label="Navigation principale"></aside>${U.account ? U.account.shellBar() : ''}<main class="u-main" id="u-main" tabindex="-1"></main></div>
   <nav class="u-tabbar" aria-label="Navigation"></nav>`;
 }
-function navKey() { const h = (location.hash.slice(1) || 'home'); if (h.startsWith('c-')) return 'roadmap'; return h; }
+function navKey() { const h = (location.hash.slice(1) || 'home'); if (h.startsWith('cert-')) return 'certs'; if (h.startsWith('c-')) return (M.course(h.slice(2)) || {}).track ? 'certs' : 'roadmap'; return h; }
 // Barre latérale flottante, toujours dépliée et fixe. Seule exception : sous 1000 px de large, elle passe
 // d'office en colonne d'icônes (info-bulles et sous-menu en volet), faute de place ; sous 640 px, barre d'onglets.
 const narrowMQ = G.matchMedia ? G.matchMedia('(max-width:1000px)') : { matches: false };
@@ -36,7 +37,7 @@ try { localStorage.removeItem('uptime-rail'); } catch (e) { /* ancien réglage d
 function applyRail() { const sh = U.$('.u-shell'); if (sh) sh.classList.toggle('rail-min', narrowMQ.matches); }
 function railSub() {
   // Sous-menu de « Parcours » : les cours commencés (et pas terminés), sinon le cours conseillé
-  const ready = U.catalog.courses.filter(c => c.status === 'ready');
+  const ready = M.infra().filter(c => c.status === 'ready');
   let list = ready.filter(c => M.courseStarted(c.id) && !M.courseDone(c.id)).slice(0, 4);
   if (!list.length) { const c = M.course(M.currentCourse()); if (c) list = [c]; }
   return list;
@@ -53,7 +54,7 @@ function rail() {
       <div class="u-nav-sub"><div class="u-nav-subin" role="group" aria-label="Cours en cours"><span class="u-nav-subh">Cours en cours</span>${sub.map(c => `<a href="#c-${c.id}" class="${curC === c.id ? 'on' : ''}" ${curC === c.id ? 'aria-current="page"' : ''}><span>${esc(c.title)}</span><small class="u-num">${U.pct(M.courseFrac(c.id))}</small></a>`).join('')}</div></div></div>`;
   };
   const doms = CAT.domains.map(d => {
-    const cs = CAT.courses.filter(c => c.dom === d.id), f = M.domainFrac(d.id);
+    const cs = M.infra().filter(c => c.dom === d.id), f = M.domainFrac(d.id);
     const stt = cs.some(c => M.courseDone(c.id)) ? 'up' : cs.some(c => M.courseStarted(c.id)) ? 'run' : 'off';
     const lbl = `${d.short} · ${stt === 'off' ? 'pas commencé' : U.pct(f, f > 0 && f < .1 ? 1 : 0)}`;
     return `<a href="#roadmap" class="u-rl-dom u-h" style="--h:${d.hue}" data-dom="${d.id}" data-tip="${esc(lbl)}" aria-label="${esc(lbl)}"><span class="u-rl-di">${U.domIcon(d.id)}<i class="${stt}"></i></span><span class="u-rl-t">${esc(d.short)}</span><small class="u-rl-t u-num">${stt === 'off' ? '' : U.pct(f, f > 0 && f < .1 ? 1 : 0)}</small></a>`;
@@ -76,7 +77,7 @@ function rail() {
       <button type="button" class="u-rl-card" data-rail-me aria-expanded="${meOpen}" aria-controls="u-rl-pop" aria-label="${esc(name)}, ${esc(r.name)} : progression et réglages"><span class="u-rl-av">${ini}</span><span class="u-rl-id u-rl-t"><b>${esc(name)}</b><small>${esc(r.name)}</small></span><span class="u-rl-chev u-rl-t">${U.icon('chevron')}</span></button>
     </div>`;
   applyRail();
-  U.$('.u-tabbar').innerHTML = NAV.map(([id, label, ic]) => `<a href="#${id}" class="${k === id ? 'on' : ''}" ${k === id ? 'aria-current="page"' : ''}>${U.icon(ic)}<span>${label}</span>${id === 'review' && due ? `<i class="bdg">${due}</i>` : ''}</a>`).join('');
+  U.$('.u-tabbar').innerHTML = NAV.map(([id, label, ic, short]) => `<a href="#${id}" class="${k === id ? 'on' : ''}" ${k === id ? 'aria-current="page"' : ''}>${U.icon(ic)}<span>${short || label}</span>${id === 'review' && due ? `<i class="bdg">${due}</i>` : ''}</a>`).join('');
   U.$('.u-tb-stats').innerHTML = `<span class="u-flame ${st ? '' : 'dead'}">${U.icon('flame')}</span><b>${st}</b><span class="u-tb-xp">${U.icon('bolt')}<b>${U.num(P.xp)}</b></span>`;
   if (U.account && U.account.active()) U.account.boot();
 }
@@ -113,8 +114,9 @@ U.theme = v => {
 // ------------------------------------------------------------ routage
 function parse(h) {
   if (!h || h === 'home') return { v: 'home' };
-  if (['roadmap', 'review', 'codex', 'profile'].includes(h)) return { v: h };
+  if (['roadmap', 'certs', 'review', 'codex', 'profile'].includes(h)) return { v: h };
   let m;
+  if ((m = /^cert-([a-z0-9-]+)$/.exec(h))) return { v: 'cert', tid: m[1] };
   if ((m = /^c-([a-z0-9]+)$/.exec(h))) return { v: 'course', cid: m[1] };
   if ((m = /^p-([a-z0-9]+)-([a-z0-9-]+)$/.exec(h))) return { v: 'player', cid: m[1], chid: m[2] };
   if ((m = /^m-([a-z0-9]+)-([a-z0-9-]+)$/.exec(h))) return { v: 'mission', cid: m[1], lid: m[2] };
@@ -194,7 +196,7 @@ function boot() {
   U.on('courses-idle', d => {
     rail();
     if (!d || !d.changed || !current || document.querySelector('.u-modal')) return;
-    if (!['home', 'roadmap', 'codex', 'profile', 'review', 'course'].includes(current.v)) return;
+    if (!['home', 'roadmap', 'certs', 'cert', 'codex', 'profile', 'review', 'course'].includes(current.v)) return;
     if (U.views.busy && U.views.busy()) return;
     U.refreshRoute();
   });

@@ -7,6 +7,11 @@ const M = U.model = {};
 
 M.course = cid => CAT().courses.find(c => c.id === cid);
 M.dom = id => CAT().domains.find(d => d.id === id);
+// Parcours « responsable d'infra » : tous les cours sauf ceux d'une certification (champ track), qui forment une section à part.
+M.infra = () => CAT().courses.filter(c => !c.track);
+M.track = id => (CAT().tracks || []).find(t => t.id === id);
+M.trackCourses = id => CAT().courses.filter(c => c.track === id);
+M.trackName = t => `${t.name} ${t.exam.split(' ')[0]}`; // « CCNP Enterprise ENCOR »
 M.phase = id => CAT().phases.find(p => p.id === id);
 M.hue = cid => { const c = M.course(cid); const d = c && M.dom(c.dom); return d ? d.hue : 152; };
 M.meta = cid => P().meta[cid] || null;           // résumé du cours (chapitres, missions, cartes)
@@ -25,10 +30,13 @@ M.courseMins = cid => { const m = M.meta(cid); return m ? m.ch.reduce((a, c) => 
 M.courseCards = cid => { const m = M.meta(cid); return m ? m.ch.reduce((a, c) => a + c.cards.length, 0) : 0; };
 
 // Agrégats : un cours pèse autant qu'un autre ; les cours « à venir » comptent pour 0.
-M.domainFrac = dom => { const cs = CAT().courses.filter(c => c.dom === dom); return cs.length ? cs.reduce((a, c) => a + M.courseFrac(c.id), 0) / cs.length : 0; };
+M.domainFrac = dom => { const cs = M.infra().filter(c => c.dom === dom); return cs.length ? cs.reduce((a, c) => a + M.courseFrac(c.id), 0) / cs.length : 0; };
 M.phaseFrac = pid => { const cs = CAT().courses.filter(c => c.phase === pid); return cs.length ? cs.reduce((a, c) => a + M.courseFrac(c.id), 0) / cs.length : 0; };
-M.globalFrac = () => { const cs = CAT().courses; return cs.reduce((a, c) => a + M.courseFrac(c.id), 0) / cs.length; };
-M.coursesDone = () => CAT().courses.filter(c => M.courseDone(c.id)).length;
+M.globalFrac = () => { const cs = M.infra(); return cs.reduce((a, c) => a + M.courseFrac(c.id), 0) / cs.length; };
+M.coursesDone = () => M.infra().filter(c => M.courseDone(c.id)).length;
+// Certification : avancement d'un domaine de l'examen, puis préparation = moyenne des domaines pondérée par leur poids
+M.xdomFrac = (t, xdom) => { const cs = M.trackCourses(t.id).filter(c => c.xdom === xdom); return cs.length ? cs.reduce((a, c) => a + M.courseFrac(c.id), 0) / cs.length : 0; };
+M.trackFrac = t => { const w = t.domains.reduce((a, d) => a + d.weight, 0); return w ? t.domains.reduce((a, d) => a + d.weight * M.xdomFrac(t, d.id), 0) / w : 0; };
 
 
 // Verrous : dans chaque cours, les chapitres s'ouvrent dans l'ordre et les missions une par une.
@@ -49,8 +57,8 @@ M.chIndex = (cid, chid) => { const m = M.meta(cid); return m ? m.ch.findIndex(c 
 
 // Cours en cours = commencé et pas fini ; sinon prochain cours jouable du parcours
 M.currentCourse = () => {
-  const last = P().last; if (last && M.ready(last.cid) && !M.courseDone(last.cid)) return last.cid;
-  const ready = CAT().courses.filter(c => c.status === 'ready');
+  const last = P().last; if (last && M.ready(last.cid) && !M.course(last.cid).track && !M.courseDone(last.cid)) return last.cid;
+  const ready = M.infra().filter(c => c.status === 'ready');
   return (ready.find(c => M.courseStarted(c.id) && !M.courseDone(c.id)) || ready.find(c => !M.courseDone(c.id)) || ready[0] || {}).id;
 };
 // Reprendre exactement là où on s'est arrêté
@@ -62,7 +70,7 @@ M.resume = () => {
 };
 // Prochaine mission non réussie, dans l'ordre du parcours (chapitres déjà ouverts d'abord)
 M.nextMission = () => {
-  for (const c of CAT().courses) {
+  for (const c of M.infra()) {
     if (c.status !== 'ready') continue; const m = M.meta(c.id); if (!m) continue;
     for (const ch of m.ch) for (const lid of ch.labs) { const r = S().labPeek(c.id, lid); if (!(r && r.done) && (S().chPeek(c.id, ch.id) || M.courseStarted(c.id)) && !M.labLock(c.id, lid)) { const lab = m.labs.find(l => l.id === lid); if (lab) return { cid: c.id, ch, lab, rec: r }; } }
   }

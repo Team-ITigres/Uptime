@@ -221,7 +221,7 @@ function play(main, cid, reg, ch) {
       <p class="u-vic-k">${courseDone && first ? 'Cours terminé' : 'Chapitre terminé'}</p><h1>${esc(ch.title)}</h1><p class="u-vic-sub">${esc(c.title)} · ${esc(ch.name)}</p>
       <div class="u-vic-tk">${U.ui.ticks(CH.map((x, k) => ({ c: (k === idx ? 'y new' : S.chDone(cid, x.id) ? 'y' : ''), t: x.title })), { h: 26, label: `${M.chDoneCount(cid)} chapitres terminés sur ${CH.length}` })}<small>${M.chDoneCount(cid)} / ${CH.length} chapitres UP</small></div>
       <div class="u-vic-stats"><div><b class="u-num">+${run.xp}</b><span>XP gagnés</span></div><div><b class="u-num">${acc}</b><span>réponses justes</span></div><div><b class="u-num">${(ch.cards || []).length}</b><span>cartes ajoutées</span></div><div><b class="u-num">×${run.best}</b><span>meilleur combo</span></div></div>
-      <div class="u-vic-act"><a class="btn big ghost" href="#c-${cid}">Retour au cours</a>${nx ? `<a class="btn big go" href="#p-${cid}-${nx.id}">${esc(nx.name)} : ${esc(nx.title)}${U.icon('arrow')}</a>` : `<a class="btn big go" href="#roadmap">Voir le parcours${U.icon('arrow')}</a>`}</div>
+      <div class="u-vic-act"><a class="btn big ghost" href="#c-${cid}">Retour au cours</a>${nx ? `<a class="btn big go" href="#p-${cid}-${nx.id}">${esc(nx.name)} : ${esc(nx.title)}${U.icon('arrow')}</a>` : `<a class="btn big go" href="${U.ui.upLink(c)[0]}">${U.ui.upLink(c)[1]}${U.icon('arrow')}</a>`}</div>
       <p class="u-vic-hint mut">${(ch.cards || []).length ? 'Tes nouvelles cartes reviendront demain dans Mémoire.' : ''}</p></div>`;
     const go = U.$('.u-vic-act .go', main); if (go) setTimeout(() => go.focus({ preventScroll: true }), 600);
   }

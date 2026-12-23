@@ -21,8 +21,12 @@ function render(main, cid, reg) {
   const boxes = [1, 2, 3, 4, 5, 6].map(b => unl.filter(k => S.P.cards[k.id].b === b).length);
   const games = CH.reduce((a, ch) => a + ch.scenes.filter(s => s.k === 'game' || s.k === 'explore').length, 0);
 
+  const sep = U.icon('right'), t = c.track && M.track(c.track), ph = M.phase(c.phase), xd = t && t.domains.find(x => x.id === c.xdom);
+  const crumb = t ? `<a href="#certs">Certifications</a>${sep}<a href="#cert-${t.id}">${esc(M.trackName(t))}</a>${xd ? `${sep}<span>${esc(xd.name)}</span>` : ''}`
+    : `<a href="#roadmap">Parcours</a>${ph ? `${sep}<span>${esc(ph.name)}</span>` : ''}${sep}<span>${esc(d.short)}</span>`;
+
   main.innerHTML = `<div class="u-page u-course u-h" style="--h:${d.hue}">
-  <nav class="u-crumb" aria-label="Fil d'Ariane"><a href="#roadmap">Parcours</a>${U.icon('right')}<span>${esc(M.phase(c.phase).name)}</span>${U.icon('right')}<span>${esc(d.short)}</span></nav>
+  <nav class="u-crumb" aria-label="Fil d'Ariane">${crumb}</nav>
   <header class="u-chero">
     <div class="u-chero-art" aria-hidden="true">${U.art.pattern(c.dom, cid)}</div>
     <div class="u-chero-t"><span class="u-cc-dom">${U.domIcon(c.dom)}<span>${esc(d.name)}</span></span><h1 class="u-h1">${esc(c.title)}</h1><p class="u-lead">${esc(c.sub)}</p>
