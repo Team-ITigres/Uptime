@@ -47,13 +47,13 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 (≤ 15 lignes) plus les points incertains. »
 
 ## État des cours (source de vérité : `catalog.js`, un cours publié y est en `status: 'ready'`)
-- [ ] `encdesign` (1.1)
+- [ ] `encdesign` (1.1) — agent lancé le 23/12
 - [ ] `encl2` (3.1) — agent lancé le 23/12
 - [ ] `encigp` (3.2.a, 3.2.b) — agent lancé le 23/12
-- [ ] `encbgp` (3.2.c, 3.2.d) — agent lancé le 23/12
+- [x] `encbgp` (3.2.c, 3.2.d) — publié `70c5ab3`. À relire : libellés `best-path-reason` et texte de `debug ip policy` non confirmés par la doc Cisco.
 - [ ] `encsvc` (3.3.a à 3.3.c) — agent lancé le 23/12
 - [ ] `encmcast` (3.3.d) — agent lancé le 23/12
-- [ ] `encvirt` (2.1, 2.2)
+- [ ] `encvirt` (2.1, 2.2) — agent lancé le 23/12
 - [ ] `encsda` (1.3, 2.3)
 - [ ] `encsdwan` (1.2)
 - [ ] `encqos` (1.4)
