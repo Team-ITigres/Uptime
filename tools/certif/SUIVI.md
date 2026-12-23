@@ -76,7 +76,11 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
       originales par domaine (au moins 40 par domaine, en français, termes Cisco en anglais, explication de chaque
       proposition), tirage pondéré 15/10/30/10/20/15, chronomètre de 120 minutes, bilan par domaine avec renvoi vers
       les cours. Un agent pour l'application, des agents pour la banque de questions (fichier de données à part).
-- [ ] Relecture croisée : un agent vérifie que chaque point du programme de `ENCOR.md` est couvert par un cours.
+- [ ] Relecture croisée des 14 cours (exactitude + couverture du programme), brief `tools/certif/REVUE-COURS.md`,
+      un agent pour deux cours. Lancées le 23/12 : (encl2, encigp), (encbgp, encsvc), (encmcast, encvirt),
+      (encassur, encaaa). À lancer ensuite : (encdesign, encsda), (encsdwan, encqos après sa correction Bc/Tc),
+      (encsec, encprog). Au retour de chaque relecture : `bash tools/certif/accept.sh <id> "<id> : relecture
+      (exactitude et couverture du programme)"` pour chaque cours modifié, puis noter ici ce qui reste douteux.
 - [ ] Mettre à jour la note Obsidian `/home/matteo/brain/Projets/Projet - Uptime.md` puis resynchroniser (commande dans
       `/home/matteo/brain/CLAUDE.md`).
 - [x] Plan du parcours BTS SIO SISR : `tools/bts/SISR.md` (39 cours `bts*` + 3 modules d'épreuve ; épreuves renumérotées E5, E6, E7 depuis la session 2025). **Dix questions ouvertes en fin de plan, posées à Matteo le 23/12 : ne pas lancer les cours BTS sans ses réponses.**
