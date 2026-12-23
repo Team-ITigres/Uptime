@@ -53,7 +53,7 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 - [x] `encbgp` (3.2.c, 3.2.d) — publié `70c5ab3`. À relire : libellés `best-path-reason` et texte de `debug ip policy` non confirmés par la doc Cisco.
 - [x] `encsvc` (3.3.a à 3.3.c) — publié. À relire : formats `show vrrp brief`, `show ip nat statistics`, ordre des `ntp access-group`, effet de `fhrp version vrrp v3` ; largeur mobile non testée.
 - [x] `encmcast` (3.3.d) — publié. À relire : formats de `show ip mroute`, `show ip msdp`, `show ip mfib` écrits de mémoire ; rejet d'une SA sans `originator-id` ; flux gardé sur l'arbre partagé si le RPF source échoue.
-- [ ] `encvirt` (2.1, 2.2) — agent lancé le 23/12
+- [x] `encvirt` (2.1, 2.2) — publié. À relire : textes exacts (`show vrf detail`, « Tunnel linestate evaluation down », debugs IKE), proposition IKEv2 par défaut, transform-sets de modes différents.
 - [ ] `encsda` (1.3, 2.3)
 - [ ] `encsdwan` (1.2)
 - [ ] `encqos` (1.4)
