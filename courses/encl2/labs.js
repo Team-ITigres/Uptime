@@ -323,7 +323,7 @@ write memory`,
   brief: `<p>Le réseau de l'entrepôt fonctionne, mais personne n'a jamais choisi la racine du spanning tree : elle est tombée sur un commutateur de quai, et <code>sw-quai-a</code> tourne encore en <b>PVST+</b> 802.1D.</p>
 <ul><li>les quatre commutateurs en <code>rapid-pvst</code> ;</li>
 <li><code>sw-log01</code> racine des VLAN <code>60, 99</code>, <code>sw-log02</code> racine des VLAN <code>65, 70</code> ; chacun est le secours de l'autre. Priorités exactes : <code>24576</code> et <code>28672</code> ;</li>
-<li>la fibre directe <code>sw-quai-b Te1/1/1</code> traverse une zone de travaux : pour les VLAN <code>60, 99</code>, sw-quai-b doit passer par <code>sw-log02</code> (Te1/1/2) et garder Te1/1/1 en secours. Règle-le par le <b>coût</b> ;</li>
+<li>la fibre directe <code>sw-quai-b Te1/1/1</code> traverse une zone de travaux : pour les VLAN <code>60, 99</code>, sw-quai-b doit passer par <code>sw-log02</code> (Te1/1/2) et garder Te1/1/1 en secours. Règle-le par le <b>coût</b> (l'entrepôt compte en méthode <i>short</i> : 2 par lien à 10 Gbit/s) ;</li>
 <li>les distributions sont reliées par deux fibres <b>non agrégées</b> (Te1/1/7 et Te1/1/8). Pour les VLAN <code>65, 70</code>, <code>sw-log01</code> doit joindre la racine par <code>Te1/1/8</code>. Règle-le par la <b>priorité de port</b>… sur le bon commutateur ;</li>
 <li>les ports des terminaux (<code>Gi1/0/1</code> des deux quais) en PortFast.</li></ul>
 <p>Preuve : depuis <code>sw-log01</code>, ping de <code>10.60.60.21</code> et <code>10.60.60.22</code>. Enregistre partout.</p>`,

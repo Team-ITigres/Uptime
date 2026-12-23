@@ -297,7 +297,7 @@ function cfgStpGlobal(S, a, n) {
   if (kw === 'etherchannel') { if (!r[1]) return INC; if (!'guard'.startsWith(r[0])) return { caret: 1 }; if (!'misconfig'.startsWith(r[1])) return { caret: 2 }; d.ecg = !n; return ''; }
   if (kw === 'backbonefast' || kw === 'uplinkfast') return '% (simulateur) UplinkFast et BackboneFast sont obsolètes avec Rapid PVST+ et ne sont pas modélisés';
   if (kw === 'loopguard') { if (!r[0] || !'default'.startsWith(r[0])) return r[0] ? { caret: 1 } : INC; d.stp.lgDef = !n; return ''; }
-  if (kw === 'pathcost') { if (!r[0] || !'method'.startsWith(r[0])) return r[0] ? { caret: 1 } : INC; const m = n ? 'short' : ['long', 'short'].find(x => x.startsWith(r[1] || '-')); if (!m) return r[1] ? { caret: 2 } : INC; d.stp.pcm = m; return ''; }
+  if (kw === 'pathcost') { if (!r[0] || !'method'.startsWith(r[0])) return r[0] ? { caret: 1 } : INC; const m = n ? 'long' : ['long', 'short'].find(x => x.startsWith(r[1] || '-')); if (!m) return r[1] ? { caret: 2 } : INC; d.stp.pcm = m; return ''; }
   if (kw === 'portfast') {
     const rr = r.filter(x => x !== 'edge');
     if (!rr[0]) return INC;

@@ -916,7 +916,7 @@ function showRun(S, a) {
   if (d.err.interval !== 300) o.push('errdisable recovery interval ' + d.err.interval);
   o.push('!', 'spanning-tree mode ' + d.stp.mode);
   if (d.stp.pfDef) o.push('spanning-tree portfast default'); if (d.stp.bgDef) o.push('spanning-tree portfast bpduguard default'); if (d.stp.bfDef) o.push('spanning-tree portfast bpdufilter default');
-  if (d.stp.lgDef) o.push('spanning-tree loopguard default'); if (d.stp.pcm === 'long') o.push('spanning-tree pathcost method long');
+  if (d.stp.lgDef) o.push('spanning-tree loopguard default'); if (d.stp.pcm === 'short') o.push('spanning-tree pathcost method short'); // défaut d'IOS XE 17.6+ : long ; l'entrepôt est resté en short
   o.push('spanning-tree extend system-id');
   if (d.stp.mode === 'mst' || d.stp.mst.name || Object.keys(d.stp.mst.map).length) { o.push('!', 'spanning-tree mst configuration'); if (d.stp.mst.name) o.push(' name ' + d.stp.mst.name); if (d.stp.mst.rev) o.push(' revision ' + d.stp.mst.rev); for (const [i, l] of Object.entries(d.stp.mst.map)) if (l.length) o.push(` instance ${i} vlan ${fmtVlans(l)}`); o.push('!'); }
   for (const [p, l] of groupPrio(d.stp.mst.prio)) o.push(`spanning-tree mst ${fmtVlans(l)} priority ${p}`);
