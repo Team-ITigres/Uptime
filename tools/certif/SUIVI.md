@@ -15,6 +15,10 @@ Ce fichier suffit pour reprendre le travail sans aucun historique de conversatio
    (compétences officielles, découpage en cours, forme dans l'application, brief des agents), puis lancer.
 3. Travailler jusqu'à la limite d'usage, s'arrêter, reprendre au reset, et ainsi de suite.
 
+4. File d'attente du README (ajoutée par l'équipe le 23/12, à faire dans cet ordre après le BTS) : certification
+   Cisco CCIE, puis CISSP, puis OSCP. Même méthode : lire le programme officiel, écrire le plan dans `tools/certif/`,
+   demander à Matteo ce qui est ambigu (pour le CCIE : quelle filière, a priori Enterprise Infrastructure), agents
+   Opus 5.6. Écrire `FINI` au bout de la ligne du README quand une tâche est terminée.
 ## Règles
 - Répondre en français, concis. Dépôt : `/home/matteo/.t3/projects/uptime-main`, branche `main`, push sur `origin`
   au fur et à mesure. Jamais de `Co-Authored-By` ni de mention « Generated with Claude Code ». Jamais de `git stash`.
