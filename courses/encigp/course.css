@@ -1,0 +1,157 @@
+/* Uptime — cours EIGRP et OSPF avancé : mini-jeux, mini-terminal guidé et étiquettes de topologie.
+   Préfixe unique .ig- ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.ig-g, .ig-mx, .ig-fig {
+  --ig-ink: #15232e; --ig-mute: #4c6070; --ig-line: #c5d2dc; --ig-line2: #93a8b8;
+  --ig-card: #ffffff; --ig-soft: #eef3f6;
+  --ig-acc: #0d6a62; --ig-acc-ink: #ffffff; --ig-acc-soft: #d9efec;
+  --ig-ok: #11643f; --ig-ok-bg: #dcf2e5; --ig-ko: #9a2b38; --ig-ko-bg: #f9e2e5;
+  --ig-warn: #875000; --ig-warn-bg: #fbecce; --ig-focus: #6d45b8;
+  --ig-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.ig-g, .ig-mx, .ig-fig) {
+  --ig-ink: #e2ecf3; --ig-mute: #a8bac7; --ig-line: #344957; --ig-line2: #587082;
+  --ig-card: #16222b; --ig-soft: #1d2b35;
+  --ig-acc: #63cdbf; --ig-acc-ink: #06231f; --ig-acc-soft: #153c38;
+  --ig-ok: #7ddba7; --ig-ok-bg: #133526; --ig-ko: #f2a0aa; --ig-ko-bg: #3c1a20;
+  --ig-warn: #f3c66d; --ig-warn-bg: #3a2b0f; --ig-focus: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.ig-g, .ig-mx, .ig-fig) {
+    --ig-ink: #e2ecf3; --ig-mute: #a8bac7; --ig-line: #344957; --ig-line2: #587082;
+    --ig-card: #16222b; --ig-soft: #1d2b35;
+    --ig-acc: #63cdbf; --ig-acc-ink: #06231f; --ig-acc-soft: #153c38;
+    --ig-ok: #7ddba7; --ig-ok-bg: #133526; --ig-ko: #f2a0aa; --ig-ko-bg: #3c1a20;
+    --ig-warn: #f3c66d; --ig-warn-bg: #3a2b0f; --ig-focus: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ topologie : protocoles actifs sur un lien */
+.tsvg .ig-pr { fill: var(--mute); font-weight: 600; }
+.tsvg .ig-pr.ig-all { fill: var(--signal-2); }
+
+/* ------------------------------------------------------------ socle des jeux */
+.ig-g { color: var(--ig-ink); container-type: inline-size; display: grid; gap: 14px; font-size: 15.5px; line-height: 1.5; min-width: 0; }
+.ig-g p { margin: 0; }
+.ig-g code { font-family: var(--ig-mono); font-size: .9em; }
+.ig-g .btn { justify-self: start; }
+.ig-g [data-lock] .ig-ok, [data-lock] .ig-g .ig-ok { display: none; } /* manche jouée : la suite est en bas à droite */
+.ig-g button:focus-visible, .ig-g input:focus-visible { outline: 3px solid var(--ig-focus); outline-offset: 2px; }
+.ig-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ig-form { font: 500 15px var(--ig-mono); color: var(--ig-mute); padding: 10px 14px; border-radius: 10px; background: var(--ig-soft); font-variant-numeric: tabular-nums; }
+.ig-form b { color: var(--ig-acc); }
+
+/* ------------------------------------------------------------ mini-terminal guidé */
+.game.ig-term { grid-template-columns: minmax(0, 1fr); }
+.ig-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: igs; }
+.ig-steps li { counter-increment: igs; position: relative; padding: 9px 14px 9px 46px; border-radius: 10px; border: 1px solid var(--ig-line); background: var(--ig-card); color: var(--ig-mute); }
+.ig-steps li::before { content: counter(igs); position: absolute; left: 12px; top: 9px; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; font: 600 12.5px var(--ig-mono); background: var(--ig-soft); color: var(--ig-mute); }
+.ig-steps li.now { color: var(--ig-ink); border-color: var(--ig-acc); }
+.ig-steps li.now::before { background: var(--ig-acc); color: var(--ig-acc-ink); }
+.ig-steps li.y { background: var(--ig-ok-bg); border-color: transparent; color: var(--ig-ok); }
+.ig-steps li.y::before { content: '✓'; background: var(--ig-ok); color: var(--ig-card); }
+.ig-mount { height: 380px; min-width: 0; display: grid; border-radius: 12px; overflow: hidden; }
+.ig-mount > * { min-width: 0; min-height: 0; height: 100%; }
+
+/* ------------------------------------------------------------ métrique d'un chemin */
+.ig-path { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; }
+.ig-arr { align-self: center; color: var(--ig-mute); font-size: 20px; }
+.ig-hop { flex: 1 1 128px; display: grid; gap: 6px; align-content: start; padding: 10px; border-radius: 12px; border: 1px solid var(--ig-line); background: var(--ig-card); }
+.ig-hop small { color: var(--ig-mute); font-size: 12.5px; }
+.ig-hop b { font: 600 14px var(--ig-mono); }
+.ig-hop.in { background: var(--ig-soft); border-style: dashed; }
+.ig-tog { min-height: 34px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--ig-line2); background: var(--ig-card); color: var(--ig-ink); font: 500 13px var(--ig-mono); text-align: left; cursor: pointer; }
+.ig-tog:hover:not(:disabled) { border-color: var(--ig-acc); }
+.ig-tog.on { background: var(--ig-acc); border-color: var(--ig-acc); color: var(--ig-acc-ink); }
+.ig-tog.right { box-shadow: 0 0 0 2px var(--ig-ok); }
+.ig-tog:disabled { cursor: default; }
+
+/* ------------------------------------------------------------ faisabilité */
+.ig-feas { display: grid; gap: 8px; }
+.ig-fr { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(0, 2fr); gap: 8px 16px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--ig-line); background: var(--ig-card); }
+.ig-fr > div:first-child { display: grid; gap: 2px; }
+.ig-fr code { color: var(--ig-mute); }
+.ig-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--ig-line2); border-radius: 9px; overflow: hidden; }
+.ig-seg button { min-height: 40px; padding: 6px 8px; border: 0; border-left: 1px solid var(--ig-line2); background: var(--ig-card); color: var(--ig-ink); font: 500 13.5px/1.25 inherit; font-family: inherit; cursor: pointer; }
+.ig-seg button:first-child { border-left: 0; }
+.ig-seg button:hover:not(:disabled):not(.on) { background: var(--ig-soft); }
+.ig-seg button.on { background: var(--ig-ko-bg); color: var(--ig-ko); }
+.ig-seg button.on:not(:disabled) { background: var(--ig-acc); color: var(--ig-acc-ink); }
+.ig-seg button.right:disabled { background: var(--ig-ok-bg); color: var(--ig-ok); font-weight: 600; }
+.ig-seg button:disabled { cursor: default; }
+
+/* ------------------------------------------------------------ curseurs : variance et résumé */
+.ig-rng { display: grid; grid-template-columns: auto 52px minmax(0, 1fr); gap: 12px; align-items: center; font-weight: 500; }
+.ig-rng input { width: 100%; min-width: 0; accent-color: var(--ig-acc); min-height: 32px; }
+.ig-v { font: 700 21px var(--ig-mono); color: var(--ig-acc); }
+.ig-bars { display: grid; gap: 12px; }
+.ig-bar { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 14px; align-items: center; }
+.ig-bar > i { position: relative; display: block; height: 20px; border-radius: 6px; background: var(--ig-soft); overflow: hidden; }
+.ig-bar > i > i { display: block; height: 100%; background: var(--ig-line2); transition: background .15s; }
+.ig-bar.on > i > i { background: var(--ig-acc); }
+.ig-bar em { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -3px; background: var(--ig-warn); transition: left .15s; }
+.ig-bar small { grid-column: 2; color: var(--ig-mute); font-size: 13px; }
+.ig-block code { font-size: 16px; font-weight: 600; color: var(--ig-acc); overflow-wrap: anywhere; }
+.ig-nets { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ig-nets li { padding: 7px 12px; border-radius: 9px; border: 1px dashed var(--ig-line2); color: var(--ig-mute); }
+.ig-nets li.on { border-style: solid; border-color: var(--ig-ok); background: var(--ig-ok-bg); color: var(--ig-ok); }
+
+/* ------------------------------------------------------------ adjacence : deux configurations face à face */
+.ig-tw { overflow-x: auto; }
+.ig-g .ig-t { width: 100%; margin: 0; border-collapse: collapse; font-size: 14.5px; }
+.ig-g .ig-t th, .ig-g .ig-t td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--ig-line); }
+.ig-g .ig-t tbody th { font-weight: 500; color: var(--ig-mute); }
+.ig-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ig-opts .opt { margin: 0; }
+
+/* ------------------------------------------------------------ portes d'une area */
+.ig-atitle { font-size: 17px; }
+.ig-atitle code { color: var(--ig-mute); margin-left: 6px; }
+.ig-gates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ig-gate { display: grid; gap: 4px; align-content: start; padding: 14px; border-radius: 12px; border: 1px solid var(--ig-line2); background: var(--ig-soft); color: var(--ig-ink); font: inherit; text-align: left; cursor: pointer; }
+.ig-gate small { color: var(--ig-mute); font-size: 13px; line-height: 1.35; }
+.ig-gate span { font: 600 13px var(--ig-mono); color: var(--ig-mute); margin-top: 4px; }
+.ig-gate:hover:not(:disabled) { border-color: var(--ig-acc); }
+.ig-gate.on { background: var(--ig-acc-soft); border-color: var(--ig-acc); }
+.ig-gate.on span { color: var(--ig-acc); }
+.ig-gate.wrong { border-color: var(--ig-ko); background: var(--ig-ko-bg); }
+.ig-gate:disabled { cursor: default; }
+
+/* ------------------------------------------------------------ questions « style examen » : énoncé long, corps plus petit */
+.ig-exam { display: block; font: 500 15px/1.4 var(--font, sans-serif); letter-spacing: 0; opacity: .75; margin-bottom: 6px; }
+.ig-q { display: block; font-size: 22px; line-height: 1.45; font-weight: 600; letter-spacing: 0; }
+.ig-q .cfgx { font-weight: 400; letter-spacing: 0; margin: 12px 0; }
+.ig-q code { font-size: .88em; font-weight: 500; }
+
+/* ------------------------------------------------------------ tableaux et schémas du récit */
+.ig-mx { overflow-x: auto; margin: 18px 0; color: var(--ig-ink); }
+.ig-mx table { width: 100%; min-width: 520px; margin: 0; border-collapse: collapse; font-size: 14.5px; }
+.ig-mx th, .ig-mx td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ig-line); }
+.ig-mx thead th { color: var(--ig-mute); font-weight: 600; border-bottom: 2px solid var(--ig-line2); }
+.ig-mx tbody th { font-weight: 600; }
+.ig-mx .y { color: var(--ig-ok); font-weight: 600; }
+.ig-mx .n { color: var(--ig-mute); }
+.ig-fig { margin: 18px 0; color: var(--ig-ink); }
+.ig-fig svg { display: block; width: 100%; height: auto; }
+.ig-fig .bx { fill: var(--ig-card); stroke: var(--ig-line2); stroke-width: 1.5; }
+.ig-fig .bk { fill: var(--ig-acc-soft); stroke: var(--ig-acc); stroke-width: 1.5; }
+.ig-fig .ln { stroke: var(--ig-line2); stroke-width: 2.5; fill: none; }
+.ig-fig .hi { stroke: var(--ig-acc); stroke-width: 3.5; }
+.ig-fig .wa { stroke: var(--ig-warn); stroke-dasharray: 7 5; }
+.ig-fig text { fill: var(--ig-ink); font: 600 14px var(--font, sans-serif); text-anchor: middle; }
+.ig-fig text.sm { font-weight: 500; font-size: 12.5px; fill: var(--ig-mute); }
+.ig-fig text.mo { font: 500 12.5px var(--ig-mono); fill: var(--ig-mute); }
+
+@container (max-width: 560px) {
+  .ig-fr { grid-template-columns: minmax(0, 1fr); }
+  .ig-gates, .ig-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ig-bar { grid-template-columns: minmax(0, 1fr); }
+  .ig-bar small { grid-column: 1; }
+  .ig-arr { display: none; }
+}
+@media (max-width: 560px) {
+  .ig-opts { grid-template-columns: minmax(0, 1fr); }
+  .ig-mount { height: 320px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ig-bar em, .ig-bar > i > i { transition: none; }
+}
