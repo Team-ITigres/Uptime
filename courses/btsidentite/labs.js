@@ -25,20 +25,20 @@ const LABS = G.LABS = X.LABS = [
 <ol><li>Lis la fiche de <code>aurora-sport.fr</code> avec <code>whois</code>, puis garde-la dans <code>~/domaine/whois-aurora.txt</code>.</li>
 <li>Demande au DNS l’adresse (A), les serveurs de courrier (MX) et les serveurs de noms (NS). Garde les trois réponses dans <code>~/domaine/dns.txt</code>.</li>
 <li>Fais la fiche de <code>aurora-sport-promo.fr</code> dans <code>~/domaine/whois-promo.txt</code>.</li>
-<li>Résume dans <code>~/domaine/fiche.txt</code> : une ligne pour le nom officiel (bureau d’enregistrement, date d’expiration), une ligne pour le suspect (bureau d’enregistrement, date de création). Écris les dates comme dans la fiche : <code>2027-01-09</code>.</li></ol>
+<li>Résume dans <code>~/domaine/fiche.txt</code> : une ligne pour le nom officiel (bureau d’enregistrement, date d’expiration), une ligne pour le suspect (bureau d’enregistrement, date de création). Écris les dates comme dans la fiche : <code>2027-02-06</code>.</li></ol>
 <p>Rappel : <code>&gt;</code> écrit la réponse dans un fichier, <code>&gt;&gt;</code> ajoute à la fin.</p>${PORTFOLIO(1)}`,
     objectives: [
       { t: 'La fiche WHOIS de aurora-sport.fr est gardée dans ~/domaine/whois-aurora.txt', c: L => /^domain:\s+aurora-sport\.fr$/m.test(file(L, 'domaine/whois-aurora.txt')) && /^Expiry Date:/m.test(file(L, 'domaine/whois-aurora.txt')) },
       { t: '~/domaine/dns.txt contient l’adresse, les serveurs de courrier et les serveurs de noms', c: L => { const t = file(L, 'domaine/dns.txt'); return t.includes(IPS.web) && t.includes('mx01.' + DOM) && t.includes('ns1.domaria.example'); } },
       { t: 'La fiche WHOIS de aurora-sport-promo.fr est gardée dans ~/domaine/whois-promo.txt', c: L => /^domain:\s+aurora-sport-promo\.fr$/m.test(file(L, 'domaine/whois-promo.txt')) },
-      { t: '~/domaine/fiche.txt : bureau d’enregistrement et date d’expiration du nom officiel', c: L => file(L, 'domaine/fiche.txt').split('\n').some(l => /domaria/i.test(l) && /2027-01-09/.test(l)) },
-      { t: '~/domaine/fiche.txt : bureau d’enregistrement et date de création du nom suspect', c: L => file(L, 'domaine/fiche.txt').split('\n').some(l => /registrix/i.test(l) && /2026-12-11/.test(l)) },
+      { t: '~/domaine/fiche.txt : bureau d’enregistrement et date d’expiration du nom officiel', c: L => file(L, 'domaine/fiche.txt').split('\n').some(l => /domaria/i.test(l) && /2027-02-06/.test(l)) },
+      { t: '~/domaine/fiche.txt : bureau d’enregistrement et date de création du nom suspect', c: L => file(L, 'domaine/fiche.txt').split('\n').some(l => /registrix/i.test(l) && /2027-01-08/.test(l)) },
       trace(1),
     ],
     hints: ['Commence par regarder sans rien enregistrer : <code>whois aurora-sport.fr</code>. Repère trois lignes : <code>registrar</code>, <code>Expiry Date</code> et <code>created</code>.',
       'Crée le dossier avec <code>mkdir -p domaine</code>. Puis relance la même commande en ajoutant <code>&gt; domaine/whois-aurora.txt</code> : rien ne s’affiche, tout est dans le fichier.',
       'Pour le DNS, <code>dig +short aurora-sport.fr MX</code> donne la réponse seule. Utilise <code>&gt;</code> pour la première question et <code>&gt;&gt;</code> pour les deux suivantes, sinon chaque réponse efface la précédente.',
-      'La ligne du résumé : <code>echo "Officiel : DOMARIA, expire le 2027-01-09" &gt; domaine/fiche.txt</code>. <code>echo</code> répète le texte, <code>&gt;</code> le range dans le fichier. Même chose pour le suspect avec <code>&gt;&gt;</code>, REGISTRIX et 2026-12-11.'],
+      'La ligne du résumé : <code>echo "Officiel : DOMARIA, expire le 2027-02-06" &gt; domaine/fiche.txt</code>. <code>echo</code> répète le texte, <code>&gt;</code> le range dans le fichier. Même chose pour le suspect avec <code>&gt;&gt;</code>, REGISTRIX et 2027-01-08.'],
     solution: { labo: `whois aurora-sport.fr
 mkdir -p domaine
 whois aurora-sport.fr > domaine/whois-aurora.txt
@@ -54,8 +54,8 @@ cat domaine/dns.txt
 whois aurora-sport-promo.fr
 whois aurora-sport-promo.fr > domaine/whois-promo.txt
 grep created domaine/whois-promo.txt
-echo "Officiel : DOMARIA, expire le 2027-01-09" > domaine/fiche.txt
-echo "Suspect : REGISTRIX, cree le 2026-12-11" >> domaine/fiche.txt
+echo "Officiel : DOMARIA, expire le 2027-02-06" > domaine/fiche.txt
+echo "Suspect : REGISTRIX, cree le 2027-01-08" >> domaine/fiche.txt
 ${carnet(1, 'fiches whois et reponses DNS des deux noms', 'savoir quel nom appartient a Aurora', 'les fichiers relus avec cat et grep')}` },
   },
   // ------------------------------------------------------------------ 2
@@ -159,7 +159,7 @@ ${carnet(4, 'livraison controlee par empreintes, fichier modifie isole', 'le gui
     hints: ['<code>curl -I https://boutique.aurora-sport.fr</code> donne un premier verdict en une ligne. Le message d’erreur dit exactement quel contrôle a échoué : la date, le nom ou l’autorité.',
       'Pour les dates : <code>openssl s_client -connect boutique.aurora-sport.fr:443 &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -subject -dates</code>. La première commande récupère le certificat, la barre <code>|</code> le passe à la seconde, qui le lit.',
       'Pour la billetterie, la date est bonne et l’autorité aussi : regarde les noms couverts avec <code>-ext subjectAltName</code>. Pour garder un certificat, ajoute <code>-out audit/www.pem</code> à <code>openssl x509</code>.',
-      'Une ligne du tableau : <code>echo "boutique.aurora-sport.fr;expire;2026-12-12" &gt;&gt; ~/audit/certificats.csv</code>. Les deux points-virgules séparent les trois colonnes. Pour la conclusion : un certificat prouve qu’on parle au bon <b>nom</b>, pas que son propriétaire est honnête.'],
+      'Une ligne du tableau : <code>echo "boutique.aurora-sport.fr;expire;2027-01-09" &gt;&gt; ~/audit/certificats.csv</code>. Les deux points-virgules séparent les trois colonnes. Pour la conclusion : un certificat prouve qu’on parle au bon <b>nom</b>, pas que son propriétaire est honnête.'],
     solution: { labo: `mkdir ~/audit
 curl -I https://www.aurora-sport.fr
 openssl s_client -connect www.aurora-sport.fr:443 </dev/null 2>/dev/null | openssl x509 -out audit/www.pem
@@ -173,10 +173,10 @@ openssl s_client -connect wiki.aurora.local:443 </dev/null 2>/dev/null | openssl
 curl -I https://aurora-sport-promo.fr
 openssl s_client -connect aurora-sport-promo.fr:443 </dev/null 2>/dev/null | openssl x509 -noout -subject -dates
 echo "www.aurora-sport.fr;valide;2027-03-31" > audit/certificats.csv
-echo "boutique.aurora-sport.fr;expire;2026-12-12" >> audit/certificats.csv
+echo "boutique.aurora-sport.fr;expire;2027-01-09" >> audit/certificats.csv
 echo "billetterie.aurora-sport.fr;mauvais-nom;2027-01-30" >> audit/certificats.csv
 echo "wiki.aurora.local;autosigne;2035-01-04" >> audit/certificats.csv
-echo "aurora-sport-promo.fr;valide;2027-03-11" >> audit/certificats.csv
+echo "aurora-sport-promo.fr;valide;2027-04-08" >> audit/certificats.csv
 cat audit/certificats.csv
 echo "Ce certificat prouve seulement le nom de domaine, pas l'honnetete ni l'identite de son proprietaire." > audit/conclusion.txt
 ${carnet(5, 'etat des certificats de cinq sites dans un tableau', 'des clients voyaient un avertissement du navigateur', 'curl et openssl donnent le meme resultat pour chaque site')}` },
@@ -216,19 +216,19 @@ echo "pare-feu.txt : valide" > controle.txt
 echo "bornes.txt : refusee" >> controle.txt
 cd ~
 openssl enc -aes-256-cbc -pbkdf2 -in attestation-aurora.txt -out envoi/attestation-aurora.enc
-Stade-ouvert-19-decembre
-Stade-ouvert-19-decembre
+Stade-ouvert-16-janvier
+Stade-ouvert-16-janvier
 file envoi/attestation-aurora.enc
 ${carnet(6, 'attestation signee, deux attestations recues controlees', 'prouver l origine et l integrite de nos ecrits', 'Verified OK avec la cle publique, echec sur le fichier modifie')}` },
   },
   // ------------------------------------------------------------------ 7
   {
     id: 'btsidentite-7', n: 7, title: 'La bonne signature au bon endroit', level: 'Avancé', mins: 30, routers: {}, consoles: ['sign', 'dossier'], firstWindow: 'c:sign',
-    brief: `<p>Claire Dumas, la directrice générale, veut que les trois documents du jour soient signés à distance avant ce soir. Trois autres documents, reçus « signés », attendent ton contrôle dans <b>Paraphe</b>.</p>
+    brief: `<p>Gérard Blanc, le directeur général, veut que les trois documents du jour soient signés à distance avant ce soir. Trois autres documents, reçus « signés », attendent ton contrôle dans <b>Paraphe</b>.</p>
 <ul><li>Applique la <b>politique de signature d’Aurora</b> : le bon niveau et les bons signataires pour chaque document.</li><li>Dans « Demandes », simule les signatures jusqu’au bout.</li><li>Analyse chaque document reçu : accepte-le ou renvoie-le, avec le motif exact.</li><li>Dépose dans le <b>coffre de preuves</b> le dossier de preuve du contrat d’infogérance (<code>~/signatures/contrat-ondalis-2027-preuve.txt</code>).</li></ul>${PORTFOLIO(7)}`,
     objectives: [
       { t: 'Le reçu de prêt est signé au niveau et par la personne prévus par la politique', c: L => X.sign.envRight(L, 'pret') },
-      { t: 'Le contrat de travail de Nadia est signé au niveau et par les personnes prévus', c: L => X.sign.envRight(L, 'embauche') },
+      { t: 'Le contrat de travail de Jade est signé au niveau et par les personnes prévus', c: L => X.sign.envRight(L, 'embauche') },
       { t: 'Le contrat d’infogérance est signé au niveau et par les personnes prévus', c: L => X.sign.envRight(L, 'infogerance') },
       { t: 'L’avenant d’Ondalis et le bon de commande ont reçu la bonne décision, avec le bon motif', c: L => ['avenant', 'bon'].every(i => L.recus[i] && L.recus[i].good) },
       { t: 'La convention du stade a reçu la bonne décision, avec le bon motif', c: L => !!L.recus.convention && L.recus.convention.good },
@@ -238,14 +238,14 @@ ${carnet(6, 'attestation signee, deux attestations recues controlees', 'prouver 
     hints: ['Ouvre « Politique d’Aurora » dans Paraphe et garde deux questions en tête : quel est l’enjeu du document ? Qui a le droit d’engager Aurora ?',
       'Karim ne signe ni au-delà de 50 000 €, ni les contrats de travail. Un contrat a deux parties : pense à la personne d’en face.',
       'Pour les documents reçus, lis deux lignes du rapport : « Signature électronique » (y en a-t-il une ?) puis « Intégrité » (le document a-t-il changé depuis ?). Un certificat valide ne rattrape pas une intégrité rompue.',
-      'Prêt : simple, Léa. Contrat de travail : avancée, Claire et Nadia. Infogérance : qualifiée, Claire et Paul. Avenant accepté ; bon de commande refusé (image) ; convention refusée (modifiée). Le dossier de preuve apparaît dans la liste du coffre une fois le contrat signé par les deux.'],
-    solutionSteps: ['Paraphe, « Préparer » le reçu de prêt : Léa Martin, niveau simple, « Envoyer pour signature », puis « Simuler la signature suivante ».', 'Contrat de travail : Claire Dumas et Nadia Roche, niveau avancé. Simule les deux signatures.', 'Contrat d’infogérance : Claire Dumas et Paul Lenoir, niveau qualifié. Simule les deux signatures.', '« Vérifier un document » : avenant accepté (signature valide et document intact) ; bon de commande renvoyé (image de signature) ; convention renvoyée (modifiée après la signature).', 'Dossier, « Coffre de preuves » : fichier <code>~/signatures/contrat-ondalis-2027-preuve.txt</code>, origine « Paraphe, contrat signé ce jour », « Déposer dans le coffre ».', '« Mon carnet » : trois phrases.'],
+      'Prêt : simple, Léa. Contrat de travail : avancée, Gérard et Jade. Infogérance : qualifiée, Gérard et Paul. Avenant accepté ; bon de commande refusé (image) ; convention refusée (modifiée). Le dossier de preuve apparaît dans la liste du coffre une fois le contrat signé par les deux.'],
+    solutionSteps: ['Paraphe, « Préparer » le reçu de prêt : Léa Martin, niveau simple, « Envoyer pour signature », puis « Simuler la signature suivante ».', 'Contrat de travail : Gérard Blanc et Jade Roche, niveau avancé. Simule les deux signatures.', 'Contrat d’infogérance : Gérard Blanc et Paul Lenoir, niveau qualifié. Simule les deux signatures.', '« Vérifier un document » : avenant accepté (signature valide et document intact) ; bon de commande renvoyé (image de signature) ; convention renvoyée (modifiée après la signature).', 'Dossier, « Coffre de preuves » : fichier <code>~/signatures/contrat-ondalis-2027-preuve.txt</code>, origine « Paraphe, contrat signé ce jour », « Déposer dans le coffre ».', '« Mon carnet » : trois phrases.'],
     solve: L => { for (const d of X.sign.DOCS) { X.sign.envCreate(L, d.id, d.level, d.signers); d.signers.forEach(() => X.sign.envSign(L, d.id)); } for (const r of X.sign.RECUS) L.recus[r.id] = { d: r.kind === 'ok' ? 'accepte' : 'refuse', why: r.kind, good: true }; X.dossier.addPiece(L, HOME + '/signatures/contrat-ondalis-2027-preuve.txt', 'Paraphe, contrat signé ce jour par les deux parties'); writeTrace(L, 7, 'trois documents signés au bon niveau, trois autres contrôlés', 'le niveau dépend de l’enjeu et de la politique d’Aurora', 'les dossiers de preuve et les rapports de vérification'); },
   },
   // ------------------------------------------------------------------ 8
   {
     id: 'btsidentite-8', n: 8, title: 'L’affaire du faux site', level: 'Avancé', mins: 45, routers: { labo: {} }, consoles: ['nav', 'mail', 'noms', 'dossier'], firstWindow: 'c:dossier',
-    setup: L => { X.pre.names(L); X.pre.mail(L, 'quarantine'); X.mail.nextDay(L); L.now = Date.UTC(2026, 11, 18, 8, 5); L.reports[0].t = L.now - 36e5; L.certFix['boutique.aurora-sport.fr'] = 'boutique2'; X.pre.preuves(L); for (const f of ['courriel-m2.eml', 'courriel-m3.eml']) FS.del(L, HOME + '/preuves/' + f); },
+    setup: L => { X.pre.names(L); X.pre.mail(L, 'quarantine'); X.mail.nextDay(L); L.now = Date.UTC(2027, 0, 15, 8, 5); L.reports[0].t = L.now - 36e5; L.certFix['boutique.aurora-sport.fr'] = 'boutique2'; X.pre.preuves(L); for (const f of ['courriel-m2.eml', 'courriel-m3.eml']) FS.del(L, HOME + '/preuves/' + f); },
     brief: `<p>Le dossier est à toi. <code>aurora-sport-promo.fr</code> encaisse toujours des paiements, et le match est samedi. Karim veut un dossier qu’un enquêteur puisse reprendre sans te téléphoner. <b>Dans cet ordre : préserver, prouver, faire cesser, prévenir.</b></p>
 <ol><li>Réunis dans <code>~/preuves</code> la page du faux site, la fiche WHOIS du nom et l’original d’un courriel frauduleux. La note d’appel de Hugo y est déjà.</li><li>Fige l’ensemble : liste <code>~/preuves/SHA256SUMS</code>, puis jeton d’horodatage de Certalis sur cette liste. Vérifie le jeton.</li><li>Dépose au moins quatre pièces dans le coffre, dont la liste.</li><li>Signale le site à ceux qui peuvent agir, avec des pièces.</li>
 <li>Passe DMARC à <code>reject</code>, sans bloquer nos propres envois.</li><li>Publie le message aux clients.</li><li>Prépare la procédure pour récupérer le nom, et la note pour Karim.</li></ol>${PORTFOLIO(8)}`,
@@ -269,7 +269,7 @@ ${carnet(6, 'attestation signee, deux attestations recues controlees', 'prouver 
       const S1 = X.dossier, P1 = HOME + '/preuves/'; FS.write(L, P1 + 'page-' + PROMO + '.html', X.fetch(L, PROMO, '/').c); FS.write(L, P1 + 'courriel-m2.eml', X.msgs.original(L, X.msgs.MSGS[1]));
       X.script(L, 'cd ~/preuves\nwhois aurora-sport-promo.fr > whois-promo.txt\nsha256sum *.html *.eml *.txt > SHA256SUMS\nopenssl ts -query -data SHA256SUMS -sha256 -cert -out liste.tsq\ncurl -s -H "Content-Type: application/timestamp-query" --data-binary @liste.tsq https://tsa.certalis.example/tsr -o liste.tsr\nopenssl ts -verify -data SHA256SUMS -in liste.tsr -CAfile ~/ca/certalis-tsa.pem');
       for (const [f, s] of [['page-' + PROMO + '.html', 'Page enregistrée depuis le site'], ['whois-promo.txt', 'Commande whois lancée depuis labo'], ['courriel-m2.eml', 'Original transféré par un client'], ['SHA256SUMS', 'Liste calculée sur labo']]) S1.addPiece(L, P1 + f, s);
-      S1.sendReport(L, ['registrix', 'hebergo', 'phishing'], `Le site https://${PROMO}/ imite Aurora Sport depuis le 11 décembre 2026 et encaisse des paiements. Nous demandons sa fermeture.`, ['1', '2', '3', '4']);
+      S1.sendReport(L, ['registrix', 'hebergo', 'phishing'], `Le site https://${PROMO}/ imite Aurora Sport depuis le 8 janvier 2027 et encaisse des paiements. Nous demandons sa fermeture.`, ['1', '2', '3', '4']);
       X.pre.mail(L, 'reject'); S1.publish(L, S1.MODEL_COMM); L.dos.proc = { p: 'syreli', args: ['droits', 'interet', 'foi'], ask: 'transmission', good: true }; L.dos.note = X.image.MODEL;
       writeTrace(L, 8, 'preuves figées et datées, site signalé, clients prévenus', 'un faux site encaissait des paiements au nom d’Aurora', 'jeton d’horodatage vérifié et coffre sans écart');
     },

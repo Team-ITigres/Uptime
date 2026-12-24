@@ -10,7 +10,7 @@ const X = G.IDN = {};
 const clone = o => JSON.parse(JSON.stringify(o));
 const p2 = n => String(n).padStart(2, '0');
 const MIN = 6e4, H = 36e5, D = 864e5;
-const T0 = Date.UTC(2026, 11, 15, 8, 12, 0); // mardi 15 décembre 2026, 9 h 12 à Paris (UTC+1)
+const T0 = Date.UTC(2027, 0, 12, 8, 12, 0); // mardi 12 janvier 2027, 9 h 12 à Paris (UTC+1)
 const loc = t => new Date(t + H);
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -112,11 +112,11 @@ const DN = { root: 'C=FR, O=Certalis (fictif), CN=Certalis Root R1', inter: 'C=F
 const utc = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h, mi);
 const CERTS = {
   www: { subj: 'C=FR, L=Paris, O=Aurora Sport, CN=www.aurora-sport.fr', iss: DN.ev, nb: utc(2026, 9, 14), na: utc(2027, 3, 31, 23, 59), san: ['www.aurora-sport.fr', 'aurora-sport.fr'], type: 'OV' },
-  boutique: { subj: 'CN=boutique.aurora-sport.fr', iss: DN.inter, nb: utc(2026, 5, 27), na: utc(2026, 12, 12, 23, 59), san: ['boutique.aurora-sport.fr'], type: 'DV' },
-  boutique2: { subj: 'CN=boutique.aurora-sport.fr', iss: DN.inter, nb: utc(2026, 12, 15), na: utc(2027, 3, 14, 23, 59), san: ['boutique.aurora-sport.fr'], type: 'DV' },
+  boutique: { subj: 'CN=boutique.aurora-sport.fr', iss: DN.inter, nb: utc(2026, 6, 24), na: utc(2027, 1, 9, 23, 59), san: ['boutique.aurora-sport.fr'], type: 'DV' },
+  boutique2: { subj: 'CN=boutique.aurora-sport.fr', iss: DN.inter, nb: utc(2027, 1, 12), na: utc(2027, 4, 11, 23, 59), san: ['boutique.aurora-sport.fr'], type: 'DV' },
   billets: { subj: 'CN=billets.aurora-sport.fr', iss: DN.inter, nb: utc(2026, 11, 2), na: utc(2027, 1, 30, 23, 59), san: ['billets.aurora-sport.fr'], type: 'DV' },
   wiki: { subj: 'O=Aurora Sport, CN=wiki.aurora.local', iss: 'O=Aurora Sport, CN=wiki.aurora.local', nb: utc(2025, 1, 6), na: utc(2035, 1, 4), san: ['wiki.aurora.local'], type: 'auto', self: true },
-  promo: { subj: 'CN=aurora-sport-promo.fr', iss: DN.inter, nb: utc(2026, 12, 11, 21), na: utc(2027, 3, 11, 21), san: ['aurora-sport-promo.fr', 'www.aurora-sport-promo.fr'], type: 'DV' },
+  promo: { subj: 'CN=aurora-sport-promo.fr', iss: DN.inter, nb: utc(2027, 1, 8, 21), na: utc(2027, 4, 8, 21), san: ['aurora-sport-promo.fr', 'www.aurora-sport-promo.fr'], type: 'DV' },
   ondalis: { subj: 'C=FR, O=Ondalis (fictif), CN=www.ondalis.example', iss: DN.ev, nb: utc(2026, 10, 5), na: utc(2027, 4, 22, 23, 59), san: ['www.ondalis.example', 'depot.ondalis.example'], type: 'OV' },
   domaria: { subj: 'CN=www.domaria.example', iss: DN.inter, nb: utc(2026, 11, 20), na: utc(2027, 2, 17, 23, 59), san: ['www.domaria.example', 'espace-client.domaria.example'], type: 'DV' },
   certalis: { subj: 'C=FR, O=Certalis (fictif), CN=www.certalis.example', iss: DN.ev, nb: utc(2026, 8, 1), na: utc(2027, 2, 16, 23, 59), san: ['www.certalis.example', 'tsa.certalis.example'], type: 'OV' },
@@ -161,11 +161,11 @@ function fetch(L, host, path = '/') {
   if (s.page === 'depot') { if (path === '/' || path === '/aurora/') return { type: 'text/html', c: html(s.title, '  <h1>Dépôt Ondalis</h1>\n  <ul>\n' + Object.keys(DEPOT).map(k => `    <li><a href="${k}">${k}</a></li>`).join('\n') + '\n  </ul>') }; return DEPOT[path] ? { type: 'application/octet-stream', c: DEPOT[path] } : { status: 404, type: 'text/html', c: html('404 Not Found', '  <h1>Not Found</h1>') }; }
   if (s.page === 'tsa') return path === '/tsa-chaine.pem' ? { type: 'application/x-pem-file', c: TSA_PEM } : { type: 'text/html', c: html(s.title, '  <p>Envoyer une requête RFC 3161 sur /tsr (POST, application/timestamp-query).</p>') };
   // les mentions légales d'un vrai site : qui édite, qui héberge, comment joindre (ce que le faux site n'affiche pas)
-  if (path === '/mentions-legales' && host.endsWith(DOM)) return { type: 'text/html', c: html('Mentions légales', '  <h1>Mentions légales</h1>\n  <p>Éditeur : Aurora Sport, association fictive de l’atelier, Paris.</p>\n  <p>Directrice de la publication : Claire Dumas.</p>\n  <p>Hébergement : Aurora Sport, sur ses propres serveurs.</p>\n  <p>Contact : contact@aurora-sport.fr</p>\n  <p>Seules adresses officielles : aurora-sport.fr et ses sous-domaines.</p>\n  <p>Signaler un faux site : domaines@aurora-sport.fr</p>') };
+  if (path === '/mentions-legales' && host.endsWith(DOM)) return { type: 'text/html', c: html('Mentions légales', '  <h1>Mentions légales</h1>\n  <p>Éditeur : Aurora SAS (Aurora Sport), société fictive de l’atelier, Paris.</p>\n  <p>Directeur de la publication : Gérard Blanc.</p>\n  <p>Hébergement : Ondalis SAS, 8 rue des Câbles, 69000 Lyon.</p>\n  <p>Contact : contact@aurora-sport.fr</p>\n  <p>Seules adresses officielles : aurora-sport.fr et ses sous-domaines.</p>\n  <p>Signaler un faux site : domaines@aurora-sport.fr</p>') };
   if (path !== '/' && !(s.page === 'promo' && path === '/paiement')) return { status: 404, type: 'text/html', c: html('404 Not Found', '  <h1>Not Found</h1>') };
   const B = {
     aurora: '  <h1>Aurora Sport</h1>\n  <p>Billetterie, boutique et vie du club.</p>\n  <p>Nos seules adresses : www.aurora-sport.fr et ses sous-domaines.</p>\n  <a href="/mentions-legales">Mentions légales</a>',
-    boutique: '  <h1>Boutique Aurora</h1>\n  <p>Maillot 2026-2027 : 79,00 €</p>', billetterie: '  <h1>Billetterie Aurora</h1>\n  <p>Prochain match : samedi 19 décembre 2026.</p>',
+    boutique: '  <h1>Boutique Aurora</h1>\n  <p>Maillot 2026-2027 : 79,00 €</p>', billetterie: '  <h1>Billetterie Aurora</h1>\n  <p>Prochain match : samedi 16 janvier 2027.</p>',
     wiki: '  <h1>Wiki du service informatique</h1>\n  <p>Procédures internes.</p>', ondalis: '  <h1>Ondalis</h1>\n  <p>Prestataire informatique d’Aurora.</p>', certalis: '  <h1>Certalis</h1>\n  <p>Autorité de certification et horodatage (fictif).</p>',
     promo: '  <h1>AURORA SPORT - DESTOCKAGE OFFICIEL -70%</h1>\n  <p>Maillot 2026-2027 : 23,70 EUR. Plus que 12 exemplaires !</p>\n  <form action="/paiement" method="post">\n    <input name="carte" placeholder="Numero de carte">\n    <input name="crypto" placeholder="Cryptogramme">\n    <button>Payer maintenant</button>\n  </form>\n  <!-- aucune mention legale, aucun contact -->',
   };
@@ -283,7 +283,7 @@ const MSGS = [
   { id: 'm3', from: 'Service client Aurora <service@aurora-sport-promo.fr>', dom: PROMO, to: 'client@messagerie.example', subj: 'Votre commande est bloquée', dt: -2300, ip: IPS.fraude, mf: PROMO, dkim: [{ d: PROMO, s: 'promo2026' }], fraud: true, why: 'domaine',
     body: 'Bonjour,\n\nVotre paiement a echoue. Merci de ressaisir votre carte sous 2 heures :\nhttps://aurora-sport-promo.fr/paiement\n\nAurora Sport' },
   { id: 'm4', from: 'Infolettre Aurora <infolettre@aurora-sport.fr>', dom: DOM, to: 'alternant@aurora-sport.fr', subj: 'Samedi : portes ouvertes au stade', dt: -1500, ip: IPS.ondalis, mf: DOM, dkim: [{ d: 'ondalis.example', s: 'env1' }], fraud: false,
-    body: 'Rendez-vous samedi 19 décembre au stade.\nProgramme : https://www.aurora-sport.fr/\n\nCette infolettre est envoyée par notre prestataire Ondalis.' },
+    body: 'Rendez-vous samedi 16 janvier au stade.\nProgramme : https://www.aurora-sport.fr/\n\nCette infolettre est envoyée par notre prestataire Ondalis.' },
   { id: 'm5', from: 'Quentin <quentin@aurora-sport.fr>', dom: DOM, to: 'alternant@aurora-sport.fr', subj: 'Clé publique DKIM à publier', dt: -25, ip: IPS.relais, mf: DOM, dkim: [{ d: DOM, s: 'aur2026' }], fraud: false, dkimKey: true,
     body: 'Salut,\n\nLe relais mx01, notre serveur d’envoi, signe désormais tout notre courrier sortant avec le sélecteur « aur2026 ».\nPublie la clé publique ci-dessous dans la zone, sinon personne ne pourra vérifier la signature.\nLa clé privée, elle, ne quitte pas mx01.\n\nServeurs qui envoient pour aurora-sport.fr, d’après la documentation :\n- mx01 (203.0.113.10) et mx02 (203.0.113.11)\n- la plateforme d’infolettre d’Ondalis (include:_spf.ondalis.example)\n\nJ’ai peut-être oublié quelqu’un : les rapports DMARC nous le diront.\n\nQuentin' },
 ];
@@ -314,7 +314,7 @@ ${m.body}
 X.msgs = { MSGS, msgAuth, original };
 
 // ===================================================================== noms de domaine : portefeuille chez le bureau d'enregistrement
-const baseDomains = () => [{ name: DOM, created: utc(2011, 1, 9, 10, 4), exp: utc(2027, 1, 9, 10, 4), auto: false, lock: false, holder: { type: 'personne', name: 'Bruno Vasseur', mail: 'bruno.vasseur@aurora-sport.fr' }, admin: 'bruno.vasseur@aurora-sport.fr', target: null }];
+const baseDomains = () => [{ name: DOM, created: utc(2011, 2, 6, 10, 4), exp: utc(2027, 2, 6, 10, 4), auto: false, lock: false, holder: { type: 'personne', name: 'Bruno Vasseur', mail: 'bruno.vasseur@aurora-sport.fr' }, admin: 'bruno.vasseur@aurora-sport.fr', target: null }];
 const OFFERS = [
   { name: 'aurorasport.fr', price: 7.9, use: 'Sans le tiret : l’oubli le plus courant.', good: true },
   { name: 'aurora-sport.com', price: 11.9, use: 'La même marque, avec l’extension que tout le monde essaie.', good: true },
@@ -322,7 +322,7 @@ const OFFERS = [
   { name: 'aurora-sport.shop', price: 34.9, use: 'Une extension de vente en ligne.', good: true },
   { name: 'meilleur-club-de-sport.fr', price: 7.9, use: 'Une expression générale, sans lien avec la marque.', good: false },
 ];
-const TAKEN = { [PROMO]: 'déjà enregistré le 11/12/2026', [DOM]: 'déjà dans ton compte' };
+const TAKEN = { [PROMO]: 'déjà enregistré le 08/01/2027', [DOM]: 'déjà dans ton compte' };
 const BUDGET = 40;
 const whoisFr = (o) => `%%
 %% This is the AFNIC Whois server.
@@ -366,7 +366,7 @@ function whois(L, q) {
   if (q === IPS.fraude) return { ok: true, out: `% This is the RIPE Database query service.\n% The objects are in RPSL format.\n\ninetnum:        192.0.2.0 - 192.0.2.255\nnetname:        HEBERGO-VPS\ndescr:          Hebergo (fictif), location de serveurs\ncountry:        NL\nadmin-c:        HB4207-RIPE\nabuse-mailbox:  abuse@hebergo.example\nstatus:         ASSIGNED PA\nsource:         RIPE # Filtered` };
   if (/^203\.0\.113\./.test(q)) return { ok: true, out: `% This is the RIPE Database query service.\n% The objects are in RPSL format.\n\ninetnum:        203.0.113.0 - 203.0.113.255\nnetname:        AURORA-SPORT\ndescr:          Aurora Sport\ncountry:        FR\nabuse-mailbox:  abuse@aurora-sport.fr\nstatus:         ASSIGNED PA\nsource:         RIPE # Filtered` };
   const d = L.domains.find(x => x.name === q);
-  if (q === PROMO && !L.promoDown) return { ok: true, out: whoisFr({ name: PROMO, exp: utc(2027, 12, 11, 20, 47), created: utc(2026, 12, 11, 20, 47), holder: { type: 'personne' }, aid: 'ANO00-FRNIC', tid: 'RX118-FRNIC', reg: REG.registrix, ns: ['ns1.hebergo.example', 'ns2.hebergo.example'] }) + '\n' + upd };
+  if (q === PROMO && !L.promoDown) return { ok: true, out: whoisFr({ name: PROMO, exp: utc(2028, 1, 8, 20, 47), created: utc(2027, 1, 8, 20, 47), holder: { type: 'personne' }, aid: 'ANO00-FRNIC', tid: 'RX118-FRNIC', reg: REG.registrix, ns: ['ns1.hebergo.example', 'ns2.hebergo.example'] }) + '\n' + upd };
   if (q.endsWith('.fr')) return d ? { ok: true, out: whoisFr({ name: d.name, lock: d.lock, exp: d.exp, created: d.created, upd: d.upd, holder: d.holder, hid: 'AS4471-FRNIC', aid: d.holder.type === 'personne' ? 'ANO00-FRNIC' : 'AS4471-FRNIC', tid: 'DM22-FRNIC', reg: REG.domaria, ns: ['ns1.domaria.example', 'ns2.domaria.example'] }) + '\n' + upd } : { ok: true, none: true, out: `%%\n%% This is the AFNIC Whois server.\n%%\n\n%% NOT FOUND\n\n${upd}` };
   if (d) return { ok: true, out: `   Domain Name: ${q.toUpperCase()}\n   Registrar: DOMARIA (fictif)\n   Creation Date: ${fmt.isoz(d.created)}\n   Registry Expiry Date: ${fmt.isoz(d.exp)}\n   Name Server: NS1.DOMARIA.EXAMPLE\n${upd}` };
   if (q.endsWith('.example')) return { ok: true, out: `% IANA WHOIS server\n\ndomain:       EXAMPLE\nremarks:      Reserved by RFC 2606 for documentation\nsource:       IANA` };
@@ -384,16 +384,16 @@ const LEVELS = {
 };
 const PEOPLE = {
   karim: { name: 'Karim Haddad', role: 'DSI, délégation de signature jusqu’à 50 000 €', mail: 'karim@aurora-sport.fr', org: 'Aurora Sport' },
-  claire: { name: 'Claire Dumas', role: 'Directrice générale, représentante légale', mail: 'claire.dumas@aurora-sport.fr', org: 'Aurora Sport' },
-  nadia: { name: 'Nadia Roche', role: 'Nouvelle salariée de la boutique', mail: 'nadia.roche@messagerie.example', org: 'Signataire extérieure' },
-  paul: { name: 'Paul Lenoir', role: 'Gérant d’Ondalis', mail: 'p.lenoir@ondalis.example', org: 'Ondalis' },
+  gerard: { name: 'Gérard Blanc', role: 'Directeur général, représentant légal', mail: 'gerard.blanc@aurora-sport.fr', org: 'Aurora Sport' },
+  jade: { name: 'Jade Roche', role: 'Nouvelle salariée de la boutique', mail: 'jade.roche@messagerie.example', org: 'Signataire extérieure' },
+  paul: { name: 'Paul Lenoir', role: 'Président d’Ondalis', mail: 'p.lenoir@ondalis.example', org: 'Ondalis' },
   thomas: { name: 'Thomas', role: 'Commercial, aucune délégation de signature', mail: 'thomas@aurora-sport.fr', org: 'Aurora Sport' },
   lea: { name: 'Léa Martin', role: 'Technicienne, reçoit le matériel prêté', mail: 'lea@aurora-sport.fr', org: 'Aurora Sport' },
 };
 const DOCS = [
-  { id: 'pret', file: 'pret-materiel.pdf', title: 'Reçu de prêt d’un ordinateur portable', amount: 0, level: 'simple', signers: ['lea'], text: 'Reçu de prêt : un ordinateur portable, confié à Léa Martin du 15 au 22 décembre 2026.\nAucun engagement financier.' },
-  { id: 'embauche', file: 'contrat-nadia.pdf', title: 'Contrat de travail de Nadia Roche', amount: null, level: 'avancee', signers: ['claire', 'nadia'], text: 'Contrat de travail à durée indéterminée entre Aurora Sport, représentée par Claire Dumas, et Nadia Roche.\nPoste : responsable de la boutique. Début : 4 janvier 2027.' },
-  { id: 'infogerance', file: 'contrat-ondalis-2027.pdf', title: 'Contrat d’infogérance 2027 avec Ondalis', amount: 86400, level: 'qualifiee', signers: ['claire', 'paul'], text: 'Contrat d’infogérance entre Aurora Sport, représentée par Claire Dumas, et Ondalis, représentée par Paul Lenoir.\nMontant : 86 400 € par an. Durée : trois ans.' },
+  { id: 'pret', file: 'pret-materiel.pdf', title: 'Reçu de prêt d’un ordinateur portable', amount: 0, level: 'simple', signers: ['lea'], text: 'Reçu de prêt : un ordinateur portable, confié à Léa Martin du 12 au 19 janvier 2027.\nAucun engagement financier.' },
+  { id: 'embauche', file: 'contrat-jade.pdf', title: 'Contrat de travail de Jade Roche', amount: null, level: 'avancee', signers: ['gerard', 'jade'], text: 'Contrat de travail à durée indéterminée entre Aurora Sport, représentée par Gérard Blanc, et Jade Roche.\nPoste : vendeuse à la boutique. Début : 1er février 2027.' },
+  { id: 'infogerance', file: 'contrat-ondalis-2027.pdf', title: 'Contrat d’infogérance 2027 avec Ondalis', amount: 86400, level: 'qualifiee', signers: ['gerard', 'paul'], text: 'Contrat d’infogérance entre Aurora Sport, représentée par Gérard Blanc, et Ondalis, représentée par Paul Lenoir.\nMontant : 86 400 € par an. Durée : trois ans.' },
 ];
 const POLICY = `POLITIQUE DE SIGNATURE D’AURORA (règle interne, version 4)
 Ces seuils sont choisis par Aurora selon le risque. Ils ne viennent pas de la loi.
@@ -403,13 +403,13 @@ Ces seuils sont choisis par Aurora selon le risque. Ils ne viennent pas de la lo
 3. Signature qualifiée : engagement de plus de 50 000 €, ou niveau exigé par un texte ou un partenaire.
 
 Qui signe pour Aurora ? Karim Haddad (DSI) jusqu’à 50 000 €, hors contrats de travail.
-Claire Dumas (directrice générale) au-delà, et pour tous les contrats de travail.
+Gérard Blanc (directeur général) au-delà, et pour tous les contrats de travail.
 Une image de signature collée dans un fichier n’est jamais acceptée.`;
 // documents reçus « signés », à contrôler
 const RECUS = [
-  { id: 'avenant', file: 'avenant-ondalis-signe.pdf', title: 'Avenant au contrat Ondalis 2026', from: 'Ondalis', kind: 'ok', level: 'avancee', by: 'Paul Lenoir', t: utc(2026, 12, 9, 14, 3), text: 'Avenant n° 2 : ajout de deux bornes de billetterie. Montant : 1 180 €.' },
+  { id: 'avenant', file: 'avenant-ondalis-signe.pdf', title: 'Avenant au contrat Ondalis 2026', from: 'Ondalis', kind: 'ok', level: 'avancee', by: 'Paul Lenoir', t: utc(2027, 1, 6, 14, 3), text: 'Avenant n° 2 : ajout de deux bornes de billetterie. Montant : 1 180 €.' },
   { id: 'bon', file: 'bon-commande-textile.pdf', title: 'Bon de commande de maillots', from: 'Fournisseur textile', kind: 'image', text: 'Bon de commande : 400 maillots, 9 600 €.\n[image : signature manuscrite numérisée]' },
-  { id: 'convention', file: 'convention-club-signee.pdf', title: 'Convention de prêt du stade', from: 'Mairie voisine', kind: 'modifie', level: 'avancee', by: 'Sophie Arnaud', t: utc(2026, 12, 2, 9, 41), text: 'Convention : prêt du stade le 23 janvier 2027. Participation demandée : 1 900 €.', orig: 'Convention : prêt du stade le 23 janvier 2027. Participation demandée : 900 €.' },
+  { id: 'convention', file: 'convention-club-signee.pdf', title: 'Convention de prêt du stade', from: 'Mairie voisine', kind: 'modifie', level: 'avancee', by: 'Sophie Arnaud', t: utc(2026, 12, 30, 9, 41), text: 'Convention : prêt du stade le 20 février 2027. Participation demandée : 1 900 €.', orig: 'Convention : prêt du stade le 20 février 2027. Participation demandée : 900 €.' },
 ];
 const REASONS = { ok: 'Signature valide et document intact', image: 'Une image de signature : aucun certificat, rien ne relie le signataire au contenu', modifie: 'Le document a été modifié après la signature', expire: 'Le certificat a expiré depuis la signature' };
 const verifyDoc = r => r.kind === 'image' ? { signed: false } : { signed: true, by: r.by, level: r.level, t: r.t, integ: r.kind === 'ok', doc: sha256(r.text), signedSha: sha256(r.orig || r.text) };
@@ -507,7 +507,7 @@ X.image = {
       ['« Bonjour, désolés pour l’attente de samedi. Une borne était en panne ; elle a été remplacée depuis. Merci de nous l’avoir signalé. »', 'Reconnaître le fait, dire ce qui a changé, remercier : la critique devient un point d’appui.']] },
   ],
   noteCheck: s => { s = String(s || ''); return [['La situation, avec le nom du faux site', /promo\s?(\[\.\]|\.)\s?fr/i.test(s)], ['Ce qui est déjà fait (preuves, signalement)', /(preuve|coffre|horodat)/i.test(s) && /(signal|h[ée]bergeur|bureau d.enregistrement)/i.test(s)], ['Une décision à prendre (plainte, Syreli, budget)', /(plainte|syreli|d[ée]cider|d[ée]cision|valider)/i.test(s)], ['Une longueur raisonnable : 200 à 900 caractères', s.trim().length >= 200 && s.trim().length <= 900]]; },
-  MODEL: 'Situation : depuis le 11 décembre, aurora-sport-promo[.]fr imite notre boutique et encaisse des paiements. Trois clients ont appelé.\nCe qui est fait : la page, la fiche WHOIS et les courriels sont dans le coffre, avec une date certaine. L’hébergeur et le bureau d’enregistrement ont reçu un signalement. Nos clients sont prévenus.\nÀ décider : le dépôt de plainte, et une demande Syreli (250 € HT) pour récupérer le nom.',
+  MODEL: 'Situation : depuis le 8 janvier, aurora-sport-promo[.]fr imite notre boutique et encaisse des paiements. Trois clients ont appelé.\nCe qui est fait : la page, la fiche WHOIS et les courriels sont dans le coffre, avec une date certaine. L’hébergeur et le bureau d’enregistrement ont reçu un signalement. Nos clients sont prévenus.\nÀ décider : le dépôt de plainte, et une demande Syreli (250 € HT) pour récupérer le nom.',
 };
 const imageOK = L => X.image.ACCOUNTS.every(a => L.img.acc[a.id] === a.a) && X.image.REVIEWS.every(r => L.img.rev[r.id] === r.a);
 X.image.ok = imageOK;
@@ -561,7 +561,7 @@ X.LEXIQUE = [
   ['eIDAS', 'Le règlement européen n° 910/2014 sur l’identification et les services de confiance.', 'Il définit les niveaux de signature.', 9],
   ['Signature qualifiée', 'Le niveau le plus élevé : il équivaut à une signature manuscrite dans toute l’Union européenne.', 'Contrat d’infogérance.', 9],
   ['Prestataire de confiance qualifié', 'Un prestataire contrôlé et inscrit sur la liste nationale de confiance.', 'En France, la liste est tenue par l’ANSSI.', 9],
-  ['Dossier de preuve', 'Le fichier qui résume qui a signé, quand et comment.', 'contrat-nadia-preuve.txt', 9],
+  ['Dossier de preuve', 'Le fichier qui résume qui a signé, quand et comment.', 'contrat-jade-preuve.txt', 9],
   ['Horodatage', 'La date certaine donnée par un tiers à une empreinte.', 'Un fichier .tsr', 10],
   ['RFC 3161', 'Le document qui décrit le format des demandes et des jetons d’horodatage.', 'openssl ts', 10],
   ['Constat', 'L’acte par lequel un commissaire de justice décrit ce qu’il observe, à une date donnée.', 'Un constat de la page du faux site.', 10],
@@ -591,20 +591,20 @@ const goodSPF = 'v=spf1 ip4:203.0.113.10 ip4:203.0.113.11 ip4:203.0.113.81 inclu
 const setTxt = (L, name, re, value) => { L.zone = L.zone.filter(r => !(r.name === name && r.type === 'TXT' && re.test(r.value))); L.zone.push({ id: 'r' + (100 + ++L.seq), name, type: 'TXT', value, ttl: 3600 }); };
 const pre = {
   mail(L, p = 'quarantine') { setTxt(L, '@', /^v=spf1/, goodSPF); setTxt(L, 'aur2026._domainkey', /^v=DKIM1/, 'v=DKIM1; k=rsa; p=' + DKIM_PUB); setTxt(L, '_dmarc', /^v=DMARC1/, `v=DMARC1; p=${p}; rua=mailto:dmarc@${DOM}`); },
-  names(L) { const d = L.domains[0]; Object.assign(d, { auto: true, lock: true, exp: utc(2028, 1, 9, 10, 4), upd: T0, holder: { type: 'organisation', name: 'Aurora Sport', mail: 'domaines@aurora-sport.fr' }, admin: 'domaines@aurora-sport.fr' }); L.twofa = true; buy(L, 'aurorasport.fr'); buy(L, 'aurora-sport.com'); },
+  names(L) { const d = L.domains[0]; Object.assign(d, { auto: true, lock: true, exp: utc(2028, 2, 6, 10, 4), upd: T0, holder: { type: 'organisation', name: 'Aurora Sport', mail: 'domaines@aurora-sport.fr' }, admin: 'domaines@aurora-sport.fr' }); L.twofa = true; buy(L, 'aurorasport.fr'); buy(L, 'aurora-sport.com'); },
   livraison(L) {
     const d = 'livraison/'; const w = (p, c) => write(L, HOME + '/' + d + p, c, { t: T0 - 2 * H });
     const good = { 'guide-bornes.pdf': DEPOT['/aurora/guide-bornes.pdf'], 'plan-guichets.txt': 'Plan des guichets\nGuichet 1 : borne B1, switch SW-STADE, port 12\nGuichet 2 : borne B2, switch SW-STADE, port 13\n', 'contacts.txt': 'Ondalis, astreinte : numéro inscrit au contrat\nAurora, centre de services : poste 4000\n' };
     for (const k in good) w(k, k === 'guide-bornes.pdf' ? good[k].replace('https://billetterie.aurora-sport.fr/bornes', 'https://aurora-sport-promo.fr/bornes') : good[k]);
     w('SHA256SUMS', Object.keys(good).sort().map(k => `${sha256(good[k])}  ${k}`).join('\n') + '\n');
-    w('LISEZMOI.txt', 'Livraison Ondalis du 15 décembre 2026\nTrois fichiers et leur liste d’empreintes SHA256SUMS.\nPremière empreinte lue au téléphone par Ondalis : ' + sha256(good['contacts.txt']).slice(0, 12) + '…\nCopie de référence : https://depot.ondalis.example/aurora/guide-bornes.pdf\n');
+    w('LISEZMOI.txt', 'Livraison Ondalis du 12 janvier 2027\nTrois fichiers et leur liste d’empreintes SHA256SUMS.\nPremière empreinte lue au téléphone par Ondalis : ' + sha256(good['contacts.txt']).slice(0, 12) + '…\nCopie de référence : https://depot.ondalis.example/aurora/guide-bornes.pdf\n');
   },
-  preuves(L) { const w = (p, c) => write(L, HOME + '/preuves/' + p, c, { t: T0 - 3 * H }); w('courriel-m2.eml', original(L, MSGS[1])); w('courriel-m3.eml', original(L, MSGS[2])); w('appel-client.txt', 'Appel du 14 décembre 2026, 17 h 40.\nLa cliente a payé 23,70 euros sur aurora-sport-promo.fr.\nElle n’a rien reçu. Note prise par Hugo.\n'); },
+  preuves(L) { const w = (p, c) => write(L, HOME + '/preuves/' + p, c, { t: T0 - 3 * H }); w('courriel-m2.eml', original(L, MSGS[1])); w('courriel-m3.eml', original(L, MSGS[2])); w('appel-client.txt', 'Appel du 11 janvier 2027, 17 h 40.\nLa cliente a payé 23,70 euros sur aurora-sport-promo.fr.\nElle n’a rien reçu. Note prise par Hugo.\n'); },
   signature(L) {
     const w = (p, c) => write(L, HOME + '/attestations/' + p, c, { t: T0 - 26 * H }); const k = WKEYS[1];
-    const a = 'Attestation d’intervention\nOndalis a remplacé le pare-feu du stade le 10 décembre 2026.\nDurée : 2 heures. Coût : inclus au contrat.\n', b = 'Attestation d’intervention\nOndalis a mis à jour les bornes le 11 décembre 2026.\nDurée : 1 heure. Coût : inclus au contrat.\n';
+    const a = 'Attestation d’intervention\nOndalis a remplacé le pare-feu du stade le 7 janvier 2027.\nDurée : 2 heures. Coût : inclus au contrat.\n', b = 'Attestation d’intervention\nOndalis a mis à jour les bornes le 8 janvier 2027.\nDurée : 1 heure. Coût : inclus au contrat.\n';
     w('pare-feu.txt', a); w('pare-feu.sig', sign(k, a)); w('bornes.txt', b.replace('1 heure. Coût : inclus au contrat', '9 heures. Coût : 1 350 euros')); w('bornes.sig', sign(k, b)); w('ondalis-cachet.pub', pubPem(k));
-    write(L, HOME + '/attestation-aurora.txt', 'Attestation\nAurora Sport confirme que le site aurora-sport-promo.fr ne lui appartient pas.\nFait à Paris, le 15 décembre 2026.\n', { t: T0 - H });
+    write(L, HOME + '/attestation-aurora.txt', 'Attestation\nAurora Sport confirme que le site aurora-sport-promo.fr ne lui appartient pas.\nFait à Paris, le 12 janvier 2027.\n', { t: T0 - H });
   },
 };
 X.pre = pre; X.goodSPF = goodSPF; X.setTxt = setTxt; X.base = base;
