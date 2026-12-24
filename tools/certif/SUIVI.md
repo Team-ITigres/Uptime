@@ -159,6 +159,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > Reste à lancer : `btsreponse` (après `btsdetect`). Tous les autres cours sont publiés ou en cours.
 > 24/12, 19 h 20 UTC : `btsroutage` publié. Reste à lancer : `btsreponse` (après `btsdetect`).
 > 24/12, 19 h 25 UTC : `btsparefeu` publié. Reste à lancer : `btsreponse` (après `btsdetect`).
+> 24/12, 19 h 30 UTC : `btssrvwin` publié. Reste à lancer : `btsreponse` (après `btsdetect`).
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
@@ -170,7 +171,7 @@ Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btsli
 Semestre 2 : - [x] btsdroits - [x] btsservices - [x] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
 - [x] btsprojet - [ ] btsdeploy - [x] btsrisque
 Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [ ] btsvpn - [ ] btswifi - [x] btssrvlin
-- [ ] btssrvwin - [ ] btssuperv - [ ] btsha - [ ] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
+- [x] btssrvwin - [ ] btssuperv - [ ] btsha - [ ] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
 - [ ] btsdetect - [ ] btsreponse
 
 ### Points incertains par cours publié (pour la relecture et le compte rendu à Matteo)
@@ -198,3 +199,4 @@ Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [ ] bt
 - `btssrvlin` (`d256ace`, 14 fichiers, 651 Ko) : durées des certificats publics (200, 100, 47 jours) et délibération CNIL du 14/10/2021 de mémoire ; versions Debian, noyau, MariaDB de janvier 2027 fictives ; `tar`, `sudo nano`, console de secours après un `fstab` faux non simulés ; missions 2 et 3 non jouées à l'écran ; dernières retouches de style non revues ; relecture « débutant » à faire.
 - `btsroutage` (7 fichiers) : 591 min annoncées ; messages IOS `%Duplicate permit statement ignored.` et sortie de `show reload` non vérifiés sur un vrai routeur ; quelques exposés au-dessus de 100 mots ; schémas SVG petits sur téléphone ; missions 2, 5, 7 non ouvertes à l'écran ; relecture « débutant » à faire.
 - `btsparefeu` (10 fichiers) : pfSense CE 2.9.2 non confirmé (2.9.0 et 2.9.1 seuls vérifiés ; Netgate annonce une édition unique depuis la 26.10) ; libellés français de l'interface non comparés à un vrai pfSense ; données à conserver pour un Wi-Fi public (CPCE, L. 34-1) présentées comme à faire préciser ; `sudo nano` contourné par `sudo cp` ; 543 min annoncées ; NAT et première correspondance réexpliqués (à rapprocher de `btsroutage`) ; 4 chapitres non vus en sombre ; relecture « débutant » à faire.
+- `btssrvwin` (15 fichiers, 683 Ko) : libellés français de `repadmin`, `dcdiag`, `gpresult` et des erreurs de modules non comparés à un vrai serveur ; `Restore-GPO` sans confirmation déduit, non vérifié ; numéros KB inventés (dit dans le cours) ; Windows PowerShell 5.1 en français ici, messages anglais de PowerShell 7 dans `btsscript` : à harmoniser ; sauvegardes des missions 694 Ko ; consoles des missions 1, 3, 6 non regardées ; relecture « débutant » à faire.
