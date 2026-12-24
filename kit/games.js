@@ -83,7 +83,7 @@ function rounds(el, R, render, solve, intro) {
   el.innerHTML = `<div class="game rounds"><div class="rhead"><span class="rn"></span><span class="rs"></span></div><div class="rbody"></div><div class="gfb"></div><div class="rnext"><button type="button" class="btn" hidden>Manche suivante</button></div></div>`;
   const nextB = $(el, '.rnext button');
   const show = () => { $(el, '.rn').textContent = `Manche ${i + 1} / ${R.length}`; $(el, '.rs').textContent = `${score} réussie${score > 1 ? 's' : ''}`; nextB.hidden = true; fb(el, true, intro || ''); const body = document.createElement('div'); body.className = 'rbody'; $(el, '.rbody').replaceWith(body); render(body, R[i], (ok, why) => { if (ok) score++; $(el, '.rs').textContent = `${score} réussie${score > 1 ? 's' : ''}`; fb(el, ok, (ok ? '<b>Exact.</b> ' : '<b>Non.</b> ') + why); if (i < R.length - 1) { nextB.hidden = false; nextB.focus({ preventScroll: true }); } else { fb(el, true, (ok ? '<b>Exact.</b> ' : '<b>Non.</b> ') + why + `<br><b>Score : ${score} / ${R.length}.</b>`); solve(score / R.length); } }); };
-  nextB.addEventListener('click', () => { i++; show(); });
+  nextB.addEventListener('click', () => { if (i >= R.length - 1) return; i++; show(); }); // clic en trop après la dernière manche : rien
   show();
 }
 W.rid = (el, o, solve) => rounds(el, [
