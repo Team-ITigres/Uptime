@@ -1,0 +1,151 @@
+/* E5 : règles de l'épreuve, idées par compétence, rubriques de la fiche, listes de contrôle, plan de l'oral, candidat individuel.
+   Règles et pénalités : tools/bts/SISR.md, partie (a), session 2026. Les identifiants d'étapes et de rubriques sont stables. */
+(function (G) {
+'use strict';
+const B = G.UPTIME_BTS = G.UPTIME_BTS || {}; B.e5 = B.e5 || {};
+B.e5.guide = {
+  exam: [
+    ["Forme", "Oral de 40 minutes, coefficient 4"],
+    ["Déroulement", ["**10 minutes au plus** : tu présentes ton parcours et tu justifies comment tu as acquis les compétences du bloc 1.", "**30 minutes d'échange** : retour sur ton parcours, puis une ou plusieurs réalisations en détail."]],
+    ["Jury", "Un enseignant de la spécialité et un professionnel (ou, à défaut, un second enseignant)"],
+    ["Dossier numérique", ["Un **portfolio** : un site en ligne qui présente ton parcours et tes réalisations.", "Le **tableau de synthèse** de tes réalisations, sur le modèle officiel de ta session.", "Tes **attestations** de stage ou certificats de travail."]],
+    ["Ce qui est évalué", "Chaque compétence du bloc 1, sur cinq niveaux, de « non évaluable » à « excellente ». Ta **contribution personnelle** dans une équipe est évaluée à part."],
+  ],
+  penalties: [
+    ["Portfolio inaccessible", "10 points de pénalité"],
+    ["Tableau de synthèse absent", "2 points de pénalité"],
+    ["Dossier absent ou déposé en retard, stage trop court, documents non signés", "Mention « non valide » : pas d'interrogation, et pas de diplôme"],
+  ],
+  // Une idée de réalisation simple par compétence détaillée, et le cours qui y prépare
+  ideas: {
+    "B1.1.a": ["Faire l'inventaire du matériel d'une petite organisation, puis le comparer aux factures.", "btsparc"],
+    "B1.1.b": ["Appliquer une règle de nommage ou une norme du service, et montrer un avant et un après.", "btsparc"],
+    "B1.1.c": ["Créer un groupe, lui donner accès à un dossier, puis tester un accès permis et un accès refusé.", "btsdroits"],
+    "B1.1.d": ["Vérifier ce qui se passe si un service s'arrête : délai accepté, secours, procédure, personne à prévenir.", "btssauve"],
+    "B1.1.e": ["Restaurer une sauvegarde dans un dossier à part, chronomètre en main, et rédiger la fiche de test.", "btssauve"],
+    "B1.1.f": ["Comparer les logiciels installés aux licences et à la charte, puis signaler les écarts.", "btsparc"],
+    "B1.2.a": ["Tenir une file de tickets pendant quelques semaines : priorité, suivi, transmission.", "btssupport"],
+    "B1.2.b": ["Diagnostiquer une panne de réseau ou d'impression, et garder le compte rendu.", "btssupport"],
+    "B1.2.c": ["Régler le problème d'un logiciel et écrire la solution dans une base de connaissances.", "btssupport"],
+    "B1.3.a": ["Vérifier les mentions légales, les droits des photos et le respect de la charte graphique d'un site.", "btsweb"],
+    "B1.3.b": ["Améliorer le titre et la description d'une page, puis mesurer l'effet pendant un mois.", "btsweb"],
+    "B1.3.c": ["Ajouter à un site une page qui affiche des données d'une base.", "btssql"],
+    "B1.4.a": ["Rédiger une note de cadrage : besoin, limites, personnes concernées.", "btsprojet"],
+    "B1.4.b": ["Découper un travail en tâches et tenir un planning.", "btsprojet"],
+    "B1.4.c": ["Comparer le prévu et le réel, puis expliquer les écarts dans un compte rendu.", "btsprojet"],
+    "B1.5.a": ["Écrire un cahier de tests et le faire passer à un utilisateur.", "btsdeploy"],
+    "B1.5.b": ["Installer un service sur un poste pilote, puis sur les autres.", "btsdeploy"],
+    "B1.5.c": ["Former quelques personnes et leur laisser une fiche d'une page.", "btsdeploy"],
+    "B1.6.a": ["Décrire comment tu apprends : labo, notes, sources, créneaux.", "btsveille"],
+    "B1.6.b": ["Suivre un sujet pendant plusieurs mois et montrer ce que cela a changé.", "btsveille"],
+    "B1.6.c": ["Mettre à jour un profil professionnel et vérifier ce que l'on trouve sur ton nom.", "btsveille"],
+    "B1.6.d": ["Comparer le métier visé à ce que tu sais faire, et en tirer un plan.", "btsveille"],
+  },
+  // Rubriques de la fiche : [clé, libellé, aide, lignes, surveiller les « on » et « nous »]
+  rubrics: [
+    ["contexte", "Le contexte", "Où, quand, pour quelle organisation, avec quel rôle ? Deux ou trois phrases. Décris l'organisation sans donner d'information confidentielle.", 4, false],
+    ["besoin", "Le besoin", "Quel était le problème, pour qui, et comment savoir qu'il est réglé ? Parle des personnes avant de parler des outils.", 4, false],
+    ["fait", "Ce que j'ai fait", "Commence tes phrases par « j'ai ». Dis ce que tu as choisi, réalisé et vérifié. Si vous étiez plusieurs, donne ta part exacte.", 9, true],
+    ["preuves", "Mes preuves", "Une ligne par preuve : capture, compte rendu, configuration, planning, mail anonymisé. Indique où elle se trouve dans le portfolio.", 5, false],
+    ["difficultes", "Mes difficultés", "Une vraie difficulté, ce que tu as essayé, ce que tu as appris.", 5, true],
+    ["resultat", "Le résultat", "Qu'est-ce qui a changé ? Donne un chiffre si tu en as un, et ce qui reste à faire.", 4, true],
+  ],
+  rewrite: ["On a installé les postes de la billetterie.", "Nous étions deux. J'ai préparé l'image, puis installé 8 postes sur 12."],
+  portfolio: [
+    ["Accès", [
+      ["pf-sans-compte", "**Le portfolio s'ouvre sans compte ni mot de passe.** Teste-le en navigation privée, une fenêtre du navigateur qui oublie tes connexions."],
+      ["pf-autre-appareil", "**Il s'ouvre depuis un autre appareil et un autre réseau.** Essaie avec un téléphone, Wi-Fi coupé."],
+      ["pf-liens", "**Chaque lien mène quelque part.** Clique-les tous, y compris les documents. Un fichier partagé en ligne demande souvent une autorisation : ouvre-le aussi en navigation privée."],
+      ["pf-duree", "**Le site restera en ligne jusqu'aux résultats.** Vérifie la date de fin de l'hébergement et du nom de domaine."],
+      ["pf-secours", "**Tu as une copie complète hors ligne**, sur une clé et sur un autre support."],
+    ]],
+    ["Contenu", [
+      ["pf-accueil", "**La page d'accueil dit qui tu es, ton option et où trouver tes réalisations.**"],
+      ["pf-memes", "**Les intitulés sont les mêmes** dans le portfolio et dans le tableau de synthèse."],
+      ["pf-preuves", "**Chaque réalisation a au moins une preuve** lisible sur un écran d'ordinateur : capture, compte rendu, planning."],
+      ["pf-je", "**Chaque réalisation dit ce que tu as fait, toi.** Relis tes « on » et tes « nous »."],
+      ["pf-veille", "**Ta veille et ton projet professionnel ont leur page.** Ils font partie du bloc 1."],
+      ["pf-reel", "**Tes réalisations tournent sur de vraies machines**, y compris virtuelles. Aucune ne repose seulement sur un simulateur."],
+    ]],
+    ["Confidentialité et droits", [
+      ["pf-entreprise", "**Aucune donnée confidentielle de l'entreprise** : adresses internes, noms de serveurs, contrats, tarifs, failles. L'organisation a donné son accord pour ce qui est publié."],
+      ["pf-tiers", "**Aucune donnée personnelle d'un tiers** : noms, mails, téléphones, visages, noms d'utilisateur dans une capture. Un flou léger se retire parfois : recouvre d'un rectangle plein."],
+      ["pf-secrets", "**Aucun mot de passe, clé ou jeton**, même ancien, dans une capture ou un fichier de configuration."],
+      ["pf-moi", "**Tes propres données sont limitées** : ni adresse postale, ni date de naissance."],
+      ["pf-sources", "**Tes sources sont citées** : images, exemples de code, modèles de page."],
+    ]],
+  ],
+  dossier: [
+    ["ds-circulaire", "**Tu as lu la circulaire de ta session** et noté la date limite et l'endroit du dépôt."],
+    ["ds-modele", "**Le tableau de synthèse est rempli sur le modèle officiel de ta session.** L'export d'Uptime ne le remplace pas."],
+    ["ds-couverture", "**Tes réalisations couvrent ensemble toutes les compétences du bloc 1.**"],
+    ["ds-attestations", "**Tu as toutes tes attestations de stage ou certificats de travail.**"],
+    ["ds-signatures", "**Chaque document qui doit être signé l'est**, avec les bonnes dates. Relis-les un par un."],
+    ["ds-duree", "**La durée de ton stage ou de ton activité est suffisante** pour ta situation. En cas de doute, fais-la confirmer par écrit."],
+    ["ds-adresse", "**L'adresse du portfolio notée dans le dossier est exacte.** Recopie-la dans un navigateur pour vérifier."],
+    ["ds-avance", "**Tu déposes plusieurs jours avant la date limite** et tu gardes la preuve du dépôt."],
+  ],
+  // Plan de la présentation : [clé, titre, minute de début, minute de fin, quoi dire, exemple d'amorce]
+  plan: [
+    ["accroche", "Qui je suis", 0, 1, "Ton parcours en trois phrases : d'où tu viens, où tu as travaillé, ce que tu présentes aujourd'hui.", "« J'ai préparé ce BTS en candidat individuel, tout en travaillant au support d'un prestataire. »"],
+    ["parcours", "Mon parcours de professionnalisation", 1, 3, "Les étapes : cours, stage, emploi, labo. Pour chacune, ce que tu as appris à faire.", "« Pendant mes premières semaines, je suivais des procédures. En mars, j'écrivais les miennes. »"],
+    ["competences", "Comment j'ai acquis les compétences", 3, 5, "Montre ton tableau de synthèse. Relie chaque compétence du bloc 1 à une réalisation, sans tout lire.", "« Pour la présence en ligne, je m'appuie sur la page des groupes, que j'ai faite de bout en bout. »"],
+    ["realisation", "Une réalisation en détail", 5, 8, "Contexte, besoin, ce que tu as fait, une preuve à l'écran, le résultat. Choisis celle que tu connais le mieux.", "« Voici le cahier de tests. Ces deux lignes ont échoué, et voici ma correction. »"],
+    ["bilan", "Bilan et suite", 8, 10, "Ce que tu referais autrement, ta veille, ton projet. Termine par une phrase courte, puis laisse la parole au jury.", "« Il me reste à progresser en scripts. J'en écris un par semaine. »"],
+  ],
+  tips: [
+    "Dix minutes est un maximum. Vise 9 minutes : tu garderas une marge si tu ralentis.",
+    "N'apprends pas un texte par cœur. Note des mots-clés, et parle à voix haute, debout, comme le jour de l'oral.",
+    "Prépare tes pages dans des onglets, dans l'ordre. Chaque clic perdu te coûte du temps.",
+    "Enregistre-toi une fois. Compte les « on » : remplace-les par « je » quand c'est toi.",
+    "Prévois une version hors ligne, au cas où internet ne marche pas dans la salle.",
+  ],
+  crits: [
+    ["oral.temps", "Je tiens dans les 10 minutes, sans me presser"],
+    ["oral.parcours", "Mon parcours est clair pour quelqu'un qui ne me connaît pas"],
+    ["oral.competences", "Je justifie comment j'ai acquis les compétences du bloc 1"],
+    ["oral.contribution", "On sait toujours ce que j'ai fait, moi"],
+    ["oral.preuves", "Je montre des preuves, je ne fais pas qu'affirmer"],
+    ["oral.expression", "Je parle sans lire, avec des mots simples et exacts"],
+  ],
+  answer: [
+    "**Écoute la question jusqu'au bout.** Reformule-la si tu as un doute.",
+    "**Réponds d'abord, en une phrase.** Ensuite l'exemple, puis la preuve.",
+    "**Une minute suffit.** Le jury relancera s'il veut plus de détails.",
+    "**Tu ne sais pas ?** Dis-le, puis explique comment tu chercherais. C'est mieux que d'inventer.",
+  ],
+  solo: {
+    same: [
+      "**L'épreuve** : 10 minutes au plus de présentation, puis 30 minutes d'échange. Coefficient 4.",
+      "**Le dossier** : portfolio, tableau de synthèse sur le modèle officiel, attestations.",
+      "**Les compétences** : tes réalisations couvrent ensemble tout le bloc 1.",
+      "**Le matériel** : un environnement conforme à l'annexe II.E, donc réel. Voir [Monter son labo chez soi](#bts-labo).",
+      "**Les règles du dossier** : absent, en retard, stage trop court ou documents non signés, il rend l'épreuve « non valide » (session 2026).",
+    ],
+    change: [
+      ["Personne ne te relance", "En lycée, l'équipe suit les dates et les documents. Seul, c'est à toi de lire la circulaire, de noter les échéances et de réclamer les signatures."],
+      ["Tu dois justifier ta pratique", "Le dossier comprend des attestations de stage ou des certificats de travail. Un stage ou une activité professionnelle doit donc pouvoir se prouver, avec des dates et une signature."],
+      ["Tu cherches toi-même tes réalisations", "Stage, emploi, service rendu à une association, labo personnel : choisis des situations où tu as agi seul et où tu peux garder des preuves."],
+      ["Tu contactes le centre d'examen", "C'est l'établissement où tu passes l'épreuve. Demande tôt ce qui sera dans la salle : écran, accès à internet, droit d'apporter ton ordinateur. Pour l'E6, la circulaire 2026 prévoit d'utiliser le matériel du centre ou le tien : renseigne-toi avant."],
+    ],
+    known: "Pour la voie scolaire, le référentiel prévoit 10 semaines de stage : 4 à 5 semaines consécutives en fin de première année, puis 5 à 6 semaines consécutives en deuxième année. **Ne suppose pas que cette règle s'applique telle quelle à ta situation.**",
+    ask: [
+      "Quelle durée de stage ou d'activité professionnelle dois-je justifier dans ma situation ?",
+      "Mon emploi actuel ou passé peut-il remplacer le stage ? Dans quel domaine, et sur quelle période ?",
+      "Quel document exact dois-je fournir : attestation, certificat de travail, autre modèle ? Qui doit le signer ?",
+      "Qui peut signer une convention si je ne suis inscrit dans aucun établissement ?",
+      "Un travail bénévole ou un projet personnel est-il accepté comme réalisation dans le tableau de synthèse ?",
+      "Quelles sont les dates d'inscription, puis la date limite de dépôt du dossier ? Où le déposer ?",
+      "Où trouver le modèle officiel du tableau de synthèse de ma session ?",
+      "Quel est mon centre d'examen, et qui puis-je y contacter ?",
+      "Ai-je droit à des dispenses, par exemple avec un autre diplôme ?",
+      "Si je suis en situation de handicap, comment et avant quelle date demander un aménagement ?",
+    ],
+    mail: [
+      "Garde la réponse écrite : un mail vaut mieux qu'un appel.",
+      "Donne ta situation en trois lignes : diplôme et option, session visée, candidat individuel, stage ou emploi.",
+      "Pose des questions numérotées. On te répondra point par point.",
+    ],
+  },
+};
+})(typeof window !== 'undefined' ? window : globalThis);
