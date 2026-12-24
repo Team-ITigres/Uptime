@@ -195,13 +195,17 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > Un cours découpé en fichiers de parties échoue à `sh tools/level.sh <id>` dans le dépôt (erreur de chargement, `catalog.js` ne liste
 > que les 7 fichiers standard) tant que la liste `files` n'est pas passée à `accept.sh` : ce n'est pas un signe de cours incomplet.
 > 24/12, 22 h 02 UTC : `btssuperv` publié (`1ae2dd9`).
-> 24/12, 22 h 15 UTC : retouches de l'application relues et commitées (`app/`, `tools/reload-browser.js`) : section suivie déduite du
+> 24/12, 22 h 08 UTC : retouches de l'application relues et commitées (`app/`, `tools/reload-browser.js`) : section suivie déduite du
 > dernier cours ouvert (plan du jour, quête principale, notion du jour, suggestion de la recherche, sous-titre du logo), aide sous le
 > schéma qui nomme les équipements cliquables. Le F5 en mission perdait bien l'état avec un compte (envoi abandonné au rechargement) :
 > corrigé par une copie de secours dans `sessionStorage` ; `node tools/reload-browser.js` : 9 cas sur 9. Restes : un débutant sans
 > aucun cours ouvert voit le parcours infra ; pour un apprenant BTS, « Salle de supervision », « Domaines » et « Voir le parcours »
 > de la recherche restent ceux de l'infra ; F5 testé sur trois missions seulement.
-> 24/12, 22 h 30 UTC : `btsdepan` publié (`e56d923`).
+> 24/12, 22 h 15 UTC : `btsdepan` publié (`e56d923`).
+> 24/12, 22 h 40 UTC : `btsdetect` publié (`e8df85c`) ; `btsreponse` lancé (dernier cours du parcours). IDS à copier depuis `btsdetect` :
+> `sim-ids.js`, `sim-captures.js`, `sim-trames.js`, `console-banc.js` et les styles `.bdt-*` de `course.css` (dépendent de `sim.js`,
+> `sim-systeme.js`, `sim-reseau.js`, `console.js`) ; SIEM : `sim-siem.js`, `console-siem.js` ; espace de noms `G.BDT`. En cours :
+> `btsha`, `btsauto`, `btscloud`, `btsdurcir`, `btsreponse`.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
@@ -214,9 +218,10 @@ Semestre 2 : - [x] btsdroits - [x] btsservices - [x] btsvlan - [x] btsvirtu - [x
 - [x] btsprojet - [x] btsdeploy - [x] btsrisque
 Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [x] btsvpn - [x] btswifi - [x] btssrvlin
 - [x] btssrvwin - [x] btssuperv - [ ] btsha - [x] btsqos - [ ] btsauto - [ ] btscloud - [x] btsdepan - [ ] btsdurcir
-- [ ] btsdetect - [ ] btsreponse
+- [x] btsdetect - [ ] btsreponse
 
 ### Points incertains par cours publié (pour la relecture et le compte rendu à Matteo)
+- `btsdetect` (`e8df85c`, 21 fichiers, 783 Ko) : 536 min annoncées ; Suricata 7.0.10 et Wazuh 4.14 figés, extrait de 8 règles publiques (dit à l'écran) ; articles L1222-4, 226-15, 323-1, 1242 et durée CNIL non revérifiés en ligne ; mission 7 : un objectif déjà vrai au départ ; deux jeux de terminal (c3, c9) échouent si l'on tape très vite ; missions 2 et 5 non regardées à l'écran, solutions rejouées hors navigateur ; relecture « débutant » à faire.
 - `btsdepan` (`e56d923`, 21 fichiers, 817 Ko) : erreur JavaScript vue une fois dans `kit/vgames.js:59` (jeu `pick`, sans doute un clic « Suite » du script après la dernière manche), non reproduite à la main, kit non touché : à contrôler ; un seul écran vérifié au format téléphone ; 460 min annoncées ; missions 2, 3, 4, 7 non regardées à l'écran ; relecture « débutant » à faire.
 - `btssuperv` (`1ae2dd9`, 17 fichiers, 716 Ko) : libellés Centreon et textes d'aide IOS non comparés à de vrais équipements ; délibération CNIL 2021-122 non revérifiée en ligne ; deux blocs de code (c7, c8) dépassent de 2 à 10 px et défilent ; sauvegardes des missions 1 286 Ko ; après les dernières retouches, seuls les chapitres touchés ont été rejoués, en clair ; relecture « débutant » à faire.
 - `btswifi` (`1c713d0`, 7 fichiers, 430 Ko) : agent interrompu par la limite d'usage après la fin de l'écriture ; rapport final non reçu, points incertains inconnus : à relire en entier (version FreeRADIUS), finition sombre et 390 px non garantie ; relecture « débutant » à faire.
