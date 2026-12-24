@@ -877,3 +877,5 @@ Matteo, 24/12 : « fais-toi confiance, travaille » : l'orchestrateur tranche se
 | Épreuves facultatives et Pix | Rien dans l'application | Orchestrateur |
 | Ordre de fabrication | Celui du tableau (c), les cours qui construisent un moteur neuf avant ceux qui le copient | Orchestrateur |
 | Chromium à la publication | `accept.sh` est lancé par l'orchestrateur sans attendre qu'aucun Chromium ne tourne (16 Go, test court) ; les agents gardent la règle « un seul à la fois » | Orchestrateur |
+| Relecture du semestre 1 | Deux agents (sept cours chacun) corrigent directement les mots non expliqués, puis nouvelle passe d'`accept.sh` par cours modifié ; les références de droit ne sont changées que si vérifiées sur une source officielle | Orchestrateur |
+| `btswifi` | Lancé deux fois par erreur le 24/12 : version FreeRADIUS gardée, ébauche NPS abandonnée | Orchestrateur |

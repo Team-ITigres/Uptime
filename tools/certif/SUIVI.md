@@ -160,6 +160,10 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > 24/12, 19 h 20 UTC : `btsroutage` publié. Reste à lancer : `btsreponse` (après `btsdetect`).
 > 24/12, 19 h 25 UTC : `btsparefeu` publié. Reste à lancer : `btsreponse` (après `btsdetect`).
 > 24/12, 19 h 30 UTC : `btssrvwin` publié. Reste à lancer : `btsreponse` (après `btsdetect`).
+> 24/12, 19 h 32 UTC : semestre 1 entièrement publié : deux agents de relecture « débutant » et « référentiel » lancés, A
+> (`btsposte`, `btswin`, `btsreseau`, `btsip`, `btslinux`, `btsusages`, `btsparc`) et B (`btssupport`, `btsprog`, `btsweb`, `btssql`,
+> `btsrgpd`, `btsidentite`, `btsveille`). Ils corrigent dans `courses/<id>/` sans commiter : au retour, repasser `accept.sh <id>
+> "<id> : relecture débutant et référentiel"` sur chaque cours modifié (le script accepte un cours déjà `ready`).
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
