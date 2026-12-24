@@ -59,7 +59,7 @@ X.util = { clone, esc, norm, T, num, eur, same, words, sha };
 X.PEOPLE = {
   me: ['Toi', 'Alternant·e, service informatique'], karim: ['Karim', 'Directeur informatique (DSI)'], quentin: ['Quentin', 'Administrateur systèmes et réseaux'],
   lea: ['Léa', 'Centre de services'], hugo: ['Hugo', 'Centre de services'], nora: ['Nora Belkacem', 'Déléguée à la protection des données (DPO)'],
-  mehdi: ['Mehdi Bouzid', 'Responsable sûreté'], sarah: ['Sarah Lambert', 'Responsable de la boutique'], claire: ['Claire Dubois', 'Directrice financière'],
+  mehdi: ['Mehdi Bouzid', 'Responsable sûreté'], sarah: ['Sonia Pereira', 'Responsable de la boutique'], claire: ['Claire Dubois', 'Directrice financière'],
   julie: ['Julie Garnier', 'Gestionnaire RH'], lucas: ['Lucas', 'Billetterie'], ondalis: ['Ondalis', 'Prestataire informatique'], police: ['Enquêtrice, police nationale', 'Service enquêteur'],
 };
 X.who = id => (X.PEOPLE[id] || [id])[0];
@@ -75,7 +75,7 @@ X.CRIT = {
 };
 X.SERVICES = [
   { id: 'web', name: 'Site vitrine du club', who: 'Emma, communication', want: { d: 1, i: 2, c: 1, p: 2 }, f: { d: 'Le site raconte l\'histoire du club. Une semaine d\'absence passerait presque inaperçue.', i: 'Un horaire faux agace un visiteur. On corrige dans l\'heure.', c: 'Tout est fait pour être lu par le public.', p: 'On aime savoir quand une page a changé. Qui l\'a changée importe peu.' } },
-  { id: 'boutique', name: 'Boutique en ligne', who: 'Sarah Lambert, boutique', want: { d: 3, i: 3, c: 3, p: 3 }, f: { d: 'Au-delà d\'une demi-journée d\'arrêt, les commandes partent chez un autre vendeur.', i: 'Un prix faux fait perdre de l\'argent à chaque vente.', c: 'Les adresses des clients ne regardent que l\'équipe de la boutique.', p: 'Quand un prix change, il faut savoir quel compte l\'a changé, et à quelle heure.' } },
+  { id: 'boutique', name: 'Boutique en ligne', who: 'Sonia Pereira, boutique', want: { d: 3, i: 3, c: 3, p: 3 }, f: { d: 'Au-delà d\'une demi-journée d\'arrêt, les commandes partent chez un autre vendeur.', i: 'Un prix faux fait perdre de l\'argent à chaque vente.', c: 'Les adresses des clients ne regardent que l\'équipe de la boutique.', p: 'Quand un prix change, il faut savoir quel compte l\'a changé, et à quelle heure.' } },
   { id: 'paie', name: 'Paie', who: 'Julie Garnier, RH', want: { d: 2, i: 4, c: 4, p: 4 }, f: { d: 'Les virements partent une fois par mois. Un jour d\'arrêt se rattrape.', i: 'Le salaire exact est dû par la loi : une erreur n\'est pas permise.', c: 'Seules Julie et Claire ont le droit d\'ouvrir les bulletins.', p: 'Le double de chaque bulletin doit rester intact plusieurs années. En cas de litige, il sert de preuve.' } },
   { id: 'billets', name: 'Billetterie', who: 'Lucas, billetterie', want: { d: 4, i: 3, c: 3, p: 3 }, f: { d: 'Un soir de match, six mille personnes attendent aux portes. Une heure d\'arrêt, pas plus.', i: 'Un billet vendu deux fois se rembourse.', c: 'Les coordonnées des acheteurs restent au sein de la billetterie.', p: 'Chaque annulation doit indiquer le compte utilisé et l\'heure.' } },
 ];
@@ -141,8 +141,8 @@ const CONS = { boutique: [
 X.cons = L => CONS[L.inc.k];
 X.consOK = (L, c) => { const v = L.cons[c.id] || {}; return v.fam === c.fam && v.crit === c.crit; };
 const COSTS = { boutique: [
-  { id: 'ventes', t: 'Ventes perdues', doc: 'Sarah : « Arrêt de dimanche 22 h à lundi 10 h. D\'habitude, la boutique rapporte 135 € de marge par heure. »', calc: '12 h × 135 €', v: 12 * 135 },
-  { id: 'prix', t: 'Commandes au mauvais prix', doc: 'Sarah : « 58 commandes à 57 € au lieu de 89 €. On les honore. »', calc: '58 × (89 − 57) €', v: 58 * 32 },
+  { id: 'ventes', t: 'Ventes perdues', doc: 'Sonia : « Arrêt de dimanche 22 h à lundi 10 h. D\'habitude, la boutique rapporte 135 € de marge par heure. »', calc: '12 h × 135 €', v: 12 * 135 },
+  { id: 'prix', t: 'Commandes au mauvais prix', doc: 'Sonia : « 58 commandes à 57 € au lieu de 89 €. On les honore. »', calc: '58 × (89 − 57) €', v: 58 * 32 },
   { id: 'temps', t: 'Temps de travail', doc: 'Karim : « Trois personnes, six heures chacune, à 40 € de l\'heure. »', calc: '3 × 6 h × 40 €', v: 3 * 6 * 40 },
   { id: 'expert', t: 'Aide extérieure', doc: 'Devis d\'Ondalis : « Analyse du serveur de la boutique, forfait 1 450 €. »', calc: 'forfait', v: 1450 },
 ], billets: [
@@ -372,7 +372,7 @@ X.CASG = [['ind', 'J\'ai cité l\'indice du document'], ['reg', 'J\'ai donné la
 // ===================================================================== messages
 const M = (id, from, sub, body, at) => ({ id, from, sub, body, at, read: false });
 const MSG = {
-  debut: M('debut', 'sarah', 'La boutique est bizarre', ['Bonjour,', 'Le site était arrêté ce matin. Et quand je regarde les commandes du week-end, les maillots sont partis à 57 € au lieu de 89 €. Je n\'ai rien changé.', 'Il y a aussi une fenêtre que je ne connais pas sur la caisse. Je n\'ai touché à rien.', 'Sarah'], '2027-06-21 08:10'),
+  debut: M('debut', 'sarah', 'La boutique est bizarre', ['Bonjour,', 'Le site était arrêté ce matin. Et quand je regarde les commandes du week-end, les maillots sont partis à 57 € au lieu de 89 €. Je n\'ai rien changé.', 'Il y a aussi une fenêtre que je ne connais pas sur la caisse. Je n\'ai touché à rien.', 'Sonia'], '2027-06-21 08:10'),
   karim: M('karim', 'karim', 'On fait les choses dans l\'ordre', ['Merci à tous. Quentin s\'occupe du serveur. Toi, tu tiens le dossier.', 'Je veux savoir trois choses : ce que l\'on risque, ce que la loi nous demande, et ce que l\'on peut prouver.', 'Pour NIS 2, j\'ai vérifié avec notre juriste : un club comme le nôtre ne figure pas parmi les organismes concernés. Je refais le point quand le texte français paraît.', 'Karim'], '2027-06-21 09:05'),
   nora: M('nora', 'nora', 'Mon avis sur la copie de la liste', ['La liste copiée contient les noms, adresses, téléphones et commandes de 2 310 clients. De faux messages circulent déjà.', 'Pour moi, le risque est <b>élevé</b> pour ces personnes. On inscrit, on notifie, et on les prévient.', 'Nora'], '2027-06-21 09:40'),
   claire: M('claire', 'claire', 'Ce que dit notre assurance', ['Nous avons un contrat « risque cyber ». Je compte demander une indemnisation.', 'Le contrat dit : « L\'assuré déclare le sinistre dans les cinq jours ouvrés après en avoir eu connaissance. » Et la loi ajoute une condition sur la plainte, regarde dans les textes.', 'Claire'], '2027-06-21 09:50'),
@@ -402,7 +402,7 @@ X.createLab = spec => {
   for (const x of X.OBL) L.obl[x.id] = { a: '', due: '', done: null };
   for (const id of o.solved || []) X.solveRisk(X.risk(L, id), { meas: X.MEAS.filter(m => m.vs.includes(RISKS[id].want.vuln[0])).slice(0, 1).map(m => m.id) });
   if (o.old) { // coffre déjà entamé : une pièce saine, une pièce retouchée, un suivi troué
-    mkPiece(L, { n: 'capture-prix-boutique.png', kind: 'Photo', txt: 'Photo de la page des maillots : 57 euros, lundi 21 juin 2027 08:20', origin: 'Écran de Sarah, bureau de la boutique', by: 'lea', how: 'photo', at: '2027-06-21 08:20' });
+    mkPiece(L, { n: 'capture-prix-boutique.png', kind: 'Photo', txt: 'Photo de la page des maillots : 57 euros, lundi 21 juin 2027 08:20', origin: 'Écran de Sonia, bureau de la boutique', by: 'lea', how: 'photo', at: '2027-06-21 08:20' });
     const j = mkPiece(L, { n: 'journal-acces-boutique.txt', kind: 'Journal', txt: LIGNES.boutique, origin: 'Serveur srv-journaux, dossier boutique', by: 'hugo', how: 'export', at: '2027-06-21 08:45' });
     j.txt = LIGNES.boutique.replace('flocpro ip=198.51.100.77\n19/06/2027 21:58', 'flocpro ip=198.51.100.77   <-- ICI !!!\n19/06/2027 21:58');
     const c = mkPiece(L, { n: 'faux-courriel-livraison.eml', kind: 'Courriel', txt: 'From: livraison@boutique-aurora.example\nSubject: Votre colis attend\nReglez 3 EUR de frais', origin: 'Boîte d\'une cliente, transmis à Léa', by: 'lea', how: 'outil', at: '2027-06-21 09:00' });

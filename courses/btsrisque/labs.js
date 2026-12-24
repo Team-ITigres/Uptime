@@ -156,7 +156,7 @@ G.LABS = [
 {
   id: 'btsrisque-6', n: 6, title: 'La caisse qui parle encore', level: 'Avancé', mins: 40,
   routers: {}, consoles: ['cp', 'rq'], firstWindow: 'c:cp', start: { cp: 'scene' }, init: { old: true, scene: 'caisse', now: '2027-06-21 09:30', msgs: ['debut', 'karim'] },
-  brief: `<p>9 h 30. Quentin t'attend devant <b>PC-BOUT-01</b>, la caisse de la boutique. Une session à distance est <b>encore ouverte</b> : personne n'a touché à l'ordinateur depuis l'appel de Sarah. Le coffre contient déjà trois pièces, déposées à la hâte par Léa et Hugo.</p>
+  brief: `<p>9 h 30. Quentin t'attend devant <b>PC-BOUT-01</b>, la caisse de la boutique. Une session à distance est <b>encore ouverte</b> : personne n'a touché à l'ordinateur depuis l'appel de Sonia. Le coffre contient déjà trois pièces, déposées à la hâte par Léa et Hugo.</p>
     <ul><li><b>Sur place</b> : sauve tout ce qui peut l'être, sans rien abîmer.</li><li><b>Dépose</b> chaque élément avec une étiquette complète.</li><li><b>Vérifie</b> les pièces déjà présentes, et répare ce qui peut l'être honnêtement.</li><li><b>Ferme</b> le coffre à ceux qui n'ont rien à y faire. La direction doit pouvoir le consulter.</li></ul><p>Un faux pas ? Le bouton « Reprendre du début » remet la caisse à zéro.</p>${finTrace}`,
   objectives: [
     { t: 'L\'écran est photographié, la date et l\'heure sont notées', c: L => L.scene.noted && L.scene.photo },

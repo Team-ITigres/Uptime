@@ -515,7 +515,7 @@ const CHEMIN = {
     ['Une entrée', 'Samedi, 21 h 47. Deux essais ratés, puis le bon mot de passe.', 'Journal des connexions, sur le serveur central'],
     ['Une copie', '21 h 58. La liste des 2 310 clients part en une fois.', 'Ligne « export » du journal'],
     ['Des prix changés', '22 h 12. Quatorze articles passent de 89 à 57 €.', 'Ligne « prix modifiés », commandes du week-end'],
-    ['Un arrêt', 'Dimanche, 22 h. La boutique ne répond plus.', 'Ligne « arrêt du service », appel de Sarah'],
+    ['Un arrêt', 'Dimanche, 22 h. La boutique ne répond plus.', 'Ligne « arrêt du service », appel de Sonia'],
   ], cuts: [['Fermer le compte le jour du départ', 0, 'Rien de la suite n\'aurait eu lieu. Coût : cinq minutes.'], ['Double authentification', 1, 'Le mot de passe n\'aurait pas suffi à entrer.'], ['Export réservé à deux personnes', 2, 'L\'intrus serait entré, mais la liste serait restée.'], ['Alerte sur un changement de prix massif', 4, 'Les prix auraient changé, mais quelqu\'un aurait réagi avant dimanche.']] },
   billets: { steps: [
     ['Un mot de passe partagé', 'Trois vendeurs, un compte guichet, « Billet2027 ».', 'Entretien avec Lucas, réglages du compte'],
