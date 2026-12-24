@@ -68,7 +68,7 @@ function boutLibre(L, c) { const o = c.a || c.b; if (!o) return null; const p = 
 
 // Ce câble fait-il partie d'une liaison complète entre deux appareils allumés ?
 const etabli = (L, c) => Object.values(L.D).some(d => d.kind !== 'passif' && d.ports.some(p => { const l = X.lien(L, d.nom, p); return l.ok && l.cables.includes(c); }));
-const COURT = { 'PC-GERANTE': 'Poste d\'Inès', 'ECRAN-PUB': 'Écran vitrine', 'BOITIER-WIFI': 'Boîtier inconnu' };
+const COURT = { 'PC-GERANTE': 'Poste de Marie', 'ECRAN-PUB': 'Écran vitrine', 'BOITIER-WIFI': 'Boîtier inconnu' };
 function vueCablage(L) {
   const main = L.ui.main, sel = L.ui.cable; let s = `<rect class="piece" x="8" y="8" width="296" height="566" rx="14"/><text class="tz" x="24" y="30">La boutique</text><rect class="mur" x="304" y="8" width="28" height="566"/><text class="tz mu" transform="translate(323 566) rotate(-90)">MUR</text><rect class="coffret" x="452" y="8" width="500" height="566" rx="14"/><text class="tz" x="468" y="30">Le coffret réseau (arrière-boutique)</text>`;
   for (let i = 0; i < 6; i++) { const y = 74 + i * 84, x = 510 + i * 72; s += `<path class="gaine" d="M334 ${y}H${366 + i * 11}V${40 + i * 3}H${x}V96"/>`; }

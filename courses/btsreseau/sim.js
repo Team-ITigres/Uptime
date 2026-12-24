@@ -21,7 +21,7 @@ const normMac = m => String(m || '').toLowerCase().replace(/[^0-9a-f]/g, '').rep
 const hachage = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 // ================================================================ temps, hasard reproductible, journal d'observation
-const T0 = Date.UTC(2026, 8, 14, 7, 5, 0); // lundi 14 septembre 2026, 9 h 05 à Paris
+const T0 = Date.UTC(2026, 8, 21, 7, 5, 0); // lundi 21 septembre 2026, 9 h 05 à Paris
 const deux = n => String(n).padStart(2, '0');
 const heure = L => new Date(T0 + 7200000 + (L.t || 0));
 const JOUR = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -276,7 +276,7 @@ const HTML = (titre, corps) => `<!doctype html><html lang="fr"><title>${titre}</
 const PAGES = {
   'www.aurora-sport.fr': { '/': HTML('Aurora', '<p>Billetterie, boutique et actualités du club.</p>'), '/boutique': HTML('Boutique Aurora', '<p>Maillots et écharpes. Boutique éphémère ouverte du mardi au samedi.</p>') },
   'horaires.aurora-sport.fr': { '/': HTML('Horaires de la boutique', '<p>Du mardi au samedi, de 10 h à 19 h. Code du portillon : demander à Hugo.</p>') },
-  'billetterie.aurora-sport.fr': { '/': HTML('Billetterie', '<p>Prochain match : samedi 19 septembre, 20 h.</p>') },
+  'billetterie.aurora-sport.fr': { '/': HTML('Billetterie', '<p>Prochain match : samedi 26 septembre, 20 h.</p>') },
   'commande.textile-nord.example': { '/': HTML('Textile Nord', '<p>Espace de commande des revendeurs.</p>') },
   'IMP-BOUTIQUE': { '/': HTML('Imprimante de la boutique', '<p>État : prête. Papier : 80 %. Encre noire : 62 %.</p>') },
   'BOX-BOUT': { '/': HTML('Interface de la box', '<p>Ouvre l\'onglet « Box » pour la configurer.</p>') },
