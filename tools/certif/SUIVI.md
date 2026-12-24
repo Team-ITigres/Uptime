@@ -194,10 +194,16 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > et `tools/reload-browser.js` : au retour, relire le diff puis commiter). Reste à lancer : `btsreponse` (après `btsdetect`, il copie l'IDS).
 > Un cours découpé en fichiers de parties échoue à `sh tools/level.sh <id>` dans le dépôt (erreur de chargement, `catalog.js` ne liste
 > que les 7 fichiers standard) tant que la liste `files` n'est pas passée à `accept.sh` : ce n'est pas un signe de cours incomplet.
-> 24/12, 22 h 30 UTC : `btssuperv` publié (`1ae2dd9`).
+> 24/12, 22 h 02 UTC : `btssuperv` publié (`1ae2dd9`).
+> 24/12, 22 h 15 UTC : retouches de l'application relues et commitées (`app/`, `tools/reload-browser.js`) : section suivie déduite du
+> dernier cours ouvert (plan du jour, quête principale, notion du jour, suggestion de la recherche, sous-titre du logo), aide sous le
+> schéma qui nomme les équipements cliquables. Le F5 en mission perdait bien l'état avec un compte (envoi abandonné au rechargement) :
+> corrigé par une copie de secours dans `sessionStorage` ; `node tools/reload-browser.js` : 9 cas sur 9. Restes : un débutant sans
+> aucun cours ouvert voit le parcours infra ; pour un apprenant BTS, « Salle de supervision », « Domaines » et « Voir le parcours »
+> de la recherche restent ceux de l'infra ; F5 testé sur trois missions seulement.
 
 ### Application
-- [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
+- [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
 - [ ] Modules d'épreuve E5, E6, E7 et « Monter son labo chez soi » (plan (d) et (g)) : après la section, moteur puis contenus.
 
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
