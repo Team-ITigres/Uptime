@@ -164,6 +164,8 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > (`btsposte`, `btswin`, `btsreseau`, `btsip`, `btslinux`, `btsusages`, `btsparc`) et B (`btssupport`, `btsprog`, `btsweb`, `btssql`,
 > `btsrgpd`, `btsidentite`, `btsveille`). Ils corrigent dans `courses/<id>/` sans commiter : au retour, repasser `accept.sh <id>
 > "<id> : relecture débutant et référentiel"` sur chaque cours modifié (le script accepte un cours déjà `ready`).
+> 24/12, 19 h 35 UTC : `btsdeploy` publié : semestre 2 entièrement publié, relecture « débutant » et « référentiel » lancée
+> (un agent, neuf cours, même consigne que le semestre 1).
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
@@ -173,7 +175,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btslinux - [x] btsusages - [x] btsparc
 - [x] btssupport - [x] btsprog - [x] btsweb - [x] btssql - [x] btsrgpd - [x] btsidentite - [x] btsveille
 Semestre 2 : - [x] btsdroits - [x] btsservices - [x] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
-- [x] btsprojet - [ ] btsdeploy - [x] btsrisque
+- [x] btsprojet - [x] btsdeploy - [x] btsrisque
 Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [ ] btsvpn - [ ] btswifi - [x] btssrvlin
 - [x] btssrvwin - [ ] btssuperv - [ ] btsha - [ ] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
 - [ ] btsdetect - [ ] btsreponse
@@ -204,3 +206,4 @@ Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [ ] bt
 - `btsroutage` (7 fichiers) : 591 min annoncées ; messages IOS `%Duplicate permit statement ignored.` et sortie de `show reload` non vérifiés sur un vrai routeur ; quelques exposés au-dessus de 100 mots ; schémas SVG petits sur téléphone ; missions 2, 5, 7 non ouvertes à l'écran ; relecture « débutant » à faire.
 - `btsparefeu` (10 fichiers) : pfSense CE 2.9.2 non confirmé (2.9.0 et 2.9.1 seuls vérifiés ; Netgate annonce une édition unique depuis la 26.10) ; libellés français de l'interface non comparés à un vrai pfSense ; données à conserver pour un Wi-Fi public (CPCE, L. 34-1) présentées comme à faire préciser ; `sudo nano` contourné par `sudo cp` ; 543 min annoncées ; NAT et première correspondance réexpliqués (à rapprocher de `btsroutage`) ; 4 chapitres non vus en sombre ; relecture « débutant » à faire.
 - `btssrvwin` (15 fichiers, 683 Ko) : libellés français de `repadmin`, `dcdiag`, `gpresult` et des erreurs de modules non comparés à un vrai serveur ; `Restore-GPO` sans confirmation déduit, non vérifié ; numéros KB inventés (dit dans le cours) ; Windows PowerShell 5.1 en français ici, messages anglais de PowerShell 7 dans `btsscript` : à harmoniser ; sauvegardes des missions 694 Ko ; consoles des missions 1, 3, 6 non regardées ; relecture « débutant » à faire.
+- `btsdeploy` (7 fichiers) : option de l'agent FOG `CA=` gardée alors que la documentation se contredit (`CAFINGERPRINT=`) ; règle Microsoft sur la recopie d'images résumée ; libellés FOG en français et durées de copie simplifiés ; 490 min annoncées ; missions 1, 5, 6 et l'essentiel de la 8 validées par `solve` ; relecture « débutant » à faire.
