@@ -404,15 +404,15 @@ function baseGroups(L) {
   g('Administrateurs clés', 'Global', 'Peuvent gérer les objets clés du domaine', [], 526); g('Propriétaires créateurs de la stratégie de groupe', 'Global', 'Les membres de ce groupe peuvent créer des stratégies de groupe', ['adm-alternant'], 520);
 }
 const PWP = (sam) => 'Perso-' + sam.length + '-' + W.plain(sam).split('').reverse().join('').toUpperCase().slice(0, 4) + '!' + sam.length * 37;
-// Personnes d'Aurora en novembre 2027 : compte, prénom, nom, service, fonction, bureau, téléphone, responsable
+// Personnes d'Aurora en février 2028 : compte, prénom, nom, service, fonction, bureau, téléphone, responsable
 const TEAM = [
-  ['ines.morel', 'Inès', 'Morel', 'Accueil', 'Agente d’accueil', 'Hall nord', '205', 'claire.dubois'], ['samia.colin', 'Samia', 'Colin', 'Boutique', 'Responsable de la boutique', 'Boutique', '240', 'anne.vasseur'],
-  ['thomas.vidal', 'Thomas', 'Vidal', 'Commerce', 'Chargé des partenaires', '1er étage', '251', 'anne.vasseur'], ['claire.dubois', 'Claire', 'Dubois', 'Compta', 'Responsable comptable', '2e étage', '231', 'anne.vasseur'],
+  ['ines.morel', 'Inès', 'Morel', 'Accueil', 'Agente d’accueil', 'Hall nord', '205', 'claire.dubois'], ['sonia.pereira', 'Sonia', 'Pereira', 'Boutique', 'Responsable de la boutique', 'Boutique', '240', 'gerard.blanc'],
+  ['thomas.vidal', 'Thomas', 'Vidal', 'Commerce', 'Chargé des partenaires', '1er étage', '251', 'gerard.blanc'], ['claire.dubois', 'Claire', 'Dubois', 'Compta', 'Directrice administrative et financière', '2e étage', '231', 'gerard.blanc'],
   ['marc.olive', 'Marc', 'Olive', 'Compta', 'Comptable', '2e étage', '232', 'claire.dubois'], ['maud.perrin', 'Maud', 'Perrin', 'Compta', 'Comptable', '2e étage', '233', 'claire.dubois'],
-  ['julie.nguyen', 'Julie', 'Nguyen', 'Billetterie', 'Responsable de la billetterie', 'Guichets', '230', 'anne.vasseur'], ['paul.rey', 'Paul', 'Rey', 'Billetterie', 'Guichetier', 'Guichets', '234', 'julie.nguyen'],
-  ['lina.costa', 'Lina', 'Costa', 'Billetterie', 'Guichetière', 'Guichets', '235', 'julie.nguyen'], ['emilie.garnier', 'Émilie', 'Garnier', 'Formation', 'Responsable du centre', 'Centre', '260', 'anne.vasseur'], ['anne.vasseur', 'Anne', 'Vasseur', 'Direction', 'Directrice générale', '3e étage', '301', ''],
+  ['antoine.renaud', 'Antoine', 'Renaud', 'Billetterie', 'Responsable de la billetterie', 'Guichets', '230', 'gerard.blanc'], ['paul.rey', 'Paul', 'Rey', 'Billetterie', 'Guichetier', 'Guichets', '234', 'antoine.renaud'],
+  ['carla.costa', 'Carla', 'Costa', 'Billetterie', 'Guichetière', 'Guichets', '235', 'antoine.renaud'], ['emilie.garnier', 'Émilie', 'Garnier', 'Formation', 'Responsable du centre', 'Centre', '260', 'gerard.blanc'], ['gerard.blanc', 'Gérard', 'Blanc', 'Direction', 'Président et directeur général', '3e étage', '301', ''],
 ];
-const IT = [['karim.haddad', 'Karim', 'Haddad', 'Responsable informatique', '211'], ['lea.martin', 'Léa', 'Martin', 'Centre de services', '210'], ['hugo.bernard', 'Hugo', 'Bernard', 'Centre de services', '212'], ['alternant', 'Alternant', 'Support', 'Alternance BTS SIO SISR', '213']];
+const IT = [['karim.haddad', 'Karim', 'Haddad', 'DSI', '211'], ['lea.martin', 'Léa', 'Martin', 'Centre de services', '210'], ['hugo.bernard', 'Hugo', 'Bernard', 'Centre de services', '212'], ['alternant', 'Alternant', 'Support', 'Alternance BTS SIO SISR', '213']];
 const vol = () => [ace('Administrateurs', 'F'), ace('Système', 'F'), ace('CREATEUR PROPRIETAIRE', 'F', { me: false }), ace('Utilisateurs', 'RX')];
 W.dir = (aces, o) => Object.assign({ aces: aces || [], prot: false, owner: 'Administrateurs' }, o);
 W.closed = (...more) => W.dir([ace('Administrateurs', 'F'), ace('Système', 'F'), ...more], { prot: true });
@@ -438,7 +438,7 @@ function aurora(L) {
   ou(P.users, 'Un dossier par service'); for (const [n, d] of SERVICES) ou(P.u(n), d); ou(P.groups, 'Groupes GG (qui est qui) et DL (qui peut quoi)'); ou(W.POSTES, 'Ordinateurs des utilisateurs'); ou(W.PILOTE, 'Postes qui reçoivent les réglages en premier'); ou(W.BUREAUX, 'Postes du siège'); ou(W.POUT, 'Postes de la boutique'); ou(W.SRVOU, 'Serveurs membres du domaine'); ou(P.left, 'Comptes désactivés, en attente de suppression');
   baseGroups(L);
   for (const [s, g, n, svc, ti, of, ph, mg] of TEAM) W.addPerson(L, s, g, n, { ou: P.u(svc), title: ti, dept: svc, office: of, phone: ph, mgr: mg, pw: PWP(s) });
-  for (const [s, g, n, ti, ph] of IT) W.addPerson(L, s, g, n, { ou: P.u('Informatique'), title: ti, dept: 'Informatique', office: '1er étage', phone: ph, mgr: s === 'karim.haddad' ? 'anne.vasseur' : 'karim.haddad', pw: PWP(s) });
+  for (const [s, g, n, ti, ph] of IT) W.addPerson(L, s, g, n, { ou: P.u('Informatique'), title: ti, dept: 'Informatique', office: '1er étage', phone: ph, mgr: s === 'karim.haddad' ? 'gerard.blanc' : 'karim.haddad', pw: PWP(s) });
   L.ad.users.alternant.cn = 'Alternant (toi)';
   const adm = (s, n, d, o) => W.addPerson(L, s, n, 'Administration', Object.assign({ cn: n + ' (administration)', ou: 'OU=Administration,' + DN, desc: d, pw: PWP(s) }, o));
   adm('adm-alternant', 'Alternant', 'Administre la branche Aurora et les serveurs membres'); adm('adm-lea', 'Léa', 'Administre les postes'); adm('adm-hugo', 'Hugo', 'Administre les postes'); adm('adm-karim', 'Karim', 'Compte d’administration du domaine');
@@ -456,13 +456,13 @@ function aurora(L) {
   W.service(L, F1, 'Commun', ['GG-Accueil', 'GG-Billetterie', 'GG-Boutique', 'GG-Commerce', 'GG-Compta', 'GG-Direction', 'GG-Formation', 'GG-Informatique'], [], 'Espace commun');
   W.service(L, F1, 'Compta', ['GG-Compta'], ['GG-Direction'], 'Comptabilité et paie'); W.service(L, F1, 'Boutique', ['GG-Boutique'], ['GG-Direction'], 'Plannings et tarifs de la boutique'); W.service(L, F1, 'Billetterie', ['GG-Billetterie'], ['GG-Direction'], 'Ventes et abonnements'); W.service(L, F1, 'Direction', ['GG-Direction'], [], 'Direction générale'); W.service(L, F1, 'Informatique', ['GG-Informatique'], [], 'Outils du service informatique');
   W.file(L, f, DP + 'Commun\\Annuaire-telephonique.txt', 'Accueil 205 · Boutique 240 · Billetterie 230 · Informatique 210\n', 'ines.morel', 40);
-  W.file(L, f, DP + 'Compta\\Budget-2028.txt', 'Budget 2028, version de travail : 14 lignes validées.\n', 'claire.dubois', 2); W.file(L, f, DP + 'Boutique\\Tarifs.txt', 'Tarifs d’automne 2027 : écharpe 19 €, maillot 79 €.\n', 'samia.colin', 9); W.file(L, f, DP + 'Boutique\\Planning.txt', 'Planning de novembre 2027.\n', 'samia.colin', 3); W.file(L, f, DP + 'Informatique\\Convention-de-noms.txt', W.CONVENTION, 'karim.haddad', 300);
+  W.file(L, f, DP + 'Compta\\Budget-2028.txt', 'Budget 2028, version de travail : 14 lignes validées.\n', 'claire.dubois', 2); W.file(L, f, DP + 'Boutique\\Tarifs.txt', 'Tarifs d’hiver 2028 : écharpe 19 €, maillot 79 €.\n', 'sonia.pereira', 9); W.file(L, f, DP + 'Boutique\\Planning.txt', 'Planning de février 2028.\n', 'sonia.pereira', 3); W.file(L, f, DP + 'Informatique\\Convention-de-noms.txt', W.CONVENTION, 'karim.haddad', 300);
   for (const h of Object.keys(W.HOSTS)) { L.nic[h] = { dns: h === 'SRV-AD01' ? ['127.0.0.1'] : ['10.10.20.10'] }; L.loc[h] = ['Administrateur', 'Admins du domaine', /^SRV/.test(h) ? 'GG-Support-Admin' : 'GG-Admin-Postes']; }
 }
 W.CONVENTION = 'Convention de noms d\'Aurora\n\nPersonnes : prenom.nom.  Groupes de personnes : GG-Service.\nGroupes d\'accès : DL-Dossier-L (lecture), DL-Dossier-M (modification).\nComptes d\'administration : adm-prenom, jamais pour le courrier ni pour le web.\nStratégies de groupe : GPO-Cible-Objet (exemple : GPO-Postes-Verrouillage).\n';
 W.CR = 'Fait : \nPourquoi : \nVérifié : \n';
 W.create = (spec) => {
-  const w = spec.world || {}; const L = { id: spec.id || 'jeu', t0: w.now || W.at(2027, 11, 8, 8, 40), clock: 0, rev: 0, who: 'adm-alternant', dom: null, ad: null, fs: {}, feat: {}, nic: {}, loc: {}, down: {}, sess: {}, files: {}, dirs: [], ev: [], ui: {}, R: {}, pcs: w.pcs || [], near: w.near || [], cons: spec.consoles || null, docs: [] };
+  const w = spec.world || {}; const L = { id: spec.id || 'jeu', t0: w.now || W.at(2028, 2, 7, 8, 40), clock: 0, rev: 0, who: 'adm-alternant', dom: null, ad: null, fs: {}, feat: {}, nic: {}, loc: {}, down: {}, sess: {}, files: {}, dirs: [], ev: [], ui: {}, R: {}, pcs: w.pcs || [], near: w.near || [], cons: spec.consoles || null, docs: [] };
   L.ev = []; L.mute1 = true; aurora(L); W.baseRoles(L); W.baseGp(L);
   if (spec.setup) spec.setup(L);
   const open = { 'PC-ADMIN': 'adm-alternant', 'PC-SUPPORT': 'alternant', 'PC-TEST': 'lea.martin', 'SRV-WSUS01': 'adm-alternant', 'SRV-FICHIERS01': 'adm-alternant', 'SRV-FICHIERS02': 'adm-alternant', 'SRV-AD02': 'adm-alternant' };

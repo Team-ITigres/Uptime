@@ -173,12 +173,12 @@ W.RIGHTS = { groups: 'Modifier l’appartenance à un groupe', link: 'Gérer les
 
 // ================================================================ mises à jour (numéros de KB inventés pour l'exercice)
 const UPD = [
-  ['KB5099101', '2027-11 Mise à jour cumulative pour Windows Server 2025 pour les systèmes x64 (KB5099101)', 'Security Updates', 'Windows Server 2025', '', 3],
-  ['KB5096240', '2027-10 Mise à jour cumulative pour Windows Server 2025 pour les systèmes x64 (KB5096240)', 'Security Updates', 'Windows Server 2025', 'KB5099101', 3],
-  ['KB5099118', '2027-11 Mise à jour cumulative de .NET Framework 3.5 et 4.8.1 pour Windows Server 2025 (KB5099118)', 'Security Updates', 'Windows Server 2025', '', 3],
-  ['KB5099125', '2027-11 Mise à jour critique du service d’impression pour Windows Server 2025 (KB5099125)', 'Critical Updates', 'Windows Server 2025', '', 3],
-  ['KB5099134', '2027-11 Mise à jour cumulative pour Windows 11 Version 25H2 pour les systèmes x64 (KB5099134)', 'Security Updates', 'Windows 11', '', 8],
-  ['KB5096251', '2027-10 Mise à jour cumulative pour Windows 11 Version 25H2 pour les systèmes x64 (KB5096251)', 'Security Updates', 'Windows 11', 'KB5099134', 8],
+  ['KB5099101', '2028-02 Mise à jour cumulative pour Windows Server 2025 pour les systèmes x64 (KB5099101)', 'Security Updates', 'Windows Server 2025', '', 3],
+  ['KB5096240', '2028-01 Mise à jour cumulative pour Windows Server 2025 pour les systèmes x64 (KB5096240)', 'Security Updates', 'Windows Server 2025', 'KB5099101', 3],
+  ['KB5099118', '2028-02 Mise à jour cumulative de .NET Framework 3.5 et 4.8.1 pour Windows Server 2025 (KB5099118)', 'Security Updates', 'Windows Server 2025', '', 3],
+  ['KB5099125', '2028-02 Mise à jour critique du service d’impression pour Windows Server 2025 (KB5099125)', 'Critical Updates', 'Windows Server 2025', '', 3],
+  ['KB5099134', '2028-02 Mise à jour cumulative pour Windows 11 Version 25H2 pour les systèmes x64 (KB5099134)', 'Security Updates', 'Windows 11', '', 8],
+  ['KB5096251', '2028-01 Mise à jour cumulative pour Windows 11 Version 25H2 pour les systèmes x64 (KB5096251)', 'Security Updates', 'Windows 11', 'KB5099134', 8],
   ['KB890830', 'Outil de suppression de logiciels malveillants Windows x64 - v5.154 (KB890830)', 'Update Rollups', 'Windows Server 2025', '', 0],
   ['KB2267602', 'Mise à jour de l’intelligence de sécurité pour Microsoft Defender Antivirus - KB2267602', 'Definition Updates', 'Microsoft Defender Antivirus', '', 0],
 ];
