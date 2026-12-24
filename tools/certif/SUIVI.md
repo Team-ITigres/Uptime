@@ -125,7 +125,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 
 > 24/12, 15 h 10 UTC : t3 a maintenant 16 Go et 8 cœurs (plafond : charge sous ~12, plus de 3 Go disponibles). Agents
 > relancés après la pause : section de l'application, `btsposte`, `btswin`, `btsreseau`, `btsip`, `btslinux`, `btsparc`,
-> `btsprog`, `btsweb`, `btsrgpd`, `btsidentite`, `btsprojet`, `btsrisque`, `btsvirtu`, `btssauve`, `btsscript`, `btsdroits`, `btsservices` (15 agents de cours au 24/12, 16 h 15 UTC ; `btsveille`, `btsrgpd`, `btsweb`, `btslinux` publiés ; lancés ensuite : `btssql`, `btsdeploy`, `btsconcevoir`). Rien d'autre n'est lancé : au retour d'un agent, publier puis lancer le cours suivant de la liste.
+> `btsprog`, `btsweb`, `btsrgpd`, `btsidentite`, `btsprojet`, `btsrisque`, `btsvirtu`, `btssauve`, `btsscript`, `btsdroits`, `btsservices` (15 agents de cours au 24/12, 16 h 15 UTC ; `btsveille`, `btsrgpd`, `btsweb`, `btslinux`, `btsprojet` publiés ; lancés ensuite : `btssql`, `btsdeploy`, `btsconcevoir`, `btssrvlin`). Rien d'autre n'est lancé : au retour d'un agent, publier puis lancer le cours suivant de la liste.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
@@ -135,7 +135,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 Semestre 1 : - [ ] btsposte - [ ] btswin - [ ] btsreseau - [ ] btsip - [x] btslinux - [ ] btsusages - [ ] btsparc
 - [ ] btssupport - [ ] btsprog - [x] btsweb - [ ] btssql - [x] btsrgpd - [ ] btsidentite - [x] btsveille
 Semestre 2 : - [ ] btsdroits - [ ] btsservices - [ ] btsvlan - [ ] btsvirtu - [ ] btssauve - [ ] btsscript
-- [ ] btsprojet - [ ] btsdeploy - [ ] btsrisque
+- [x] btsprojet - [ ] btsdeploy - [ ] btsrisque
 Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] btsvpn - [ ] btswifi - [ ] btssrvlin
 - [ ] btssrvwin - [ ] btssuperv - [ ] btsha - [ ] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
 - [ ] btsdetect - [ ] btsreponse
@@ -145,3 +145,4 @@ Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] bt
 - `btsrgpd` (`b9ec0e1`) : articles lus sur cnil.fr, EUR-Lex inaccessible ; réforme du registre (dispense portée de 250 à 1 000 personnes, « Omnibus ») lue sur des sources secondaires seulement : le cours dit « pourrait changer » et renvoie à cnil.fr, à revérifier ; réforme du délai de 72 h en négociation ; missions 1 et 3 non jouées à la souris ; plusieurs `say` de plus de 90 mots.
 - `btsweb` (`01576f5`) : LCEN art. 1-1 et 1-2, exemption CNIL de consentement pour la mesure d'audience, obligations d'accessibilité 2025 et délais de prescription de presse tirés de résumés, pas de Légifrance ; dans 11 quiz sur 25 la bonne réponse est la plus longue ; classement du moteur et relecture des avis simplifiés.
 - `btslinux` (`0e813f1`) : `sudo nano` refusé par `app/term.js` pour ce cours (contourné par `sudo cp` ; ne pas ajouter le cours à `elevated`) ; l'application affiche « Clique sur un routeur » sous le schéma (`app/views/mission.js`, à adapter pour les cours sans routeur) ; pages `man` en extraits ; versions de paquets non revérifiées ; un jeu du chapitre 9 a échoué une fois à 390 px.
+- `btsprojet` (`dea8b03`) : largeur téléphone non testée ; chapitre 2 à 11 ou 12 mots nouveaux (maximum 10) ; textes libres contrôlés par règles simples, pas sur le sens ; vocabulaire d'OpenProject lu en partie. **Point transversal** : les traces « portfolio » de fin de mission font partie de la progression, donc partent sur le serveur avec un compte : à rapprocher de la décision (g) « portfolio dans le navigateur seulement » quand le module E5 sera construit.
