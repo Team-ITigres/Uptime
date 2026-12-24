@@ -209,6 +209,9 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > 24/12, 22 h 39 UTC : `btsha` publié (`2bcd9a0`). En cours : `btsauto`, `btscloud`, `btsdurcir`, `btsreponse`.
 > 24/12, 22 h 40 UTC : `btsauto` publié (`2542bdd`). En cours : `btscloud`, `btsdurcir`, `btsreponse`.
 > 24/12, 22 h 41 UTC : `btscloud` publié (`c220c92`). En cours : `btsdurcir`, `btsreponse`.
+> 24/12, 22 h 46 UTC : `btsdurcir` publié (`6905126`). En cours : `btsreponse` (dernier cours). Ensuite : relecture « débutant » et
+> « référentiel » de la deuxième année, passe d'harmonisation des personnages, modules E5, E6, E7 et « Monter son labo chez soi ».
+> L'erreur JavaScript de `kit/vgames.js` (jeu `pick`) a été vue par deux agents (`btsdepan`, `btsdurcir`) : à contrôler dans le kit.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
@@ -220,10 +223,11 @@ Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btsli
 Semestre 2 : - [x] btsdroits - [x] btsservices - [x] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
 - [x] btsprojet - [x] btsdeploy - [x] btsrisque
 Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [x] btsvpn - [x] btswifi - [x] btssrvlin
-- [x] btssrvwin - [x] btssuperv - [x] btsha - [x] btsqos - [x] btsauto - [x] btscloud - [x] btsdepan - [ ] btsdurcir
+- [x] btssrvwin - [x] btssuperv - [x] btsha - [x] btsqos - [x] btsauto - [x] btscloud - [x] btsdepan - [x] btsdurcir
 - [x] btsdetect - [ ] btsreponse
 
 ### Points incertains par cours publié (pour la relecture et le compte rendu à Matteo)
+- `btsdurcir` (`6905126`, 18 fichiers, 740 Ko) : erreur JavaScript dans `kit/vgames.js` (jeu `pick`) pendant les parcours automatiques, sans blocage, cause non prouvée ; CVE, avis et DSA fictifs (dit dans le cours) ; interface Greenbone et textes de loi non revérifiés en ligne ; longues lignes de commande qui défilent sur mobile ; relecture « débutant » à faire.
 - `btscloud` (`c220c92`, 14 fichiers, 570 Ko) : tarifs en ordres de grandeur (« tarifs d'exercice ») ; SLA de 99,5 %, article 28 du RGPD et Data Act non revérifiés en ligne ; bonne réponse la plus longue dans 9 quiz sur 20 (nettement en c6, port 22) ; recharger la page en `file://` perd l'état d'une mission (comme `containers` ; à rejouer avec `tools/reload-browser.js` depuis la retouche de l'application) ; missions 6 à 8 non jouées à la souris ; 390 px : mission 1 seule ouverte ; relecture « débutant » à faire.
 - `btsauto` (`2542bdd`, 16 fichiers, 621 Ko) : environ 10 h 30 annoncées ; droits sur les playbooks d'un prestataire traités sans article de loi (texte officiel non lu) ; versions affichées (ansible-core 2.22.1, glab 1.79, GitLab 18.9.1) non revérifiées ; pas de session SSH interactive ni de boucle bash ; 390 px vu sur c1, c4 à c8 et l'exploration de c10 seulement ; missions 2, 3, 5, 7 non tapées en entier ; relecture « débutant » à faire.
 - `btsha` (`2bcd9a0`, 12 fichiers, 560 Ko) : date de version HAProxy affichée (`2025/06/09`) reprise du cours `ha`, non vérifiée ; syntaxe de `ha-manager rules add resource-affinity` confirmée par un résumé de la doc Proxmox seulement ; exemption de consentement CNIL pour le cookie de répartition citée sans source ; c6, c8, c10 denses ; relecture « débutant » à faire.
