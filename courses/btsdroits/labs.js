@@ -312,7 +312,7 @@ dir \\\\SRV-FICHIERS01\\Boutique`, 'PC-SUPPORT': cr('compte de Lina créé, Paul
 Get-Content Effectifs.txt
 Get-ADGroupMember GG-Compta | Select-Object name
 Remove-ADGroupMember GG-Compta -Members thomas.vidal -Confirm:$false
-Search-ADAccount -AccountInactive -TimeSpan 90 -UsersOnly | Select-Object Name, SamAccountName, LastLogonDate
+Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly | Select-Object Name, SamAccountName, LastLogonDate
 Search-ADAccount -PasswordNeverExpires | Select-Object SamAccountName, Enabled
 Get-ADPrincipalGroupMembership stage.commun | Select-Object name
 Disable-ADAccount stage.commun
@@ -325,7 +325,7 @@ icacls D:\\Partages\\RH /remove "Utilisateurs du domaine"
 icacls D:\\Partages\\Direction
 icacls D:\\Partages\\Direction /remove marc.olive
 (Get-Acl D:\\Partages\\Compta).Access | Format-Table IdentityReference, FileSystemRights
-icacls D:\\Partages\\Compta /remove S-1-5-21-2718281828-3141592653-1618033988-1187
+icacls D:\\Partages\\Compta /remove *S-1-5-21-2718281828-3141592653-1618033988-1187
 icacls D:\\Partages\\Compta
 exit`, 'PC-SUPPORT': cr('cinq écarts corrigés sur les groupes et les dossiers ; à signaler : hugo.bernard est membre de Admins du domaine', 'contrôle trimestriel demandé par Karim, matrice en vigueur comme référence', 'relecture de icacls et des membres de chaque groupe, plus aucun écart dans mon périmètre') },
 8: { 'PC-ADMIN': `Get-Content Demande-502.txt
@@ -434,7 +434,7 @@ Object.assign({ id: 'btsdroits-3', n: 3, title: 'Monter un domaine d’essai', l
   ],
   hints: [
     'L’ordre compte : installer le rôle, créer la forêt, régler le DNS du poste, joindre le poste. Un poste ne peut pas rejoindre un domaine qui n’existe pas, ou qu’il ne trouve pas.',
-    '<code>Install-WindowsFeature AD-Domain-Services -IncludeManagementTools</code> installe le rôle. <code>Install-ADDSForest</code> crée le domaine : le mot de passe demandé est celui du mode de restauration.',
+    '<code>Install-WindowsFeature AD-Domain-Services -IncludeManagementTools</code> installe le rôle. <code>Install-ADDSForest</code> crée le domaine : le mot de passe demandé est celui du mode de réparation de l’annuaire (DSRM).',
     'Si le poste répond que le domaine n’a pas pu être contacté, lis <code>Get-DnsClientServerAddress</code>. Il interroge encore l’ancien serveur DNS.',
     'Sur PC-LABO01 : <code>Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 10.10.90.10</code>, puis <code>Add-Computer -DomainName labo.aurora-sport.fr -Credential LABO\\Administrateur -Restart</code>. La première commande dit au poste à qui demander où est le domaine, la seconde l’y inscrit. Essai final : <code>runas /user:LABO\\essai.un powershell</code>.',
   ],
@@ -475,7 +475,7 @@ Object.assign({ id: 'btsdroits-5', n: 5, title: 'La paie n’est pas publique', 
   },
   brief: `<p><b>Jeudi 4 février, 14 h.</b> Thomas a ouvert « par curiosité » le dossier Compta, puis Paie. Il a tout vu. Il l’a signalé, et c’est tout à son honneur.</p>${WHERE}<ul><li>La matrice validée est dans <b>Matrice-Compta.txt</b>.</li><li>Applique la chaîne : personne, groupe GG, groupe DL, dossier.</li><li>Paie est <b>dans</b> Compta : pense à l’héritage.</li><li>Marc est connecté sur PC-COMPTA02 pour les essais.</li></ul>${TRACE}`,
   objectives: [
-    { t: 'Les quatre groupes DL existent, en portée « domaine local »', c: (L) => ['DL-Compta-M', 'DL-Compta-L', 'DL-Paie-M', 'DL-Paie-L'].every((n) => { const g = GR(L, n); return !!g && g.scope === 'DomainLocal' && g.cat === 'Security'; }) },
+    { t: 'Les quatre groupes DL existent, en étendue « domaine local »', c: (L) => ['DL-Compta-M', 'DL-Compta-L', 'DL-Paie-M', 'DL-Paie-L'].every((n) => { const g = GR(L, n); return !!g && g.scope === 'DomainLocal' && g.cat === 'Security'; }) },
     { t: 'GG-Paie contient Claire seule, et chaque GG est rangé dans le bon DL', c: (L) => { const m = (g) => (GR(L, g) || { m: [] }).m; return set(m('GG-Paie'), ['claire.dubois']) && m('DL-Compta-M').includes('GG-Compta') && set(m('DL-Compta-L'), ['GG-Direction']) && set(m('DL-Paie-M'), ['GG-Paie']) && set(m('DL-Paie-L'), ['GG-Direction']); } },
     { t: 'Compta : héritage coupé, seulement DL-Compta-M, DL-Compta-L, Administrateurs et Système', c: (L) => tidy(L, D + 'Compta', ['DL-Compta-M', 'DL-Compta-L']) },
     { t: 'Paie : héritage coupé, seulement DL-Paie-M, DL-Paie-L, Administrateurs et Système', c: (L) => tidy(L, D + 'Compta\\Paie', ['DL-Paie-M', 'DL-Paie-L']) },
@@ -541,9 +541,9 @@ Object.assign({ id: 'btsdroits-7', n: 7, title: 'Le contrôle des accès', level
   ],
   hints: [
     'Il y a six écarts : deux dans les groupes, un dans les comptes, trois sur les dossiers. Un seul est hors de ton périmètre.',
-    'Pour les groupes : <code>Get-ADGroupMember GG-Compta | Select-Object name</code>, puis compare avec les effectifs. Recommence pour chaque GG, et pour « Admins du domaine ». Pour les comptes : <code>Search-ADAccount -AccountInactive -TimeSpan 90 -UsersOnly</code>.',
+    'Pour les groupes : <code>Get-ADGroupMember GG-Compta | Select-Object name</code>, puis compare avec les effectifs. Recommence pour chaque GG, et pour « Admins du domaine ». Pour les comptes : <code>Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly</code>.',
     'Pour les dossiers : <code>icacls</code> sur chacun des six. Une ligne au nom d’une personne, un groupe trop large, ou un long numéro <code>S-1-5-21…</code> doivent t’arrêter. L’onglet « Audit des accès » du serveur donne la vue d’ensemble.',
-    '<code>icacls D:\\Partages\\RH /remove "Utilisateurs du domaine"</code> retire la ligne trop large. Même commande avec <code>marc.olive</code> sur Direction, et avec le numéro complet sur Compta. Dans le compte rendu, écris que <code>hugo.bernard</code> est membre de « Admins du domaine » : tu n’as pas le droit de le corriger, et c’est voulu.',
+    '<code>icacls D:\\Partages\\RH /remove "Utilisateurs du domaine"</code> retire la ligne trop large. Même commande avec <code>marc.olive</code> sur Direction, et avec le numéro complet sur Compta, précédé d’une étoile (<code>*S-1-5-21-…</code>). Dans le compte rendu, écris que <code>hugo.bernard</code> est membre de « Admins du domaine » : tu n’as pas le droit de le corriger, et c’est voulu.',
   ],
   solutionSteps: ['« Annuaire », Groupes : retirer Thomas Vidal de GG-Compta.', 'Requête « Sans connexion depuis 90 jours » : désactiver Stage commun et le retirer de GG-Commerce.', '« Serveur de fichiers », RH : retirer Utilisateurs du domaine ; Direction : retirer Marc Olive ; Compta : retirer le compte inconnu.', '« Audit des accès » : comparer avec la matrice.', 'Compte rendu : signaler hugo.bernard dans Admins du domaine.'],
 }, play(7)),
