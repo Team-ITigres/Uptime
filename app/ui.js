@@ -41,13 +41,13 @@ ui.lockPage = (main, cid, title, lk) => {
   main.innerHTML = `<div class="u-page"><div class="u-empty u-lockpage"><span class="u-lock-ic">${U.icon('lock')}</span><h3>${U.esc(title)} n'est pas encore ouvert${/^La /.test(title) ? 'e' : ''}.</h3><p>${U.esc(M.lockText(cid, lk))} Chaque étape s'ouvre quand la précédente est réussie.</p>
     <div class="u-lock-act"><a class="btn go" href="${go}">${U.icon('play')}${lk.kind === 'lab' ? 'Aller à la mission ' + lk.lab.n : 'Aller au chapitre'}</a><a class="btn ghost" href="#c-${cid}">Retour au cours</a></div></div></div>`;
 };
-// Page qui rassemble les cours : le parcours, ou la certification du cours
-ui.upLink = c => c.track ? ['#cert-' + c.track, 'Voir la certification'] : ['#roadmap', 'Voir le parcours'];
+// Page qui rassemble les cours : le parcours, la certification du cours ou le BTS
+ui.upLink = c => M.isDiploma(M.track(c.track)) ? ['#bts', 'Voir le BTS SIO SISR'] : c.track ? ['#cert-' + c.track, 'Voir la certification'] : ['#roadmap', 'Voir le parcours'];
 ui.withCourse = (main, cid, f) => {
   const c = M.course(cid);
   if (!c) { main.innerHTML = `<div class="u-page"><div class="u-empty"><h3>Ce cours n'existe pas.</h3><a class="btn" href="#roadmap">Voir le parcours</a></div></div>`; return; }
   const [upHref, upText] = ui.upLink(c);
-  if (c.status !== 'ready') { main.innerHTML = `<div class="u-page"><div class="u-empty"><h3>${esc(c.title)} arrive bientôt.</h3><p>Ce cours est prévu dans ${c.track ? 'cette certification' : 'le parcours'} mais n'est pas encore jouable.</p><a class="btn" href="${upHref}">${upText}</a></div></div>`; return; }
+  if (c.status !== 'ready') { main.innerHTML = `<div class="u-page"><div class="u-empty"><h3>${esc(c.title)} arrive bientôt.</h3><p>Ce cours est prévu dans ${M.isDiploma(M.track(c.track)) ? 'la préparation au BTS SIO SISR' : c.track ? 'cette certification' : 'le parcours'} mais n'est pas encore jouable.</p><a class="btn" href="${upHref}">${upText}</a></div></div>`; return; }
   const reg = U.reg[cid];
   if (reg) { f(reg); return; }
   main.innerHTML = `<div class="u-loading"><div class="u-ticks"><i></i><i></i><i></i><i></i><i></i><i></i></div><p>Chargement de ${esc(c.title)}…</p></div>`;

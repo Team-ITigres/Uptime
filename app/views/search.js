@@ -2,14 +2,15 @@
 (function (G) {
 'use strict';
 const U = G.Uptime, M = U.model, esc = U.esc;
+const BTS = 'BTS SIO SISR'; // groupe à part : les cours du diplôme ne se mêlent pas à ceux du parcours
 let open = false;
 
 function index() {
   const out = [];
-  for (const t of (U.catalog.tracks || []).filter(t => t.kind !== 'diplome')) out.push({ g: 'Certifications', ic: U.icon('cert'), t: `${t.name} · ${t.exam}`, s: `${M.trackCourses(t.id).length} cours · ${t.domains.length} domaines`, hay: `certification ${t.vendor} ${t.name} ${t.exam} ${t.desc}`, href: '#cert-' + t.id, hue: t.hue, w: 4 });
+  for (const t of U.catalog.tracks || []) out.push(M.isDiploma(t) ? { g: BTS, ic: U.icon('school'), t: M.trackName(t), s: `${M.trackCourses(t.id).length} cours · ${t.domains.length} blocs, épreuves ${t.domains.map(d => d.exam).join(', ')}`, hay: `diplôme ${t.name} ${t.exam} ${t.desc} ${t.domains.map(d => `${d.n} ${d.name} épreuve ${d.exam}`).join(' ')}`, href: '#bts', hue: t.hue, w: 5 } : { g: 'Certifications', ic: U.icon('cert'), t: `${t.name} · ${t.exam}`, s: `${M.trackCourses(t.id).length} cours · ${t.domains.length} domaines`, hay: `certification ${t.vendor} ${t.name} ${t.exam} ${t.desc}`, href: '#cert-' + t.id, hue: t.hue, w: 4 });
   for (const c of U.catalog.courses) {
     const d = M.dom(c.dom), t = c.track && M.track(c.track), place = t ? M.trackName(t) : d.short;
-    out.push({ g: 'Cours', ic: c.status === 'ready' ? U.domIcon(c.dom) : U.icon('lock'), t: c.title, s: `${place} · ${c.status === 'ready' ? c.sub : 'bientôt'}`, hay: `${c.title} ${c.sub} ${d.name} ${t ? `${t.name} ${t.exam}` : ''}`, href: c.status === 'ready' ? '#c-' + c.id : U.ui.upLink(c)[0], hue: d.hue, w: 4 });
+    out.push({ g: M.isDiploma(t) ? BTS : 'Cours', ic: c.status === 'ready' ? U.domIcon(c.dom) : U.icon('lock'), t: c.title, s: `${place} · ${c.status === 'ready' ? c.sub : 'bientôt'}`, hay: `${c.title} ${c.sub} ${d.name} ${t ? `${t.name} ${t.exam}` : ''}`, href: c.status === 'ready' ? '#c-' + c.id : U.ui.upLink(c)[0], hue: d.hue, w: 4 });
     const m = M.meta(c.id); if (!m) continue;
     for (const ch of m.ch) {
       out.push({ g: 'Chapitres', ic: U.icon(U.store.chDone(c.id, ch.id) ? 'check' : 'play'), t: ch.title, s: `${c.title} · ${ch.name}`, hay: `${ch.title} ${ch.name} ${ch.pitch} ${(ch.learn || []).join(' ')}`, href: `#p-${c.id}-${ch.id}`, hue: d.hue, w: 3 });
@@ -30,7 +31,7 @@ function search(all, q) {
     res.push([sc, it]);
   }
   res.sort((a, b) => b[0] - a[0]);
-  const by = {}; const order = ['Certifications', 'Cours', 'Chapitres', 'Missions', 'Notions'];
+  const by = {}; const order = ['Certifications', 'Cours', BTS, 'Chapitres', 'Missions', 'Notions'];
   res.forEach(([, it]) => { (by[it.g] ||= []).length < (it.g === 'Notions' ? 8 : 6) && by[it.g].push(it); });
   return order.filter(g => by[g]).flatMap(g => by[g]);
 }

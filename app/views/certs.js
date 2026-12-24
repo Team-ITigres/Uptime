@@ -18,7 +18,7 @@ const examCard = t => {
 };
 
 U.views.certs = main => {
-  const T = (U.catalog.tracks || []).filter(t => t.kind !== 'diplome'); // un diplôme a sa propre section (#bts)
+  const T = (U.catalog.tracks || []).filter(t => !M.isDiploma(t)); // un diplôme a sa propre section (#bts)
   main.innerHTML = `<div class="u-page u-road u-xcert">
     <header><h1 class="u-h1">Certifications</h1><p class="u-lead">Des préparations à part du parcours responsable d'infra : leurs cours ne comptent pas dans ta progression du parcours et se suivent dans l'ordre que tu veux.</p></header>
     <div class="u-xlist">${T.map(t => { const cs = M.trackCourses(t.id), n = cs.filter(c => c.status === 'ready').length;

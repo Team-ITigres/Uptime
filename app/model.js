@@ -7,10 +7,11 @@ const M = U.model = {};
 
 M.course = cid => CAT().courses.find(c => c.id === cid);
 M.dom = id => CAT().domains.find(d => d.id === id);
-// Parcours « responsable d'infra » : tous les cours sauf ceux d'une certification (champ track), qui forment une section à part.
+// Parcours « responsable d'infra » : tous les cours sauf ceux d'une certification ou d'un diplôme (champ track), qui forment des sections à part.
 M.infra = () => CAT().courses.filter(c => !c.track);
 M.track = id => (CAT().tracks || []).find(t => t.id === id);
 M.trackCourses = id => CAT().courses.filter(c => c.track === id);
+M.isDiploma = t => !!t && t.kind === 'diplome'; // section « BTS SIO SISR » (#bts), pas une certification
 M.trackName = t => `${t.name} ${t.exam.split(' ')[0]}`; // « CCNP Enterprise ENCOR »
 M.phase = id => CAT().phases.find(p => p.id === id);
 M.hue = cid => { const c = M.course(cid); const d = c && M.dom(c.dom); return d ? d.hue : 152; };
@@ -37,6 +38,8 @@ M.coursesDone = () => M.infra().filter(c => M.courseDone(c.id)).length;
 // Certification : avancement d'un domaine de l'examen, puis préparation = moyenne des domaines pondérée par leur poids
 M.xdomFrac = (t, xdom) => { const cs = M.trackCourses(t.id).filter(c => c.xdom === xdom); return cs.length ? cs.reduce((a, c) => a + M.courseFrac(c.id), 0) / cs.length : 0; };
 M.trackFrac = t => { const w = t.domains.reduce((a, d) => a + d.weight, 0); return w ? t.domains.reduce((a, d) => a + d.weight * M.xdomFrac(t, d.id), 0) / w : 0; };
+// Diplôme : compétences « vues », celles que porte au moins un cours terminé (jamais « acquises » : seul un jury l'évalue)
+M.compsSeen = tid => new Set(M.trackCourses(tid).filter(c => M.courseDone(c.id)).flatMap(c => c.comp || []));
 
 
 // Verrous : dans chaque cours, les chapitres s'ouvrent dans l'ordre et les missions une par une.

@@ -6,7 +6,7 @@ U.views = U.views || {};
 
 // identifiant, libellé, icône, libellé court pour la barre mobile
 const NAV = [
-  ['home', 'Aujourd\'hui', 'today'], ['roadmap', 'Parcours', 'route'], ['certs', 'Certifications', 'cert', 'Certifs'], ['review', 'Mémoire', 'memory'], ['codex', 'Codex', 'codex'], ['profile', 'Profil', 'profile'],
+  ['home', 'Aujourd\'hui', 'today'], ['roadmap', 'Parcours', 'route'], ['certs', 'Certifications', 'cert', 'Certifs'], ['bts', 'BTS SIO SISR', 'school', 'BTS'], ['review', 'Mémoire', 'memory'], ['codex', 'Codex', 'codex'], ['profile', 'Profil', 'profile'],
 ];
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 
@@ -28,7 +28,7 @@ function shellHTML() {
   <div class="u-shell${U.account && U.account.active() ? ' has-acct' : ''}">${bgHTML()}<aside class="u-rail" aria-label="Navigation principale"></aside>${U.account ? U.account.shellBar() : ''}<main class="u-main" id="u-main" tabindex="-1"></main></div>
   <nav class="u-tabbar" aria-label="Navigation"></nav>`;
 }
-function navKey() { const h = (location.hash.slice(1) || 'home'); if (h.startsWith('cert-') || h.startsWith('exam-')) return 'certs'; if (h.startsWith('c-')) return (M.course(h.slice(2)) || {}).track ? 'certs' : 'roadmap'; return h; }
+function navKey() { const h = (location.hash.slice(1) || 'home'); const sec = tid => M.isDiploma(M.track(tid)) ? 'bts' : 'certs'; if (h.startsWith('cert-')) return sec(h.slice(5)); if (h.startsWith('exam-')) return 'certs'; if (h.startsWith('c-')) { const c = M.course(h.slice(2)); return c && c.track ? sec(c.track) : 'roadmap'; } return h; }
 // Barre latérale flottante, toujours dépliée et fixe. Seule exception : sous 1000 px de large, elle passe
 // d'office en colonne d'icônes (info-bulles et sous-menu en volet), faute de place ; sous 640 px, barre d'onglets.
 const narrowMQ = G.matchMedia ? G.matchMedia('(max-width:1000px)') : { matches: false };
@@ -114,9 +114,9 @@ U.theme = v => {
 // ------------------------------------------------------------ routage
 function parse(h) {
   if (!h || h === 'home') return { v: 'home' };
-  if (['roadmap', 'certs', 'review', 'codex', 'profile'].includes(h)) return { v: h };
+  if (['roadmap', 'certs', 'bts', 'review', 'codex', 'profile'].includes(h)) return { v: h };
   let m;
-  if ((m = /^cert-([a-z0-9-]+)$/.exec(h))) return { v: 'cert', tid: m[1] };
+  if ((m = /^cert-([a-z0-9-]+)$/.exec(h))) return M.isDiploma(M.track(m[1])) ? { v: 'bts' } : { v: 'cert', tid: m[1] };
   if ((m = /^exam-([a-z0-9]+)(?:-([a-z]+))?$/.exec(h))) return { v: 'exam', tid: m[1], sub: m[2] || '' };
   if ((m = /^c-([a-z0-9]+)$/.exec(h))) return { v: 'course', cid: m[1] };
   if ((m = /^p-([a-z0-9]+)-([a-z0-9-]+)$/.exec(h))) return { v: 'player', cid: m[1], chid: m[2] };
@@ -199,7 +199,7 @@ function boot() {
   U.on('courses-idle', d => {
     rail();
     if (!d || !d.changed || !current || document.querySelector('.u-modal')) return;
-    if (!['home', 'roadmap', 'certs', 'cert', 'codex', 'profile', 'review', 'course'].includes(current.v)) return;
+    if (!['home', 'roadmap', 'certs', 'cert', 'bts', 'codex', 'profile', 'review', 'course'].includes(current.v)) return;
     if (U.views.busy && U.views.busy()) return;
     U.refreshRoute();
   });

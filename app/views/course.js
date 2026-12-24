@@ -22,7 +22,8 @@ function render(main, cid, reg) {
   const games = CH.reduce((a, ch) => a + ch.scenes.filter(s => s.k === 'game' || s.k === 'explore').length, 0);
 
   const sep = U.icon('right'), t = c.track && M.track(c.track), ph = M.phase(c.phase), xd = t && t.domains.find(x => x.id === c.xdom);
-  const crumb = t ? `<a href="#certs">Certifications</a>${sep}<a href="#cert-${t.id}">${esc(M.trackName(t))}</a>${xd ? `${sep}<span>${esc(xd.name)}</span>` : ''}`
+  const crumb = M.isDiploma(t) ? `<a href="#bts">${esc(M.trackName(t))}</a>${xd ? `${sep}<span>${esc(xd.n)} : ${esc(xd.name)}</span>` : ''}`
+    : t ? `<a href="#certs">Certifications</a>${sep}<a href="#cert-${t.id}">${esc(M.trackName(t))}</a>${xd ? `${sep}<span>${esc(xd.name)}</span>` : ''}`
     : `<a href="#roadmap">Parcours</a>${ph ? `${sep}<span>${esc(ph.name)}</span>` : ''}${sep}<span>${esc(d.short)}</span>`;
 
   main.innerHTML = `<div class="u-page u-course u-h" style="--h:${d.hue}">

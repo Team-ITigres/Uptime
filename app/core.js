@@ -97,6 +97,7 @@ const P = {
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   more: '<circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/>',
+  school: '<path d="M12 4.5 2.5 9l9.5 4.5L21.5 9z"/><path d="M6.5 11v4.6c1.6 1.6 3.4 2.4 5.5 2.4s3.9-.8 5.5-2.4V11M21.5 9v5.5"/>',
   flag: '<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
   pulse: '<path d="M2.5 12h4l2.2-5.5 4.6 11 2.4-5.5h5.8"/>',

@@ -94,7 +94,7 @@ a.u-cc:hover{border-color:var(--dom);transform:translateY(-2px);box-shadow:var(-
   .u-tb-xp{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:var(--signal-2)}
   .u-tb-xp b{color:var(--ink)}
   .u-tb-search{width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;color:var(--ink);cursor:pointer}
-  .u-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(6,auto);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--glass);backdrop-filter:blur(14px) saturate(1.4);border-top:1px solid var(--line)}
+  .u-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(7,auto);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--glass);backdrop-filter:blur(14px) saturate(1.4);border-top:1px solid var(--line)}
   .u-tabbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;border-radius:12px;color:var(--dim);text-decoration:none;font-size:13px;font-weight:500}
   .u-tabbar a.on{color:var(--ink)}
   .u-tabbar a.on .u-ic{color:var(--signal-2)}
@@ -1531,6 +1531,73 @@ body.u-focus .u-bg{display:none}
   .u-xcert .u-sech{flex-wrap:wrap;gap:2px 16px}
   .u-xhint{margin-top:-4px}
 }
+
+/* ============================================================ BTS SIO SISR (#bts) */
+.u-bts-go{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;padding:22px 24px;margin-top:28px}
+.u-bts-go h2{font-size:21px}
+.u-bts-go p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.u-bts-go .btn{flex:none}
+.u-bts-real{padding:16px 18px}
+.u-bts-real b{color:var(--ink);font-size:15px}
+.u-bts-real p{margin:4px 0 0;max-width:86ch}
+.u-bts-real>.u-ic{flex:none}
+.u-bts ul{list-style:none;margin:0;padding:0}
+.u-bts .u-bts-bs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.u-bts-b{display:flex;flex-direction:column;padding:20px}
+.u-bts-b h3{font-size:18px;margin-top:4px}
+.u-bts-b .u-ring{flex:none}
+.u-bts-b p{margin:12px 0 16px;color:var(--mute);font-size:15px}
+.u-bts-ex{display:grid;gap:2px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--ink2)}
+.u-bts-ex b{color:var(--ink);font-size:15px}
+.u-bts-n{margin-top:auto;padding-top:12px;font-size:13px;color:var(--mute)}
+.u-bts-old{margin:14px 0 0;font-size:13.5px}
+.u-bts #bts-prog{scroll-margin-top:20px}
+.u-bts #bts-prog:focus{outline:none}
+.u-bts .u-filters{margin:0}
+.u-bts-sem{margin-top:32px;content-visibility:visible}
+.u-bts-sem h3{font-size:22px}
+.u-bts-sem h3 span{display:block;color:var(--dom)}
+.u-bts-cs{display:grid;gap:14px}
+.u-bts-cs>div{padding:18px 20px 6px}
+.u-bts-cs h3{font-size:17px;margin-bottom:8px}
+.u-bts-comp{border-top:1px solid var(--line)}
+.u-bts-comp summary{display:flex;align-items:center;gap:14px;min-height:54px;padding:8px 0;cursor:pointer;list-style:none}
+.u-bts-comp summary::-webkit-details-marker{display:none}
+.u-bts-comp summary b{flex:1;font-weight:500;font-size:15px;line-height:1.4}
+.u-bts-comp summary:hover b{color:var(--dom)}
+.u-bts-comp summary .u-xd-n{flex:none;width:36px}
+.u-bts-comp summary>.u-ic{flex:none;width:18px;height:18px;color:var(--mute);transition:transform .2s}
+.u-bts-comp[open] summary>.u-ic{transform:rotate(180deg)}
+.u-bts-cn{flex:none;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.u-bts-comp li{display:flex;gap:12px;padding:8px 0}
+.u-bts-comp ul{padding:0 0 14px 50px}
+.u-bts-comp li i{flex:none;display:grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line2)}
+.u-bts-comp li.y i{background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
+.u-bts-comp li i .u-ic{width:13px;height:13px}
+.u-bts-comp li b{display:block;font-weight:500;font-size:14.5px;line-height:1.45}
+.u-bts-comp li small{font-size:13px;color:var(--mute)}
+.u-bts-comp li.y small{color:var(--ink2)}
+.u-bts .u-bts-ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.u-bts-ms li{padding:18px;border-radius:18px;border:1px dashed var(--line2)}
+.u-bts-mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.u-bts-mi{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--dom-soft);color:var(--dom)}
+.u-bts-ms small{font-size:13px;font-weight:600;color:var(--dom)}
+.u-bts-ms h3{font-size:17px;margin-top:2px}
+.u-bts-ms p{margin:8px 0 0;font-size:14.5px;color:var(--mute)}
+.u-bts-legal{margin:36px 0 0;font-size:13.5px}
+@media (max-width:1000px){.u-bts .u-bts-bs{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .u-bts-go{flex-direction:column;align-items:stretch;padding:18px}
+  .u-bts .u-filters{margin:0 -16px}
+  .u-bts #bts-prog{scroll-margin-top:52px}
+  .u-bts-cs>div{padding:16px 16px 4px}
+  .u-bts-comp summary{flex-wrap:wrap;gap:2px 10px;padding:12px 0}
+  .u-bts-comp summary b{flex:1 1 calc(100% - 80px)}
+  .u-bts-cn{order:3;flex-basis:100%;padding-left:46px}
+  .u-bts-comp ul{padding-left:0}
+}
+@media (max-width:380px){.u-tabbar{padding-inline:2px}.u-tabbar a{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.u-bts-comp summary>.u-ic{transition:none}}
 
 /* ============================================================ examen blanc (#exam-<id>, -run, -bilan, -<domaine>) */
 a.u-xexam{color:var(--ink);text-decoration:none;transition:border-color .2s}
