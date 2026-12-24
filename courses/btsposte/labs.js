@@ -25,7 +25,7 @@ G.LABS = [
 // ------------------------------------------------------------------ 1 : très guidée
 {
   id: 'btsposte-1', n: 1, title: 'Le premier état des lieux', level: 'Fondation', mins: 20, routers: {}, consoles: ['atelier'], firstWindow: 'c:atelier',
-  brief: `<p>Léa te confie <b>PC-ACC01</b>, le poste de l'accueil. Nadia Benali l'utilise toute la journée ; ce matin, elle te le prête. Aurora n'a jamais noté ce qu'il contient.</p>
+  brief: `<p>Léa te confie <b>PC-ACC01</b>, le poste de l'accueil. Inès Morel l'utilise toute la journée ; ce matin, elle te le prête. Aurora n'a jamais noté ce qu'il contient.</p>
 <p>Suis les étapes dans l'ordre. Tu ne peux rien abîmer : le bouton <b>Réinitialiser</b>, en haut, remet tout au départ.</p>
 <ol><li>Ouvre <b>PC-ACC01</b>, allume-le, puis clique sur l'icône <b>Paramètres</b> du bureau. Note le processeur et la mémoire. Ouvre <b>Ce PC</b> pour voir le stockage.</li>
 <li>Éteins, débranche le cordon, ouvre le capot. Dans l'onglet <b>Intérieur</b>, clique sur chaque pièce et colle la bonne étiquette.</li>
@@ -43,7 +43,7 @@ G.LABS = [
     'Les informations viennent de trois endroits : l\'<b>étiquette</b> (modèle, numéro de série, utilisateur, emplacement), <b>Paramètres</b> (processeur, mémoire, édition de Windows) et <b>Ce PC</b> (stockage).',
     'Pour reconnaître une pièce, regarde sa forme. Les barrettes sont longues et fines ; le refroidisseur est un gros ventilateur rond posé <b>sur</b> le processeur. Le processeur, lui, est caché : clique sur le carré clair qui dépasse aux coins.',
     'La fiche demande la <b>capacité commerciale</b> du stockage. Windows affiche 476 « Go » pour un SSD vendu <b>512 Go</b> : le chapitre suivant explique pourquoi. Écris 512.',
-    'Fiche complète : Tour Ondalis T4 ; série OND4-26A7731 ; Intel Core i5-12400 ; 16 ; 512 ; SSD NVMe ; Windows 11 Professionnel ; Nadia Benali ; Siège, accueil. Pour finir : clique sur « Capot ouvert » pour refermer, « Cordon débranché » pour rebrancher, puis « Bouton Marche ».',
+    'Fiche complète : Tour Ondalis T4 ; série OND4-26A7731 ; Intel Core i5-12400 ; 16 ; 512 ; SSD NVMe ; Windows 11 Professionnel ; Inès Morel ; Siège, accueil. Pour finir : clique sur « Capot ouvert » pour refermer, « Cordon débranché » pour rebrancher, puis « Bouton Marche ».',
   ],
   solutionSteps: ['Allumer PC-ACC01, ouvrir <b>Paramètres</b> puis <b>Ce PC</b>, noter les valeurs.', 'Éteindre, débrancher le cordon, ouvrir le capot, onglet <b>Intérieur</b> : coller les six étiquettes.', '<b>Recensement</b> › PC-ACC01 : recopier l\'étiquette et les valeurs relevées (stockage : 512), enregistrer.', 'Refermer le capot, rebrancher, rallumer.', '<b>Cahier</b> : trois lignes, enregistrer la trace.'],
   solve: L => { openUp(L, 'PC-ACC01'); six.forEach(s => act(L, 'label', { m: 'PC-ACC01', s, v: six2[s] })); closeUp(L, 'PC-ACC01'); fiche(L, 'PC-ACC01'); trace(L, 'J\'ai recensé le poste de l\'accueil et rempli sa fiche.', 'Aurora ne savait pas ce que contenait ce poste.', 'Léa a relu la fiche, et le poste redémarre sous Windows.'); },
@@ -75,9 +75,9 @@ G.LABS = [
 // ------------------------------------------------------------------ 3
 {
   id: 'btsposte-3', n: 3, title: 'Le poste qui rame', level: 'Fondation', mins: 25, routers: {}, consoles: ['atelier'], firstWindow: 'c:atelier',
-  brief: `<p>Inès Morel, au service commercial : « Mon PC met trois minutes à s'ouvrir, et tout se bloque dès que j'ai le logiciel de devis et le navigateur ensemble. »</p>
+  brief: `<p>Maya Roux, au service commercial : « Mon PC met trois minutes à s'ouvrir, et tout se bloque dès que j'ai le logiciel de devis et le navigateur ensemble. »</p>
 <p>Hugo a préparé un <b>SSD qui contient déjà la copie exacte</b> de son disque dur. Il attend dans les pièces, avec une étiquette.</p>
-<ul><li>Regarde d'abord le <b>Gestionnaire des tâches</b>, onglet Performance : quelle pièce est saturée ?</li><li>Passe la mémoire à <b>16 Go en deux barrettes</b> (A2 et B2).</li><li>Pose le SSD préparé. Retire l'ancien disque dur et range-le dans l'<b>armoire fermée</b> : il contient les fichiers d'Inès, on le garde un mois au cas où.</li><li>Mets la fiche à jour.</li></ul>`,
+<ul><li>Regarde d'abord le <b>Gestionnaire des tâches</b>, onglet Performance : quelle pièce est saturée ?</li><li>Passe la mémoire à <b>16 Go en deux barrettes</b> (A2 et B2).</li><li>Pose le SSD préparé. Retire l'ancien disque dur et range-le dans l'<b>armoire fermée</b> : il contient les fichiers de Maya, on le garde un mois au cas où.</li><li>Mets la fiche à jour.</li></ul>`,
   objectives: [
     { t: 'PC-COM07 a 16 Go de mémoire vive, en A2 et B2', c: L => Q.ramGo(L, 'PC-COM07') === 16 && !!Q.good(L, 'PC-COM07', 'A2') && !!Q.good(L, 'PC-COM07', 'B2') },
     { t: 'PC-COM07 démarre Windows sur le SSD préparé par Hugo', c: L => { const s = X.state(L, 'PC-COM07'); return s.ph === 'os' && s.disk.ref.k === 'nvme' && !!s.disk.p.tag; } },
@@ -179,7 +179,7 @@ G.LABS = [
   objectives: [
     { t: 'PC-COM03 (Thomas) : 16 Go de mémoire, capot fermé, Windows affiché', c: L => Q.ramGo(L, 'PC-COM03') === 16 && shut(L, 'PC-COM03') && up(L, 'PC-COM03') },
     { t: 'PC-DAF01 (Claire) : l\'application figée est fermée, le reste tourne encore', c: L => { const m = Q.m(L, 'PC-DAF01'); return m.on && !m.apps.some(a => a.hung) && m.apps.some(a => a.dirty); } },
-    { t: 'PC-ACC01 (Nadia) : au moins 20 Go libres sur C:', c: L => { const d = Q.disks(L, 'PC-ACC01').find(x => x.os); return !!d && X.freeGo(d) >= 20; } },
+    { t: 'PC-ACC01 (Inès) : au moins 20 Go libres sur C:', c: L => { const d = Q.disks(L, 'PC-ACC01').find(x => x.os); return !!d && X.freeGo(d) >= 20; } },
     { t: 'Les quatre comparaisons « configuration requise » sont exactes', c: L => ['r1', 'r2', 'r3', 'r4'].every(k => X.chkOk(L, k)) },
     { t: 'Les quatre diagnostics et les quatre actions sont justes', c: L => ['r1', 'r2', 'r3', 'r4'].every(k => X.reqOk(L, k)) },
     { t: 'Les quatre utilisateurs ont une réponse, les demandes sont résolues', c: L => ['r1', 'r2', 'r3', 'r4'].every(k => X.replyOk(L, k)) },
@@ -188,12 +188,12 @@ G.LABS = [
   hints: [
     'Compare toujours dans le même ordre : système et mémoire (Paramètres), espace libre (Ce PC), carte graphique (Gestionnaire des tâches › Performance › GPU 0). Une seule ligne insuffisante suffit à expliquer le refus.',
     'Pour Claire, toutes les lignes sont suffisantes : ce n\'est pas le poste. Dans le Gestionnaire des tâches, sélectionne l\'application marquée « Ne répond pas », puis « Fin de tâche ».',
-    'Pour Antoine, ajouter des pièces ne servira à rien : la fiche du <b>Core i5-6500</b> dit que Windows 11 ne prend pas ce processeur en charge. Pour Nadia : Paramètres › Stockage, puis les fichiers temporaires.',
-    'Diagnostics et actions : Thomas, mémoire insuffisante, ajouter de la mémoire (une barrette 8 Go DDR4 en B2). Claire, application figée, fermer seulement cette application. Antoine, processeur non pris en charge, proposer le remplacement. Nadia, stockage plein, supprimer les fichiers temporaires. Lignes insuffisantes : mémoire (Thomas), système (Antoine), espace libre (Nadia).',
+    'Pour Antoine, ajouter des pièces ne servira à rien : la fiche du <b>Core i5-6500</b> dit que Windows 11 ne prend pas ce processeur en charge. Pour Inès : Paramètres › Stockage, puis les fichiers temporaires.',
+    'Diagnostics et actions : Thomas, mémoire insuffisante, ajouter de la mémoire (une barrette 8 Go DDR4 en B2). Claire, application figée, fermer seulement cette application. Antoine, processeur non pris en charge, proposer le remplacement. Inès, stockage plein, supprimer les fichiers temporaires. Lignes insuffisantes : mémoire (Thomas), système (Antoine), espace libre (Inès).',
   ],
-  solutionSteps: ['Thomas : ligne « mémoire » insuffisante ; ajouter une barrette 8 Go DDR4 en B2 de PC-COM03, refermer, rallumer.', 'Claire : tout est suffisant ; Gestionnaire des tâches › Tableur › Fin de tâche.', 'Antoine : ligne « système » insuffisante ; processeur non pris en charge, proposer le remplacement.', 'Nadia : ligne « espace libre » insuffisante ; Paramètres › Stockage › supprimer les fichiers temporaires.', 'Pour chacun : diagnostic, action, réponse en mots simples, « Marquer comme résolue ». Puis la trace.'],
+  solutionSteps: ['Thomas : ligne « mémoire » insuffisante ; ajouter une barrette 8 Go DDR4 en B2 de PC-COM03, refermer, rallumer.', 'Claire : tout est suffisant ; Gestionnaire des tâches › Tableur › Fin de tâche.', 'Antoine : ligne « système » insuffisante ; processeur non pris en charge, proposer le remplacement.', 'Inès : ligne « espace libre » insuffisante ; Paramètres › Stockage › supprimer les fichiers temporaires.', 'Pour chacun : diagnostic, action, réponse en mots simples, « Marquer comme résolue ». Puis la trace.'],
   solve: L => { const id = 'PC-COM03'; openUp(L, id); act(L, 'place', { m: id, s: 'B2', uid: stk(L, 'ddr4-8') }); closeUp(L, id); act(L, 'kill', { m: 'PC-DAF01', app: 'Tableur' }); act(L, 'clean', { m: 'PC-ACC01' });
-    const rep = { r1: 'Bonjour Thomas, votre PC manquait de mémoire pour ce logiciel. J\'en ai ajouté : vous pouvez l\'ouvrir.', r2: 'Bonjour Claire, seul le tableur était bloqué. Je l\'ai fermé, votre courrier est toujours ouvert : enregistrez-le.', r3: 'Bonjour Antoine, ce PC est trop ancien pour Windows 11. Je propose son remplacement et je vous tiens au courant.', r4: 'Bonjour Nadia, le PC était plein de fichiers inutiles. Je les ai supprimés : le registre fonctionne de nouveau.' };
+    const rep = { r1: 'Bonjour Thomas, votre PC manquait de mémoire pour ce logiciel. J\'en ai ajouté : vous pouvez l\'ouvrir.', r2: 'Bonjour Claire, seul le tableur était bloqué. Je l\'ai fermé, votre courrier est toujours ouvert : enregistrez-le.', r3: 'Bonjour Antoine, ce PC est trop ancien pour Windows 11. Je propose son remplacement et je vous tiens au courant.', r4: 'Bonjour Inès, le PC était plein de fichiers inutiles. Je les ai supprimés : le registre fonctionne de nouveau.' };
     for (const k in rep) { L.reqs[k].truth.forEach((t, i) => act(L, 'req.chk', { id: k, i, v: t ? 'oui' : 'non' })); act(L, 'req.set', { id: k, f: { cause: X.REQ[k].cause, act: X.REQ[k].act, reply: rep[k] } }); act(L, 'req.close', { id: k }); }
     trace(L, 'J\'ai traité quatre demandes liées à des applications.', 'Les causes étaient différentes : mémoire, blocage, processeur, stockage.', 'Chaque poste a été vérifié et chaque utilisateur a reçu une réponse.'); },
 },
@@ -203,7 +203,7 @@ G.LABS = [
   brief: `<p>Vendredi, 16 h. La boutique ouvre demain à 10 h avec une nouvelle application de caisse. Karim, le DSI (directeur des systèmes d'information), te laisse la main : « Tu connais tout ce qu'il faut. Je passerai voir à 18 h. »</p>
 <ul><li><b>SRV-BOUT01</b>, le serveur de la boutique, a deux voyants orange. Trente-sept personnes travaillent dessus : <b>il ne s'arrête pas</b>. Crée aussi sa fiche.</li>
 <li><b>PC-BOUT02</b>, la caisse principale, ne démarre plus. Il a sans doute plus d'un problème.</li>
-<li><b>Sofiane</b> a envoyé une demande : la nouvelle caisse rame sur ce même poste.</li>
+<li><b>Sonia</b> a envoyé une demande : la nouvelle caisse rame sur ce même poste.</li>
 <li>Karim veut savoir combien de temps prendra la copie du serveur ce soir (page <b>Relevés</b>).</li></ul>
 <p>Commence par ce qui bloque le plus de monde. Et garde une trace : c'est une belle réalisation à raconter au jury du BTS.</p>`,
   objectives: [
@@ -212,7 +212,7 @@ G.LABS = [
     { t: 'Fiche SRV-BOUT01 créée et exacte', c: L => X.ficheOk(L, 'SRV-BOUT01') },
     { t: 'PC-BOUT02 : capot fermé, Windows affiché, l\'heure est gardée (pile neuve)', c: L => shut(L, 'PC-BOUT02') && up(L, 'PC-BOUT02') && !!Q.good(L, 'PC-BOUT02', 'BAT') },
     { t: 'PC-BOUT02 : 16 Go de mémoire, en deux barrettes', c: L => Q.ramGo(L, 'PC-BOUT02') === 16 && !!Q.good(L, 'PC-BOUT02', 'A2') && !!Q.good(L, 'PC-BOUT02', 'B2') },
-    { t: 'La demande de Sofiane est comparée, diagnostiquée, traitée et résolue', c: L => X.chkOk(L, 'r5') && X.reqOk(L, 'r5') && X.replyOk(L, 'r5') },
+    { t: 'La demande de Sonia est comparée, diagnostiquée, traitée et résolue', c: L => X.chkOk(L, 'r5') && X.reqOk(L, 'r5') && X.replyOk(L, 'r5') },
     { t: 'La durée de la copie du serveur est notée', c: L => X.carnetOk(L, 'copie') },
     { t: 'Les pièces en panne sont au recyclage et la trace est écrite', c: L => deadIn(L, 'hotpsu') && deadIn(L, 'srvdisk') && deadIn(L, 'bat') && X.traceOk(L) },
   ],
@@ -220,12 +220,12 @@ G.LABS = [
     'Priorité au serveur : une deuxième panne l\'arrêterait. Onglet <b>Façade</b> : voyant orange, on remplace ; voyant vert, on ne touche pas. Tout se fait à chaud.',
     'PC-BOUT02 s\'arrête d\'abord sur la mémoire : la barrette dépasse sur le dessin. Pas besoin de la jeter, seulement de l\'enfoncer. Une fois passé, un second message apparaît, à propos de l\'heure : pense à la pile.',
     'Le disque de remplacement doit être aussi grand que les autres : 960 Go. La fiche du serveur additionne les quatre disques : 4 × 960. Pour la copie : 1 Gbit/s = 125 Mo/s, et 900 Go = 900 000 Mo.',
-    'Serveur : alimentation 2 (marquée PSU 2) et tiroir 3 vers le recyclage, puis l\'alimentation 800 W et le SSD 960 Go du stock. Fiche : Xeon E-2434, 32, 3840, SSD SATA, Windows Server 2025. PC-BOUT02 : enfoncer A2, poser 8 Go DDR4 en B2, changer la pile, refermer, allumer, F1 (ouvrir les réglages), régler la date, F10 (enregistrer et redémarrer). Sofiane : mémoire insuffisante, ajouter de la mémoire. Copie : 7 200 s, soit <b>120</b> minutes.',
+    'Serveur : alimentation 2 (marquée PSU 2) et tiroir 3 vers le recyclage, puis l\'alimentation 800 W et le SSD 960 Go du stock. Fiche : Xeon E-2434, 32, 3840, SSD SATA, Windows Server 2025. PC-BOUT02 : enfoncer A2, poser 8 Go DDR4 en B2, changer la pile, refermer, allumer, F1 (ouvrir les réglages), régler la date, F10 (enregistrer et redémarrer). Sonia : mémoire insuffisante, ajouter de la mémoire. Copie : 7 200 s, soit <b>120</b> minutes.',
   ],
-  solutionSteps: ['SRV-BOUT01 › Façade : alimentation 2 et tiroir 3 vers le recyclage, puis les pièces neuves (800 W, 960 Go).', 'Recensement › SRV-BOUT01 : Xeon E-2434, 32, 3840, SSD SATA, Windows Server 2025.', 'PC-BOUT02 : enfoncer A2, poser 8 Go DDR4 en B2, remplacer la pile (l\'ancienne au recyclage).', 'Refermer, rebrancher, allumer, F1, régler la date, F10.', 'Demande de Sofiane : seule la mémoire était insuffisante ; ajouter de la mémoire ; répondre ; résoudre.', 'Relevés : 120 minutes. Cahier : la trace.'],
+  solutionSteps: ['SRV-BOUT01 › Façade : alimentation 2 et tiroir 3 vers le recyclage, puis les pièces neuves (800 W, 960 Go).', 'Recensement › SRV-BOUT01 : Xeon E-2434, 32, 3840, SSD SATA, Windows Server 2025.', 'PC-BOUT02 : enfoncer A2, poser 8 Go DDR4 en B2, remplacer la pile (l\'ancienne au recyclage).', 'Refermer, rebrancher, allumer, F1, régler la date, F10.', 'Demande de Sonia : seule la mémoire était insuffisante ; ajouter de la mémoire ; répondre ; résoudre.', 'Relevés : 120 minutes. Cahier : la trace.'],
   solve: L => { const s = 'SRV-BOUT01', id = 'PC-BOUT02'; act(L, 'remove', { m: s, s: 'PSU2', to: 'rebut' }); act(L, 'place', { m: s, s: 'PSU2', uid: stk(L, 'hotpsu-800') }); act(L, 'remove', { m: s, s: 'D3', to: 'rebut' }); act(L, 'place', { m: s, s: 'D3', uid: stk(L, 'srv-960') }); fiche(L, s);
     openUp(L, id); act(L, 'reseat', { m: id, s: 'A2' }); act(L, 'place', { m: id, s: 'B2', uid: stk(L, 'ddr4-8') }); act(L, 'remove', { m: id, s: 'BAT', to: 'rebut' }); act(L, 'place', { m: id, s: 'BAT', uid: stk(L, 'cr2032') }); closeUp(L, id); act(L, 'uefi', { m: id }); act(L, 'uefi.date', { m: id }); act(L, 'uefi.exit', { m: id });
-    L.reqs.r5.truth.forEach((t, i) => act(L, 'req.chk', { id: 'r5', i, v: t ? 'oui' : 'non' })); act(L, 'req.set', { id: 'r5', f: { cause: 'ram', act: 'addram', reply: 'Bonjour Sofiane, la caisse manquait de mémoire pour la nouvelle application. C\'est corrigé, le poste est prêt pour demain.' } }); act(L, 'req.close', { id: 'r5' }); act(L, 'carnet', { k: 'copie', v: 120 });
+    L.reqs.r5.truth.forEach((t, i) => act(L, 'req.chk', { id: 'r5', i, v: t ? 'oui' : 'non' })); act(L, 'req.set', { id: 'r5', f: { cause: 'ram', act: 'addram', reply: 'Bonjour Sonia, la caisse manquait de mémoire pour la nouvelle application. C\'est corrigé, le poste est prêt pour demain.' } }); act(L, 'req.close', { id: 'r5' }); act(L, 'carnet', { k: 'copie', v: 120 });
     trace(L, 'J\'ai remis en état le serveur et la caisse de la boutique.', 'Deux pièces du serveur étaient en panne et la caisse ne démarrait plus.', 'Voyants verts, Windows affiché, application de caisse conforme.'); },
 },
 ];
