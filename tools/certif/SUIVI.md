@@ -268,6 +268,13 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > incident, leçon fondée sur UTC+1). Adresses et noms d'équipements divergents recensés dans `UNIVERS.md`, non réécrits. Incertain :
 > statut de Debian 13 et Windows Server 2025 en 2028 ; contrat d'Ondalis dans `btssrvwin`. Reste : `btsreponse` (agent en cours, il
 > doit aussi reprendre les comptes de `btsdetect` dans `sim-siem.js`), modules E6 et E7.
+> 25/12, 0 h 20 UTC : `btsreponse` relu, corrigé, harmonisé et republié (`bb3a33c`) ; comptes de l'incident alignés avec
+> `btsdetect` (`ed174aa`). **Les 39 cours sont publiés, relus (débutant et référentiel) et harmonisés.** Corrigé dans `btsreponse` :
+> libellés d'IRIS (interface réelle en anglais, onglets ajoutés par le cours signalés) et de Proxmox VE 9.3 d'après leurs
+> documentations, TLP:AMBER, délai de 72 h, `chage`, piège de `nano` sur `sshd_config` ; mission 7 contrôlée par rubriques, avec
+> l'avertissement « forme, pas fond ». Non vérifiés : Code pénal 323-1 (extraits de cybermalveillance.gouv.fr seulement), légitime
+> défense, dossier « Perso », responsabilité civile de l'administrateur ; missions 3, 4, 5, 8 contrôlées par leur solution.
+> Reste pour clore le BTS : modules E6 et E7 (agents en cours), puis 4 sujets et 9 cas courts E7 de plus.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
