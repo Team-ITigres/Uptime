@@ -187,6 +187,13 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > `btssql`) ; Aurora incohérente (SAS, Claire Morel, hébergée par Ondalis dans `btsweb` ; association, Claire Dumas, hébergée
 > chez elle dans `btsidentite`) : à traiter dans la passe d'harmonisation.
 > 24/12, 20 h 10 UTC : `btsvpn` publié. Reste à lancer : `btsreponse` (après `btsdetect`).
+> 24/12, 21 h 50 UTC, reprise par la tâche horaire : tous les agents s'étaient arrêtés vers 19 h 57 UTC (limite d'usage probable,
+> aucun fichier modifié depuis). `btswifi` était complet (`level.sh` vert) : publié (`1c713d0`), rapport final non reçu. Sept agents
+> de reprise lancés à 21 h 55 (ils terminent les fichiers existants et rendent la liste `files`) : `btssuperv`, `btsha`, `btsauto`,
+> `btscloud`, `btsdepan`, `btsdurcir`, `btsdetect` ; plus l'agent « retouches de l'application » (diff non commité de `app/`, 7 fichiers,
+> et `tools/reload-browser.js` : au retour, relire le diff puis commiter). Reste à lancer : `btsreponse` (après `btsdetect`, il copie l'IDS).
+> Un cours découpé en fichiers de parties échoue à `sh tools/level.sh <id>` dans le dépôt (erreur de chargement, `catalog.js` ne liste
+> que les 7 fichiers standard) tant que la liste `files` n'est pas passée à `accept.sh` : ce n'est pas un signe de cours incomplet.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
@@ -197,11 +204,12 @@ Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btsli
 - [x] btssupport - [x] btsprog - [x] btsweb - [x] btssql - [x] btsrgpd - [x] btsidentite - [x] btsveille
 Semestre 2 : - [x] btsdroits - [x] btsservices - [x] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
 - [x] btsprojet - [x] btsdeploy - [x] btsrisque
-Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [x] btsvpn - [ ] btswifi - [x] btssrvlin
+Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [x] btsvpn - [x] btswifi - [x] btssrvlin
 - [x] btssrvwin - [ ] btssuperv - [ ] btsha - [x] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
 - [ ] btsdetect - [ ] btsreponse
 
 ### Points incertains par cours publié (pour la relecture et le compte rendu à Matteo)
+- `btswifi` (`1c713d0`, 7 fichiers, 430 Ko) : agent interrompu par la limite d'usage après la fin de l'écriture ; rapport final non reçu, points incertains inconnus : à relire en entier (version FreeRADIUS), finition sombre et 390 px non garantie ; relecture « débutant » à faire.
 - `btsvpn` (`a2c815d`, 23 fichiers, 827 Ko) : libellés français de pfSense et de l'application WireGuard écrits de mémoire ; PDF de l'ANSSI non ouverts ; L. 1222-4 du code du travail, article 32 du RGPD, RFC 8247, fin de 3DES au NIST de mémoire ; 323-1 du code pénal et durée CNIL de six mois à un an recoupés par recherche web seulement ; c8 reprend l'interface pfSense de `btsparefeu` lue avant sa publication (à rapprocher) ; 667 min annoncées ; missions 1 à 7 rejouées par le moteur seulement ; relecture « débutant » à faire.
 - `btsveille` (`949f5cf`) : articles L1221-6, L1132-1 (code du travail) et L122-5 (CPI) contrôlés sur des sources secondaires, pas sur Légifrance ; délai d'un mois pour l'effacement écrit de mémoire ; conservation de deux ans d'un CV vue dans des extraits de la CNIL ; reprise après rechargement non testée ; durée annoncée 479 min ; relecture « débutant » à faire quand les cours précédents existent.
 - `btsrgpd` (`b9ec0e1`) : articles lus sur cnil.fr, EUR-Lex inaccessible ; réforme du registre (dispense portée de 250 à 1 000 personnes, « Omnibus ») lue sur des sources secondaires seulement : le cours dit « pourrait changer » et renvoie à cnil.fr, à revérifier ; réforme du délai de 72 h en négociation ; missions 1 et 3 non jouées à la souris ; plusieurs `say` de plus de 90 mots.
