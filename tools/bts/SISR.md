@@ -876,3 +876,4 @@ Matteo, 24/12 : « fais-toi confiance, travaille » : l'orchestrateur tranche se
 | Seuils de `tools/level.sh` | Inchangés. Un cours sans terminal est un cours à console (`routers: {}`), déjà prévu par `tools/CREATION.md` | Orchestrateur |
 | Épreuves facultatives et Pix | Rien dans l'application | Orchestrateur |
 | Ordre de fabrication | Celui du tableau (c), les cours qui construisent un moteur neuf avant ceux qui le copient | Orchestrateur |
+| Chromium à la publication | `accept.sh` est lancé par l'orchestrateur sans attendre qu'aucun Chromium ne tourne (16 Go, test court) ; les agents gardent la règle « un seul à la fois » | Orchestrateur |

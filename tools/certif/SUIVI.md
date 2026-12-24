@@ -139,6 +139,8 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > `course-trames.css`). Relancés : `btsdeploy`, `btsconcevoir`, `btsroutage`, `btsparefeu`, `btssrvlin`, `btssrvwin`
 > (13 agents de cours). Restent à lancer, dans l'ordre : `btssuperv`, `btsvpn`, `btswifi`, `btsha`, `btsqos`, `btsauto`,
 > `btscloud`, `btsdurcir` ; `btsdetect` puis `btsreponse` ; `btsdepan` après `btssupport` ; agent « retouches de l'application ».
+> 24/12, 18 h 45 UTC : `btsservices`, `btsscript` publiés ; `btssuperv`, `btsvpn` lancés (13 agents de cours). L'orchestrateur
+> lance `accept.sh` sans attendre un Chromium libre (voir `tools/bts/SISR.md` (g)) : avec 13 agents, l'attente ne finit jamais.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
@@ -147,7 +149,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
 Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btslinux - [ ] btsusages - [x] btsparc
 - [ ] btssupport - [x] btsprog - [x] btsweb - [ ] btssql - [x] btsrgpd - [x] btsidentite - [x] btsveille
-Semestre 2 : - [ ] btsdroits - [ ] btsservices - [ ] btsvlan - [x] btsvirtu - [x] btssauve - [ ] btsscript
+Semestre 2 : - [ ] btsdroits - [x] btsservices - [ ] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
 - [x] btsprojet - [ ] btsdeploy - [x] btsrisque
 Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] btsvpn - [ ] btswifi - [ ] btssrvlin
 - [ ] btssrvwin - [ ] btssuperv - [ ] btsha - [ ] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
@@ -167,3 +169,5 @@ Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] bt
 - `btsidentite` (`d58b525`) : Légifrance inaccessible : articles 1358, 1359, 1366, 1367 du Code civil, décret 2017-1416, L. 110-3 du Code de commerce, L. 45-2 du CPCE tirés de résumés (1358 de mémoire) ; « RFC 9989 » (DMARC) à confirmer ; état de mission après rechargement non établi ; deux captures mobiles seulement.
 - `btsrisque` (`46e578b`), `btssauve` (`af1006c`), `btsvirtu` (`678f325`) : agents interrompus par la limite d'usage après la fin de l'écriture ; rapport final non reçu, points incertains inconnus : à relire en entier (sources juridiques de `btsrisque` surtout), finition sombre et 390 px non garantie.
 - `btsreseau` (`29ad319`, 12 fichiers) : chapitres 1, 7 et 10 au-dessus de dix mots nouveaux ; deux exposés de plus de 90 mots (c2, c11) ; `http://203.0.113.10` affiche la page des horaires, pas l'accueil d'Aurora ; relecture « débutant » à faire.
+- `btsservices` (`2171648`, 10 fichiers) : durée de conservation des journaux (CNIL, six mois à un an) et devoir de réserve de l'administrateur écrits de mémoire ; PowerShell réexpliqué ici (`btsdroits` n'avait pas encore de `story.js`) : à rapprocher ; aucun `explore` ; un jeu de c10 non fini en sombre ; relecture « débutant » à faire.
+- `btsscript` (`6142543`, 14 fichiers, 814 Ko) : 544 min annoncées ; bonne réponse la plus longue dans 11 quiz sur 21 ; bash et PowerShell en sous-ensembles ; relecture « débutant » à faire.
