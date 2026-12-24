@@ -59,7 +59,7 @@ W.wnuac = (el, o = {}, solve = () => {}) => {
 };
 
 // ===================================================================== wnacl : régler les droits d'un dossier pour que chacun fasse son travail
-// opts.rounds = [{ dir, p, who: ['Boutique', …], need: [2, 1, 0], tests: [['Inès (Boutique) lit le tarif', 0, 1, true]], w }] ; niveaux 0 aucun, 1 lecture, 2 modification, 3 contrôle total
+// opts.rounds = [{ dir, p, who: ['Boutique', …], need: [2, 1, 0], tests: [['Marie (Boutique) lit le tarif', 0, 1, true]], w }] ; niveaux 0 aucun, 1 lecture, 2 modification, 3 contrôle total
 const LEV = ['Aucun', 'Lecture', 'Modification', 'Contrôle total'];
 W.wnacl = (el, o = {}, solve = () => {}) => {
   const R = o.rounds; let ri = 0, v, done = false; const g = frame(el, 'acl', '<div class="wn-g-top"></div><div class="wn-g-aclb"><div class="wn-g-door"></div><ul class="wn-g-tests" aria-label="Vérifications"></ul></div>');
