@@ -166,6 +166,11 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > "<id> : relecture débutant et référentiel"` sur chaque cours modifié (le script accepte un cours déjà `ready`).
 > 24/12, 19 h 35 UTC : `btsdeploy` publié : semestre 2 entièrement publié, relecture « débutant » et « référentiel » lancée
 > (un agent, neuf cours, même consigne que le semestre 1).
+> 24/12, 19 h 40 UTC : relecture A du semestre 1 rendue et republiée (`btsposte` 36 corrections, `btswin` 20, `btsreseau` 16,
+> `btsip` 12, `btslinux` 9, `btsusages` 10, `btsparc` 9 ; compétences toutes rattachées). Restes : consoles et moteurs lus par
+> extraits seulement (`btswin`, `btslinux`, `btsusages`) ; Légifrance répond 403, aucune référence de droit vérifiée ; écrans
+> modifiés non rejoués un par un. **À faire quand tous les cours existent : passe d'harmonisation des personnages** (Inès : Morel
+> au commercial, Marchand à la boutique, accueil, gérante, atelier ; Nadia : Benali, Klein) sur tout le parcours.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
