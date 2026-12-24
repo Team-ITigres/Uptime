@@ -259,11 +259,16 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > fois.**) Lancés : harmonisation de 15 cours de deuxième année d'après le canon ; relecture et harmonisation de `btsreponse`.
 > Au retour : `accept.sh` sur chaque cours modifié, commiter `tools/bts/UNIVERS.md`. Restes de l'harmonisation : adresses IP
 > divergentes entre cours (recensées, non réécrites) ; `itam` et `intune` (parcours infra) placent Inès Morel à la communication.
+> 24/12, 23 h 50 UTC : module E5 publié (84 questions : 11 par compétence B1.1 à B1.6, 18 sur parcours, contribution et
+> environnement). Incertain : règles du candidat individuel (durée de stage, équivalence d'un emploi, dispenses) présentées « à
+> vérifier auprès du rectorat » ; critères d'auto-évaluation de l'oral et découpage des 10 minutes maison, pas ceux de la grille
+> officielle ; CSV non ouvert dans un vrai tableur ; fin du chronomètre de 30 minutes non testée.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
 - [x] Socle des modules d'épreuve et « Monter son labo chez soi » publiés (`26df5ef`).
-- [ ] Modules E5, E6, E7 : agents lancés le 24/12 à 23 h 30.
+- [x] Module E5 publié le 24/12.
+- [ ] Modules E6, E7 : agents lancés le 24/12 à 23 h 30.
 
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
 Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btslinux - [x] btsusages - [x] btsparc
