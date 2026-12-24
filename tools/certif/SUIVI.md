@@ -125,7 +125,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 
 > 24/12, 15 h 10 UTC : t3 a maintenant 16 Go et 8 cœurs (plafond : charge sous ~12, plus de 3 Go disponibles). Agents
 > relancés après la pause : section de l'application, `btsposte`, `btswin`, `btsreseau`, `btsip`, `btslinux`, `btsparc`,
-> `btsprog`, `btsweb`, `btsrgpd`, `btsveille`, `btsidentite`, `btsprojet` (12 agents de cours). Rien d'autre n'est lancé : au retour d'un agent, publier puis lancer le cours suivant de la liste.
+> `btsprog`, `btsweb`, `btsrgpd`, `btsidentite`, `btsprojet`, `btsrisque`, `btsvirtu`, `btssauve`, `btsscript` (15 agents de cours au 24/12, 16 h UTC). Rien d'autre n'est lancé : au retour d'un agent, publier puis lancer le cours suivant de la liste.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
@@ -133,9 +133,12 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
 Semestre 1 : - [ ] btsposte - [ ] btswin - [ ] btsreseau - [ ] btsip - [ ] btslinux - [ ] btsusages - [ ] btsparc
-- [ ] btssupport - [ ] btsprog - [ ] btsweb - [ ] btssql - [ ] btsrgpd - [ ] btsidentite - [ ] btsveille
+- [ ] btssupport - [ ] btsprog - [ ] btsweb - [ ] btssql - [ ] btsrgpd - [ ] btsidentite - [x] btsveille
 Semestre 2 : - [ ] btsdroits - [ ] btsservices - [ ] btsvlan - [ ] btsvirtu - [ ] btssauve - [ ] btsscript
 - [ ] btsprojet - [ ] btsdeploy - [ ] btsrisque
 Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] btsvpn - [ ] btswifi - [ ] btssrvlin
 - [ ] btssrvwin - [ ] btssuperv - [ ] btsha - [ ] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
 - [ ] btsdetect - [ ] btsreponse
+
+### Points incertains par cours publié (pour la relecture et le compte rendu à Matteo)
+- `btsveille` (`949f5cf`) : articles L1221-6, L1132-1 (code du travail) et L122-5 (CPI) contrôlés sur des sources secondaires, pas sur Légifrance ; délai d'un mois pour l'effacement écrit de mémoire ; conservation de deux ans d'un CV vue dans des extraits de la CNIL ; reprise après rechargement non testée ; durée annoncée 479 min ; relecture « débutant » à faire quand les cours précédents existent.
