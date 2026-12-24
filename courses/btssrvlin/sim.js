@@ -107,7 +107,7 @@ function traverse(H, user, path) {
 X.perm = { can, traverse, permFor };
 
 // ===================================================================== horloge du lab
-const T0 = Date.UTC(2026, 11, 7, 8, 47, 12); // lundi 7 décembre 2026, 09:47 CET
+const T0 = Date.UTC(2028, 0, 31, 8, 47, 12); // lundi 31 janvier 2028, 09:47 CET
 X.T0 = T0;
 
 // ===================================================================== shell : lexer
