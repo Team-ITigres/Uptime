@@ -238,8 +238,6 @@ l'écart est une constante (`TZ` dans `sim.js`) : tout nouveau décalage qui fra
 ### Reste à faire
 | Cours | À corriger |
 |---|---|
-| `btsreponse` | « Claire, la directrice, parle au nom d'Aurora » : c'est Gérard Blanc, ou Claire Dubois en tant que DAF déléguée. Sofiane « technicien » : administrateur systèmes et réseaux. Récit en mars |
-| `btsreponse` | Comptes `l.martin`, `i.roche`, `h.petit`, `t.garnier` dans `sim-siem.js` : reprendre ceux de `btsdetect` |
 
 ### Adresses et noms d'équipements : écarts recensés, non réécrits
 Les objectifs et les moteurs s'appuient sur ces valeurs. Chaque cours est cohérent avec lui-même.
