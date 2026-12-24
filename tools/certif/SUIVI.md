@@ -141,13 +141,15 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > `btscloud`, `btsdurcir` ; `btsdetect` puis `btsreponse` ; `btsdepan` après `btssupport` ; agent « retouches de l'application ».
 > 24/12, 18 h 45 UTC : `btsservices`, `btsscript` publiés ; `btssuperv`, `btsvpn` lancés (13 agents de cours). L'orchestrateur
 > lance `accept.sh` sans attendre un Chromium libre (voir `tools/bts/SISR.md` (g)) : avec 13 agents, l'attente ne finit jamais.
+> 24/12, 18 h 50 UTC : `btsdroits`, `btsusages` publiés ; `btswifi` lancé. Restent à lancer, dans l'ordre : `btsha`, `btsqos`,
+> `btsauto`, `btscloud`, `btsdurcir` ; `btsdetect` puis `btsreponse` ; `btsdepan` après `btssupport` ; agent « retouches de l'application ».
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
 - [ ] Modules d'épreuve E5, E6, E7 et « Monter son labo chez soi » (plan (d) et (g)) : après la section, moteur puis contenus.
 
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
-Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btslinux - [ ] btsusages - [x] btsparc
+Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btslinux - [x] btsusages - [x] btsparc
 - [ ] btssupport - [x] btsprog - [x] btsweb - [ ] btssql - [x] btsrgpd - [x] btsidentite - [x] btsveille
 Semestre 2 : - [x] btsdroits - [x] btsservices - [ ] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
 - [x] btsprojet - [ ] btsdeploy - [x] btsrisque
@@ -172,3 +174,4 @@ Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] bt
 - `btsservices` (`2171648`, 10 fichiers) : durée de conservation des journaux (CNIL, six mois à un an) et devoir de réserve de l'administrateur écrits de mémoire ; PowerShell réexpliqué ici (`btsdroits` n'avait pas encore de `story.js`) : à rapprocher ; aucun `explore` ; un jeu de c10 non fini en sombre ; relecture « débutant » à faire.
 - `btsscript` (`6142543`, 14 fichiers, 814 Ko) : 544 min annoncées ; bonne réponse la plus longue dans 11 quiz sur 21 ; bash et PowerShell en sous-ensembles ; relecture « débutant » à faire.
 - `btsdroits` : article 323-1 du code pénal et article 32 du RGPD cités de mémoire ; messages d'erreur PowerShell en français non comparés à un vrai Windows Server 2025 ; `logoff` rouvre la session tout seul ; missions 2, 3, 5, 6, 7 rejouées par le moteur seulement ; relecture « débutant » à faire.
+- `btsusages` (`3c7f74e`, 13 fichiers) : articles L. 2312-38, L. 1222-4 (code du travail), 323-1, 313-1 (code pénal), recommandations CNIL et ANSSI, libellés de Windows et de KeePassXC écrits de mémoire ; force des mots de passe et effets de campagne en modèles simplifiés ; pare-feu seulement introduit (à approfondir dans `btsparefeu`) ; mission 1 vue en partie à 420 px ; relecture « débutant » à faire.
