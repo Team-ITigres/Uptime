@@ -2,11 +2,10 @@
 
 Ce fichier suffit pour reprendre le travail sans aucun historique de conversation. Il est tenu à jour à chaque étape.
 
-> **État au 23/12/2026, 19 h 30 UTC : la certification ENCOR est terminée.** 14 cours publiés, relus par un second
-> agent et republiés ; simulateurs alignés ; examen blanc en ligne avec une banque de 300 questions relue.
-> Suite : parcours BTS SIO SISR, **en attente des réponses de Matteo** aux questions de `tools/bts/SISR.md` (g)
-> (39 ou 33 cours, public visé, guide labo, portfolio, pilote de 3 cours, option SLAM). Tant qu'il n'a pas répondu,
-> l'orchestrateur ne lance rien et répond « en attente des réponses de Matteo ».
+> **État au 24/12/2026 : ENCOR terminé. Chantier en cours : parcours BTS SIO SISR.** Matteo a répondu (décisions en
+> `tools/bts/SISR.md` (g)) et a dit : « fais-toi confiance, travaille, je verrai à la fin ». Ne plus attendre de
+> réponse : trancher seul les choix réversibles, les noter en (g), continuer. Suivre la section « Chantier BTS » en
+> fin de ce fichier. Après le BTS : CCIE **Enterprise Infrastructure** (choix de Matteo), puis CISSP, puis OSCP.
 
 ## Mission (consigne de Matteo, 23/12/2026)
 1. Finir entièrement la certification CCNP Enterprise ENCOR 350-401 : les 14 cours de `tools/certif/ENCOR.md`, puis
@@ -100,3 +99,38 @@ ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit, aucun 
 ## Fait
 - 23/12 : catalogue (`tracks`, 14 cours), plan et brief (`8a16ea3`) ; section « Certifications » de l'application (`7baf252`).
 - Tranché par Matteo (23/12) : XP et succès communs à tous les parcours, on laisse tel quel.
+
+## Chantier BTS SIO SISR (lancé le 24/12/2026)
+Plan : `tools/bts/SISR.md`. Catalogue : diplôme `sisr` (`kind: 'diplome'`) et 39 cours `bts*` en `status: 'soon'`.
+
+Procédure par cours (même que ENCOR) : un agent Opus 5.6 par cours, brief ci-dessous ; au retour
+`bash tools/certif/accept.sh <id> "<id> : cours BTS SIO SISR (<compétences>)"` → `PUBLIÉ …` ; cocher ici, commiter,
+lancer le suivant. Ordre : celui de la liste. Un cours qui copie un moteur neuf (colonne « Moteurs à construire » du
+plan) ne part qu'après la publication du cours qui le construit. Quand tous les cours d'un semestre sont publiés :
+relecture « débutant » et « référentiel » par un autre agent (plan, « Contrôle avant publication »), puis `accept.sh`.
+
+Modèle de brief : « Dépôt : /home/matteo/.t3/projects/uptime-main (branche main). Réponds en français. Machine peu
+puissante et partagée : un seul Chromium à la fois, ferme-le toujours (pour attendre qu'un autre se termine :
+`pgrep chrome-headless`, sans `-f`), pas de tests lancés en parallèle. Crée le cours `<id>` (« <titre> ») du parcours
+BTS SIO SISR dans `courses/<id>/`. Lis en entier `tools/bts/SISR.md` : ta ligne du tableau (c) (compétences, notions,
+simulateur, moteur à copier), les compétences, indicateurs et savoirs de (b) qui te concernent, « Moteurs à
+construire », et surtout (f) « Brief des agents créateurs d'un cours BTS » et (g). Puis `tools/CREATION.md` et tout ce
+qu'il demande de lire, et `tools/PEDAGO.md`. Ton apprenant n'a suivi que les cours placés avant le tien dans le
+tableau : lis leurs lignes pour savoir ce qui est acquis, et le `story.js` de ceux qui existent déjà dans `courses/`.
+Le cours est déjà dans `catalog.js` (status 'soon', 7 fichiers standard) : n'y touche pas ; si tu découpes en fichiers
+de parties, donne la liste `files` exacte dans ta réponse finale. Écris uniquement dans `courses/<id>/`. Aucun commit,
+aucun push, aucun `git stash`. Chromium : `/home/matteo/outils/layout-shift/node_modules/playwright-core`. Réponse
+finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f). »
+
+### Application
+- [ ] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`, points du plan (e)) : agent lancé le 24/12.
+- [ ] Modules d'épreuve E5, E6, E7 et « Monter son labo chez soi » (plan (d) et (g)) : après la section, moteur puis contenus.
+
+### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
+Semestre 1 : - [ ] btsposte - [ ] btswin - [ ] btsreseau - [ ] btsip - [ ] btslinux - [ ] btsusages - [ ] btsparc
+- [ ] btssupport - [ ] btsprog - [ ] btsweb - [ ] btssql - [ ] btsrgpd - [ ] btsidentite - [ ] btsveille
+Semestre 2 : - [ ] btsdroits - [ ] btsservices - [ ] btsvlan - [ ] btsvirtu - [ ] btssauve - [ ] btsscript
+- [ ] btsprojet - [ ] btsdeploy - [ ] btsrisque
+Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] btsvpn - [ ] btswifi - [ ] btssrvlin
+- [ ] btssrvwin - [ ] btssuperv - [ ] btsha - [ ] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
+- [ ] btsdetect - [ ] btsreponse

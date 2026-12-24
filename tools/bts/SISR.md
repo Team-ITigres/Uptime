@@ -860,14 +860,19 @@ Tu crées UN cours du tableau (c) dans `courses/<id>/`. Suis `tools/CREATION.md`
 2. Relecture « débutant » par un autre agent, qui n'a droit qu'aux cours précédents : il liste chaque mot, sigle ou commande employé avant d'être expliqué. La liste doit être vide.
 3. Relecture « référentiel » : chaque code de la ligne est rattaché à un chapitre et à une mission.
 
-## (g) Questions ouvertes pour l'équipe
-1. **Numéros d'épreuves** : confirmer qu'on affiche E5, E6 et E7 (textes en vigueur), avec une note pour ceux qui connaissent l'ancienne numérotation.
-2. **Volume** : 39 cours, ou la version réduite à 33 ?
-3. **Pilote** : valider les trois premiers cours avec un vrai débutant avant de lancer la suite ? Qui peut les essayer ?
-4. **Session visée** : 2027, 2028 ? Les pénalités et modèles cités sont ceux de 2026, et l'enregistrement RNCP s'arrête au 31 août 2028 : une révision du diplôme est possible.
-5. **Public** : scolaire, alternant, ou candidat individuel et à distance ? Cela change les conseils sur les stages, le CCF et le matériel d'E6.
-6. **Matériel réel** : ajoute-t-on un guide « monter son labo chez soi » (machines virtuelles, switch d'occasion) ? Sans maquette réelle, E6 est pénalisée.
-7. **Portfolio** : textes gardés dans le navigateur seulement (proposition), ou enregistrés sur le serveur avec les obligations RGPD qui vont avec ?
-8. **Seuils de `tools/level.sh`** : 20 commandes distinctes et 80 lignes de solution conviennent mal à `btsreseau` ou `btsip`. Traiter ces cours comme des cours à console, ou créer un profil « débutant » ?
-9. **Épreuves facultatives et Pix** : un module EF3, une page d'information Pix, ou rien ?
-10. **Option SLAM** : faut-il prévoir dès maintenant sa section ? Les 14 cours du premier semestre et une partie des blocs 1 et 3 seraient communs.
+## (g) Décisions (Matteo, 24/12/2026, et choix de l'orchestrateur)
+Matteo, 24/12 : « fais-toi confiance, travaille » : l'orchestrateur tranche seul les choix réversibles et les consigne ici.
+
+| Sujet | Décision | Qui |
+|---|---|---|
+| Volume | 39 cours, pas de fusion | Matteo |
+| Public | Candidat individuel, à distance. Les conseils (stage, CCF, matériel d'E6) sont écrits pour lui ; ils conviennent aussi au scolaire et à l'alternant | Matteo |
+| Matériel réel | Oui : un quatrième module, « Monter son labo chez soi » (machines virtuelles, vieux PC, switch d'occasion) | Matteo |
+| Portfolio | Textes des modules E5 et E6 dans le navigateur seulement, avec export et effacement. Seul l'avancement part sur le serveur | Matteo |
+| Pilote | Non : tout lancer, corrections après les retours de l'équipe | Matteo |
+| Option SLAM | Non : SISR seulement, rien de prévu | Matteo |
+| Numéros d'épreuves | E5, E6, E7, avec une note pour l'ancienne numérotation | Orchestrateur |
+| Session visée | 2027. Les pénalités et modèles cités sont ceux de 2026 : l'écrire quand on les cite | Orchestrateur |
+| Seuils de `tools/level.sh` | Inchangés. Un cours sans terminal est un cours à console (`routers: {}`), déjà prévu par `tools/CREATION.md` | Orchestrateur |
+| Épreuves facultatives et Pix | Rien dans l'application | Orchestrateur |
+| Ordre de fabrication | Celui du tableau (c), les cours qui construisent un moteur neuf avant ceux qui le copient | Orchestrateur |

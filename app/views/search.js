@@ -6,7 +6,7 @@ let open = false;
 
 function index() {
   const out = [];
-  for (const t of U.catalog.tracks || []) out.push({ g: 'Certifications', ic: U.icon('cert'), t: `${t.name} · ${t.exam}`, s: `${M.trackCourses(t.id).length} cours · ${t.domains.length} domaines`, hay: `certification ${t.vendor} ${t.name} ${t.exam} ${t.desc}`, href: '#cert-' + t.id, hue: t.hue, w: 4 });
+  for (const t of (U.catalog.tracks || []).filter(t => t.kind !== 'diplome')) out.push({ g: 'Certifications', ic: U.icon('cert'), t: `${t.name} · ${t.exam}`, s: `${M.trackCourses(t.id).length} cours · ${t.domains.length} domaines`, hay: `certification ${t.vendor} ${t.name} ${t.exam} ${t.desc}`, href: '#cert-' + t.id, hue: t.hue, w: 4 });
   for (const c of U.catalog.courses) {
     const d = M.dom(c.dom), t = c.track && M.track(c.track), place = t ? M.trackName(t) : d.short;
     out.push({ g: 'Cours', ic: c.status === 'ready' ? U.domIcon(c.dom) : U.icon('lock'), t: c.title, s: `${place} · ${c.status === 'ready' ? c.sub : 'bientôt'}`, hay: `${c.title} ${c.sub} ${d.name} ${t ? `${t.name} ${t.exam}` : ''}`, href: c.status === 'ready' ? '#c-' + c.id : U.ui.upLink(c)[0], hue: d.hue, w: 4 });
