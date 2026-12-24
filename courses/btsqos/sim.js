@@ -61,7 +61,7 @@ const HOSTS = {
 const TEL = {};
 [['2101', 1, 'Accueil', 'Vague-7-Citron'], ['2102', 2, 'Karim', 'Brise-4-Menthe'], ['2103', 3, 'Lea', 'Dune-9-Safran'], ['2104', 4, 'Hugo', 'Roche-2-Cassis'], ['2105', 5, 'Thomas', 'Ecume-6-Anis'], ['2106', 6, 'Comptabilite', 'Marais-3-Prune']]
   .forEach(([n, p, qui, mdp], k) => { TEL[n] = { sw: 'sw-etage1', port: p, qui, mdp, mac: '805e.c0a1.2' + (0x100 + k * 7).toString(16) }; });
-[['2141', 1, 'Guichet 1', 'Nacre-8-Fenouil'], ['2142', 2, 'Guichet 2', 'Galet-5-Sureau'], ['2143', 3, 'Regie', 'Sillage-1-Thym'], ['2144', 4, 'Securite', 'Phare-6-Olive'], ['2145', 5, 'Direction du stade', 'Balise-3-Poivre'], ['2146', 6, 'Ines', 'Rayon-29-Cannelle']]
+[['2141', 1, 'Guichet 1', 'Nacre-8-Fenouil'], ['2142', 2, 'Guichet 2', 'Galet-5-Sureau'], ['2143', 3, 'Regie', 'Sillage-1-Thym'], ['2144', 4, 'Securite', 'Phare-6-Olive'], ['2145', 5, 'Direction du stade', 'Balise-3-Poivre'], ['2146', 6, 'Agathe', 'Rayon-29-Cannelle']]
   .forEach(([n, p, qui, mdp], k) => { TEL[n] = { sw: 'sw-stade', port: p, qui, mdp, mac: '805e.c0b4.7' + (0x100 + k * 7).toString(16) }; });
 
 // ================================================================ flux entre les deux sites
