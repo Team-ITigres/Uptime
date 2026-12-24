@@ -400,7 +400,7 @@ Object.assign(planPages, {
   },
   export(app) {
     const P = app.L.D.plan, q = s => /[;"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; const t = ['nom;reseau;passerelle;site;usage', ...P.nets.map(x => [x.nom, x.cidr, x.gw, x.site, x.usage].map(q).join(';')), '', 'appareil;adresse;remarque', ...P.hosts.map(h => [h.nom, h.ip, h.note].map(q).join(';'))].join('\n');
-    return head('Version texte', 'Le plan au format CSV : à joindre à un dossier, ou à ouvrir dans un tableur.') + `<pre class="ipb-csv">${esc(t)}</pre><p class="ipb-mut">Attention : un plan d'adressage aide aussi un attaquant. On ne l'envoie pas à n'importe qui, et on le retire d'un portfolio public.</p>`;
+    return head('Version texte', 'Le plan au format CSV (un tableau enregistré en texte simple) : à joindre à un dossier, ou à ouvrir dans un tableur.') + `<pre class="ipb-csv">${esc(t)}</pre><p class="ipb-mut">Attention : un plan d'adressage aide aussi un attaquant. On ne l'envoie pas à n'importe qui, et on le retire d'un portfolio public.</p>`;
   },
 });
 plan.def.pages.splice(3, 0, ['controle', 'Contrôle', 'check']); plan.def.pages.push(['export', 'Version texte', 'doc']);
