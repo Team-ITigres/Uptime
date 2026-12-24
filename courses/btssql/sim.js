@@ -918,7 +918,7 @@ const DATA = {
 };
 X.VISITES = `CREATE TABLE visite (id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, jour date NOT NULL, heure time NOT NULL, guide text NOT NULL, places integer NOT NULL DEFAULT 20 CHECK (places > 0));
 CREATE TABLE inscription (id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, visite_id integer NOT NULL REFERENCES visite(id), nom text NOT NULL, email text NOT NULL, personnes integer NOT NULL DEFAULT 1 CHECK (personnes BETWEEN 1 AND 6));
-INSERT INTO visite (jour, heure, guide, places) VALUES ('2027-01-16', '14:00', 'Bruno', 12), ('2027-01-20', '14:00', 'Inès', 20), ('2027-01-23', '14:00', 'Bruno', 12);`;
+INSERT INTO visite (jour, heure, guide, places) VALUES ('2027-01-16', '14:00', 'Bruno', 12), ('2027-01-20', '14:00', 'Emma', 20), ('2027-01-23', '14:00', 'Bruno', 12);`;
 X.PW = { alternant: 'Pelouse-Verte-31', site_web: 'Tribune-Nord-58', thomas: 'Maillot-Bleu-12', aurora: '' };
 const role = (name, x) => Object.assign({ name, login: false, pw: null, super: false, createdb: false, createrole: false, inh: true, in: [] }, x);
 let BASE = null;
