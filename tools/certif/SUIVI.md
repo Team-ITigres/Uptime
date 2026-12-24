@@ -247,6 +247,12 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > d'après le format rendu par l'agent). Au retour de chacun : relire, rejouer `#bts-eN` dans Chromium, commiter ses fichiers.
 > Labo, à dire à Matteo : prix et consommations indicatifs (annonces et estimations), prérequis de GLPI 12 sous Debian 13 non
 > confirmés, aucun texte trouvé sur l'acceptation d'une réalisation montée chez soi par un candidat individuel.
+> 24/12, 23 h 30 UTC : `btsreponse` publié (`61bee9d`, tâche horaire) : 12 chapitres, 137 écrans, 8 missions, 25 fichiers. Tous les
+> cours du parcours BTS sont publiés ; la tâche horaire ne lance plus rien. À traiter à la relecture de `btsreponse` : (a) dates :
+> le récit est en mars (heure d'hiver) ; le décalage de 63 jours proposé par `UNIVERS.md` le ferait passer à l'heure d'été et
+> fausserait le chapitre 5, la mission 4 et les heures des sauvegardes : garder mars ou réécrire ; (b) IRIS et Proxmox reproduits
+> de mémoire ; (c) RGPD 33 et 34, Code pénal 323-1 non revérifiés sur Légifrance ; (d) mission 7 : comptes rendus jugés par
+> longueur et mots-clés ; (e) missions contrôlées par leur solution, pas jouées à la main.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
@@ -260,7 +266,7 @@ Semestre 2 : - [x] btsdroits - [x] btsservices - [x] btsvlan - [x] btsvirtu - [x
 - [x] btsprojet - [x] btsdeploy - [x] btsrisque
 Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [x] btsvpn - [x] btswifi - [x] btssrvlin
 - [x] btssrvwin - [x] btssuperv - [x] btsha - [x] btsqos - [x] btsauto - [x] btscloud - [x] btsdepan - [x] btsdurcir
-- [x] btsdetect - [ ] btsreponse
+- [x] btsdetect - [x] btsreponse
 
 ### Points incertains par cours publié (pour la relecture et le compte rendu à Matteo)
 - `btsdurcir` (`6905126`, 18 fichiers, 740 Ko) : erreur JavaScript dans `kit/vgames.js` (jeu `pick`) pendant les parcours automatiques, sans blocage, cause non prouvée ; CVE, avis et DSA fictifs (dit dans le cours) ; interface Greenbone et textes de loi non revérifiés en ligne ; longues lignes de commande qui défilent sur mobile ; relecture « débutant » à faire.
