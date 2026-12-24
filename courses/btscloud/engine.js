@@ -178,7 +178,7 @@ function lsLine(S, p, n) {
   const e = FS.get(S.L, S.host, p), m = e.dir ? 0o755 : e.mode || 0o644;
   const perm = (e.dir ? 'd' : '-') + [6, 3, 0].map(s => ((m >> s) & 4 ? 'r' : '-') + ((m >> s) & 2 ? 'w' : '-') + ((m >> s) & 1 ? 'x' : '-')).join('');
   const size = e.dir ? 4096 : Math.round(FS.size(S.L, S.host, p) * 1e6);
-  return `${perm} 1 ${S.user} ${S.user} ${String(size).padStart(6)} Apr 10 08:10 ${n}`;
+  return `${perm} 1 ${S.user} ${S.user} ${String(size).padStart(6)} Apr  3 08:10 ${n}`;
 }
 SH.cat = (S, a, stdin) => {
   const o = opts(a); if (!o._.length) return R(stdin);

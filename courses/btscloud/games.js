@@ -40,7 +40,7 @@ W.bclqui = (el, o = {}, solve = () => {}) => {
 };
 
 // ===================================================================== 4. bclpic : acheter pour le pire jour, ou suivre l'affluence
-const MO = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], AF = [1, 1, 4, 2, 1, 1, 1, 1, 3, 1, 1, 1], PX = [0, 35, 70, 130, 170];
+const MO = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], AF = [1, 1, 1, 2, 4, 1, 1, 1, 3, 1, 1, 1], PX = [0, 35, 70, 130, 170];
 W.bclpic = (el, o = {}, solve = () => {}) => {
   let v = AF.map(() => 4), done = false; const q = shell(el, '<div class="bcl-g-q">Les colonnes montrent l\'affluence de chaque mois. Le trait est la taille de la machine louée. Au départ, elle est grande toute l\'année. <b>Descends sous 700 € par an, sans aucun mois saturé.</b></div><div class="bcl-g-an"></div><div class="bcl-g-kp"></div>'); const cost = () => v.reduce((a, x) => a + PX[x], 0), sat = () => v.filter((x, i) => x < AF[i]).length;
   const draw = () => { q('.bcl-g-an').innerHTML = v.map((x, i) => `<div class="${x < AF[i] ? 'sat' : ''}"><button type="button" data-u="${i}" aria-label="Mois ${i + 1} : plus grande"${x > 3 ? ' disabled' : ''}>+</button><span class="col"><i style="height:${AF[i] * 25}%"></i><u style="bottom:${x * 25}%"></u></span><button type="button" data-d="${i}" aria-label="Mois ${i + 1} : plus petite"${x < 2 ? ' disabled' : ''}>−</button><small>${MO[i]}</small></div>`).join(''); q('.bcl-g-kp').innerHTML = `<div><small>Sur l'année</small><b>${eur(cost(), 0)}</b></div><div class="${sat() ? 'bad' : ''}"><small>Mois saturés</small><b>${sat()}</b></div><div><small>Le même serveur, acheté</small><b>1 300 € par an</b></div>`; };

@@ -203,7 +203,7 @@ const PAGE_ATT = `<!doctype html>
 <head><meta charset="utf-8"><title>Stages Aurora</title><link rel="stylesheet" href="style.css"></head>
 <body>
   <h1>Les inscriptions ouvrent lundi à 9 heures</h1>
-  <p>Stages de printemps : football, escalade, danse.</p>
+  <p>Stages d'été : football, escalade, danse.</p>
 </body>
 </html>
 `;
@@ -250,7 +250,7 @@ volumes:
 Object.assign(X, { PW, REG, HOME, PUB, PAGE_ATT, COMPOSE_BON, COMPOSE_DEBUT });
 
 function newState(spec) {
-  const t0 = spec.t0 || Date.UTC(2028, 1, 14, 8, 5) / 1000;
+  const t0 = spec.t0 || Date.UTC(2028, 3, 10, 7, 5) / 1000;
   const L = { id: spec.id || '', n: spec.n || 0, t0, clock: t0, ev: [], seen: {}, ui: {}, R: {}, d: { login: false, seq: 0, rgs: [], res: [], act: [], budgets: [], past: {} }, hosts: {}, docker: {}, registry: {}, dossier: null };
   const p = L.hosts.poste = mkHost('poste', 'debian', 'alternant', '10.10.30.24', { pk: { az: 1, git: 1 }, upd: true });
   put(p, HOME + '/.ssh/id_ed25519', '-----BEGIN OPENSSH PRIVATE KEY-----\n(clé privée : elle ne quitte jamais ce poste)\n-----END OPENSSH PRIVATE KEY-----\n', 0o600); put(p, HOME + '/.ssh/id_ed25519.pub', PUB + '\n');
