@@ -171,6 +171,12 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > extraits seulement (`btswin`, `btslinux`, `btsusages`) ; Légifrance répond 403, aucune référence de droit vérifiée ; écrans
 > modifiés non rejoués un par un. **À faire quand tous les cours existent : passe d'harmonisation des personnages** (Inès : Morel
 > au commercial, Marchand à la boutique, accueil, gérante, atelier ; Nadia : Benali, Klein) sur tout le parcours.
+> 24/12, 19 h 50 UTC : relecture du semestre 2 rendue et republiée (`btsdroits` 3 corrections, `btsservices` 1, `btsvlan` 3,
+> `btsvirtu` 10, `btssauve` 7, `btsscript` 3, `btsprojet` 1, `btsdeploy` 2, `btsrisque` 2 ; compétences toutes rattachées ;
+> `btsdroits` : `-TimeSpan 90.00:00:00`, `icacls /remove *SID`). Restes : consoles et jeux vérifiés par liste filtrée seulement ;
+> Légifrance 403 (L. 12-10-1, peines des art. 313-1, 312-1, 226-15, 226-17 du code pénal, art. 1379 et 1231-1 du Code civil non
+> contrôlés) ; `btsrisque` c2 : chiffres 48 % et 8 % non confirmés ; `btssauve` : recommandation ANSSI n° 12 non contrôlée ;
+> NIS 2 : pas de promulgation trouvée au 24/12 ; écrans corrigés non revus, sombre non vu.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
