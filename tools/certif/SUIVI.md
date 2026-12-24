@@ -125,7 +125,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 
 > 24/12, 15 h 10 UTC : t3 a maintenant 16 Go et 8 cœurs (plafond : charge sous ~12, plus de 3 Go disponibles). Agents
 > relancés après la pause : section de l'application, `btsposte`, `btswin`, `btsreseau`, `btsip`, `btslinux`, `btsparc`,
-> `btsprog`, `btsweb`, `btsrgpd`, `btsidentite`, `btsprojet`, `btsrisque`, `btsvirtu`, `btssauve`, `btsscript`, `btsdroits`, `btsservices` (15 agents de cours au 24/12, 16 h 15 UTC ; `btsveille`, `btsrgpd`, `btsweb`, `btslinux`, `btsprojet`, `btsprog`, `btsparc` publiés ; lancés ensuite : `btssql`, `btsdeploy`, `btsconcevoir`, `btssrvlin`, `btsroutage`, `btsparefeu`, `btsvlan` ; `btsposte` publié). `btswin` publié à 16 h 25 ; `btsusages` et `btssupport` lancés ; `btsip` publié, `btssrvwin` lancé (18 agents de cours). Attendent `btsreseau` (lecteur de trames) : `btsvpn`, `btsdetect` puis `btsreponse` ; attend `btssupport` : `btsdepan`.
+> `btsprog`, `btsweb`, `btsrgpd`, `btsidentite`, `btsprojet`, `btsrisque`, `btsvirtu`, `btssauve`, `btsscript`, `btsdroits`, `btsservices` (15 agents de cours au 24/12, 16 h 15 UTC ; `btsveille`, `btsrgpd`, `btsweb`, `btslinux`, `btsprojet`, `btsprog`, `btsparc` publiés ; lancés ensuite : `btssql`, `btsdeploy`, `btsconcevoir`, `btssrvlin`, `btsroutage`, `btsparefeu`, `btsvlan` ; `btsposte` publié). `btswin` publié à 16 h 25 ; `btsusages` et `btssupport` lancés ; `btsip`, `btsidentite` publiés ; `btssrvwin`, `btssuperv` lancés (18 agents de cours) ; un agent « retouches de l'application » lancé à 16 h 30 (page Aujourd'hui pour un apprenant BTS, sous-titre du logo, libellé « Clique sur un routeur », test propre du F5 en mission) : au retour, relire le diff, rejouer les routes dans Chromium, commiter `app/`. Attendent `btsreseau` (lecteur de trames) : `btsvpn`, `btsdetect` puis `btsreponse` ; attend `btssupport` : `btsdepan`.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
@@ -133,7 +133,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
 Semestre 1 : - [x] btsposte - [x] btswin - [ ] btsreseau - [x] btsip - [x] btslinux - [ ] btsusages - [x] btsparc
-- [ ] btssupport - [x] btsprog - [x] btsweb - [ ] btssql - [x] btsrgpd - [ ] btsidentite - [x] btsveille
+- [ ] btssupport - [x] btsprog - [x] btsweb - [ ] btssql - [x] btsrgpd - [x] btsidentite - [x] btsveille
 Semestre 2 : - [ ] btsdroits - [ ] btsservices - [ ] btsvlan - [ ] btsvirtu - [ ] btssauve - [ ] btsscript
 - [x] btsprojet - [ ] btsdeploy - [ ] btsrisque
 Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] btsvpn - [ ] btswifi - [ ] btssrvlin
@@ -151,3 +151,4 @@ Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] bt
 - `btsposte` (`04d424f`) : articles R. 543-172 et suivants (DEEE), fiches de processeurs et numéros de version de Windows écrits de mémoire ; chapitres 1, 2, 8 à dix mots nouveaux ou plus ; 2 chapitres non vus en sombre ni à 390 px ; deux retouches finales non revues à l'écran.
 - `btswin` (`ca46ee1`) : textes français de `net`, `icacls`, `winget`, `wevtutil` écrits de mémoire, à comparer avec un vrai PC ; version de Windows (25H2) et numéros de logiciels non vérifiés ; arrêt du 17 mai 2005 (n° 03-40.017) et articles L335-2, L335-3 du CPI cités de mémoire ; mission 3 validée seulement par sa solution.
 - `btsip` (`573609c`) : libellé « (en double) » et refus de `netsh` ou `route` en français écrits de mémoire, non confirmés : à vérifier sur un vrai poste ; bonne réponse souvent la plus longue dans les quiz ; 3 chapitres seulement vus à 390 px ; dernières retouches du schéma non revues.
+- `btsidentite` (`d58b525`) : Légifrance inaccessible : articles 1358, 1359, 1366, 1367 du Code civil, décret 2017-1416, L. 110-3 du Code de commerce, L. 45-2 du CPCE tirés de résumés (1358 de mémoire) ; « RFC 9989 » (DMARC) à confirmer ; état de mission après rechargement non établi ; deux captures mobiles seulement.
