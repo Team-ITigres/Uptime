@@ -221,7 +221,7 @@ X.LABS = G.LABS = [
   ],
   hints: [
     'La notice d\'Ondalis (Recette, « Documents ») donne les deux propriétés obligatoires. Tu connais déjà la forme de la commande : c\'est celle de l\'agent.',
-    'À la main : <code>start /wait msiexec /i \\\\srv-deploy\\sources\\Comptoir-2.4.1.msi /qn /norestart SERVEUR=… SITE=…</code>, puis <code>echo %errorlevel%</code>. 3010 veut dire « réussi, il faut redémarrer ».',
+    'À la main : <code>start /wait msiexec /i \\\\srv-deploy\\sources\\Comptoir-2.4.1.msi /qn /norestart SERVEUR=… SITE=…</code>, puis <code>echo %errorlevel%</code>. 3010 veut dire « réussi, il faut redémarrer » ; 1641, « réussi, le redémarrage est lancé ».',
     'Dans « Créer un nouveau snapin », choisis le modèle MSI : il remplit msiexec.exe et /i. Complète les arguments. Pour le retrait, même fichier, mais <b>/x</b> à la place de /i, et pas de propriétés.',
     'Arguments d\'installation : <code>/qn /norestart SERVEUR=retrait.aurora.local SITE=BOUTIQUE</code>. Retrait : <code>/x</code> et <code>/qn /norestart</code>. Groupe « Boutique » : coche PC-TEST02 et le snapin d\'installation. Sur l\'hôte PC-TEST02, « Tâches », « Un seul snapin » : d\'abord le retrait. Puis, sur le groupe, « Déployer les snapins ». Comme le retrait n\'est pas associé au groupe, il ne partira jamais par accident.',
   ],
