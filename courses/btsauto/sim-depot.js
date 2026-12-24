@@ -8,23 +8,24 @@ const CD = G.BTA;
 const { FS, P, HOME, REPO, clone, hash, yamlParse, isVault, mkCtx, runPlaybook, HOSTS, http, loadInventory, hostVars, vaultDecrypt, newHost, aptInstall, nginxLoad } = CD._;
 
 // ===================================================================== personnes et temps
-const T0 = CD.T0 = Date.UTC(2027, 2, 8, 8, 0) / 1000; // lundi 8 mars, 9 h à Paris
+const T0 = CD.T0 = Date.UTC(2028, 2, 27, 7, 0) / 1000; // lundi 27 mars, 9 h à Paris
 const PEOPLE = CD.PEOPLE = {
   alternant: { name: 'Toi', full: 'Alternant Aurora', email: 'alternant@aurora-sport.fr', role: 'Developer', hue: 24 },
-  quentin: { name: 'Quentin', full: 'Quentin L.', email: 'quentin@aurora-sport.fr', role: 'Maintainer', hue: 262 },
-  karim: { name: 'Karim', full: 'Karim B.', email: 'karim@aurora-sport.fr', role: 'Owner', hue: 18 },
-  hugo: { name: 'Hugo', full: 'Hugo D.', email: 'hugo@aurora-sport.fr', role: 'Developer', hue: 205 },
-  lea: { name: 'Léa', full: 'Léa M.', email: 'lea@aurora-sport.fr', role: 'Reporter', hue: 330 },
-  bruno: { name: 'Bruno', full: 'Bruno T.', email: 'bruno@aurora-sport.fr', role: 'Developer', hue: 90 },
+  quentin: { name: 'Quentin', full: 'Quentin L.', email: 'quentin.lemaire@aurora-sport.fr', role: 'Maintainer', hue: 262 },
+  karim: { name: 'Karim', full: 'Karim H.', email: 'karim.haddad@aurora-sport.fr', role: 'Owner', hue: 18 },
+  hugo: { name: 'Hugo', full: 'Hugo B.', email: 'hugo.bernard@aurora-sport.fr', role: 'Developer', hue: 205 },
+  lea: { name: 'Léa', full: 'Léa M.', email: 'lea.martin@aurora-sport.fr', role: 'Reporter', hue: 330 },
+  remi: { name: 'Rémi', full: 'Rémi T.', email: 'remi.tessier@aurora-sport.fr', role: 'Developer', hue: 90 },
 };
 const now = L => T0 + (L.clock || 0);
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const p2 = n => String(n).padStart(2, '0');
-const local = ts => new Date((ts + 3600) * 1000); // heure d'hiver : une heure de plus que l'UTC
-const gitDate = ts => { const d = local(ts); return `${DAYS[d.getUTCDay()]} ${MONS[d.getUTCMonth()]} ${d.getUTCDate()} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())} ${d.getUTCFullYear()} +0100`; };
+const ETE = Date.UTC(2028, 2, 26, 1) / 1000, off = ts => ts >= ETE ? 7200 : 3600; // Paris : heure d'été à partir du 26 mars 2028
+const local = ts => new Date((ts + off(ts)) * 1000);
+const gitDate = ts => { const d = local(ts); return `${DAYS[d.getUTCDay()]} ${MONS[d.getUTCMonth()]} ${d.getUTCDate()} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())} ${d.getUTCFullYear()} +0${off(ts) / 3600}00`; };
 const frDate = ts => { const d = local(ts); return `${d.getUTCDate()} ${['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][d.getUTCMonth()]} ${d.getUTCFullYear()}, ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
 const ago = (L, ts) => { const s = Math.max(0, now(L) - ts); return s < 60 ? 'à l\'instant' : s < 3600 ? `il y a ${Math.round(s / 60)} min` : s < 86400 ? `il y a ${Math.round(s / 3600)} h` : `il y a ${Math.round(s / 86400)} j`; };
-CD.time = { now, gitDate, frDate, ago, T0, local };
+CD.time = { now, gitDate, frDate, ago, T0, local, off };
 
 // ===================================================================== git : objets et état
 function ignored(L, rel) {
@@ -82,7 +83,7 @@ CD.gitFiles = gitFiles;
 
 // ===================================================================== forge GitLab interne : projet infra/accueil
 const GL_URL = CD.GL_URL = 'https://gitlab.aurora.local'; CD.GL_PROJ = GL_URL + '/infra/accueil'; CD.GL_SSH = 'git@gitlab.aurora.local:infra/accueil.git'; CD.GL_HOST = 'gitlab.aurora.local:infra/accueil.git'; CD.GL_VER = '18.9.1';
-const glNew = () => ({ refs: {}, prot: [{ name: 'main', push: 'none', merge: 'maintainers' }], members: Object.keys(PEOPLE).filter(u => u !== 'bruno').map(u => ({ user: u, role: PEOPLE[u].role })), mrs: [], issues: [], seq: { mr: 11, issue: 20 } });
+const glNew = () => ({ refs: {}, prot: [{ name: 'main', push: 'none', merge: 'maintainers' }], members: Object.keys(PEOPLE).filter(u => u !== 'remi').map(u => ({ user: u, role: PEOPLE[u].role })), mrs: [], issues: [], seq: { mr: 11, issue: 20 } });
 const protRule = (L, ref) => L.gl.prot.find(p => p.name === ref) || null;
 const roleOf = (L, u) => (L.gl.members.find(m => m.user === u) || {}).role || 'Guest';
 CD.protRule = protRule; CD.roleOf = roleOf;

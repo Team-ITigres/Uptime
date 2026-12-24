@@ -175,7 +175,7 @@ const abs = (c, p) => P.join(c.cwd, p);
 const rd = (c, p) => FS.read(c.L.fs, abs(c, p));
 const fileOrStdin = (c, files, cmd) => { if (!files.length) return [{ name: '-', s: c.stdin || '' }]; return files.map(f => { const p = abs(c, f); if (FS.isDir(c.L.fs, p)) { c.err(`${cmd}: ${f}: Is a directory\n`); return null; } const s = FS.read(c.L.fs, p); if (s == null) { c.err(`${cmd}: ${f}: No such file or directory\n`); return null; } return { name: f, s }; }).filter(Boolean); };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const lsDate = L => { const d = new Date((T.now(L) + 3600) * 1000); return `${MON[d.getUTCMonth()]} ${lpad(d.getUTCDate(), 2)} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+const lsDate = L => { const d = T.local(T.now(L)); return `${MON[d.getUTCMonth()]} ${lpad(d.getUTCDate(), 2)} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
 const modeStr = (n) => { const d = n.t === 'd'; const m = parseInt(n.m || (d ? '0755' : '0644'), 8); const r = (b, ch) => (m & b ? ch : '-'); return (d ? 'd' : n.t === 'l' ? 'l' : '-') + r(256, 'r') + r(128, 'w') + r(64, 'x') + r(32, 'r') + r(16, 'w') + r(8, 'x') + r(4, 'r') + r(2, 'w') + r(1, 'x'); };
 
 // ===================================================================== commandes de base
@@ -185,7 +185,7 @@ CMDS.clear = () => ({ clear: true });
 CMDS.whoami = c => { c.out('alternant\n'); return 0; };
 CMDS.hostname = (c, a) => { c.out((a[0] === '-f' ? 'poste-adm.aurora.local' : 'poste-adm') + '\n'); return 0; };
 CMDS.id = c => { c.out('uid=1000(alternant) gid=1000(alternant) groups=1000(alternant),100(users)\n'); return 0; };
-CMDS.date = c => { const d = new Date((T.now(c.L) + 3600) * 1000); c.out(`${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${lpad(d.getUTCDate(), 2)} ${d.toISOString().slice(11, 19)} CET ${d.getUTCFullYear()}\n`); return 0; };
+CMDS.date = c => { const d = T.local(T.now(c.L)); c.out(`${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${lpad(d.getUTCDate(), 2)} ${d.toISOString().slice(11, 19)} CEST ${d.getUTCFullYear()}\n`); return 0; };
 CMDS.exit = CMDS.logout = c => { c.out('(simulation) la session reste ouverte. Pour quitter, change d\'écran.\n'); return 0; };
 CMDS.for = CMDS.while = CMDS.if = c => { c.err('(simulation) pas de boucle ni de condition dans ce terminal : ansible vise déjà tout un groupe.\n'); return 2; }; CMDS.do = CMDS.done = CMDS.then = CMDS.fi = () => 2;
 CMDS.true = () => 0; CMDS.false = () => 1;
