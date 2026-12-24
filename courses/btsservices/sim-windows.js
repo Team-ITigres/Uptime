@@ -12,8 +12,8 @@ const longue = t => { const d = loc(t); return `${JOUR[d.getUTCDay()]} ${d.getUT
 
 // ===================================================================== les machines
 const DEFS = {
-  'PC-ATEL01': { seg: 'atelier', mac: 'bc:24:11:60:0a:01', user: 'ines', files: { 'maillot-2027.svg': { sz: 48210 }, 'short-junior.svg': { sz: 31984 }, 'notes.txt': { c: 'Penser à demander à l\'informatique :\n- un endroit pour déposer les patrons sans clé USB\n- la page des patrons sur la tablette de coupe\n' } } },
-  'PC-ATEL02': { seg: 'atelier', mac: 'bc:24:11:60:0a:02', user: 'marc', files: { 'planning.txt': { c: 'Lundi : coupe\nMardi : flocage\nMercredi : couture\n' } } },
+  'PC-ATEL01': { seg: 'atelier', mac: 'bc:24:11:60:0a:01', user: 'agathe', files: { 'maillot-2027.svg': { sz: 48210 }, 'short-junior.svg': { sz: 31984 }, 'notes.txt': { c: 'Penser à demander à l\'informatique :\n- un endroit pour déposer les patrons sans clé USB\n- la page des patrons sur la tablette de coupe\n' } } },
+  'PC-ATEL02': { seg: 'atelier', mac: 'bc:24:11:60:0a:02', user: 'denis', files: { 'planning.txt': { c: 'Lundi : coupe\nMardi : flocage\nMercredi : couture\n' } } },
   'PC-VENTE01': { seg: 'boutique', mac: 'bc:24:11:40:0a:01', user: 'caisse', files: {} },
   'SRV-BOUT01': { seg: 'boutique', mac: 'bc:24:11:40:00:05', user: 'Administrateur', server: true, nic: { ip: '10.10.40.5', len: 26, gw: '10.10.40.1', dns: [SIEGE] }, files: {} },
 };
