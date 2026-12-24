@@ -125,10 +125,10 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 
 > 24/12, 15 h 10 UTC : t3 a maintenant 16 Go et 8 cœurs (plafond : charge sous ~12, plus de 3 Go disponibles). Agents
 > relancés après la pause : section de l'application, `btsposte`, `btswin`, `btsreseau`, `btsip`, `btslinux`, `btsparc`,
-> `btsprog`, `btsweb`, `btsrgpd` (10 agents). Rien d'autre n'est lancé : au retour d'un agent, publier puis lancer le cours suivant de la liste.
+> `btsprog`, `btsweb`, `btsrgpd`, `btsveille`, `btsidentite`, `btsprojet` (12 agents de cours). Rien d'autre n'est lancé : au retour d'un agent, publier puis lancer le cours suivant de la liste.
 
 ### Application
-- [ ] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`, points du plan (e)) : agent lancé le 24/12.
+- [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
 - [ ] Modules d'épreuve E5, E6, E7 et « Monter son labo chez soi » (plan (d) et (g)) : après la section, moteur puis contenus.
 
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
