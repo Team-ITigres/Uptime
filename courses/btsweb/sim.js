@@ -611,16 +611,16 @@ const A = W.stats = {
   CH: ['Moteurs de recherche', 'Entrées directes', 'Réseaux sociaux', 'Sites web', 'Campagnes'],
   /* Série quotidienne déterministe : creux en semaine, pointe les jours de match. Les totaux affichés sont la somme des jours. */
   month(key) {
-    const M = { '2026-10': { n: 31, base: 172, seed: 41, match: [10, 24], mix: [46, 24, 14, 12, 4], bounce: 52, act: 2.6, dur: 118, mob: 61 }, '2026-11': { n: 30, base: 190, seed: 87, match: [7, 21], mix: [37, 21, 27, 9, 6], bounce: 58, act: 2.3, dur: 101, mob: 68 } }[key];
+    const M = { '2026-11': { n: 30, base: 180.6, seed: 43, match: [7, 21], mix: [46, 24, 14, 12, 4], bounce: 52, act: 2.6, dur: 118, mob: 61 }, '2026-12': { n: 31, base: 189.14, seed: 87, match: [5, 19], mix: [37, 21, 27, 9, 6], bounce: 58, act: 2.3, dur: 101, mob: 68 } }[key];
     if (!M) return null; const r = rng(M.seed), y = +key.slice(0, 4), m = +key.slice(5) - 1;
     const days = Array.from({ length: M.n }, (_, k) => { const wd = new Date(Date.UTC(y, m, k + 1)).getUTCDay(); return Math.round(M.base * (wd === 0 || wd === 6 ? 1.3 : 1) * (M.match.includes(k + 1) ? 2.9 : M.match.includes(k + 2) ? 1.7 : 1) * (0.88 + r() * 0.24)); });
     const visits = days.reduce((a, b) => a + b, 0), ch = M.mix.map(x => Math.round(visits * x / 100)); ch[0] += visits - ch.reduce((a, b) => a + b, 0);
-    const pg = [['/billetterie/', 0.31, key === '2026-11' ? 64 : 47], ['/', 0.27, 44], ['/infos-pratiques/', 0.16, 71], ['/boutique/', 0.12, 39], ['/le-stade/', 0.08, 55], ['/contact/', 0.06, 62]].map(([u, k, out]) => ({ u, v: Math.round(visits * M.act * k), out }));
+    const pg = [['/billetterie/', 0.31, key === '2026-12' ? 64 : 47], ['/', 0.27, 44], ['/infos-pratiques/', 0.16, 71], ['/boutique/', 0.12, 39], ['/le-stade/', 0.08, 55], ['/contact/', 0.06, 62]].map(([u, k, out]) => ({ u, v: Math.round(visits * M.act * k), out }));
     return { key, days, match: M.match, visits, uniq: Math.round(visits * 0.71), bounce: M.bounce, act: M.act, dur: M.dur, mob: M.mob, ch, pages: pg, views: Math.round(visits * M.act) };
   },
-  // Conditions résumées de l'exemption de consentement de la CNIL pour la mesure d'audience
+  // Mesure d'audience sans consentement, d'après la CNIL : rec absent = condition de l'exemption, rec: 1 = recommandation
   cnil(L) { const p = L.stats.priv, conf = L.cms.posts.find(x => x.status === 'publish' && /confidentialite/.test(norm(x.title))), t = conf ? norm(C.textOf(conf)) : '';
-    return [{ id: 'ip', ok: p.ip >= 1, t: 'Adresse IP tronquée : au moins le dernier octet est effacé' }, { id: 'cookie', ok: p.cookie <= 13, t: 'Durée de vie du traceur : 13 mois au plus' }, { id: 'keep', ok: p.keep <= 25, t: 'Données conservées 25 mois au plus' }, { id: 'cross', ok: !p.cross, t: 'Aucun recoupement avec d\'autres sites ou fichiers' }, { id: 'info', ok: /mesure d'audience/.test(t) && /matomo/.test(t), t: 'Visiteurs informés dans la politique de confidentialité (outil et finalité)' }]; },
+    return [{ id: 'ip', ok: p.ip >= 1, t: 'Statistiques anonymes : au moins le dernier octet de l\'adresse IP est effacé' }, { id: 'cross', ok: !p.cross, t: 'Aucun recoupement avec d\'autres sites ou fichiers' }, { id: 'cookie', rec: 1, ok: p.cookie <= 13, t: 'Durée de vie du traceur : 13 mois au plus' }, { id: 'keep', rec: 1, ok: p.keep <= 25, t: 'Données conservées 25 mois au plus' }, { id: 'info', rec: 1, ok: /mesure d'audience/.test(t) && /matomo/.test(t), t: 'Visiteurs informés dans la politique de confidentialité (outil et finalité)' }]; },
   campaign(url, name, source) { const u = String(url || '').trim().replace(/[?#].*$/, ''), n = slugify(name), s = slugify(source); if (!/^https:\/\/www\.aurora-sport\.fr\//.test(u)) return { err: 'L\'adresse doit commencer par https://www.aurora-sport.fr/' }; if (!n) return { err: 'Donne un nom à la campagne.' }; return { url: `${u}?mtm_campaign=${n}${s ? '&mtm_source=' + s : ''}`, name: n, source: s, page: C.slugOf(u) }; },
 };
 
@@ -647,12 +647,12 @@ const R = W.rep = {
 };
 
 // ===================================================================== 11. scénario commun, état, sauvegarde
-const NOW = Date.UTC(2026, 11, 7, 8, 30); // lundi 7 décembre 2026, 9 h 30 à Paris
+const NOW = Date.UTC(2027, 0, 4, 8, 30); // lundi 4 janvier 2027, 9 h 30 à Paris
 const DAY = 86400000, MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 W.fdate = t => { const d = new Date(t); return `${d.getUTCDate() === 1 ? '1er' : d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 W.NOW = NOW; W.DAY = DAY;
 /* Fiche de la société : l'entreprise, les numéros et les adresses sont fictifs. */
-W.CO = { nom: 'Aurora', forme: 'SAS', capital: '250 000 €', siege: '12 avenue du Stade, 75000 Paris', rcs: 'RCS Paris 900 000 017', tel: '01 99 00 12 00', mail: 'contact@aurora-sport.fr', dir: 'Claire Morel', host: 'Ondalis SAS', hostAdr: '8 rue des Câbles, 69000 Lyon', hostTel: '04 65 71 20 00' };
+W.CO = { nom: 'Aurora', forme: 'SAS', capital: '250 000 €', siege: '12 avenue du Stade, 75000 Paris', rcs: 'RCS Paris 900 000 017', tel: '01 99 00 12 00', mail: 'contact@aurora-sport.fr', dir: 'Gérard Blanc', host: 'Ondalis SAS', hostAdr: '8 rue des Câbles, 69000 Lyon', hostTel: '04 65 71 20 00' };
 /* Mentions légales : ce que la page publiée contient vraiment, comparé à la fiche de la société. */
 W.legal = L => {
   const O = W.CO, p = L.cms.posts.find(x => x.status === 'publish' && /mentions legales/.test(norm(x.title))), t = p ? norm(C.textOf(p)) : '', d = t.replace(/[ .]/g, '');
@@ -660,7 +660,7 @@ W.legal = L => {
   return { page: p, items: [
     { id: 'nom', ok: /\baurora\b/.test(t) && /\bsas\b/.test(t), t: 'Dénomination et forme : Aurora, SAS' }, { id: 'cap', ok: d.includes('250000') && /capital/.test(t), t: 'Montant du capital social' },
     { id: 'siege', ok: t.includes(n('12 avenue du Stade')) && t.includes('75000'), t: 'Adresse du siège social' }, { id: 'rcs', ok: d.includes(dg(O.rcs)), t: 'Numéro d\'inscription au registre (RCS)' },
-    { id: 'tel', ok: d.includes(dg(O.tel)), t: 'Numéro de téléphone' }, { id: 'dir', ok: t.includes(n(O.dir)) && /(directeur|directrice) de la publication/.test(t), t: 'Directrice de la publication, nommée' },
+    { id: 'tel', ok: d.includes(dg(O.tel)), t: 'Numéro de téléphone' }, { id: 'dir', ok: t.includes(n(O.dir)) && /(directeur|directrice) de la publication/.test(t), t: 'Directeur de la publication, nommé' },
     { id: 'host', ok: t.includes('ondalis') && t.includes(n('8 rue des Câbles')) && d.includes(dg(O.hostTel)) && /heberge/.test(t), t: 'Hébergeur : nom, adresse et téléphone' }],
     linked: !!p && L.cms.menus.foot.some(i => C.internal(i.to) && C.resolve(L, i.to).post === p) };
 };
@@ -668,7 +668,7 @@ const EV = (L, t, d) => { L.ev.push(Object.assign({ t }, d)); if (L.ev.length > 
 W.ev = EV; W.did = (L, t, f) => L.ev.some(e => e.t === t && (!f || f(e)));
 
 function baseCMS() {
-  const { p, h, ul, img, btn } = C, mk = (id, type, title, slug, blocks, x) => Object.assign({ id, type, title, slug, status: 'publish', author: 'ines', cats: [], feat: null, blocks, seo: { title: '', desc: '', noindex: false }, date: NOW - 40 * DAY, mod: NOW - 40 * DAY }, x);
+  const { p, h, ul, img, btn } = C, mk = (id, type, title, slug, blocks, x) => Object.assign({ id, type, title, slug, status: 'publish', author: 'emma', cats: [], feat: null, blocks, seo: { title: '', desc: '', noindex: false }, date: NOW - 40 * DAY, mod: NOW - 40 * DAY }, x);
   return {
     set: { title: 'Aurora', tag: 'Le club, le stade, la boutique', noindex: false, home: 'pg-home', lang: 'fr-FR', perma: 'postname', comments: true, register: false, privacy: '' },
     theme: { name: 'Tribune', accent: '#0b5d3b', onAccent: '#ffffff', link: '#0b5d3b', text: '#22312a', bg: '#ffffff', font: 'Verdana' },
@@ -685,13 +685,13 @@ function baseCMS() {
       mk('po-2', 'post', 'Match du 21 novembre : le résumé', 'match-21-novembre', [p('Aurora s\'impose 3 à 1 devant 6 200 spectateurs.')], { cats: ['Matchs'], feat: 'm-equipe', date: NOW - 15 * DAY }),
     ],
     media: [
-      { id: 'm-stade', file: 'stade.webp', art: 'stade', title: 'Le stade', alt: 'Le stade Aurora vu depuis la tribune nord', caption: '', ko: 180, src: 'Photo prise par Inès, service communication', lic: 'interne', at: NOW - 90 * DAY },
-      { id: 'm-maillot', file: 'maillot-2026.webp', art: 'maillot', title: 'Maillot 2026', alt: 'Maillot vert Aurora à bande jaune, saison 2026', caption: '', ko: 95, src: 'Photo prise par Inès, service communication', lic: 'interne', at: NOW - 80 * DAY },
+      { id: 'm-stade', file: 'stade.webp', art: 'stade', title: 'Le stade', alt: 'Le stade Aurora vu depuis la tribune nord', caption: '', ko: 180, src: 'Photo prise par Emma, service communication', lic: 'interne', at: NOW - 90 * DAY },
+      { id: 'm-maillot', file: 'maillot-2026.webp', art: 'maillot', title: 'Maillot 2026', alt: 'Maillot vert Aurora à bande jaune, saison 2026', caption: '', ko: 95, src: 'Photo prise par Emma, service communication', lic: 'interne', at: NOW - 80 * DAY },
       { id: 'm-equipe', file: 'equipe.webp', art: 'equipe', title: 'L\'équipe', alt: 'Quatre joueurs Aurora alignés sur la pelouse', caption: '', ko: 210, src: 'Photo du club, autorisations signées par les joueurs', lic: 'interne', at: NOW - 60 * DAY },
       { id: 'm-plan', file: 'plan-acces.webp', art: 'plan', title: 'Plan d\'accès', alt: 'Plan d\'accès : le stade est entre l\'avenue du Stade et l\'arrêt de tramway', caption: '', ko: 60, src: 'Dessin du service communication', lic: 'interne', at: NOW - 60 * DAY },
     ],
     users: [
-      { id: 'ines', login: 'ines', name: 'Inès (communication)', mail: 'communication@aurora-sport.fr', role: 'editor', twofa: true }, { id: 'karim', login: 'karim', name: 'Karim (DSI)', mail: 'karim@aurora-sport.fr', role: 'administrator', twofa: true },
+      { id: 'emma', login: 'emma', name: 'Emma (communication)', mail: 'communication@aurora-sport.fr', role: 'editor', twofa: true }, { id: 'karim', login: 'karim', name: 'Karim (DSI)', mail: 'karim@aurora-sport.fr', role: 'administrator', twofa: true },
       { id: 'alternant', login: 'alternant', name: 'Toi (alternance)', mail: 'alternant@aurora-sport.fr', role: 'administrator', twofa: true }, { id: 'thomas', login: 'thomas', name: 'Thomas (commercial)', mail: 'thomas@aurora-sport.fr', role: 'subscriber', twofa: false },
     ],
     comments: [],
