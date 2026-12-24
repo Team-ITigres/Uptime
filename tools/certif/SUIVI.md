@@ -149,6 +149,8 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > `btssupport` ; agent « retouches de l'application ». `btssrvwin` : relancé à 18 h 25 mais aucun dossier à 19 h 02, à contrôler.
 > 24/12, 19 h 08 UTC : `btssupport` publié ; `btsauto`, `btsdepan` lancés ; `btssrvwin` a bien un dossier. Restent à lancer :
 > `btscloud`, `btsdurcir` ; `btsdetect` puis `btsreponse` ; agent « retouches de l'application ».
+> 24/12, 19 h 13 UTC : `btsvlan` publié ; `btscloud` lancé. Restent à lancer : `btsdurcir` ; `btsdetect` puis `btsreponse` ;
+> agent « retouches de l'application ».
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
@@ -157,7 +159,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
 Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btslinux - [x] btsusages - [x] btsparc
 - [x] btssupport - [x] btsprog - [x] btsweb - [x] btssql - [x] btsrgpd - [x] btsidentite - [x] btsveille
-Semestre 2 : - [x] btsdroits - [x] btsservices - [ ] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
+Semestre 2 : - [x] btsdroits - [x] btsservices - [x] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
 - [x] btsprojet - [ ] btsdeploy - [x] btsrisque
 Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] btsvpn - [ ] btswifi - [ ] btssrvlin
 - [ ] btssrvwin - [ ] btssuperv - [ ] btsha - [ ] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
@@ -183,3 +185,4 @@ Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] bt
 - `btsusages` (`3c7f74e`, 13 fichiers) : articles L. 2312-38, L. 1222-4 (code du travail), 323-1, 313-1 (code pénal), recommandations CNIL et ANSSI, libellés de Windows et de KeePassXC écrits de mémoire ; force des mots de passe et effets de campagne en modèles simplifiés ; pare-feu seulement introduit (à approfondir dans `btsparefeu`) ; mission 1 vue en partie à 420 px ; relecture « débutant » à faire.
 - `btssql` (`3a9a2ae`) : `pg_dump` simulé sans la numérotation automatique des `id` ; la page PHP affiche toujours « 14:00:00 » ; tableaux larges à faire défiler sur téléphone ; article 323-1 et délai CNIL de 72 h écrits de mémoire ; mission 8 jouée par `solve` seulement ; relecture « débutant » à faire.
 - `btssupport` (`cf1f5fd`, 17 fichiers, 685 Ko) : missions 1 et 3 seules jouées à la main, mission 4 jamais regardée ; deux quiz (c2, c8) non vus au test ; une colonne de la liste des tickets déplacée après les passes ; ingénierie sociale réexpliquée en c6 (à rapprocher de `btsusages`) ; téléphone intégré à la console (absent du vrai GLPI) ; recommandations CNIL de c5 de mémoire ; relecture « débutant » à faire.
+- `btsvlan` (`0101823`, 12 fichiers) : 537 min annoncées ; port LACP sans partenaire affiché `(I)` (certains Catalyst affichent `(s)`) ; `reload in 10` cité mais non simulé ; sorties IOS XE 17.12 non comparées à un vrai switch ; article 1231-1 du Code civil et guide ANSSI de mémoire ; chapitres 1, 2, 10 non rejoués après les dernières retouches ; relecture « débutant » à faire.
