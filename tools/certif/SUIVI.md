@@ -214,6 +214,19 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > L'erreur JavaScript de `kit/vgames.js` (jeu `pick`), vue par deux agents (`btsdepan`, `btsdurcir`), venait d'un clic sur « Manche
 > suivante » après la dernière manche (bouton masqué, cliqué par leur script) : garde ajoutée dans `rounds` (`kit/games.js`).
 > `sh tools/level.sh ospf` échoue dans le dépôt (`courses/ospf/console.js` absent) : état antérieur, non lié, à regarder.
+> 24/12, 23 h 10 UTC : la conversation principale (orchestrateur d'origine) reprend la clôture, à la demande de Matteo. La tâche
+> horaire ne garde que `btsreponse` (accept, cocher, pousser). Lancés à 23 h 05 par la conversation principale :
+> (1) relecture année 2 A : `btsconcevoir`, `btsroutage`, `btsparefeu`, `btsvpn`, `btswifi`, `btssrvlin`, `btssrvwin`, `btssuperv` ;
+> (2) relecture année 2 B : `btsha`, `btsqos`, `btsauto`, `btscloud`, `btsdepan`, `btsdurcir`, `btsdetect` ;
+> (3) harmonisation des personnages : canon dans `tools/bts/UNIVERS.md`, appliqué aux 23 cours de première année, plus la
+> console Audience de `btsweb` (13 et 25 mois) ;
+> (4) socle des modules d'épreuve (`app/bts-mod.js`, routes `#bts-e5`, `#bts-e6`, `#bts-e7`, `#bts-labo`, contrat
+> `tools/bts/MODULES.md`) et module labo complet.
+> Au retour de (1), (2), (3) : `bash tools/certif/accept.sh <id> "<id> : <relecture année 2 | harmonisation de l'univers>"` sur
+> chaque cours modifié (`git status --short courses/`). Au retour de (4) : relire le diff, rejouer les routes, commiter `app/`,
+> `bts/`, `index.html`, `tools/bts/MODULES.md` ; puis lancer trois agents E5, E6, E7 (un par module, selon `MODULES.md` et le
+> plan (d)). Ensuite : relecture de `btsreponse`, harmonisation de l'année 2 d'après `UNIVERS.md`, puis clôture (README :
+> la ligne BTS n'existe pas en tant que telle, écrire l'état dans le suivi ; passer à ENARSI).
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
