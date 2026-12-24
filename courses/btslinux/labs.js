@@ -6,7 +6,7 @@ const HOME = '/home/alternant', T = HOME + '/tickets', PWL = 'Velo-Bleu-42', PWS
 const txt = (L, n, p) => (A.file(L, n, p) || '').trim();
 const isDir = (L, n, p) => { const x = A.node(L, n, p); return !!x && x.t === 'd'; };
 const at = (L, p) => A.exists(L, 'labo', p);
-const day = d => Date.UTC(2026, 11, d, 8, 47, 12); // 9 h 47 à Paris
+const day = d => Date.UTC(2026, 10, d + 2, 8, 47, 12); // 9 h 47 à Paris
 // rappel des commandes déjà vues, pour les missions où l'on enchaîne beaucoup de gestes
 const tools = L2 => `<p><b>Ta boîte à outils</b></p><ul>${L2.map(([c, d]) => `<li><code>${c}</code> : ${d}</li>`).join('')}</ul>`;
 const reset = '<p class="blx-safe"><b>Tu ne peux rien casser.</b> Le bouton « Réinitialiser », en haut, remet la machine à neuf autant de fois que tu veux.</p>';
@@ -72,10 +72,10 @@ G.LABS = [
   hints: ['Regarde d\'abord à quoi ressemble le journal : <code>head</code> montre le début, <code>tail</code> la fin. Puis crée le dossier avec <code>mkdir ~/rapport</code>.', '<code>grep ERREUR fichier</code> garde les lignes qui contiennent ERREUR. Pour envoyer le résultat dans un fichier au lieu de l\'écran, ajoute <code>&gt; ~/rapport/erreurs.txt</code> à la fin.', 'Une fois <code>erreurs.txt</code> créé, travaille dessus : <code>wc -l</code> compte ses lignes, <code>head -n 1</code> garde la première. Redirige chaque résultat avec <code>&gt;</code>.', 'Pour la phrase : <code>nano ~/rapport/reponse.txt</code>, ou en une ligne <code>echo "Depuis vendredi…" &gt; ~/rapport/reponse.txt</code> : <code>echo</code> écrit le texte, <code>&gt;</code> le range dans le fichier. L\'heure est au début de la première erreur.'],
   solution: { labo: `head /var/log/aurora/impressions.log\ntail -n 5 /var/log/aurora/impressions.log\nmkdir ~/rapport\ngrep ERREUR /var/log/aurora/impressions.log > ~/rapport/erreurs.txt\ncat ~/rapport/erreurs.txt\nwc -l ~/rapport/erreurs.txt\ngrep -c ERREUR /var/log/aurora/impressions.log > ~/rapport/nombre.txt\nhead -n 1 ~/rapport/erreurs.txt > ~/rapport/premiere.txt\necho "Bonjour Léa, du papier est coincé dans le bac 2 de l'imprimante depuis vendredi ${KO[0].slice(11, 16)}." > ~/rapport/reponse.txt\ncat ~/rapport/reponse.txt` } },
 // ======================================================================= 4
-{ id: 'btslinux-4', n: 4, t0: day(8), title: 'Inès arrive, Bruno est parti', level: 'Intermédiaire', mins: 18, tag: 'Comptes et groupes',
+{ id: 'btslinux-4', n: 4, t0: day(8), title: 'Un compte pour Inès, Bruno est parti', level: 'Intermédiaire', mins: 18, tag: 'Comptes et groupes',
   routers: { labo: {} },
   brief: `<p>Demande de Karim, le DSI, validée par écrit :</p>
-  <ul><li><b>Inès Morel</b> commence à l'accueil. Elle a besoin d'un compte <code>ines</code> sur labo, avec un mot de passe provisoire de ton choix.</li><li>L'accueil devient un <b>groupe</b> : <code>accueil</code>. Inès et <b>Hugo</b> en font partie. Hugo reste dans le groupe <code>support</code>.</li><li><b>Bruno</b> a fini son stage vendredi. Son compte ne doit plus servir, mais ses fichiers doivent rester : Hugo n'a pas fini de les trier.</li><li>Personne ne demande que l'accueil soit administrateur.</li></ul>
+  <ul><li><b>Inès Morel</b>, à l'accueil, va travailler sur labo. Elle a besoin d'un compte <code>ines</code> sur labo, avec un mot de passe provisoire de ton choix.</li><li>L'accueil devient un <b>groupe</b> : <code>accueil</code>. Inès et <b>Hugo</b> en font partie. Hugo reste dans le groupe <code>support</code>.</li><li><b>Bruno</b> a fini son stage vendredi. Son compte ne doit plus servir, mais ses fichiers doivent rester : Hugo n'a pas fini de les trier.</li><li>Personne ne demande que l'accueil soit administrateur.</li></ul>
   ${tools([['groupadd', 'créer un groupe'], ['adduser', 'créer un compte'], ['usermod', 'modifier un compte : ses groupes, son verrou'], ['id', 'vérifier']])}
   ${pwNote(PWL, 'labo')}`,
   objectives: [
