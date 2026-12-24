@@ -253,6 +253,12 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > fausserait le chapitre 5, la mission 4 et les heures des sauvegardes : garder mars ou réécrire ; (b) IRIS et Proxmox reproduits
 > de mémoire ; (c) RGPD 33 et 34, Code pénal 323-1 non revérifiés sur Légifrance ; (d) mission 7 : comptes rendus jugés par
 > longueur et mots-clés ; (e) missions contrôlées par leur solution, pas jouées à la main.
+> 24/12, 23 h 40 UTC : harmonisation de la première année rendue et republiée (20 cours modifiés, canon : `tools/bts/UNIVERS.md`,
+> `70ddd18` ; console Audience de `btsweb` alignée sur cnil.fr). Les 39 cours sont `ready` (`btsreponse` avait été repassé en
+> `soon` par une publication concurrente d'`accept.sh` : corrigé, `209a6fb`. **Un seul orchestrateur doit lancer `accept.sh` à la
+> fois.**) Lancés : harmonisation de 15 cours de deuxième année d'après le canon ; relecture et harmonisation de `btsreponse`.
+> Au retour : `accept.sh` sur chaque cours modifié, commiter `tools/bts/UNIVERS.md`. Restes de l'harmonisation : adresses IP
+> divergentes entre cours (recensées, non réécrites) ; `itam` et `intune` (parcours infra) placent Inès Morel à la communication.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
