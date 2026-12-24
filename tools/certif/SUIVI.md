@@ -177,6 +177,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > Légifrance 403 (L. 12-10-1, peines des art. 313-1, 312-1, 226-15, 226-17 du code pénal, art. 1379 et 1231-1 du Code civil non
 > contrôlés) ; `btsrisque` c2 : chiffres 48 % et 8 % non confirmés ; `btssauve` : recommandation ANSSI n° 12 non contrôlée ;
 > NIS 2 : pas de promulgation trouvée au 24/12 ; écrans corrigés non revus, sombre non vu.
+> 24/12, 19 h 55 UTC : `btsqos` publié.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
@@ -188,7 +189,7 @@ Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btsli
 Semestre 2 : - [x] btsdroits - [x] btsservices - [x] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
 - [x] btsprojet - [x] btsdeploy - [x] btsrisque
 Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [ ] btsvpn - [ ] btswifi - [x] btssrvlin
-- [x] btssrvwin - [ ] btssuperv - [ ] btsha - [ ] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
+- [x] btssrvwin - [ ] btssuperv - [ ] btsha - [x] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
 - [ ] btsdetect - [ ] btsreponse
 
 ### Points incertains par cours publié (pour la relecture et le compte rendu à Matteo)
@@ -218,3 +219,4 @@ Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [ ] bt
 - `btsparefeu` (10 fichiers) : pfSense CE 2.9.2 non confirmé (2.9.0 et 2.9.1 seuls vérifiés ; Netgate annonce une édition unique depuis la 26.10) ; libellés français de l'interface non comparés à un vrai pfSense ; données à conserver pour un Wi-Fi public (CPCE, L. 34-1) présentées comme à faire préciser ; `sudo nano` contourné par `sudo cp` ; 543 min annoncées ; NAT et première correspondance réexpliqués (à rapprocher de `btsroutage`) ; 4 chapitres non vus en sombre ; relecture « débutant » à faire.
 - `btssrvwin` (15 fichiers, 683 Ko) : libellés français de `repadmin`, `dcdiag`, `gpresult` et des erreurs de modules non comparés à un vrai serveur ; `Restore-GPO` sans confirmation déduit, non vérifié ; numéros KB inventés (dit dans le cours) ; Windows PowerShell 5.1 en français ici, messages anglais de PowerShell 7 dans `btsscript` : à harmoniser ; sauvegardes des missions 694 Ko ; consoles des missions 1, 3, 6 non regardées ; relecture « débutant » à faire.
 - `btsdeploy` (7 fichiers) : option de l'agent FOG `CA=` gardée alors que la documentation se contredit (`CAFINGERPRINT=`) ; règle Microsoft sur la recopie d'images résumée ; libellés FOG en français et durées de copie simplifiés ; 490 min annoncées ; missions 1, 5, 6 et l'essentiel de la 8 validées par `solve` ; relecture « débutant » à faire.
+- `btsqos` (7 fichiers) : confiance DSCP par défaut du Catalyst 9200 tirée d'une présentation Cisco Live et de forums ; rechargement de `tos` par `allow_reload=yes` dans Asterisk 22 non essayé ; localisation des appels d'urgence multi-sites et information avant enregistrement d'un appel (CNIL) non vérifiées ; bonne réponse la plus longue dans 11 quiz sur 23 ; aucune scène `explore` ; mission 6 non vue à l'écran ; délais, pertes et MOS en modèle simplifié ; relecture « débutant » à faire.
