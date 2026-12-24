@@ -194,6 +194,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > et `tools/reload-browser.js` : au retour, relire le diff puis commiter). Reste à lancer : `btsreponse` (après `btsdetect`, il copie l'IDS).
 > Un cours découpé en fichiers de parties échoue à `sh tools/level.sh <id>` dans le dépôt (erreur de chargement, `catalog.js` ne liste
 > que les 7 fichiers standard) tant que la liste `files` n'est pas passée à `accept.sh` : ce n'est pas un signe de cours incomplet.
+> 24/12, 22 h 30 UTC : `btssuperv` publié (`1ae2dd9`).
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
@@ -205,10 +206,11 @@ Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btsli
 Semestre 2 : - [x] btsdroits - [x] btsservices - [x] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
 - [x] btsprojet - [x] btsdeploy - [x] btsrisque
 Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [x] btsvpn - [x] btswifi - [x] btssrvlin
-- [x] btssrvwin - [ ] btssuperv - [ ] btsha - [x] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
+- [x] btssrvwin - [x] btssuperv - [ ] btsha - [x] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
 - [ ] btsdetect - [ ] btsreponse
 
 ### Points incertains par cours publié (pour la relecture et le compte rendu à Matteo)
+- `btssuperv` (`1ae2dd9`, 17 fichiers, 716 Ko) : libellés Centreon et textes d'aide IOS non comparés à de vrais équipements ; délibération CNIL 2021-122 non revérifiée en ligne ; deux blocs de code (c7, c8) dépassent de 2 à 10 px et défilent ; sauvegardes des missions 1 286 Ko ; après les dernières retouches, seuls les chapitres touchés ont été rejoués, en clair ; relecture « débutant » à faire.
 - `btswifi` (`1c713d0`, 7 fichiers, 430 Ko) : agent interrompu par la limite d'usage après la fin de l'écriture ; rapport final non reçu, points incertains inconnus : à relire en entier (version FreeRADIUS), finition sombre et 390 px non garantie ; relecture « débutant » à faire.
 - `btsvpn` (`a2c815d`, 23 fichiers, 827 Ko) : libellés français de pfSense et de l'application WireGuard écrits de mémoire ; PDF de l'ANSSI non ouverts ; L. 1222-4 du code du travail, article 32 du RGPD, RFC 8247, fin de 3DES au NIST de mémoire ; 323-1 du code pénal et durée CNIL de six mois à un an recoupés par recherche web seulement ; c8 reprend l'interface pfSense de `btsparefeu` lue avant sa publication (à rapprocher) ; 667 min annoncées ; missions 1 à 7 rejouées par le moteur seulement ; relecture « débutant » à faire.
 - `btsveille` (`949f5cf`) : articles L1221-6, L1132-1 (code du travail) et L122-5 (CPI) contrôlés sur des sources secondaires, pas sur Légifrance ; délai d'un mois pour l'effacement écrit de mémoire ; conservation de deux ans d'un CV vue dans des extraits de la CNIL ; reprise après rechargement non testée ; durée annoncée 479 min ; relecture « débutant » à faire quand les cours précédents existent.
