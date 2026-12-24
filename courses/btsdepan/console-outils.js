@@ -73,7 +73,7 @@ ACT.crenv = (V, x) => { const r = L0(V, x); return UI.save(V, 'cr:' + x, 'cr.env
 
 // ===================================================================== statistiques : compter les incidents, mesurer les arrêts
 UI.page('stats', { url: () => 'stat.php', see: () => 'stats', v: V => {
-  const L = V.L, h = L.T.hist, m = M.mesures(h); if (!h.length) return page(head('Statistiques', 'chart'), banner('info', 'Pas encore d\'historique dans cette mission.')); let c = 0; const mx = m.by[0][1].min, heures = 23 * 6 * 10, ob = 99.5;
+  const L = V.L, h = L.T.hist, m = M.mesures(h); if (!h.length) return page(head('Statistiques', 'chart'), banner('info', 'Pas encore d\'historique dans cette mission.')); let c = 0; const mx = m.by[0][1].min, heures = 27 * 6 * 10, ob = 99.5;
   const par = m.by.map(([t, x]) => { c += x.min; return `<div><span>${esc(t)}</span><span class="bdpc-pbar"><i style="width:${Math.max(3, 100 * x.min / mx).toFixed(0)}%"></i></span><b>${M.duree(x.min)}</b><small>${x.n} fois, ${num(100 * c / m.tot)} % cumulés</small></div>`; }).join(''), dv = M.dispo(m.tot, heures);
   return page(head('Statistiques', 'chart', '', 'Incidents de la billetterie, du 1er octobre 2027 à aujourd\'hui, pendant les heures d\'ouverture'),
     `<div class="bdpc-tiles bdpc-kpi bdpc-k4"><div class="bdpc-tile">${ic('headset')}<b>${m.n}</b><span>incidents</span></div><div class="bdpc-tile">${ic('clock')}<b>${M.duree(m.tot)}</b><span>d'arrêt en tout</span></div><div class="bdpc-tile">${ic('hist')}<b>${M.duree(m.mttr)}</b><span>pour rétablir, en moyenne (MTTR)</span></div><div class="bdpc-tile ${dv < ob ? 'warn' : ''}">${ic('radar')}<b>${num(dv, 2)}&nbsp;%</b><span>de disponibilité, objectif ${num(ob, 1)} %</span></div></div>`,

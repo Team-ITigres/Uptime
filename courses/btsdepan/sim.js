@@ -19,18 +19,18 @@ const fakeB64 = (seed, n) => { let h = hash(seed), o = ''; for (let i = 0; i < n
 const hex = (seed, n) => { let h = hash(seed), o = ''; for (let i = 0; i < n; i++) { h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; o += (h % 16).toString(16); } return o; };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const TZ = 3600e3; // Europe/Paris en hiver (CET, UTC+1)
+const TZ = 7200e3; // Europe/Paris en été (CEST, UTC+2), depuis le 26 mars 2028
 const loc = t => new Date(t + TZ);
 const p2 = n => String(n).padStart(2, '0');
 const fmt = {
-  date: t => { const d = loc(t); return `${DAY[d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${lpad(d.getUTCDate(), 2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())} CET ${d.getUTCFullYear()}` },
+  date: t => { const d = loc(t); return `${DAY[d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${lpad(d.getUTCDate(), 2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())} CEST ${d.getUTCFullYear()}` },
   iso: t => { const d = loc(t); return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}` },
   isot: t => { const d = loc(t); return `${fmt.iso(t)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}` },
   hm: t => { const d = loc(t); return `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}` },
   hms: t => { const d = loc(t); return `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}` },
   jr: t => { const d = loc(t); return `${MON[d.getUTCMonth()]} ${p2(d.getUTCDate())} ${fmt.hms(t)}` },
   ls: (t, now) => { const d = loc(t); return `${MON[d.getUTCMonth()]} ${lpad(d.getUTCDate(), 2)} ${now - t > 182 * 864e5 || t > now + 3600e3 ? ' ' + d.getUTCFullYear() : fmt.hm(t)}` },
-  sys: t => { const d = loc(t); return `${DAY[d.getUTCDay()]} ${fmt.iso(t)} ${fmt.hms(t)} CET` },
+  sys: t => { const d = loc(t); return `${DAY[d.getUTCDay()]} ${fmt.iso(t)} ${fmt.hms(t)} CEST` },
   ago: ms => { const s = Math.max(0, Math.round(ms / 1000)); if (s < 60) return `${s}s ago`; const m = Math.floor(s / 60); if (m < 60) return `${m}min ${s % 60}s ago`; const h = Math.floor(m / 60); if (h < 24) return `${h}h ${m % 60}min ago`; const d = Math.floor(h / 24); return `${d} day${d > 1 ? 's' : ''} ${h % 24}h ago`; },
   hsize: (b, si) => { const u = ['', 'K', 'M', 'G', 'T']; let i = 0, v = b; while (v >= 1024 && i < 4) { v /= 1024; i++; } if (!i) return String(Math.round(v)); return (v < 10 ? (Math.ceil(v * 10) / 10).toFixed(1) : String(Math.ceil(v))) + u[i]; },
 };
@@ -108,7 +108,7 @@ function traverse(H, user, path) {
 X.perm = { can, traverse, permFor };
 
 // ===================================================================== horloge du lab
-const T0 = Date.UTC(2028, 2, 6, 7, 47, 12); // lundi 6 mars 2028, 08:47 CET
+const T0 = Date.UTC(2028, 3, 3, 6, 47, 12); // lundi 3 avril 2028, 08:47 CEST
 X.T0 = T0;
 
 // ===================================================================== shell : lexer
@@ -790,7 +790,7 @@ C.seq = (c, a) => { const n = a.map(Number); const [s, st, e] = n.length === 1 ?
 C.diff = (c, args) => { const o = opts(args); const [a, b] = o.args; const A = readFile(c, a), Bf = readFile(c, b); if (A.err) { c.err(`diff: ${a}: ${A.err}\n`); return 2; } if (Bf.err) { c.err(`diff: ${b}: ${Bf.err}\n`); return 2; } if (A.c === Bf.c) return 0;
   const x = lines(A.c), y = lines(Bf.c); const dp = Array.from({ length: x.length + 1 }, () => new Array(y.length + 1).fill(0)); for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) dp[i][j] = x[i] === y[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
   const ops = []; let i = 0, j = 0; while (i < x.length || j < y.length) { if (i < x.length && j < y.length && x[i] === y[j]) { ops.push([' ', x[i]]); i++; j++; } else if (j < y.length && (i >= x.length || dp[i][j + 1] >= dp[i + 1][j])) { ops.push(['+', y[j]]); j++; } else { ops.push(['-', x[i]]); i++; } }
-  if (o.f.has('u')) { c.out(`--- ${a}\t${fmt.isot(A.n.mt)}.000000000 +0100\n+++ ${b}\t${fmt.isot(Bf.n.mt)}.000000000 +0100\n@@ -1,${x.length} +1,${y.length} @@\n` + ops.map(([k, l]) => k + l).join('\n') + '\n'); return 1; }
+  if (o.f.has('u')) { c.out(`--- ${a}\t${fmt.isot(A.n.mt)}.000000000 +0200\n+++ ${b}\t${fmt.isot(Bf.n.mt)}.000000000 +0200\n@@ -1,${x.length} +1,${y.length} @@\n` + ops.map(([k, l]) => k + l).join('\n') + '\n'); return 1; }
   // format normal : blocs « 2c2 », « 3d2 », « 4a5,6 »
   let n1 = 0, n2 = 0, q = 0; const rg = (a, b) => a === b ? String(a) : `${a},${b}`;
   while (q < ops.length) { if (ops[q][0] === ' ') { n1++; n2++; q++; continue; } const del = [], add = []; while (q < ops.length && ops[q][0] !== ' ') { (ops[q][0] === '-' ? del : add).push(ops[q][1]); q++; }

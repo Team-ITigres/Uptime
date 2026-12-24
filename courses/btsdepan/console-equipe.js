@@ -1,4 +1,4 @@
-/* Uptime · Dépanner (BTS SIO SISR) — console d'assistance, partie 5 : interroger les personnes, et le calendrier de mars 2028
+/* Uptime · Dépanner (BTS SIO SISR) — console d'assistance, partie 5 : interroger les personnes, et le calendrier d'avril 2028
    (changements, maintenances, matchs). « Qu'est-ce qui a changé ? » trouve souvent sa réponse ici. */
 (function (G) {
 'use strict';
@@ -15,14 +15,14 @@ UI.page('ask', { url: () => 'plugin.php?telephone=210', see: () => 'ask', v: V =
 } });
 ACT.askp = (V, x) => { V.ui.q.askp = x; V.paint(); }; ACT.ask = (V, x) => { const T = V.L.T; T.dit = T.dit || []; if (!T.dit.includes(+x)) T.dit.push(+x); V.L.now += 30e3; V.paint(); V.ctx.changed && V.ctx.changed(); };
 
-// ===================================================================== calendrier : mars 2028, du lundi au dimanche
-const COMMUN = [[4, 'match', 'Match, 17 h'], [18, 'match', 'Match, 17 h'], [25, 'match', 'Match, 20 h'], [31, 'fin', 'Clôture mensuelle de la comptabilité']];
+// ===================================================================== calendrier : avril 2028, du lundi au dimanche
+const COMMUN = [[1, 'match', 'Match, 17 h'], [15, 'match', 'Match, 17 h'], [22, 'match', 'Match, 20 h'], [28, 'fin', 'Clôture mensuelle de la comptabilité']];
 const KT = { match: ['Match', 'warn'], maint: ['Maintenance', 'info'], chg: ['Changement', 'ok'], fin: ['Échéance', ''] };
 UI.page('cal', { url: () => 'planning.php', see: () => 'cal', v: V => {
-  const L = V.L, E = [...COMMUN, ...(L.T.cal || [])], j0 = 1, dec = 2, auj = X._.loc(L.now).getUTCDate(), sel = +(V.ui.q.jour || auj), de = d => E.filter(e => e[0] === d), cases = []; for (let k = 0; k < dec; k++) cases.push('<span class="vide"></span>');
-  for (let d = j0; d <= 31; d++) { const l = de(d); cases.push(`<button type="button" data-a="jour" data-x="${d}" class="${d === auj ? 'auj' : ''} ${d === sel ? 'on' : ''}" aria-pressed="${d === sel}" aria-label="${d} mars, ${l.length} événement${l.length > 1 ? 's' : ''}"><b>${d}</b>${l.map(e => `<i class="${e[1]}"></i>`).join('')}</button>`); }
-  const l = de(sel); return page(head('Calendrier', 'clock', '', 'Mars 2028'), `<div class="bdpc-calw"><div class="bdpc-cal"><div class="bdpc-calh">${['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'].map(x => `<span>${x}</span>`).join('')}</div><div class="bdpc-calg">${cases.join('')}</div><p class="bdpc-leg">${Object.entries(KT).map(([k, t]) => `<span><i class="${k}"></i>${t[0]}</span>`).join('')}</p></div><section class="bdpc-box"><h3>${ic('list', 'sm')}${sel} mars 2028</h3>${l.length ? `<ul class="bdpc-ul">${l.map(e => `<li>${badge(...KT[e[1]])}<span>${esc(e[2])}</span></li>`).join('')}</ul>` : '<p class="bdpc-mut">Rien de noté ce jour-là.</p>'}</section></div>`,
-    box('Tous les changements notés ce mois-ci', 'chg', rows(['Jour', 'Événement'], E.filter(e => e[1] === 'chg' || e[1] === 'maint').sort((a, b) => a[0] - b[0]).map(e => [`${e[0]} mars`, esc(e[2])]))));
+  const L = V.L, E = [...COMMUN, ...(L.T.cal || [])], j0 = 1, dec = 5, auj = X._.loc(L.now).getUTCDate(), sel = +(V.ui.q.jour || auj), de = d => E.filter(e => e[0] === d), cases = []; for (let k = 0; k < dec; k++) cases.push('<span class="vide"></span>');
+  for (let d = j0; d <= 30; d++) { const l = de(d); cases.push(`<button type="button" data-a="jour" data-x="${d}" class="${d === auj ? 'auj' : ''} ${d === sel ? 'on' : ''}" aria-pressed="${d === sel}" aria-label="${d} avril, ${l.length} événement${l.length > 1 ? 's' : ''}"><b>${d}</b>${l.map(e => `<i class="${e[1]}"></i>`).join('')}</button>`); }
+  const l = de(sel); return page(head('Calendrier', 'clock', '', 'Avril 2028'), `<div class="bdpc-calw"><div class="bdpc-cal"><div class="bdpc-calh">${['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'].map(x => `<span>${x}</span>`).join('')}</div><div class="bdpc-calg">${cases.join('')}</div><p class="bdpc-leg">${Object.entries(KT).map(([k, t]) => `<span><i class="${k}"></i>${t[0]}</span>`).join('')}</p></div><section class="bdpc-box"><h3>${ic('list', 'sm')}${sel} avril 2028</h3>${l.length ? `<ul class="bdpc-ul">${l.map(e => `<li>${badge(...KT[e[1]])}<span>${esc(e[2])}</span></li>`).join('')}</ul>` : '<p class="bdpc-mut">Rien de noté ce jour-là.</p>'}</section></div>`,
+    box('Tous les changements notés ce mois-ci', 'chg', rows(['Jour', 'Événement'], E.filter(e => e[1] === 'chg' || e[1] === 'maint').sort((a, b) => a[0] - b[0]).map(e => [`${e[0]} avril`, esc(e[2])]))));
 } });
 ACT.jour = (V, x) => { V.ui.q.jour = x; V.paint(); };
 })(typeof window !== 'undefined' ? window : globalThis);

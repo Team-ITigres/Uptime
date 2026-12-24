@@ -55,8 +55,8 @@ function mkDev(name) {
   const hw = HW[name], d = { name, kind: hw.kind, model: hw.model, mac: hw.mac, host: hw.kind === 'sw' ? 'Switch' : 'Router', ifs: {}, log: [], start: null, acl: {}, routes: [], nat: null, vlans: hw.kind === 'sw' ? { 1: 'default' } : null, dgw: null };
   for (const p of hw.ports) d.ifs[p] = mkPort(hw.kind === 'sw'); if (hw.kind === 'sw') d.ifs.Vl1 = Object.assign(mkPort(false), { svi: true }); return d;
 }
-// ===================================================================== journal des équipements : « Mar  6 08:47:12.137 CET: %… »
-function stamp(L, t) { const d = loc(t || L.now); const sec = Math.floor(d.getTime() / 1000); L.N.ms = L.N.sec === sec && L.N.ms < 960 ? L.N.ms + 11 + sec % 23 : 100 + hash('ms' + sec) % 300; L.N.sec = sec; return `${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}.${String(L.N.ms).padStart(3, '0')} CET: `; }
+// ===================================================================== journal des équipements : « Apr  3 08:47:12.137 CEST: %… »
+function stamp(L, t) { const d = loc(t || L.now); const sec = Math.floor(d.getTime() / 1000); L.N.ms = L.N.sec === sec && L.N.ms < 960 ? L.N.ms + 11 + sec % 23 : 100 + hash('ms' + sec) % 300; L.N.sec = sec; return `${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}.${String(L.N.ms).padStart(3, '0')} CEST: `; }
 function emit(L, dn, line, t) { const d = L.N.D[dn], s = stamp(L, t) + line; d.log.push(s); if (d.log.length > 160) d.log.splice(0, 40); if (!L.N.quiet && L.R[dn]) L.R[dn].out.push(s); }
 
 // ===================================================================== couche 1 : câbles et ports
