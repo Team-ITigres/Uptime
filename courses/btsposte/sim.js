@@ -79,7 +79,7 @@ const B = X.BOARDS = {
   'b760-d5': { n: 'Carte mère B760, micro-ATX', sock: 'LGA1700', ddr: 'DDR5', ram: ['A1', 'A2', 'B1', 'B2'], max: 192, sp: [['Support du processeur', 'LGA1700'], ['Mémoire', '4 emplacements DDR5, 192 Go au plus'], ['Stockage', '2 × M.2 NVMe, 4 × SATA'], ['Carte d\'extension', '1 × PCI Express x16'], ['Sorties d\'écran', '1 HDMI, 1 DisplayPort (si le processeur a une partie graphique)'], ['Format', 'micro-ATX']] },
   'h110-d4': { n: 'Carte mère H110, micro-ATX', sock: 'LGA1151', ddr: 'DDR4', ram: ['A2', 'B2'], max: 32, sp: [['Support du processeur', 'LGA1151'], ['Mémoire', '2 emplacements DDR4, 32 Go au plus'], ['Stockage', '4 × SATA'], ['Carte d\'extension', '1 × PCI Express x16'], ['Format', 'micro-ATX']] },
   'lap': { n: 'Carte mère de portable', sock: 'soudé', ddr: 'LP', ram: ['A1'], max: 16, sp: [['Processeur', 'soudé'], ['Mémoire', 'soudée'], ['Stockage', '1 × M.2 NVMe']] },
-  'srv-d5': { n: 'Carte mère de serveur, 1 processeur', sock: 'LGA1700', ddr: 'DDR5E', ram: ['A1', 'A2', 'B1', 'B2'], max: 128, sp: [['Support du processeur', 'LGA1700'], ['Mémoire', '4 emplacements DDR5 ECC, 128 Go au plus'], ['Réseau', '2 × 1 Gbit/s, plus un port d\'administration'], ['Affichage', 'simple, intégré à la carte']] },
+  'srv-d5': { n: 'Carte mère de serveur, 1 processeur', sock: 'LGA1700', ddr: 'DDR5E', ram: ['A1', 'A2', 'B1', 'B2'], max: 128, sp: [['Support du processeur', 'LGA1700'], ['Mémoire', '4 emplacements DDR5 ECC, 128 Go au plus'], ['Réseau', '2 × 1 Gbit/s, plus une prise réservée aux réglages à distance'], ['Affichage', 'simple, intégré à la carte']] },
 };
 // une phrase par ligne de fiche technique : l'apprenant clique sur le « ? » de la ligne
 X.GLOSS = {
@@ -96,7 +96,7 @@ X.GLOSS = {
   'Génération': 'DDR4 et DDR5 ne sont pas interchangeables : l\'encoche n\'est pas au même endroit.',
   'Correction d\'erreurs': 'ECC : la mémoire repère et corrige seule une petite erreur. On la trouve dans les serveurs.',
   'Vitesse': 'Le nombre de millions de transferts par seconde (MT/s).',
-  'Format': 'La taille physique de la pièce : DIMM pour un PC de bureau, SO-DIMM (plus court) pour un portable.',
+  'Format': 'La taille physique de la pièce : DIMM pour un PC de bureau, SO-DIMM (plus court) pour un portable. Pour une carte mère, micro-ATX désigne une taille moyenne.',
   'Technologie': 'Un disque dur a des plateaux qui tournent. Un SSD n\'a que des puces : plus rapide, silencieux, et il supporte mieux les chocs.',
   'Connexion': 'La prise utilisée. M.2 NVMe se visse sur la carte mère ; SATA passe par deux câbles.',
   'Lecture': 'Le débit maximal quand on lit un gros fichier, en mégaoctets par seconde.',
@@ -270,7 +270,7 @@ X.carnetOk = (L, k) => { const v = parse(L.carnet[k]), c = X.CARNET[k]; return v
 
 // ===================================================================== actions
 const A = {};
-const work = (L, id) => { const m = Q.m(L, id); if (m.on) err('Le PC est allumé.', 'Éteins-le d\'abord avec le bouton Marche. On ne touche jamais une pièce interne sous tension.'); if (m.ext.mains) err('Le cordon secteur est encore branché.', 'Même éteinte, la carte mère reste alimentée. Débranche le cordon à l\'arrière.'); if (!m.open) err('Le capot est fermé.', 'Ouvre le capot pour atteindre les pièces.'); if (!L.strap) err('Tu n\'es pas relié à la masse.', 'Mets le bracelet antistatique : une décharge que tu ne sens même pas peut abîmer une puce.'); return m; };
+const work = (L, id) => { const m = Q.m(L, id); if (m.on) err('Le PC est allumé.', 'Éteins-le d\'abord avec le bouton Marche. On ne touche jamais une pièce interne sous tension.'); if (m.ext.mains) err('Le cordon secteur est encore branché.', 'Même éteinte, la carte mère reste alimentée. Débranche le cordon à l\'arrière.'); if (!m.open) err('Le capot est fermé.', 'Ouvre le capot pour atteindre les pièces.'); if (!L.strap) err('Tu n\'es pas relié au métal du châssis.', 'Mets le bracelet antistatique : une décharge que tu ne sens même pas peut abîmer une puce.'); return m; };
 const reach = (L, id, slot) => { const m = Q.m(L, id); if (m.kind === 'serveur') { if (HOT.includes(slot)) return m; err('Cette pièce est au cœur du serveur.', 'Le serveur est en service : on ne l\'ouvre pas aujourd\'hui. Seuls les tiroirs et les alimentations se changent à chaud.'); } return work(L, id); };
 const put = (p, o) => { p.m = o.m || ''; p.s = o.s || ''; p.box = o.box || ''; };
 A.strap = L => { L.strap = !L.strap; };

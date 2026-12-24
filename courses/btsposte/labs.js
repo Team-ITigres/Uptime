@@ -90,7 +90,7 @@ G.LABS = [
     'Dans <b>Gestionnaire des tâches</b> › <b>Performance</b>, clique sur Mémoire puis sur Disque 0. Deux valeurs collées près de 100 % : ce sont les deux pièces à changer. Mémoire affiche aussi « Emplacements utilisés ».',
     'Avant de toucher quoi que ce soit : éteindre, débrancher le cordon, ouvrir le capot, mettre le bracelet. La bande au-dessus du dessin coche chaque étape.',
     'La carte mère est en <b>DDR4</b> : la barrette DDR5 du stock n\'entrera pas. Pour ranger le disque dur au bon endroit, choisis « l\'armoire fermée » dans la liste <b>avant</b> de cliquer sur Retirer.',
-    'Clique sur l\'emplacement <b>B2</b> et choisis « Barrette 8 Go DDR4-3200 ». Clique sur <b>M.2 n° 1</b> et choisis le SSD marqué « Copie du disque de PC-COM07 ». Clique sur <b>Baie 1</b>, rangement « l\'armoire fermée », Retirer. Referme, rebranche, rallume. Dans la fiche : 16, 512, SSD NVMe.',
+    'Clique sur l\'emplacement <b>B2</b> et choisis « Barrette 8 Go DDR4-3200 » (3200 indique sa vitesse). Clique sur <b>M.2 n° 1</b> et choisis le SSD marqué « Copie du disque de PC-COM07 ». Clique sur <b>Baie 1</b>, rangement « l\'armoire fermée », Retirer. Referme, rebranche, rallume. Dans la fiche : 16, 512, SSD NVMe.',
   ],
   solutionSteps: ['Regarder <b>Gestionnaire des tâches</b> › Performance : mémoire et disque saturés.', 'Éteindre, débrancher, ouvrir, bracelet.', 'B2 : barrette 8 Go DDR4. M.2 n° 1 : SSD préparé par Hugo.', 'Baie 1 : ranger dans l\'armoire fermée, puis Retirer.', 'Refermer, rebrancher, allumer ; mettre la fiche à jour (16, 512, SSD NVMe) ; écrire la trace.'],
   solve: L => { const id = 'PC-COM07'; openUp(L, id); act(L, 'place', { m: id, s: 'B2', uid: stk(L, 'ddr4-8') }); act(L, 'place', { m: id, s: 'M1', uid: stk(L, 'nvme-512', true) }); act(L, 'remove', { m: id, s: 'BAY1', to: 'armoire' }); closeUp(L, id); fiche(L, id); trace(L, 'J\'ai ajouté 8 Go de mémoire et remplacé le disque dur par un SSD.', 'La mémoire et le disque étaient saturés en permanence.', 'Windows démarre sur le SSD et affiche 16 Go de mémoire.'); },
@@ -100,7 +100,7 @@ G.LABS = [
   id: 'btsposte-4', n: 4, title: 'Monter la caisse n° 5', level: 'Intermédiaire', mins: 30, routers: {}, consoles: ['atelier'], firstWindow: 'c:atelier',
   brief: `<p>La boutique ouvre une cinquième caisse. Le châssis de <b>PC-BOUT05</b> est arrivé avec sa carte mère, son ventilateur et sa pile. Le reste est en vrac dans le stock, <b>avec des pièces qui ne conviennent pas</b>.</p>
 <p>Le bon de montage est affiché dans l'onglet <b>Étiquette</b>. Lis les fiches techniques avant de poser : le support, la génération de mémoire et la partie graphique font la différence.</p>
-<ul><li>Le SSD est neuf et vide : c'est normal. L'installation de Windows viendra plus tard.</li><li>Ton travail s'arrête quand l'<b>UEFI</b> s'affiche et voit toutes les pièces.</li></ul>`,
+<ul><li>Le SSD est neuf et vide : c'est normal. L'installation de Windows viendra plus tard. À la place, le PC affichera l'UEFI : la page de réglages de la carte mère, en anglais. Le chapitre 7 te la présente ; ici, il suffit de l'ouvrir et de lire les pièces détectées.</li><li>Ton travail s'arrête quand l'<b>UEFI</b> s'affiche et voit toutes les pièces.</li></ul>`,
   objectives: [
     { t: 'Processeur posé, avec partie graphique intégrée', c: L => { const c = Q.at(L, 'PC-BOUT05', 'cpu'); return !!c && !!P[c.ref].ig; } },
     { t: 'Refroidisseur posé et son ventilateur branché', c: L => !!Q.at(L, 'PC-BOUT05', 'cooler') && Q.m(L, 'PC-BOUT05').cab.fan },
@@ -114,10 +114,10 @@ G.LABS = [
   hints: [
     'La carte mère porte un support <b>LGA1700</b> et des emplacements <b>DDR5</b>. Dans <b>Pièces</b>, l\'onglet « Comparer deux fiches » montre les trois processeurs côte à côte : un seul a le bon support et une partie graphique.',
     'Ordre conseillé : processeur, refroidisseur, câble du ventilateur, barrettes, SSD, alimentation, câbles. L\'onglet <b>Contrôle</b> liste ce qui manque encore.',
-    'Écran noir et voyant <b>VGA</b> ? Le processeur choisi n\'a pas de partie graphique : la lettre <b>F</b> à la fin de son nom le dit. Aucune réaction ? Vérifie le câble 24 broches. Voyant <b>CPU</b> ? Vérifie le câble 8 broches.',
+    'Écran noir et voyant <b>VGA</b> (l\'image ; un voyant est une petite lumière de la carte mère) ? Le processeur choisi n\'a pas de partie graphique : la lettre <b>F</b> à la fin de son nom le dit. Aucune réaction ? Vérifie le câble 24 broches. Voyant <b>CPU</b> ? Vérifie le câble 8 broches.',
     'Pose : Intel Core i5-14500, « Refroidisseur pour LGA1700 » (branche son câble), deux barrettes 8 Go DDR5 en A2 et B2, SSD NVMe 512 Go en M.2 n° 1, alimentation 450 W et ses deux câbles. Referme. Onglet <b>Arrière</b> : cordon, clavier, écran sur la carte mère. Allume, puis « Redémarrer dans l\'UEFI (touche Suppr) ».',
   ],
-  solutionSteps: ['Ouvrir le capot, mettre le bracelet.', 'Core i5-14500, refroidisseur LGA1700 et son câble.', 'Deux barrettes 8 Go DDR5 en A2 et B2 ; SSD NVMe 512 Go en M.2 n° 1.', 'Alimentation 450 W ; câbles 24 broches et 8 broches.', 'Refermer ; à l\'arrière : clavier, écran (carte mère), cordon.', 'Allumer, puis « Redémarrer dans l\'UEFI » ; vérifier la page Main ; écrire la trace.'],
+  solutionSteps: ['Ouvrir le capot, mettre le bracelet.', 'Core i5-14500, refroidisseur LGA1700 et son câble.', 'Deux barrettes 8 Go DDR5 en A2 et B2 ; SSD NVMe 512 Go en M.2 n° 1.', 'Alimentation 450 W ; câbles 24 broches et 8 broches.', 'Refermer ; à l\'arrière : clavier, écran (carte mère), cordon.', 'Allumer, puis « Redémarrer dans l\'UEFI » ; vérifier la page Main (la page principale) ; écrire la trace.'],
   solve: L => { const id = 'PC-BOUT05'; openUp(L, id); [['cpu', 'i5-14500'], ['cooler', 'cool-1700'], ['A2', 'ddr5-8'], ['B2', 'ddr5-8'], ['M1', 'nvme-512'], ['PSU', 'psu-450']].forEach(([s, r]) => act(L, 'place', { m: id, s, uid: stk(L, r) })); ['fan', 'atx', 'cpu8'].forEach(c => cab(L, id, c)); act(L, 'cover', { m: id }); act(L, 'ext', { m: id, k: 'kb', v: '1' }); act(L, 'ext', { m: id, k: 'screen', v: 'mb' }); act(L, 'mains', { m: id }); act(L, 'power', { m: id }); act(L, 'uefi', { m: id }); trace(L, 'J\'ai monté la caisse n° 5 selon le bon de montage.', 'La boutique ouvre une caisse de plus.', 'L\'UEFI détecte le processeur, les 16 Go et le SSD.'); },
 },
 // ------------------------------------------------------------------ 5
@@ -200,12 +200,12 @@ G.LABS = [
 // ------------------------------------------------------------------ 8 : synthèse
 {
   id: 'btsposte-8', n: 8, title: 'La veille de l\'ouverture', level: 'Avancé', mins: 45, routers: {}, consoles: ['atelier'], firstWindow: 'c:atelier',
-  brief: `<p>Vendredi, 16 h. La boutique ouvre demain à 10 h avec une nouvelle application de caisse. Karim, le DSI, te laisse la main : « Tu connais tout ce qu'il faut. Je passerai voir à 18 h. »</p>
+  brief: `<p>Vendredi, 16 h. La boutique ouvre demain à 10 h avec une nouvelle application de caisse. Karim, le DSI (directeur des systèmes d'information), te laisse la main : « Tu connais tout ce qu'il faut. Je passerai voir à 18 h. »</p>
 <ul><li><b>SRV-BOUT01</b>, le serveur de la boutique, a deux voyants orange. Trente-sept personnes travaillent dessus : <b>il ne s'arrête pas</b>. Crée aussi sa fiche.</li>
 <li><b>PC-BOUT02</b>, la caisse principale, ne démarre plus. Il a sans doute plus d'un problème.</li>
 <li><b>Sofiane</b> a envoyé une demande : la nouvelle caisse rame sur ce même poste.</li>
 <li>Karim veut savoir combien de temps prendra la copie du serveur ce soir (page <b>Relevés</b>).</li></ul>
-<p>Commence par ce qui bloque le plus de monde. Et garde une trace : c'est une belle réalisation à raconter en E5.</p>`,
+<p>Commence par ce qui bloque le plus de monde. Et garde une trace : c'est une belle réalisation à raconter au jury du BTS.</p>`,
   objectives: [
     { t: 'SRV-BOUT01 : les deux alimentations sont en bon état, sans arrêt du serveur', c: L => ['PSU1', 'PSU2'].every(s => Q.good(L, 'SRV-BOUT01', s)) && Q.m(L, 'SRV-BOUT01').on },
     { t: 'SRV-BOUT01 : quatre disques de 960 Go en bon état', c: L => ['D1', 'D2', 'D3', 'D4'].every(s => { const q = Q.good(L, 'SRV-BOUT01', s); return q && q.ref === 'srv-960'; }) },
@@ -220,7 +220,7 @@ G.LABS = [
     'Priorité au serveur : une deuxième panne l\'arrêterait. Onglet <b>Façade</b> : voyant orange, on remplace ; voyant vert, on ne touche pas. Tout se fait à chaud.',
     'PC-BOUT02 s\'arrête d\'abord sur la mémoire : la barrette dépasse sur le dessin. Pas besoin de la jeter, seulement de l\'enfoncer. Une fois passé, un second message apparaît, à propos de l\'heure : pense à la pile.',
     'Le disque de remplacement doit être aussi grand que les autres : 960 Go. La fiche du serveur additionne les quatre disques : 4 × 960. Pour la copie : 1 Gbit/s = 125 Mo/s, et 900 Go = 900 000 Mo.',
-    'Serveur : PSU 2 et tiroir 3 vers le recyclage, puis l\'alimentation 800 W et le SSD 960 Go du stock. Fiche : Xeon E-2434, 32, 3840, SSD SATA, Windows Server 2025. PC-BOUT02 : enfoncer A2, poser 8 Go DDR4 en B2, changer la pile, refermer, allumer, F1, régler la date, F10. Sofiane : mémoire insuffisante, ajouter de la mémoire. Copie : 7 200 s, soit <b>120</b> minutes.',
+    'Serveur : alimentation 2 (marquée PSU 2) et tiroir 3 vers le recyclage, puis l\'alimentation 800 W et le SSD 960 Go du stock. Fiche : Xeon E-2434, 32, 3840, SSD SATA, Windows Server 2025. PC-BOUT02 : enfoncer A2, poser 8 Go DDR4 en B2, changer la pile, refermer, allumer, F1 (ouvrir les réglages), régler la date, F10 (enregistrer et redémarrer). Sofiane : mémoire insuffisante, ajouter de la mémoire. Copie : 7 200 s, soit <b>120</b> minutes.',
   ],
   solutionSteps: ['SRV-BOUT01 › Façade : alimentation 2 et tiroir 3 vers le recyclage, puis les pièces neuves (800 W, 960 Go).', 'Recensement › SRV-BOUT01 : Xeon E-2434, 32, 3840, SSD SATA, Windows Server 2025.', 'PC-BOUT02 : enfoncer A2, poser 8 Go DDR4 en B2, remplacer la pile (l\'ancienne au recyclage).', 'Refermer, rebrancher, allumer, F1, régler la date, F10.', 'Demande de Sofiane : seule la mémoire était insuffisante ; ajouter de la mémoire ; répondre ; résoudre.', 'Relevés : 120 minutes. Cahier : la trace.'],
   solve: L => { const s = 'SRV-BOUT01', id = 'PC-BOUT02'; act(L, 'remove', { m: s, s: 'PSU2', to: 'rebut' }); act(L, 'place', { m: s, s: 'PSU2', uid: stk(L, 'hotpsu-800') }); act(L, 'remove', { m: s, s: 'D3', to: 'rebut' }); act(L, 'place', { m: s, s: 'D3', uid: stk(L, 'srv-960') }); fiche(L, s);
