@@ -1,7 +1,7 @@
 /* Uptime · Durcir et vérifier la conformité (BTS SIO SISR) — simulateur, partie audit (sans DOM) :
    le serveur livré par Ondalis, le socle de quinze règles, les avis de sécurité, le scanner et le dossier de sécurité.
    Tout se lit dans l'état réel des machines simulées : une règle est conforme si, et seulement si, le serveur l'est.
-   Les avis CERTFR-…-9xxx, les bulletins DSA-9xxx et les CVE-2027-9xxxx sont fictifs et présentés comme tels. */
+   Les avis CERTFR-…-9xxx, les bulletins DSA-9xxx et les CVE-2028-9xxxx sont fictifs et présentés comme tels. */
 (function (G) {
 'use strict';
 const X = G.DUR; const { clone, fakeB64, fmt, hash, hex, gids, gname, pw, pwAll } = X._;
@@ -11,8 +11,8 @@ X.Bad = Bad; const refuse = m => { throw new Bad(m); };
 X.ev = (L, k, d = {}) => { L.ver++; L.st.ev = (L.st.ev || []).concat(Object.assign({ k, t: L.now }, d)).slice(-150); };
 X.has = (L, k, f = () => true) => (L.st.ev || []).some(e => e.k === k && f(e));
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-X.jour = t => { const d = new Date(t + 36e5); return `${d.getUTCDate() === 1 ? '1er' : d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
-X.heure = t => { const d = new Date(t + 36e5); return `${d.getUTCHours()} h ${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+X.jour = t => { const d = new Date(t + 72e5); return `${d.getUTCDate() === 1 ? '1er' : d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+X.heure = t => { const d = new Date(t + 72e5); return `${d.getUTCHours()} h ${String(d.getUTCMinutes()).padStart(2, '0')}`; };
 // chaque commande terminée est gardée avec sa sortie : c'est la réserve de preuves du dossier
 X.capture = (L, S, extra, out) => { const r = S.cap; if (!r || extra.ask) return; S.cap = null; if (!out.trim() || extra.clear) return; L.st.nrun = (L.st.nrun || 0) + 1; L.st.runs = (L.st.runs || []).concat({ id: L.st.nrun, h: r.h, u: r.u, l: r.l, c: r.c, t: L.now, out: out.length > 1500 ? out.slice(0, 1500) + '\n[…]' : out }).slice(-45); };
 
@@ -32,7 +32,7 @@ const LETTRE = X.LETTRE = `AUTORISATION D'AUDIT
 
 Donnée par   Karim, directeur informatique d'Aurora
 Donnée à     l'alternant du service informatique, encadré par Quentin
-Période      du 1er au 26 mars 2027, jours ouvrés, de 8 h à 19 h
+Période      du 24 avril au 19 mai 2028, jours ouvrés, de 8 h à 19 h
 Machines     srv-club01   10.20.10.45   serveur des clubs, pas encore ouvert au public
              srv-app01    10.20.10.40   prêt de matériel
              nas-compta   10.20.10.60   fichiers de la comptabilité
@@ -44,7 +44,7 @@ Interdit     exploiter une faille, deviner un mot de passe, copier des données
              personnelles
 Un souci ?   Quentin, poste 214. On arrête tout, et on appelle.
 
-Signé le 26 février 2027
+Signé le 21 avril 2028
 `;
 const MODELE_NFT = `#!/usr/sbin/nft -f
 # Modèle relu par Quentin. Remplace RESEAU_ADMIN avant de l'utiliser.
@@ -81,7 +81,7 @@ X.livrer = (L, H, W, o) => {
   if (!srv) {
     inst('nmap'); D('/home/alternant/mission', 0o755, 1000, 1000); F('/home/alternant/mission/autorisation.txt', LETTRE, 0o644, 1000, 1000);
     F('/home/alternant/mission/attendu.txt', 'Serveur des clubs : portes prévues au cahier des charges\n22    SSH, depuis le réseau d\'administration 10.20.30.0/24 seulement\n80    HTTP, qui renvoie vers HTTPS\n443   HTTPS, le site des clubs\nRien d\'autre.\n', 0o644, 1000, 1000);
-    F('/home/alternant/notes.txt', 'Mes notes d\'alternance, deuxième année\n- srv-club01 : 10.20.10.45, livré par Ondalis le 12 février, ouverture au public le 22 mars\n- Site : https://clubs.aurora-sport.fr\n- Quentin : relit mes changements. Karim : DSI, il signe. Ondalis : a monté le serveur\n', 0o644, 1000, 1000);
+    F('/home/alternant/notes.txt', 'Mes notes d\'alternance, deuxième année\n- srv-club01 : 10.20.10.45, livré par Ondalis le 7 avril, ouverture au public le 15 mai\n- Site : https://clubs.aurora-sport.fr\n- Quentin : relit mes changements. Karim : DSI, il signe. Ondalis : a monté le serveur\n', 0o644, 1000, 1000);
     if (L.spec.avis) { D('/home/alternant/avis', 0o755, 1000, 1000); for (const id of L.spec.avis) F(`/home/alternant/avis/${id}.txt`, X.avisTexte(X.AVIS.find(a => a.id === id)), 0o644, 1000, 1000); }
     keyFor(L, H); return;
   }
@@ -110,10 +110,10 @@ X.livrer = (L, H, W, o) => {
 };
 X.CHANGELOG = `openssl (3.5.4-1~deb13u2) trixie-security; urgency=medium
 
-  * CVE-2027-90190 (exercice) : lecture hors limites pendant la négociation TLS.
+  * CVE-2028-90190 (exercice) : lecture hors limites pendant la négociation TLS.
     Correction rétroportée depuis la version 3.5.6.
 
- -- Debian OpenSSL Team <pkg-openssl-devel@alioth-lists.debian.net>  Fri, 05 Mar 2027 18:02:11 +0100
+ -- Debian OpenSSL Team <pkg-openssl-devel@alioth-lists.debian.net>  Fri, 28 Apr 2028 18:02:11 +0200
 
 openssl (3.5.4-1~deb13u1) trixie; urgency=medium
 
@@ -171,12 +171,12 @@ X.HYGIENE = [
 
 // ===================================================================== avis de sécurité (fictifs, à la forme de ceux du CERT-FR)
 X.AVIS = [
-  { id: 'CERTFR-2027-AVI-9181', titre: 'Vulnérabilité dans nginx', jour: '8 mars 2027', src: 'Bulletin de sécurité nginx du 5 mars 2027', risques: ['Déni de service à distance', 'Exécution de code arbitraire à distance'], sys: ['nginx versions 1.26.x antérieures à 1.26.6', 'nginx versions 1.28.x antérieures à 1.28.3'], res: 'Une vulnérabilité a été découverte dans nginx. Elle permet à un attaquant de provoquer une exécution de code arbitraire à distance et un déni de service à distance.', cve: ['CVE-2027-90181', '8.1', 'AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H'], pkg: 'nginx', deb: 'DSA-9181-1 : corrigé dans la version 1.26.3-3+deb13u2 de Debian 13' },
-  { id: 'CERTFR-2027-AVI-9187', titre: 'Multiples vulnérabilités dans Apache HTTP Server', jour: '8 mars 2027', src: 'Bulletin de sécurité Apache du 6 mars 2027', risques: ['Atteinte à l\'intégrité des données', 'Atteinte à la confidentialité des données'], sys: ['Apache HTTP Server versions 2.4.x antérieures à 2.4.68'], res: 'De multiples vulnérabilités ont été découvertes dans Apache HTTP Server. Elles permettent à un attaquant de provoquer une atteinte à l\'intégrité et à la confidentialité des données.', cve: ['CVE-2027-90187', '9.1', 'AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N'], pkg: 'apache2', deb: 'DSA-9187-1 : corrigé dans la version 2.4.66-1~deb13u2 de Debian 13' },
-  { id: 'CERTFR-2027-AVI-9190', titre: 'Vulnérabilité dans OpenSSL', jour: '8 mars 2027', src: 'Bulletin de sécurité OpenSSL du 4 mars 2027', risques: ['Déni de service à distance', 'Atteinte à la confidentialité des données'], sys: ['OpenSSL versions 3.5.x antérieures à 3.5.6', 'OpenSSL versions 3.4.x antérieures à 3.4.5'], res: 'Une vulnérabilité a été découverte dans OpenSSL. Elle permet à un attaquant de provoquer un déni de service à distance et une atteinte à la confidentialité des données.', cve: ['CVE-2027-90190', '9.1', 'AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:H'], pkg: 'openssl', deb: 'DSA-9190-1 : corrigé dans la version 3.5.4-1~deb13u2 de Debian 13' },
-  { id: 'CERTFR-2027-AVI-9168', titre: 'Vulnérabilité dans MariaDB', jour: '3 mars 2027', src: 'Bulletin de sécurité MariaDB du 1er mars 2027', risques: ['Déni de service'], sys: ['MariaDB versions 11.8.x antérieures à 11.8.6'], res: 'Une vulnérabilité a été découverte dans MariaDB. Elle permet à un utilisateur déjà connecté à la base de provoquer un déni de service.', cve: ['CVE-2027-90168', '6.5', 'AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H'], pkg: 'mariadb-server', deb: 'DSA-9168-1 : corrigé dans la version 11.8.6-0+deb13u1 de Debian 13' },
-  { id: 'CERTFR-2027-AVI-9174', titre: 'Vulnérabilité dans le noyau Linux de Debian', jour: '4 mars 2027', src: 'Bulletin de sécurité Debian du 3 mars 2027', risques: ['Élévation de privilèges'], sys: ['Debian trixie, noyau antérieur à 6.12.121-1'], res: 'Une vulnérabilité a été découverte dans le noyau Linux de Debian. Elle permet à un utilisateur déjà connecté à la machine de provoquer une élévation de privilèges.', cve: ['CVE-2027-90174', '7.8', 'AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H'], pkg: 'linux-image-amd64', deb: 'DSA-9174-1 : corrigé dans la version 6.12.121-1 de Debian 13' },
-  { id: 'CERTFR-2027-ALE-9004', alerte: true, titre: 'Vulnérabilité dans nginx, activement exploitée', jour: '21 mars 2027', src: 'Bulletin de sécurité nginx du 21 mars 2027', risques: ['Exécution de code arbitraire à distance'], sys: ['nginx versions 1.26.x antérieures à 1.26.7', 'nginx versions 1.28.x antérieures à 1.28.4'], res: 'Le 21 mars 2027, une vulnérabilité affectant nginx a été publiée. L\'éditeur indique qu\'elle est activement exploitée. Elle permet à un attaquant non authentifié de provoquer une exécution de code arbitraire à distance.', cve: ['CVE-2027-90204', '9.8', 'AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H'], pkg: 'nginx', deb: 'DSA-9204-1 : corrigé dans la version 1.26.3-3+deb13u3 de Debian 13' },
+  { id: 'CERTFR-2028-AVI-9181', titre: 'Vulnérabilité dans nginx', jour: '2 mai 2028', src: 'Bulletin de sécurité nginx du 28 avril 2028', risques: ['Déni de service à distance', 'Exécution de code arbitraire à distance'], sys: ['nginx versions 1.26.x antérieures à 1.26.6', 'nginx versions 1.28.x antérieures à 1.28.3'], res: 'Une vulnérabilité a été découverte dans nginx. Elle permet à un attaquant de provoquer une exécution de code arbitraire à distance et un déni de service à distance.', cve: ['CVE-2028-90181', '8.1', 'AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H'], pkg: 'nginx', deb: 'DSA-9181-1 : corrigé dans la version 1.26.3-3+deb13u2 de Debian 13' },
+  { id: 'CERTFR-2028-AVI-9187', titre: 'Multiples vulnérabilités dans Apache HTTP Server', jour: '2 mai 2028', src: 'Bulletin de sécurité Apache du 29 avril 2028', risques: ['Atteinte à l\'intégrité des données', 'Atteinte à la confidentialité des données'], sys: ['Apache HTTP Server versions 2.4.x antérieures à 2.4.68'], res: 'De multiples vulnérabilités ont été découvertes dans Apache HTTP Server. Elles permettent à un attaquant de provoquer une atteinte à l\'intégrité et à la confidentialité des données.', cve: ['CVE-2028-90187', '9.1', 'AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N'], pkg: 'apache2', deb: 'DSA-9187-1 : corrigé dans la version 2.4.66-1~deb13u2 de Debian 13' },
+  { id: 'CERTFR-2028-AVI-9190', titre: 'Vulnérabilité dans OpenSSL', jour: '2 mai 2028', src: 'Bulletin de sécurité OpenSSL du 27 avril 2028', risques: ['Déni de service à distance', 'Atteinte à la confidentialité des données'], sys: ['OpenSSL versions 3.5.x antérieures à 3.5.6', 'OpenSSL versions 3.4.x antérieures à 3.4.5'], res: 'Une vulnérabilité a été découverte dans OpenSSL. Elle permet à un attaquant de provoquer un déni de service à distance et une atteinte à la confidentialité des données.', cve: ['CVE-2028-90190', '9.1', 'AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:H'], pkg: 'openssl', deb: 'DSA-9190-1 : corrigé dans la version 3.5.4-1~deb13u2 de Debian 13' },
+  { id: 'CERTFR-2028-AVI-9168', titre: 'Vulnérabilité dans MariaDB', jour: '26 avril 2028', src: 'Bulletin de sécurité MariaDB du 24 avril 2028', risques: ['Déni de service'], sys: ['MariaDB versions 11.8.x antérieures à 11.8.6'], res: 'Une vulnérabilité a été découverte dans MariaDB. Elle permet à un utilisateur déjà connecté à la base de provoquer un déni de service.', cve: ['CVE-2028-90168', '6.5', 'AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H'], pkg: 'mariadb-server', deb: 'DSA-9168-1 : corrigé dans la version 11.8.6-0+deb13u1 de Debian 13' },
+  { id: 'CERTFR-2028-AVI-9174', titre: 'Vulnérabilité dans le noyau Linux de Debian', jour: '27 avril 2028', src: 'Bulletin de sécurité Debian du 26 avril 2028', risques: ['Élévation de privilèges'], sys: ['Debian trixie, noyau antérieur à 6.12.121-1'], res: 'Une vulnérabilité a été découverte dans le noyau Linux de Debian. Elle permet à un utilisateur déjà connecté à la machine de provoquer une élévation de privilèges.', cve: ['CVE-2028-90174', '7.8', 'AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H'], pkg: 'linux-image-amd64', deb: 'DSA-9174-1 : corrigé dans la version 6.12.121-1 de Debian 13' },
+  { id: 'CERTFR-2028-ALE-9004', alerte: true, titre: 'Vulnérabilité dans nginx, activement exploitée', jour: '14 mai 2028', src: 'Bulletin de sécurité nginx du 14 mai 2028', risques: ['Exécution de code arbitraire à distance'], sys: ['nginx versions 1.26.x antérieures à 1.26.7', 'nginx versions 1.28.x antérieures à 1.28.4'], res: 'Le 14 mai 2028, une vulnérabilité affectant nginx a été publiée. L\'éditeur indique qu\'elle est activement exploitée. Elle permet à un attaquant non authentifié de provoquer une exécution de code arbitraire à distance.', cve: ['CVE-2028-90204', '9.8', 'AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H'], pkg: 'nginx', deb: 'DSA-9204-1 : corrigé dans la version 1.26.3-3+deb13u3 de Debian 13' },
 ];
 X.avisTexte = a => `${a.alerte ? 'BULLETIN D\'ALERTE' : 'AVIS'} DU CERT-FR (texte fictif, écrit pour l'exercice)
 
@@ -203,7 +203,7 @@ DOCUMENTATION
 `;
 const CHOIXV = X.CHOIXV = { concerne: 'Nous sommes concernés', corrige: 'Déjà corrigé chez nous', non: 'Nous ne sommes pas concernés' };
 X.avisVrai = (L, a) => { const H = L.H[SRV]; return !H.pkgs[a.pkg] ? 'non' : H.upgradable[a.pkg] ? 'concerne' : 'corrige'; };
-X.avisVisibles = L => X.AVIS.filter(a => { const [j, m] = a.jour.split(' '); return Date.UTC(2027, MOIS.indexOf(m), parseInt(j, 10)) <= L.now + 2 * 36e5; }).sort((a, b) => parseInt(b.jour, 10) - parseInt(a.jour, 10));
+X.avisVisibles = L => X.AVIS.filter(a => { const [j, m] = a.jour.split(' '); return Date.UTC(2028, MOIS.indexOf(m), parseInt(j, 10)) <= L.now + 2 * 36e5; }).sort((a, b) => parseInt(b.jour, 10) - parseInt(a.jour, 10));
 
 // ===================================================================== le scanner : ce qu'il trouve dépend de l'état réel des machines
 const N = (n, sev, qod, fam, port, sol, res, imp, fix, o = {}) => Object.assign({ n, sev, qod, fam, port, sol, res, imp, fix }, o);
@@ -248,7 +248,7 @@ const g = X.g = {
   visibles(L, r, qod = 70) { return r.res.filter(f => f.qod >= qod).map(f => Object.assign({}, f, { s0: f.sev, sev: g.sev(L, f) })).sort((a, b) => b.sev - a.sev || a.h.localeCompare(b.h)); },
   delta(a, b) { const id = f => f.k + '|' + f.h, A = new Set(a.res.map(id)), B2 = new Set(b.res.map(id)); return { plus: b.res.filter(f => !A.has(id(f))), moins: a.res.filter(f => !B2.has(id(f))), egal: b.res.filter(f => A.has(id(f))) }; },
 };
-const HOTES = X.HOTES = Object.assign({ [SRV]: { ip: '10.20.10.45', os: 'Debian 13', role: 'site des clubs, ouvert à Internet le 22 mars' } }, VOISINS);
+const HOTES = X.HOTES = Object.assign({ [SRV]: { ip: '10.20.10.45', os: 'Debian 13', role: 'site des clubs, ouvert à Internet le 15 mai' } }, VOISINS);
 
 // ===================================================================== le dossier de sécurité : grille, plan d'action, sûreté, exigences, rapport
 X.PRIO = { P1: ['Tout de suite', 7], P2: ['Ce mois-ci', 30], P3: ['Ce trimestre', 90] };
@@ -273,12 +273,12 @@ X.DEC = { go: 'Favorable', reserve: 'Favorable avec réserves', nogo: 'Défavora
 
 // dispositifs de sûreté : un document réel à lire, une ligne qui décide
 X.SURETE = [
-  { id: 'onduleur', t: 'Onduleur de la salle serveurs', q: 'Le courant coupe : a-t-on le temps d\'éteindre proprement ?', doc: ['Essai du 3 février 2027, charge réelle', 'Autonomie mesurée : 19 minutes', 'Durée d\'un arrêt propre de la salle : 11 minutes', 'Batteries remplacées en mai 2025', 'Alerte reçue par la supervision : oui'], v: 'ok', l: 1, w: '19 minutes mesurées pour 11 nécessaires : la marge existe, et elle a été mesurée, pas supposée.' },
+  { id: 'onduleur', t: 'Onduleur de la salle serveurs', q: 'Le courant coupe : a-t-on le temps d\'éteindre proprement ?', doc: ['Essai du 29 mars 2028, charge réelle', 'Autonomie mesurée : 19 minutes', 'Durée d\'un arrêt propre de la salle : 11 minutes', 'Batteries remplacées en mai 2025', 'Alerte reçue par la supervision : oui'], v: 'ok', l: 1, w: '19 minutes mesurées pour 11 nécessaires : la marge existe, et elle a été mesurée, pas supposée.' },
   { id: 'charge', t: 'Répartiteur du site public', q: 'Deux serveurs web se partagent-ils vraiment les visites ?', doc: ['Serveurs déclarés : web01 et web02', 'web01 : UP, 184 220 sessions cette semaine', 'web02 : MAINT, 0 session cette semaine', 'Répartition prévue : à tour de rôle', 'Temps de réponse moyen : 41 ms'], v: 'ko', l: 2, w: 'web02 est en maintenance : tout repose sur web01. S\'il tombe, le site aussi.' },
-  { id: 'passerelle', t: 'Passerelle redondante du siège', q: 'Si le routeur principal tombe, le second prend-il le relais ?', doc: ['Dispositif : VRRP, deux routeurs', 'Priorités : 110 et 100', 'Essai du 17 février : routeur principal débranché', 'Coupure constatée : 3 secondes, 3 pings perdus', 'Retour à la normale : automatique'], v: 'ok', l: 3, w: 'La bascule a été provoquée et chronométrée. Une configuration affichée ne l\'aurait pas prouvé.' },
-  { id: 'raid', t: 'Disques du serveur de fichiers', q: 'Un disque peut-il tomber sans perte ?', doc: ['Niveau : RAID 5, trois disques et un de secours', 'État : dégradé, reconstruction arrêtée', 'Disque de secours : déjà utilisé', 'Dernière alerte : 9 février, lue par personne', 'Capacité utilisée : 71 %'], v: 'ko', l: 1, w: 'Un volume dégradé a déjà perdu un disque. Le prochain emportera les données.' },
+  { id: 'passerelle', t: 'Passerelle redondante du siège', q: 'Si le routeur principal tombe, le second prend-il le relais ?', doc: ['Dispositif : VRRP, deux routeurs', 'Priorités : 110 et 100', 'Essai du 12 avril : routeur principal débranché', 'Coupure constatée : 3 secondes, 3 pings perdus', 'Retour à la normale : automatique'], v: 'ok', l: 3, w: 'La bascule a été provoquée et chronométrée. Une configuration affichée ne l\'aurait pas prouvé.' },
+  { id: 'raid', t: 'Disques du serveur de fichiers', q: 'Un disque peut-il tomber sans perte ?', doc: ['Niveau : RAID 5, trois disques et un de secours', 'État : dégradé, reconstruction arrêtée', 'Disque de secours : déjà utilisé', 'Dernière alerte : 4 avril, lue par personne', 'Capacité utilisée : 71 %'], v: 'ko', l: 1, w: 'Un volume dégradé a déjà perdu un disque. Le prochain emportera les données.' },
   { id: 'restauration', t: 'Restauration de la base des clubs', q: 'Sait-on vraiment revenir en arrière ?', doc: ['Sauvegarde : chaque nuit à 3 h 30', 'Copie hors site : oui, chiffrée', 'Conservation : 30 jours', 'Dernier essai de restauration : jamais fait', 'Objectif annoncé : reprise en moins de 2 heures'], v: 'ko', l: 3, w: 'Tout est prévu, sauf la preuve. Un délai de reprise annoncé sans essai est un souhait.' },
-  { id: 'voix', t: 'Qualité de service de la téléphonie', q: 'Les appels passent-ils bien quand le réseau est chargé ?', doc: ['Marquage des appels : EF, vérifié sur les commutateurs', 'Mesure du 11 février à 10 h, réseau chargé', 'Perte : 0,1 %, gigue : 6 ms, latence : 38 ms', 'Seuils d\'Aurora : 1 %, 30 ms, 150 ms', 'Mesure à vide : non fournie'], v: 'ok', l: 2, w: 'Mesuré au pire moment, et bien sous les trois seuils. La mesure à vide ne servirait à rien.' },
+  { id: 'voix', t: 'Qualité de service de la téléphonie', q: 'Les appels passent-ils bien quand le réseau est chargé ?', doc: ['Marquage des appels : EF, vérifié sur les commutateurs', 'Mesure du 6 avril à 10 h, réseau chargé', 'Perte : 0,1 %, gigue : 6 ms, latence : 38 ms', 'Seuils d\'Aurora : 1 %, 30 ms, 150 ms', 'Mesure à vide : non fournie'], v: 'ok', l: 2, w: 'Mesuré au pire moment, et bien sous les trois seuils. La mesure à vide ne servirait à rien.' },
 ];
 // exigences de sécurité d'un projet : une seule des trois formulations peut se vérifier
 X.EXIG = [
@@ -319,7 +319,7 @@ X.ESSAIS = [
   { id: 'auto', t: 'Les correctifs automatiques sont prêts à partir', ou: 'sur srv-club01', cmd: 'sudo unattended-upgrade --dry-run --debug', h: 'srv-club01', re: /unattended-upgrade\s.*--dry-run/, att: 'le script démarre et cite l\'origine Debian-Security', bon: o => /Debian-Security/.test(o) },
 ];
 // revue des comptes : décision attendue pour chaque compte capable d'ouvrir une session
-X.COMPTES = { root: ['garder', 'administrateur du système', 'Il existe sur tout Linux. On ne le supprime pas : on lui interdit la connexion directe.'], alternant: ['garder', 'toi', 'Ton compte nommé, utilisé cette semaine.'], quentin: ['garder', 'administrateur', 'Compte nommé d\'un salarié présent.'], ondalis: ['suspendre', 'prestataire, livraison terminée le 12 février', 'Livraison faite, compte inutile pour l\'instant. On le verrouille, on le rouvre sur demande écrite.'], test: ['supprimer', 'personne', 'Personne ne le réclame, et son mot de passe est son nom.'], scan: ['garder', 'scanner de l\'équipe', 'Compte de service, sans mot de passe, connu et documenté.'] };
+X.COMPTES = { root: ['garder', 'administrateur du système', 'Il existe sur tout Linux. On ne le supprime pas : on lui interdit la connexion directe.'], alternant: ['garder', 'toi', 'Ton compte nommé, utilisé cette semaine.'], quentin: ['garder', 'administrateur', 'Compte nommé d\'un salarié présent.'], ondalis: ['suspendre', 'prestataire, livraison terminée le 7 avril', 'Livraison faite, compte inutile pour l\'instant. On le verrouille, on le rouvre sur demande écrite.'], test: ['supprimer', 'personne', 'Personne ne le réclame, et son mot de passe est son nom.'], scan: ['garder', 'scanner de l\'équipe', 'Compte de service, sans mot de passe, connu et documenté.'] };
 Object.assign(d, {
   essai(L, id, run, v) { const e = X.ESSAIS.find(x => x.id === id) || refuse('Essai inconnu.'), p = (L.st.runs || []).find(x => x.id === +run); if (!p || p.h !== e.h || !e.re.test(p.l)) refuse('Joins la sortie de cet essai précis, fait depuis la bonne machine.'); if (v !== 'tient' && v !== 'cede') refuse('Conclus : la protection tient, ou elle cède.'); const bon = e.bon(p.out); L.aud.essais[id] = { v, bon, ok: (v === 'tient') === bon, p: clone(p), t: L.now }; X.ev(L, 'essai', { id }); return L.aud.essais[id]; },
   compte(L, u, v) { if (!X.COMPTES[u]) refuse('Compte inconnu.'); if (!/^(garder|suspendre|supprimer)$/.test(v)) refuse('Choisis une décision.'); L.aud.comptes[u] = v; X.ev(L, 'compte', { u }); return X.COMPTES[u][0] === v; },
@@ -330,7 +330,7 @@ Object.assign(d, {
 });
 g.planif = (L, o) => { const e = [], h = /^(\d{1,2})[:h](\d{2})$/.exec((o.heure || '').trim()); if (!o.name) e.push('Donne un nom à cette planification.'); if (!L.gvm.tasks.some(t => t.id === o.task)) e.push('Choisis une tâche.'); if (!h || +h[1] > 23 || +h[2] > 59) e.push('Écris l\'heure ainsi : 18:00.'); else if (+h[1] < 8 || +h[1] * 60 + +h[2] + 38 > 19 * 60) e.push('L\'autorisation couvre 8 h à 19 h, et le scan dure 38 minutes.'); if (!/^(1|2|3|4|5)$/.test(o.jour || '')) e.push('Choisis un jour ouvré : l\'autorisation exclut le week-end.'); if (e.length) throw new Bad(...e); L.gvm.planifs.push({ id: 'pl' + nxt(L), name: o.name, task: o.task, heure: `${h[1]} h ${h[2]}`, jour: +o.jour, freq: o.freq === 'mois' ? 'mois' : 'semaine' }); X.ev(L, 'planif'); };
 // état de départ du dossier et du scanner
-X.dossier = L => { L.aud = { lettre: 0, grille: {}, plan: [], veille: {}, surete: {}, exig: {}, proc: {}, essais: {}, comptes: {}, schema: { zone: '', flux: {} }, rapports: [] }; L.gvm = { seq: 0, creds: [], targets: [], tasks: [], reports: [], over: [], tickets: [], planifs: [] }; L.st.ev = []; L.st.runs = []; const v = L.spec.gvm; if (v) { const mute = L.now, c = g.cred(L, { name: 'Compte scan, clé SSH', type: 'ssh', login: 'scan' }), t = g.target(L, { name: 'Audit de mars', hosts: PERIMETRE, cred: c.id }); const k = g.task(L, { name: 'Audit de mars, complet', target: t.id }); if (v === 'fait') { g.start(L, k.id); const r = L.gvm.reports[0]; r.t = L.t0 - 15 * 36e5; if (L.spec.fauxpos) g.over(L, { k: 'openssl', h: SRV, sev: 0, note: 'Correction rétroportée par Debian dans 3.5.4-1~deb13u2, vue dans le journal du paquet.' }); } L.now = mute; L.st.ev = []; } };
+X.dossier = L => { L.aud = { lettre: 0, grille: {}, plan: [], veille: {}, surete: {}, exig: {}, proc: {}, essais: {}, comptes: {}, schema: { zone: '', flux: {} }, rapports: [] }; L.gvm = { seq: 0, creds: [], targets: [], tasks: [], reports: [], over: [], tickets: [], planifs: [] }; L.st.ev = []; L.st.runs = []; const v = L.spec.gvm; if (v) { const mute = L.now, c = g.cred(L, { name: 'Compte scan, clé SSH', type: 'ssh', login: 'scan' }), t = g.target(L, { name: 'Audit de mai', hosts: PERIMETRE, cred: c.id }); const k = g.task(L, { name: 'Audit de mai, complet', target: t.id }); if (v === 'fait') { g.start(L, k.id); const r = L.gvm.reports[0]; r.t = L.t0 - 15 * 36e5; if (L.spec.fauxpos) g.over(L, { k: 'openssl', h: SRV, sev: 0, note: 'Correction rétroportée par Debian dans 3.5.4-1~deb13u2, vue dans le journal du paquet.' }); } L.now = mute; L.st.ev = []; } };
 // une cellule de la grille remplie d'avance, pour les exercices des leçons
 X.prerempli = (L, ids) => { for (const id of ids) { const r = regle(id); L.aud.grille[id] = { v: X.verite(L, id), n: '', p: { id: 0, h: SRV, u: 'root', l: r.cmd, c: 0, t: L.t0 - DAY, out: '(contrôle fait la veille avec Quentin)' }, t: L.t0 - DAY, vrai: X.verite(L, id) }; } };
 // grille signée à une date donnée : tout conforme, sauf ce qui n'existe pas (mission 8)
