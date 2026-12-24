@@ -227,6 +227,13 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > `bts/`, `index.html`, `tools/bts/MODULES.md` ; puis lancer trois agents E5, E6, E7 (un par module, selon `MODULES.md` et le
 > plan (d)). Ensuite : relecture de `btsreponse`, harmonisation de l'année 2 d'après `UNIVERS.md`, puis clôture (README :
 > la ligne BTS n'existe pas en tant que telle, écrire l'état dans le suivi ; passer à ENARSI).
+> 24/12, 23 h 15 UTC : relecture année 2 A rendue et republiée (35 corrections ; `btsroutage` c2 : une route dont le prochain
+> saut est l'adresse du routeur lui-même est refusée par IOS, corrigé). Non vérifié sur source officielle : Code civil 1103 et
+> 1170, Code pénal 323-1, Code du travail L. 1222-4, CPCE L34-1 et L33-3-1, RGPD 28 et 32, délibération CNIL 2021-122. Pour
+> l'harmonisation de l'année 2 : Inès est Caron directrice de l'Académie (`btsconcevoir`), à l'atelier vélo (`btsroutage`), à la
+> billetterie (`btsparefeu`), vendeuse à Annecy (`btsvpn`), Morel à l'accueil (`btswifi`, `btssrvwin`) ; `btssrvlin` se passe en
+> janvier 2027 « deuxième année » (dates codées aussi dans le simulateur et les missions). Consoles et simulateurs non relus en
+> entier, thème sombre non vu.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
