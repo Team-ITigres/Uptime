@@ -234,6 +234,12 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > billetterie (`btsparefeu`), vendeuse à Annecy (`btsvpn`), Morel à l'accueil (`btswifi`, `btssrvwin`) ; `btssrvlin` se passe en
 > janvier 2027 « deuxième année » (dates codées aussi dans le simulateur et les missions). Consoles et simulateurs non relus en
 > entier, thème sombre non vu.
+> 24/12, 23 h 20 UTC : relecture année 2 B rendue et republiée (26 corrections ; `btsdetect` : barème E7 inventé retiré ; `btsha` :
+> ZFS exigé par la réplication Proxmox ajouté ; `btsdepan` : codes de compétences ajoutés aux traces). Non vérifiés : Code du
+> travail L1222-4, Code civil 1242, RGPD 25, 28, 32, Data Act ; Code pénal 323-1 et 226-15 vus par résumé seulement. Pour
+> l'harmonisation de l'année 2 : `btsauto` et `btsdurcir` datés de mars 2027, les autres de 2028 ; Nadia responsable du stade
+> (`btsauto`) ou à la paie (`btscloud`), Claire envoie les salaires (`btsdepan`), « directrice du stade » (`btsqos`) ;
+> `srv-bdd01` en 10.20.10.51 (`btsha`) et 10.10.20.90 (`btsdepan`) ; cœur `sw-core01` ou `sw-coeur`. Reste à relire : `btsreponse`.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
