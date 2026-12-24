@@ -30,7 +30,7 @@ X.SOFT = {
 const USERS = [
   ['alternant.sio', 'Toi (alternance)', 'Informatique', 'Alternant BTS SIO SISR'], ['lea.martin', 'Léa Martin', 'Informatique', 'Technicienne, centre de services'],
   ['hugo.bernard', 'Hugo Bernard', 'Informatique', 'Technicien, centre de services'], ['karim.haddad', 'Karim Haddad', 'Informatique', 'DSI'],
-  ['claire.dubois', 'Claire Dubois', 'Finance', 'Directrice administrative et financière'], ['ines.morel', 'Inès Morel', 'Communication', 'Chargée de communication'],
+  ['claire.dubois', 'Claire Dubois', 'Finance', 'Directrice administrative et financière'], ['emma.fontaine', 'Emma Fontaine', 'Communication', 'Chargée de communication'],
   ['sonia.pereira', 'Sonia Pereira', 'Boutique', 'Responsable de la boutique'], ['theo.lambert', 'Théo Lambert', 'Boutique', 'Vendeur, arrivé le 02/11/2026'],
   ['marie.faure', 'Marie Faure', 'Boutique', 'Vendeuse'], ['julien.petit', 'Julien Petit', 'Boutique', 'Vendeur'],
   ['antoine.renaud', 'Antoine Renaud', 'Billetterie', 'Responsable de la billetterie'], ['sarah.girard', 'Sarah Girard', 'Billetterie', 'Guichetière'],
@@ -134,7 +134,7 @@ X.world = () => {
   // ---------------- licences et contrats déjà enregistrés
   L.lics = [
     { id: 1, name: 'Microsoft 365 Business Premium', sw: 'm365', type: 'Abonnement, par utilisateur', qty: 12, expire: '2027-01-31', supplier: 1, over: false, items: [], users: ['sonia.pereira', 'theo.lambert', 'marie.faure', 'julien.petit', 'antoine.renaud', 'sarah.girard', 'maxime.roche', 'elsa.nguyen'] },
-    { id: 2, name: 'Adobe Acrobat Pro', sw: 'acro', type: 'Abonnement, par utilisateur', qty: 3, expire: '2027-06-30', supplier: 1, over: false, items: [], users: ['sonia.pereira', 'ines.morel', 'pascal.huet'] },
+    { id: 2, name: 'Adobe Acrobat Pro', sw: 'acro', type: 'Abonnement, par utilisateur', qty: 3, expire: '2027-06-30', supplier: 1, over: false, items: [], users: ['sonia.pereira', 'emma.fontaine', 'pascal.huet'] },
   ]; L.seq.lic = 2;
   L.contracts = [
     { id: 1, name: 'Assistance informatique de la boutique et de la billetterie', num: 'OND-2025-31', type: 'Prestation de service', supplier: 2, begin: '2025-07-01', duration: 24, notice: 3, period: 12, renewal: 'Tacite', alert: 'Préavis', status: 'En cours', cost: 9600, comment: '', items: [] },
