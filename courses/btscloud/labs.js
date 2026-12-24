@@ -205,7 +205,7 @@ G.LABS = [
   brief: `<p>Le réseau est prêt. Loue la machine, installe un serveur web, et montre à Karim une première page publique.</p>
   <ul><li>machine <b>vm-stages</b>, dans rg-stages, image <b>Ubuntu 24.04</b>, taille <b>Standard_B2ls_v2</b> ;</li><li>sous-réseau <b>snet-web</b>, une adresse IP publique, <b>aucun</b> groupe de sécurité sur la carte : le sous-réseau est déjà filtré ;</li><li>compte <b>alternant</b>, avec <b>ta clé publique</b> ;</li><li>étiquettes <code>projet</code> et <code>proprietaire</code>.</li></ul>
   <p>Ensuite, connecte-toi en SSH, installe <b>nginx</b>, et remplace sa page d'accueil par une phrase qui contient le mot <b>stages</b>. Vérifie depuis l'extérieur : <code>curl</code> depuis ton poste, ou le téléphone du visiteur.</p>
-  <p>Pour garder l'adresse dans une variable, sur ton poste : <code>${GETIP}</code></p>`,
+  <p>Pour garder l'adresse dans une variable, sur ton poste : <code>${GETIP}</code>. <code>--query</code> choisit un champ, <code>-o tsv</code> l'affiche sans guillemets, <code>$(…)</code> garde la réponse. Ensuite, <code>$IP</code> vaut l'adresse.</p>`,
   objectives: [
     { t: 'vm-stages tourne : Ubuntu 24.04, Standard_B2ls_v2, dans snet-web', c: L => { const v = A.vm(L, 'vm-stages'), n = v && X.nicOf(L, v); return !!v && v.p.power === 'running' && v.p.image === 'Ubuntu2404' && v.p.size === 'Standard_B2ls_v2' && !!n && n.p.subnet === 'snet-web'; } },
     { t: 'Compte alternant, avec ta clé publique', c: L => { const v = A.vm(L, 'vm-stages'); return !!v && v.p.admin === 'alternant' && String(v.p.key).includes(X.PUB.split(' ')[1]); } },
