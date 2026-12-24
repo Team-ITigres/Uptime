@@ -64,7 +64,7 @@ X.PEOPLE = {
   quentin: ['Quentin', 'Administrateur systèmes et réseaux', 'Service informatique'],
   karim: ['Karim Haddad', 'DSI, responsable du service informatique', 'Service informatique'],
   amandine: ['Amandine Brun', 'Directrice des ressources humaines', 'Ressources humaines'],
-  samir: ['Samir Benali', 'Formateur billetterie', 'Ressources humaines'],
+  samir: ['Samir Kaci', 'Formateur billetterie', 'Ressources humaines'],
   claire: ['Claire Dubois', 'Directrice administrative et financière', 'Finances'],
   ondalis: ['Ondalis', 'Prestataire informatique', 'Extérieur'],
   fournisseur: ['Fournisseur', 'Vendeur du matériel', 'Extérieur'],
@@ -128,7 +128,7 @@ const DOC = X.DOCS = {
   d11: { n: 5, t: 'Confirmation de commande', k: 'Courriel', from: 'Fournisseur', to: 'Léa Martin', d: '2027-04-26', body: [
     ['Nous préparons votre commande de 12 PC reconditionnés et d\'un switch 24 ports.'],
     ['Délai habituel : 10 jours ouvrés. En période de forte demande, il peut atteindre 15 jours ouvrés. Un numéro de suivi est envoyé au départ du colis. Une livraison en deux fois est possible sur demande.'] ] },
-  d12: { n: 6, t: 'Réserver la salle : ce qu\'il me faut', k: 'Courriel', from: 'Samir Benali', to: 'Toi', d: '2027-05-07', body: [
+  d12: { n: 6, t: 'Réserver la salle : ce qu\'il me faut', k: 'Courriel', from: 'Samir Kaci', to: 'Toi', d: '2027-05-07', body: [
     ['Bonjour, une petite page web pour réserver la salle nous éviterait les doublons.'],
     ['Indispensable : voir les créneaux libres, et réserver un créneau. Sans ça, la page ne sert à rien.'],
     ['Utile : recevoir une confirmation par courriel. Et j\'oubliais : pouvoir annuler ma réservation, pour libérer la salle.'],
