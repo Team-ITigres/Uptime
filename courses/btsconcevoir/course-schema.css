@@ -1,0 +1,179 @@
+/* Uptime · éditeur de schéma réseau — styles. À copier avec sim-schema.js et console-schema.js. Préfixe .bc-s- ; palette propre,
+   donc indépendante de la console qui l'accueille. Chaque réseau (VLAN) a sa couleur, et toujours son numéro écrit à côté. */
+.bc-s, .bc-s-svg {
+  --s-pan: #ffffff; --s-pan2: #f6f8fb; --s-line: #d3dae3; --s-line2: #e8edf2; --s-tx: #1a2533; --s-tx2: #465466; --s-tx3: #5f6e80; --s-acc: #1f5c9a; --s-acc2: #e2edf8; --s-acctx: #fff;
+  --s-ok: #1d7547; --s-okb: #e3f3ea; --s-wa: #8a5a00; --s-wab: #fdf1d8; --s-ko: #b3322a; --s-kob: #fce9e7; --s-dot: #d9e0e8;
+  --s-c0: #1f66b0; --s-c1: #9a5b00; --s-c2: #6d3fa8; --s-c3: #1a7a4c; --s-c4: #b02e6c; --s-c5: #0d7480; --s-c6: #6b6420; --s-op: #566476;
+}
+:root[data-theme=dark] .bc-s, :root[data-theme=dark] .bc-s-svg {
+  --s-pan: #17202b; --s-pan2: #1c2734; --s-line: #314050; --s-line2: #253140; --s-tx: #e6ecf3; --s-tx2: #b1bdcb; --s-tx3: #8f9dae; --s-acc: #7db4ec; --s-acc2: #1b3249; --s-acctx: #07131f;
+  --s-ok: #62c98f; --s-okb: #163425; --s-wa: #edb752; --s-wab: #3a2c10; --s-ko: #ff8c82; --s-kob: #40201d; --s-dot: #2b3847;
+  --s-c0: #6fb0f2; --s-c1: #e2a648; --s-c2: #bd9af0; --s-c3: #62c98f; --s-c4: #ef86b4; --s-c5: #5cc7d3; --s-c6: #c9c06a; --s-op: #a5b1bf;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .bc-s, :root:not([data-theme=light]) .bc-s-svg {
+    --s-pan: #17202b; --s-pan2: #1c2734; --s-line: #314050; --s-line2: #253140; --s-tx: #e6ecf3; --s-tx2: #b1bdcb; --s-tx3: #8f9dae; --s-acc: #7db4ec; --s-acc2: #1b3249; --s-acctx: #07131f;
+    --s-ok: #62c98f; --s-okb: #163425; --s-wa: #edb752; --s-wab: #3a2c10; --s-ko: #ff8c82; --s-kob: #40201d; --s-dot: #2b3847;
+    --s-c0: #6fb0f2; --s-c1: #e2a648; --s-c2: #bd9af0; --s-c3: #62c98f; --s-c4: #ef86b4; --s-c5: #5cc7d3; --s-c6: #c9c06a; --s-op: #a5b1bf;
+  }
+}
+
+/* ===================================================================== cadre et onglets */
+.bc-s { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; color: var(--s-tx); }
+.bc-s h3 { font-size: 14px; font-weight: 650; line-height: 1.35; }
+.bc-s-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--s-line); overflow-x: auto; }
+.bc-s-tabs button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--s-tx2); white-space: nowrap; cursor: pointer; }
+.bc-s-tabs button:hover { background: var(--s-line2); }
+.bc-s-tabs [aria-selected=true] { border-bottom-color: var(--s-acc); color: var(--s-acc); font-weight: 600; }
+.bc-s-tabs em { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--s-kob); color: var(--s-ko); font-size: 12px; font-style: normal; font-weight: 650; text-align: center; }
+.bc-s-pg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.bc-s-tb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bc-s-hint { color: var(--s-tx2); }
+.bc-s-btn { min-height: 32px; padding: 5px 12px; border: 1px solid var(--s-line); border-radius: 6px; background: var(--s-pan); color: var(--s-tx); font-weight: 550; cursor: pointer; }
+.bc-s-btn:hover:not(:disabled), .bc-s-btn[aria-pressed=true] { border-color: var(--s-acc); background: var(--s-acc2); }
+.bc-s-btn[aria-pressed=true] { color: var(--s-acc); }
+.bc-s-btn:disabled { opacity: .5; cursor: not-allowed; }
+.bc-s-btn.pri { border-color: var(--s-acc); background: var(--s-acc); color: var(--s-acctx); }
+.bc-s-btn.pri:hover:not(:disabled) { background: var(--s-acc); filter: brightness(1.1); }
+.bc-s-btn.ko { color: var(--s-ko); }
+.bc-s-btn.sm { min-height: 27px; padding: 2px 9px; font-size: 13px; }
+.bc-s-seg { display: inline-flex; border: 1px solid var(--s-line); border-radius: 6px; background: var(--s-pan); overflow: hidden; justify-self: start; }
+.bc-s-seg button { min-height: 30px; padding: 4px 11px; border: 0; background: none; color: var(--s-tx2); cursor: pointer; }
+.bc-s-seg button + button { border-left: 1px solid var(--s-line); }
+.bc-s-seg [aria-pressed=true] { background: var(--s-acc2); color: var(--s-acc); font-weight: 600; }
+.bc-s-n { color: var(--s-tx2); max-width: 78ch; }
+.bc-s-cost { padding: 8px 13px; border-radius: 7px; background: var(--s-okb); }
+.bc-s-cost.ko { background: var(--s-kob); }
+
+/* ===================================================================== les trois colonnes : matériel, dessin, réglages */
+.bc-s-ed { display: grid; grid-template-columns: 172px minmax(0, 1fr) 232px; gap: 12px; align-items: start; }
+.bc-s-pal, .bc-s-pr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; align-content: start; }
+.bc-s-pr { padding: 12px 13px 14px; border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-pan); }
+.bc-s-pr h3 { display: flex; align-items: center; gap: 7px; }
+.bc-s-pr > .bc-s-btn { justify-self: start; }
+.bc-s-pal h3 { display: flex; justify-content: space-between; }
+.bc-s-pal h3 em { color: var(--s-tx3); font-style: normal; }
+.bc-s-pal .ls { display: grid; gap: 4px; }
+.bc-s-pal .ls button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border: 1px solid var(--s-line); border-radius: 6px; background: var(--s-pan); color: var(--s-tx); font-size: 13px; line-height: 1.25; text-align: left; cursor: grab; }
+.bc-s-pal .ls button:hover:not(:disabled) { border-color: var(--s-acc); background: var(--s-acc2); }
+.bc-s-pal .ls button:disabled { opacity: .5; cursor: not-allowed; }
+.bc-s-pal small { display: block; color: var(--s-tx3); }
+.bc-s-pal summary { color: var(--s-acc); font-weight: 550; cursor: pointer; }
+.bc-s-pal details[open] summary { margin-bottom: 7px; }
+.bc-s-ico { flex: none; width: 30px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bc-s.nar .bc-s-ed { grid-template-columns: minmax(0, 1fr); }
+.bc-s.nar .bc-s-pal .ls { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 5px; }
+.bc-s.nar .bc-s-pal .ls button { width: auto; flex: none; }
+.bc-s-f { display: grid; gap: 4px; min-width: 0; }
+.bc-s-f > span, .bc-s-rel > span, .bc-s-key > span { color: var(--s-tx2); font-size: 13px; font-weight: 550; }
+.bc-s-f em { color: var(--s-tx3); font-size: 12.5px; font-style: normal; }
+.bc-s-f input { width: 100%; }
+.bc-s-ck { display: grid; gap: 7px; }
+.bc-s-ck legend { margin-bottom: 6px; color: var(--s-tx2); font-size: 13px; font-weight: 550; }
+.bc-s-ck label, .bc-s-one { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.bc-s-ck .bc-s-btn { justify-self: start; }
+.bc-s-ck.row { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.bc-s-ck.row legend { color: var(--s-tx); font-weight: 650; }
+.bc-s-rel, .bc-s-key { display: grid; gap: 5px; }
+.bc-s-rel button { display: flex; justify-content: space-between; gap: 8px; padding: 4px 9px; border: 0; border-radius: 5px; background: var(--s-line2); color: var(--s-tx); font-size: 13px; text-align: left; cursor: pointer; }
+.bc-s-rel button:hover { background: var(--s-acc2); }
+.bc-s-rel small { color: var(--s-tx2); }
+.bc-s-rel em, .bc-s-key em { color: var(--s-tx3); font-style: normal; }
+.bc-s-key div { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.bc-s-chip { display: inline-block; min-width: 27px; padding: 0 6px; border: 1.5px solid currentColor; border-radius: 9px; font-size: 12px; font-style: normal; font-weight: 700; text-align: center; white-space: nowrap; }
+.bc-s-chip.op, .bc-s-chip.tr { color: var(--s-op); }
+.bc-s-chip.none, .bc-s-chip.cx { color: var(--s-ko); border-style: dashed; }
+
+/* ===================================================================== dessin */
+.bc-s-cv { border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-pan); overflow: hidden; }
+.bc-s-cv.sel, .bc-s-cv.link { background-image: radial-gradient(var(--s-dot) 1px, transparent 1.2px); background-size: 2% 3.333%; }
+.bc-s-cv.link { cursor: crosshair; }
+.bc-s.nar .bc-s-cv { overflow-x: auto; }
+.bc-s.nar .bc-s-cv .bc-s-svg { min-width: 640px; }
+.bc-s-svg { display: block; width: 100%; height: auto; font: 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
+.bc-s-ed .bc-s-svg { touch-action: none; }
+.bc-s-svg text { fill: var(--s-tx); text-anchor: middle; }
+.bc-s-svg .bg { fill: transparent; }
+.bc-s-svg .zn rect { fill: color-mix(in srgb, var(--s-acc) 5%, transparent); stroke: var(--s-tx3); stroke-width: 1.3; stroke-dasharray: 7 5; }
+.bc-s-svg .zn.secu rect { fill: color-mix(in srgb, var(--s-ko) 6%, transparent); stroke: var(--s-ko); }
+.bc-s-svg .zn text { text-anchor: start; fill: var(--s-tx2); font-weight: 600; }
+.bc-s-svg .zn.sel rect { stroke: var(--s-acc); stroke-width: 2.4; }
+.bc-s-svg .zn .hd { fill: var(--s-acc); stroke: none; cursor: nwse-resize; }
+.bc-s-chip.c0 { color: var(--s-c0); } .bc-s-svg .c0 { --k: var(--s-c0); }
+.bc-s-chip.c1 { color: var(--s-c1); } .bc-s-svg .c1 { --k: var(--s-c1); }
+.bc-s-chip.c2 { color: var(--s-c2); } .bc-s-svg .c2 { --k: var(--s-c2); }
+.bc-s-chip.c3 { color: var(--s-c3); } .bc-s-svg .c3 { --k: var(--s-c3); }
+.bc-s-chip.c4 { color: var(--s-c4); } .bc-s-svg .c4 { --k: var(--s-c4); }
+.bc-s-chip.c5 { color: var(--s-c5); } .bc-s-svg .c5 { --k: var(--s-c5); }
+.bc-s-chip.c6 { color: var(--s-c6); } .bc-s-svg .c6 { --k: var(--s-c6); }
+.bc-s-svg .op { --k: var(--s-op); } .bc-s-svg .tr { --k: var(--s-tx2); } .bc-s-svg .none, .bc-s-svg .cx { --k: var(--s-ko); }
+/* l'application a une classe .lk : on annule ce qu'elle poserait sur nos liens */
+.bc-s-svg .lk { stroke: none; stroke-width: 0; stroke-dasharray: none; fill: none; pointer-events: auto; }
+.bc-s-svg .ln { stroke: var(--k); stroke-width: 2.6; }
+.bc-s-svg .tr .ln { stroke-width: 5; }
+.bc-s-svg .op .ln { stroke-dasharray: 9 5; }
+.bc-s-svg .none .ln { stroke-dasharray: 3 5; }
+.bc-s-svg .m-wi .ln { stroke-dasharray: 2 6; stroke-linecap: round; stroke-width: 3.4; }
+.bc-s-svg.phy .m-fo .ln { stroke: var(--s-c1); stroke-width: 4; }
+.bc-s-svg.phy .m-cu .ln { stroke: var(--s-tx2); stroke-width: 2.6; }
+.bc-s-svg .hit { stroke: transparent; stroke-width: 18; }
+.bc-s-svg .lb { fill: var(--s-pan); stroke: var(--k); stroke-width: 1.2; }
+.bc-s-svg.phy .lb { stroke: var(--s-line); }
+.bc-s-svg .lk text { font-size: 12px; font-weight: 600; }
+.bc-s-svg .bk { fill: var(--s-pan); stroke: var(--k, var(--s-tx3)); stroke-width: 1.7; }
+.bc-s-svg .gl { fill: none; stroke: var(--k, var(--s-tx)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bc-s-svg .nm { font-weight: 650; paint-order: stroke; stroke: var(--s-pan); stroke-width: 4px; }
+.bc-s-svg .sb { fill: var(--s-tx2); font-size: 12px; paint-order: stroke; stroke: var(--s-pan); stroke-width: 4px; }
+.bc-s-svg .ups circle { fill: #f5c542; stroke: var(--s-pan); stroke-width: 1.5; }
+.bc-s-svg .ups path { fill: none; stroke: #3a2c00; stroke-width: 1.6; stroke-linejoin: round; }
+.bc-s-svg .sel .bk, .bc-s-svg .from .bk { stroke: var(--s-acc); stroke-width: 3.2; }
+.bc-s-svg .from .bk { fill: var(--s-acc2); }
+.bc-s-svg .lk.sel .ln { filter: drop-shadow(0 0 3px var(--s-acc)); }
+.bc-s-svg .lk.sel .lb { stroke: var(--s-acc); stroke-width: 2.4; }
+.bc-s-svg .path .bk { fill: var(--s-okb); stroke: var(--s-ok); stroke-width: 3; }
+.bc-s-svg .lk.path .ln { stroke: var(--s-ok); stroke-width: 6; }
+.bc-s-svg .down { opacity: .75; }
+.bc-s-svg .down .bk { fill: var(--s-kob); stroke: var(--s-ko); }
+.bc-s-svg .xx { fill: none; stroke: var(--s-ko); stroke-width: 4; stroke-linecap: round; }
+.bc-s-svg [tabindex] { outline: none; cursor: pointer; }
+.bc-s-cv.sel .nd { cursor: grab; }
+.bc-s-svg .nd:focus-visible .bk, .bc-s-svg .zn:focus-visible rect { stroke: var(--s-acc); stroke-width: 3.6; }
+.bc-s-svg .lk:focus-visible .lb { stroke: var(--s-acc); stroke-width: 3; }
+
+/* ===================================================================== tableaux, formulaires, contrôles, maquette */
+.bc-s-tw { overflow-x: auto; border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-pan); }
+.bc-s .bc-s-t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.bc-s .bc-s-t th, .bc-s .bc-s-t td { padding: 6px 8px; border: 0; border-bottom: 1px solid var(--s-line2); text-align: left; vertical-align: middle; color: inherit; font-size: inherit; }
+.bc-s .bc-s-t thead th { background: var(--s-pan2); color: var(--s-tx2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.bc-s .bc-s-t tbody tr:last-child > * { border-bottom: 0; }
+.bc-s-t .cap { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bc-s-t .cap small, .bc-s-t.mx small { display: block; color: var(--s-tx3); font-size: 12px; font-weight: 400; }
+.bc-s .bc-s-t.mx td, .bc-s .bc-s-t.mx thead th:not(:first-child) { text-align: center; }
+.bc-s-t.mx tbody th { white-space: nowrap; }
+.bc-s .bc-s-t.mx .self { background: var(--s-line2); color: var(--s-tx3); font-size: 12px; }
+.bc-s-sw { display: inline-flex; cursor: pointer; }
+.bc-s-sw input { position: absolute; opacity: 0; }
+.bc-s-sw span { width: 40px; height: 23px; border-radius: 12px; background: var(--s-line); position: relative; }
+.bc-s-sw span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: var(--s-pan); box-shadow: 0 0 0 1px var(--s-tx3); }
+.bc-s-sw input:checked + span { background: var(--s-ok); }
+.bc-s-sw input:checked + span::after { transform: translateX(17px); box-shadow: none; }
+.bc-s-sw input:focus-visible + span { outline: 2px solid var(--s-acc); outline-offset: 2px; }
+.bc-s-new, .bc-s-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; padding: 13px 15px 15px; border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-pan); }
+.bc-s-new > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; }
+.bc-s-new > .bc-s-btn, .bc-s-box > .bc-s-btn { justify-self: start; }
+.bc-s-is { display: grid; gap: 6px; }
+.bc-s-is li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 6px; background: var(--s-wab); }
+.bc-s-is li.ko { background: var(--s-kob); }
+.bc-s .bc-s-ans, .bc-s .bc-s-out li, .bc-s .bc-s-is li { color: var(--s-tx); }
+.bc-s-ans { padding: 9px 13px; border-radius: 7px; background: var(--s-okb); }
+.bc-s-ans.ko { background: var(--s-kob); }
+.bc-s-lab { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; align-items: start; }
+.bc-s.nar .bc-s-lab { grid-template-columns: minmax(0, 1fr); }
+.bc-s-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.bc-s-out { display: grid; gap: 5px; }
+.bc-s-out li { padding: 6px 11px; border-radius: 6px; background: var(--s-okb); }
+.bc-s-out li.ko { background: var(--s-kob); }
+@media (prefers-reduced-motion: no-preference) {
+  .bc-s-btn, .bc-s-pal .ls button { transition: background-color .15s, border-color .15s; }
+  .bc-s-sw span::after { transition: transform .15s; }
+}
