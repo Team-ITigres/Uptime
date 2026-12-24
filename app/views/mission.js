@@ -80,7 +80,7 @@ function mission(main, cid, reg, lab) {
 
   const wins = [];
   if (E.drawTopo && rns.length) wins.push({ id: 'topo', label: 'Topologie', icon: 'topo',
-    mount(el) { el.classList.add('u-topo'); el.innerHTML = `<div class="u-topo-c"><svg viewBox="0 0 760 300" class="tsvg" role="img" aria-label="Topologie de la mission"></svg></div>${E.legend ? `<div class="tleg">${E.legend}</div>` : ''}<p class="u-topo-h mut">Clique sur un routeur pour ouvrir son terminal.</p>`; svg = U.$('svg', el); svg.addEventListener('click', e => { const g = e.target.closest('[data-r]'); if (g && terms[g.dataset.r]) { selR = g.dataset.r; U.sfx.tap(); wm.show('t:' + selR, wm.visible('topo') && wm.current() === 'topo' && wm.W['t:' + selR] ? otherPane() : undefined); } }); drawTopo(); },
+    mount(el) { el.classList.add('u-topo'); el.innerHTML = `<div class="u-topo-c"><svg viewBox="0 0 760 300" class="tsvg" role="img" aria-label="Topologie de la mission"></svg></div>${E.legend ? `<div class="tleg">${E.legend}</div>` : ''}<p class="u-topo-h mut" hidden></p>`; svg = U.$('svg', el); svg.addEventListener('click', e => { const g = e.target.closest('[data-r]'); if (g && terms[g.dataset.r]) { selR = g.dataset.r; U.sfx.tap(); wm.show('t:' + selR, wm.visible('topo') && wm.current() === 'topo' && wm.W['t:' + selR] ? otherPane() : undefined); } }); drawTopo(); },
     show() { drawTopo(); } });
   rns.forEach(r => wins.push({ id: 't:' + r, label: r, icon: 'terminal',
     mount(el) { el.classList.add('u-twin'); el.appendChild(terms[r].el); },
@@ -91,7 +91,15 @@ function mission(main, cid, reg, lab) {
     mount(el) { el.classList.add('u-cwin'); const bf = U.wm.browser(el, d, { L, api: E.api, onChange: () => { snap(); after(); }, onMax: on => zen(on) }); consoles.push(bf); this.bf = bf; },
     destroy() { this.bf && this.bf.destroy(); } }));
   const otherPane = () => 1;
-  function drawTopo() { if (!svg || !svg.isConnected) return; try { E.drawTopo(svg, lab, L, selR, U.BASE.rt, esc); } catch (e) { console.warn('[uptime] drawTopo', e); } }
+  function drawTopo() { if (!svg || !svg.isConnected) return; try { E.drawTopo(svg, lab, L, selR, U.BASE.rt, esc); } catch (e) { console.warn('[uptime] drawTopo', e); } topoHint(); }
+  // Aide sous le schéma : nomme les équipements réellement cliquables (routeur, poste, serveur…) ; rien si aucun ne l'est
+  function topoHint() {
+    const p = svg.closest('.u-topo').querySelector('.u-topo-h'), nodes = U.$$('[data-r]', svg).filter(g => terms[g.dataset.r]), names = [...new Set(nodes.map(g => g.dataset.r))];
+    const named = names.length <= 3 && names.every(n => nodes.some(g => g.dataset.r === n && g.textContent.includes(n))); // le nom est écrit sur le schéma
+    const what = !named ? 'un équipement du schéma' : names.length > 1 ? names.slice(0, -1).join(', ') + ' ou ' + names[names.length - 1] : names[0];
+    const text = names.length ? `Clique sur ${what} pour ouvrir son terminal.` : '';
+    p.hidden = !text; if (p.textContent !== text) p.textContent = text;
+  }
 
   const wide = innerWidth >= 600 && innerHeight >= 760;
   let initial = null, orient = 'cols';
@@ -149,7 +157,10 @@ function mission(main, cid, reg, lab) {
   function snap() { if (!(E.snapshot && E.restore)) { keep(); S.save(); return; } clearTimeout(snapT); snapT = setTimeout(() => { try { rec.snap = E.snapshot(L); } catch (e) { console.warn('[uptime] snapshot', e); } keep(); S.save(); }, 250); }
   const flushSnap = () => { if (E.snapshot && E.restore) { clearTimeout(snapT); try { rec.snap = E.snapshot(L); } catch (e) { /* rien */ } } keep(); S.save(true); };
   U.onLeave(flushSnap);
-  U.listen(G, 'pagehide', flushSnap); // rechargement ou fermeture juste après une commande : ne pas perdre le dernier état
+  // Rechargement, fermeture ou onglet masqué juste après une commande : ne pas perdre le dernier état. En capture sur la fenêtre,
+  // pour qu'il soit pris avant l'enregistrement de la progression, qui écoute les mêmes événements (app/account.js, app/store.js).
+  U.listen(G, 'pagehide', flushSnap, true);
+  U.listen(G, 'visibilitychange', () => { if (document.visibilityState === 'hidden') flushSnap(); }, true);
   function after() { Object.values(terms).forEach(t => t.flush()); drawTopo(); wm.tabs(); check(); }
 
   // ---------------------------------------------------------- indices et solution

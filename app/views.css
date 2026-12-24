@@ -1240,6 +1240,8 @@ body.u-focus .u-shell,body.u-focus .u-shell.rail-min{grid-template-columns:minma
 .u-pp-steps i{flex:1;height:8px;border-radius:3px;background:var(--lg-track)}
 .u-pp-steps i.p{background:color-mix(in srgb,var(--amber) 45%,var(--lg-track))}
 .u-pp-steps i.y{background:var(--amber)}
+.u-pp-steps.many{gap:2px}
+.u-pp-steps.many i{border-radius:2px}
 .u-pp-main-f{font-size:13px;color:var(--mute)}
 
 .u-pp-cta{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:var(--r-l);text-decoration:none;color:#eafff3;

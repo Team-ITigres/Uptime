@@ -4,6 +4,7 @@
    - compte : http(s) avec une session valide ; la progression vit sur le serveur (GET / PUT api/progress) ;
    - invité : http(s) sans session, ou API injoignable ; progression en mémoire, gardée dans sessionStorage le temps
      de la visite (jamais dans localStorage).
+   En mode compte, sessionStorage ne sert qu'à passer un rechargement sans perdre les derniers progrès (voir stash).
    Le mot de passe n'est jamais conservé ; le cookie de session est HttpOnly (illisible ici). */
 (function (G) {
 'use strict';
@@ -14,7 +15,7 @@ const A = { mode: S.local ? 'local' : 'guest', api: 'ok', pseudo: '', expired: '
 // Il n'a aucun autre droit : il ne voit ni ne modifie les autres comptes.
 const DEV0 = U.dev;
 const setAdmin = v => { A.admin = !!v; U.dev = DEV0 || A.admin; };
-let rev = 0, sentStr = null, timer = 0, retryT = 0, inflight = null, again = false, fails = 0, unsaved = false, booted = false;
+let rev = 0, sentStr = null, midStr = null, timer = 0, retryT = 0, inflight = null, again = false, fails = 0, unsaved = false, booted = false;
 
 // ------------------------------------------------------------ appels à l'API (URL relatives : même origine que la page)
 function api(method, path, body, { timeout = 8000, keepalive = false } = {}) {
@@ -56,7 +57,7 @@ function push(keepalive) {
   if (inflight) { again = true; return; }
   const data = payload(), str = JSON.stringify(data);
   if (str === sentStr) { mark(false); return; }
-  const who = A.pseudo;
+  const who = A.pseudo; midStr = str;
   // keepalive (page qui se ferme) : le navigateur limite le corps à 64 Ko ; au-delà, envoi normal
   inflight = api('PUT', 'progress', { rev, data }, { timeout: 15000, keepalive: !!keepalive && str.length < 60000 }).then(r => {
     inflight = null;
@@ -92,7 +93,13 @@ function expire() {
   U.toast(`<span class="u-toast-ic gold">${U.icon('lock')}</span><span><b>Session expirée</b><em>Ta progression est gardée sur cette page. Reconnecte-toi pour l'enregistrer.</em><button type="button" class="btn sm soft u-toast-btn" data-acct="login">Se reconnecter</button></span>`, '', 10000);
 }
 
-function flushSoon(keepalive) { if (A.mode === 'account') { if (JSON.stringify(payload()) !== sentStr) push(keepalive); } else guestSave(); }
+// Page rechargée ou fermée avec des progrès pas encore envoyés : le navigateur abandonne souvent l'envoi (au-delà de 64 Ko
+// surtout, ce que dépasse une mission sous Linux). On en garde une copie dans l'onglet, reprise au rechargement si le
+// serveur en est resté à la même révision, ou n'a reçu depuis que l'envoi alors en cours (mid) ; sinon sa version l'emporte.
+const UKEY = 'uptime-unsent';
+function stash() { try { sessionStorage.setItem(UKEY, JSON.stringify({ pseudo: A.pseudo, rev, mid: inflight ? midStr : null, data: payload() })); } catch (e) { /* stockage indisponible : reste l'envoi */ } }
+function unstash() { try { const s = sessionStorage.getItem(UKEY); sessionStorage.removeItem(UKEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function flushSoon(keepalive) { if (A.mode === 'account') { if (JSON.stringify(payload()) !== sentStr) { stash(); push(keepalive); } else unstash(); } else guestSave(); }
 G.addEventListener('pagehide', () => flushSoon(true));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSoon(true); });
 G.addEventListener('online', () => { if (unsaved) push(); });
@@ -116,7 +123,10 @@ A.init = () => {
   return api('GET', 'me', null, { timeout: 4000 }).then(r => {
     if (r.status === 200 && r.j.pseudo) {
       return api('GET', 'progress', null, { timeout: 4000 }).then(p => {
-        if (p.status === 200) { A.mode = 'account'; A.pseudo = r.j.pseudo; setAdmin(r.j.admin); useServer(p.j, false); return; }
+        if (p.status === 200) { A.mode = 'account'; A.pseudo = r.j.pseudo; setAdmin(r.j.admin); useServer(p.j, false);
+          const u = unstash(); if (u && u.pseudo === A.pseudo && u.data && (u.rev === rev || (u.rev + 1 === rev && u.mid === sentStr))) { S.adopt(u.data); push(); }
+          return;
+        }
         guest(p.status === 401 ? 'ok' : 'down');
       });
     }
@@ -179,7 +189,7 @@ async function remove(password) {
 function toGuest() {
   clearTimeout(timer); clearTimeout(retryT);
   A.mode = 'guest'; A.pseudo = ''; A.expired = ''; rev = 0; sentStr = null; fails = 0; unsaved = false; setAdmin(false);
-  S.adopt(null); S.P.onboarded = true; guestClear();
+  S.adopt(null); S.P.onboarded = true; guestClear(); unstash();
   mark(false); U.emit('account', A);
   if (booted) { if (location.hash.slice(1) === 'home' || !location.hash) U.route(); else location.hash = 'home'; }
 }

@@ -46,7 +46,7 @@ U.search = {
     document.body.appendChild(ov);
     const inp = U.$('input', ov), box = U.$('.u-srch-r', ov);
     let res = [], sel = 0;
-    const sugg = () => { const cid = M.currentCourse(); const out = []; const r = M.resume(); if (r && r.kind === 'p') out.push({ g: 'Suggestions', ic: U.icon('play'), t: `Reprendre : ${r.ch.title}`, s: M.course(r.cid).title, href: `#p-${r.cid}-${r.chid}`, hue: M.hue(r.cid) });
+    const sugg = () => { const cid = M.currentCourse(M.section()); const out = []; const r = M.resume(); if (r && r.kind === 'p') out.push({ g: 'Suggestions', ic: U.icon('play'), t: `Reprendre : ${r.ch.title}`, s: M.course(r.cid).title, href: `#p-${r.cid}-${r.chid}`, hue: M.hue(r.cid) });
       out.push({ g: 'Suggestions', ic: U.icon('memory'), t: 'Réviser ma mémoire', s: `${U.plural(M.dueCount(), 'carte due', 'cartes dues')}`, href: '#review' }, { g: 'Suggestions', ic: U.icon('route'), t: 'Voir le parcours', s: `${U.catalog.phases.length} phases, ${M.infra().length} cours`, href: '#roadmap' });
       if (cid) out.push({ g: 'Suggestions', ic: U.domIcon(M.course(cid).dom), t: M.course(cid).title, s: 'Cours en cours', href: '#c-' + cid, hue: M.hue(cid) }); return out; };
     const draw = () => {

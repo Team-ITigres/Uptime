@@ -4,7 +4,11 @@
 const U = G.Uptime, M = U.model, esc = U.esc, ui = () => U.ui;
 let seen = false; // l'animation d'arrivée ne joue qu'une fois par session
 
-function planRows() {
+// Page de la section suivie (tid nul : le parcours ; sinon un diplôme, voir M.section)
+const secHref = tid => tid ? '#bts' : '#roadmap';
+
+// Plan du jour dans la section suivie
+function planRows(tid) {
   const S = U.store, rows = [];
   const due = M.dueCount(), unlocked = Object.keys(S.P.cards).length;
   rows.push(due
@@ -14,29 +18,38 @@ function planRows() {
   if (r && r.kind === 'p') rows.push({ ic: 'play', state: 'todo', t: `Reprendre : ${r.ch.title}`, s: `${M.course(r.cid).title} · ${r.ch.name} · écran ${r.i + 1} sur ${r.ch.ns}`, href: `#p-${r.cid}-${r.chid}`, cta: 'Reprendre', hue: M.hue(r.cid), mins: Math.max(2, Math.round((r.ch.mins || 8) * (1 - r.i / Math.max(1, r.ch.ns)))) });
   else if (r && r.kind === 'm') rows.push({ ic: 'terminal', state: 'todo', t: `Reprendre la mission : ${r.lab.title}`, s: `${M.course(r.cid).title} · ${r.rec ? `${(r.rec.got || []).filter(Boolean).length} objectif(s) atteint(s)` : 'pas encore commencée'}`, href: `#m-${r.cid}-${r.lid}`, cta: 'Reprendre', hue: M.hue(r.cid), mins: r.lab.mins || 15 });
   else {
-    const cid = M.currentCourse(); const ch = cid && M.nextChapter(cid);
+    const cid = M.currentCourse(tid); const ch = cid && M.nextChapter(cid);
     if (ch) rows.push({ ic: 'play', state: 'todo', t: `${M.courseStarted(cid) ? 'Continuer' : 'Commencer'} : ${ch.title}`, s: `${M.course(cid).title} · ${ch.name} · ${ch.mins} min`, href: `#p-${cid}-${ch.id}`, cta: M.courseStarted(cid) ? 'Continuer' : 'Commencer', hue: M.hue(cid), mins: ch.mins || 8 });
-    else if (cid && !M.meta(cid)) rows.push({ ic: 'play', state: 'wait', t: 'Préparation des cours…', s: 'Le contenu se charge en arrière-plan.', href: '#roadmap' });
+    else if (cid && !M.meta(cid)) rows.push({ ic: 'play', state: 'wait', t: 'Préparation des cours…', s: 'Le contenu se charge en arrière-plan.', href: secHref(tid) });
   }
-  const nm = M.nextMission();
+  const nm = M.nextMission(tid);
   if (nm && !(r && r.kind === 'm' && r.lid === nm.lab.id)) rows.push({ ic: 'mission', state: 'todo', t: `Mission : ${nm.lab.title}`, s: `${M.course(nm.cid).title} · ${nm.lab.level} · ${nm.lab.mins} min`, href: `#m-${nm.cid}-${nm.lab.id}`, cta: 'Lancer', hue: M.hue(nm.cid), mins: nm.lab.mins || 15 });
   // Objectif de rythme : si le plan est plus court que le temps choisi, proposer un chapitre de plus
   const goal = S.P.goal || 15; let tot = rows.filter(x => x.state === 'todo').reduce((a, x) => a + (x.mins || 0), 0);
   if (tot && tot < goal - 5) {
-    const cur = M.currentCourse(), order = [cur].concat(M.infra().filter(c => c.status === 'ready' && c.id !== cur).map(c => c.id));
+    const cur = M.currentCourse(tid), order = [cur].concat(M.sectionCourses(tid).filter(c => c.status === 'ready' && c.id !== cur).map(c => c.id));
     outer: for (const cid of order) { const m = M.meta(cid); if (!m) continue; for (const ch of m.ch) { const href = `#p-${cid}-${ch.id}`; if (S.chDone(cid, ch.id) || rows.some(x => x.href === href)) continue; rows.push({ ic: 'bolt', state: 'todo', t: `Pour tes ${goal} min : ${ch.title}`, s: `${M.course(cid).title} · ${ch.name} · ${ch.mins || 8} min`, href, cta: 'Ouvrir', hue: M.hue(cid), mins: ch.mins || 8 }); tot += ch.mins || 8; break outer; } }
   }
-  if (rows.length < 3) rows.push({ ic: 'route', state: 'todo', t: 'Explorer le parcours', s: `${U.catalog.phases.length} phases et ${M.infra().length} cours, du socle réseau au rôle de responsable`, href: '#roadmap', cta: 'Voir' });
+  if (rows.length < 3 && tid) { const cs = M.trackCourses(tid), n = cs.filter(c => M.courseDone(c.id)).length; rows.push({ ic: 'school', state: 'todo', t: `Voir le programme ${M.trackName(M.track(tid))}`, s: `${n} / ${cs.length} cours terminés`, href: secHref(tid), cta: 'Voir' }); }
+  else if (rows.length < 3) rows.push({ ic: 'route', state: 'todo', t: 'Explorer le parcours', s: `${U.catalog.phases.length} phases et ${M.infra().length} cours, du socle réseau au rôle de responsable`, href: '#roadmap', cta: 'Voir' });
   rows.sort((a, b) => (a.state === 'done') - (b.state === 'done'));
   const first = rows.find(x => x.state === 'todo'); if (first) first.primary = true;
   return rows;
 }
 function relDay(t) { const d = Math.round((new Date(U.dayKey(t)) - new Date(U.dayKey())) / U.DAY); return d <= 0 ? 'aujourd\'hui' : d === 1 ? 'demain' : `dans ${d} jours`; }
 
-// Notion du jour : une carte débloquée (ou, à défaut, une carte du parcours), stable sur la journée
-function notion() {
+// Quête principale : la certification de la phase en cours, ou le diplôme préparé
+function mainQuest(tid) {
+  const t = tid && M.track(tid), cert = t ? null : M.nextCert(); if (!t && !cert) return null;
+  const cs = t ? M.trackCourses(tid) : M.infra().filter(c => c.phase === cert.phase.id), n = cs.filter(c => M.courseDone(c.id)).length;
+  return t ? { cs, n, frac: M.trackFrac(t), href: secHref(tid), ic: 'school', tag: 'Ta préparation', name: M.trackName(t), full: t.vendor, foot: 'voir le programme' }
+    : { cs, n, frac: cert.frac, href: '#roadmap', ic: 'cert', tag: `Phase ${cert.phase.n}`, name: cert.phase.cert.name, full: cert.phase.cert.full, foot: cert.phase.when };
+}
+
+// Notion du jour : une carte débloquée (ou, à défaut, une carte de la section suivie), stable sur la journée
+function notion(tid) {
   let pool = M.unlockedCards();
-  if (!pool.length) pool = M.infra().filter(c => M.meta(c.id)).flatMap(c => M.meta(c.id).ch.flatMap(ch => ch.cards.map((k, i) => ({ id: `${c.id}:${ch.id}:${i}`, cid: c.id, ch, q: k[0], a: k[1] }))));
+  if (!pool.length) pool = M.sectionCourses(tid).filter(c => M.meta(c.id)).flatMap(c => M.meta(c.id).ch.flatMap(ch => ch.cards.map((k, i) => ({ id: `${c.id}:${ch.id}:${i}`, cid: c.id, ch, q: k[0], a: k[1] }))));
   if (!pool.length) return null;
   const R = U.art.rng(U.dayKey()); return pool[Math.floor(R() * pool.length)];
 }
@@ -98,17 +111,14 @@ U.views.home = main => {
   const gf = M.globalFrac(), anim = !seen && !U.reduced(); seen = true;
   const courses = M.infra();
   const done = courses.filter(c => M.courseDone(c.id)).length, run = courses.filter(c => M.courseStarted(c.id) && !M.courseDone(c.id)).length, soon = courses.filter(c => c.status !== 'ready').length;
-  const rows = planRows(), todo = rows.filter(x => x.state === 'todo'), first = todo[0];
-  const cert = M.nextCert(), due = M.dueCount();
+  const tid = M.section(), rows = planRows(tid), todo = rows.filter(x => x.state === 'todo'), first = todo[0];
+  const quest = mainQuest(tid), due = M.dueCount();
   const goal = P.goal || 15, gx = S.goalXP(), tx = S.todayXP(), gfrac = Math.min(1, tx / gx);
   const week = M.activity(7), act = M.activity(28), mx = Math.max(30, ...act.map(a => a.xp));
-  const nt = notion(), name = P.name || 'Agent', ini = esc((P.name || 'A').trim().charAt(0).toUpperCase());
+  const nt = notion(tid), name = P.name || 'Agent', ini = esc((P.name || 'A').trim().charAt(0).toUpperCase());
   const live = done ? ['up', `${done} service${done > 1 ? 's' : ''} UP`] : run ? ['run', 'En montée'] : ['ready', 'Prêt à démarrer'];
   const xpOf = x => x.state === 'done' || !x.mins ? 0 : Math.max(10, Math.round(x.mins * 8 / 10) * 10); // pas d'XP annoncé pour une simple navigation
   const nDone = rows.filter(x => x.state === 'done').length;
-  // quête principale : cours de la phase visée
-  const phCourses = cert ? courses.filter(c => c.phase === cert.phase.id) : [];
-  const phDone = phCourses.filter(c => M.courseDone(c.id)).length;
   // trophées : derniers débloqués, sinon les prochains à viser
   const all = S.allAch(), got = all.filter(a => P.ach[a[0]]).sort((a, b) => P.ach[b[0]] - P.ach[a[0]]);
   const troph = (got.length ? got : all).slice(0, 4);
@@ -134,12 +144,12 @@ U.views.home = main => {
       <div class="u-pp-xp"><div class="u-pp-xpbar"><i style="width:${(r.frac * 100).toFixed(1)}%"></i></div>
         <div class="u-pp-xpl"><span class="u-num"><b data-xp>${U.num(P.xp)}</b>${r.next ? ` / ${U.num(r.nextAt)} XP` : ' XP'}</span><span>${r.next ? `prochain : ${esc(r.next)}` : 'rang maximal'}</span></div></div>
     </div>
-    ${cert ? `<a href="#roadmap" class="u-card u-pp-main">
-      <small class="u-pp-tag">${U.icon('flag')}Quête principale · Phase ${cert.phase.n}</small>
-      <div class="u-pp-main-b">${U.ring(cert.frac, 76, 7, 'u-pp-ring', U.icon('cert'))}
-        <div><b>${esc(cert.phase.cert.name)}</b><span>${esc(cert.phase.cert.full)}</span></div></div>
-      <div class="u-pp-steps" aria-label="${phDone} cours terminés sur ${phCourses.length}">${phCourses.map(c => `<i class="${M.courseDone(c.id) ? 'y' : M.courseStarted(c.id) ? 'p' : ''}" title="${esc(c.title)}"></i>`).join('')}</div>
-      <small class="u-pp-main-f">${phDone} / ${phCourses.length} cours · ${U.pct(cert.frac)} · ${esc(cert.phase.when)}</small>
+    ${quest ? `<a href="${quest.href}" class="u-card u-pp-main">
+      <small class="u-pp-tag">${U.icon('flag')}Quête principale · ${esc(quest.tag)}</small>
+      <div class="u-pp-main-b">${U.ring(quest.frac, 76, 7, 'u-pp-ring', U.icon(quest.ic))}
+        <div><b>${esc(quest.name)}</b><span>${esc(quest.full)}</span></div></div>
+      <div class="u-pp-steps${quest.cs.length > 20 ? ' many' : ''}" aria-label="${quest.n} cours terminés sur ${quest.cs.length}">${quest.cs.map(c => `<i class="${M.courseDone(c.id) ? 'y' : M.courseStarted(c.id) ? 'p' : ''}" title="${esc(c.title)}"></i>`).join('')}</div>
+      <small class="u-pp-main-f">${quest.n} / ${quest.cs.length} cours · ${U.pct(quest.frac)} · ${esc(quest.foot)}</small>
     </a>` : ''}
     ${first ? `<a href="${first.href}" class="u-pp-cta ${first.hue != null ? 'u-h' : ''}" ${first.hue != null ? `style="--h:${first.hue}"` : ''}>
       <small>Action recommandée</small><b>${esc(first.t)}</b><span>${esc(first.s)}</span>

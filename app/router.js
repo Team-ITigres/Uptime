@@ -35,6 +35,8 @@ const narrowMQ = G.matchMedia ? G.matchMedia('(max-width:1000px)') : { matches: 
 let meOpen = false;
 try { localStorage.removeItem('uptime-rail'); } catch (e) { /* ancien réglage de repli, devenu inutile */ }
 function applyRail() { const sh = U.$('.u-shell'); if (sh) sh.classList.toggle('rail-min', narrowMQ.matches); }
+// Sous-titre du logo : la section affichée ; hors d'une section (accueil, mémoire…), celle que suit l'apprenant
+const brandSub = k => k === 'bts' || (k !== 'roadmap' && M.section()) ? 'Parcours BTS SIO SISR' : 'Parcours responsable d\'infra';
 function rail() {
   const P = U.store.P, CAT = U.catalog, r = U.store.rankInfo(), due = M.dueCount(), st = U.store.streakNow(), k = navKey();
   const item = (id, label, ic) => {
@@ -49,7 +51,7 @@ function rail() {
     return `<a href="#roadmap" class="u-rl-dom u-h" style="--h:${d.hue}" data-dom="${d.id}" data-tip="${esc(lbl)}" aria-label="${esc(lbl)}"><span class="u-rl-di">${U.domIcon(d.id)}<i class="${stt}"></i></span><span class="u-rl-t">${esc(d.short)}</span><small class="u-rl-t u-num">${stt === 'off' ? '' : U.pct(f, f > 0 && f < .1 ? 1 : 0)}</small></a>`;
   }).join('');
   const name = P.name || 'Invité', ini = esc((P.name || 'U').trim().charAt(0).toUpperCase());
-  U.$('.u-rail').innerHTML = `<div class="u-rl-top"><a href="#home" class="u-brand" aria-label="Uptime, accueil">${U.logo()}<span class="u-word u-rl-t">uptime<small>Parcours responsable d'infra</small></span></a></div>
+  U.$('.u-rail').innerHTML = `<div class="u-rl-top"><a href="#home" class="u-brand" aria-label="Uptime, accueil">${U.logo()}<span class="u-word u-rl-t">uptime<small>${brandSub(k)}</small></span></a></div>
     <button type="button" class="u-searchbtn" data-search data-tip="Rechercher" aria-label="Rechercher">${U.icon('search')}<span class="u-rl-t">Rechercher</span><span class="u-rl-k u-rl-t"><kbd>${isMac ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></span></button>
     <div class="u-rl-scroll">
       <p class="u-rl-sec">Menu</p>
@@ -182,7 +184,7 @@ function boot() {
   // Les résumés viennent de index-meta.js ; chaque cours se charge à son ouverture. Préchargement léger :
   // le cours en cours de l'apprenant, seulement si la page d'arrivée n'ouvre pas déjà un cours.
   // Quand un cours chargé modifie son résumé, rafraîchir les vues qui en dépendent.
-  setTimeout(() => { if (!(current && current.cid)) U.loader.preload(M.currentCourse()); }, 60);
+  setTimeout(() => { if (!(current && current.cid)) U.loader.preload(M.currentCourse(M.section())); }, 60);
   U.on('courses-idle', d => {
     rail();
     if (!d || !d.changed || !current || document.querySelector('.u-modal')) return;

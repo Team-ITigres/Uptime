@@ -58,10 +58,18 @@ M.lockText = (cid, lk) => !lk ? '' : lk.kind === 'lab' ? `Termine d'abord la mis
 M.nextChapter = cid => { const m = M.meta(cid); if (!m) return null; return m.ch.find(c => !S().chDone(cid, c.id)) || null; };
 M.chIndex = (cid, chid) => { const m = M.meta(cid); return m ? m.ch.findIndex(c => c.id === chid) : -1; };
 
-// Cours en cours = commencé et pas fini ; sinon prochain cours jouable du parcours
-M.currentCourse = () => {
-  const last = P().last; if (last && M.ready(last.cid) && !M.course(last.cid).track && !M.courseDone(last.cid)) return last.cid;
-  const ready = M.infra().filter(c => c.status === 'ready');
+// Section suivie par l'apprenant : l'id du diplôme (« sisr ») s'il suit cette préparation, sinon null (parcours par défaut).
+// Le dernier cours ouvert décide ; à défaut (cours tout juste terminé), celui du dernier chapitre terminé.
+M.sectionCourses = tid => (tid ? M.trackCourses(tid) : M.infra());
+M.section = () => {
+  let cid = (P().last || {}).cid;
+  if (!cid) { let t = 0; for (const [id, r] of Object.entries(P().courses)) for (const ch of Object.values(r.ch || {})) if (ch.fin > t) { t = ch.fin; cid = id; } }
+  const c = M.course(cid); return c && M.isDiploma(M.track(c.track)) ? c.track : null;
+};
+// Cours en cours d'une section (le parcours par défaut) = commencé et pas fini ; sinon son prochain cours jouable
+M.currentCourse = (tid = null) => {
+  const last = P().last; if (last && M.ready(last.cid) && (M.course(last.cid).track || null) === tid && !M.courseDone(last.cid)) return last.cid;
+  const ready = M.sectionCourses(tid).filter(c => c.status === 'ready');
   return (ready.find(c => M.courseStarted(c.id) && !M.courseDone(c.id)) || ready.find(c => !M.courseDone(c.id)) || ready[0] || {}).id;
 };
 // Reprendre exactement là où on s'est arrêté
@@ -71,9 +79,9 @@ M.resume = () => {
   if (l.kind === 'm') { const lab = M.labMeta(l.cid, l.lid); const r = S().labPeek(l.cid, l.lid); if (!lab || (r && r.done)) return null; return { ...l, lab, rec: r }; }
   return null;
 };
-// Prochaine mission non réussie, dans l'ordre du parcours (chapitres déjà ouverts d'abord)
-M.nextMission = () => {
-  for (const c of M.infra()) {
+// Prochaine mission non réussie d'une section, dans l'ordre du catalogue (chapitres déjà ouverts d'abord)
+M.nextMission = (tid = null) => {
+  for (const c of M.sectionCourses(tid)) {
     if (c.status !== 'ready') continue; const m = M.meta(c.id); if (!m) continue;
     for (const ch of m.ch) for (const lid of ch.labs) { const r = S().labPeek(c.id, lid); if (!(r && r.done) && (S().chPeek(c.id, ch.id) || M.courseStarted(c.id)) && !M.labLock(c.id, lid)) { const lab = m.labs.find(l => l.id === lid); if (lab) return { cid: c.id, ch, lab, rec: r }; } }
   }
