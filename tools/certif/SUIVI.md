@@ -207,6 +207,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > `sim-systeme.js`, `sim-reseau.js`, `console.js`) ; SIEM : `sim-siem.js`, `console-siem.js` ; espace de noms `G.BDT`. En cours :
 > `btsha`, `btsauto`, `btscloud`, `btsdurcir`, `btsreponse`.
 > 24/12, 22 h 39 UTC : `btsha` publié (`2bcd9a0`). En cours : `btsauto`, `btscloud`, `btsdurcir`, `btsreponse`.
+> 24/12, 22 h 40 UTC : `btsauto` publié (`2542bdd`). En cours : `btscloud`, `btsdurcir`, `btsreponse`.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
@@ -218,10 +219,11 @@ Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btsli
 Semestre 2 : - [x] btsdroits - [x] btsservices - [x] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
 - [x] btsprojet - [x] btsdeploy - [x] btsrisque
 Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [x] btsvpn - [x] btswifi - [x] btssrvlin
-- [x] btssrvwin - [x] btssuperv - [x] btsha - [x] btsqos - [ ] btsauto - [ ] btscloud - [x] btsdepan - [ ] btsdurcir
+- [x] btssrvwin - [x] btssuperv - [x] btsha - [x] btsqos - [x] btsauto - [ ] btscloud - [x] btsdepan - [ ] btsdurcir
 - [x] btsdetect - [ ] btsreponse
 
 ### Points incertains par cours publié (pour la relecture et le compte rendu à Matteo)
+- `btsauto` (`2542bdd`, 16 fichiers, 621 Ko) : environ 10 h 30 annoncées ; droits sur les playbooks d'un prestataire traités sans article de loi (texte officiel non lu) ; versions affichées (ansible-core 2.22.1, glab 1.79, GitLab 18.9.1) non revérifiées ; pas de session SSH interactive ni de boucle bash ; 390 px vu sur c1, c4 à c8 et l'exploration de c10 seulement ; missions 2, 3, 5, 7 non tapées en entier ; relecture « débutant » à faire.
 - `btsha` (`2bcd9a0`, 12 fichiers, 560 Ko) : date de version HAProxy affichée (`2025/06/09`) reprise du cours `ha`, non vérifiée ; syntaxe de `ha-manager rules add resource-affinity` confirmée par un résumé de la doc Proxmox seulement ; exemption de consentement CNIL pour le cookie de répartition citée sans source ; c6, c8, c10 denses ; relecture « débutant » à faire.
 - `btsdetect` (`e8df85c`, 21 fichiers, 783 Ko) : 536 min annoncées ; Suricata 7.0.10 et Wazuh 4.14 figés, extrait de 8 règles publiques (dit à l'écran) ; articles L1222-4, 226-15, 323-1, 1242 et durée CNIL non revérifiés en ligne ; mission 7 : un objectif déjà vrai au départ ; deux jeux de terminal (c3, c9) échouent si l'on tape très vite ; missions 2 et 5 non regardées à l'écran, solutions rejouées hors navigateur ; relecture « débutant » à faire.
 - `btsdepan` (`e56d923`, 21 fichiers, 817 Ko) : erreur JavaScript vue une fois dans `kit/vgames.js:59` (jeu `pick`, sans doute un clic « Suite » du script après la dernière manche), non reproduite à la main, kit non touché : à contrôler ; un seul écran vérifié au format téléphone ; 460 min annoncées ; missions 2, 3, 4, 7 non regardées à l'écran ; relecture « débutant » à faire.
