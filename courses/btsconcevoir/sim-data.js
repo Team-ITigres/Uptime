@@ -36,7 +36,7 @@ X.DOCS = {
   d4: { n: 1, t: 'Enveloppe de l\'Académie', k: 'Courriel', from: 'claire', d: '2027-09-10', body: [
     [['p11', 'L\'enveloppe est de 45 000 € hors taxes au plus, sur cinq ans, achats et dépenses de chaque année compris.']],
     [['p12', 'Prévoyez aussi quelque chose pour les visiteurs, si c\'est possible.']],
-    ['Le club s\'est engagé à réduire son empreinte. Si du matériel reconditionné fait l\'affaire, je préfère.'] ] },
+    ['Le club s\'est engagé à réduire son empreinte, c\'est-à-dire son effet sur l\'environnement. Si du matériel reconditionné (déjà utilisé, remis en état et garanti) fait l\'affaire, je préfère.'] ] },
   d5: { n: 2, t: 'Entretien avec Inès', k: 'Notes', from: 'lea', d: '2027-09-14', body: [
     ['Inès a classé ses demandes avec nous. « Sans ça, je n\'ouvre pas » : les postes reliés, les dossiers par service, Internet pour les jeunes mais séparé, l\'heure de panne au plus, les quatre heures de ressaisie au plus, le planning sans Internet, la protection des dossiers des mineurs, le budget et la date.'],
     ['« Ce serait bien, mais j\'ouvre quand même » : la rapidité, le Wi-Fi des visiteurs, le matériel reconditionné.'],
@@ -51,7 +51,7 @@ X.DOCS = {
     ['Piste A, un serveur sur place. Serveur reconditionné et stockage à côté. Le stockage reçoit une copie toutes les 4 heures et peut remplacer le serveur en 30 minutes. Droits et journal des accès chez nous. Prêt en 6 semaines.'],
     ['Piste B, le service du siège. Les postes de l\'Académie ouvrent les dossiers du siège à travers Internet, avec une deuxième liaison qui prend le relais en deux minutes. Copie toutes les heures. Droits et journal chez nous. Prêt en 2 semaines. Sans aucune liaison, plus rien ne s\'ouvre à l\'Académie, planning compris.'],
     ['Piste C, un service hébergé. Un prestataire européen garde les dossiers. Il promet 43 minutes d\'arrêt au plus par mois et une copie toutes les heures. Droits et journal inclus, mais le contrat de sous-traitance reste à signer. Sans Internet, le planning reste modifiable seulement si le poste l\'a ouvert le matin même. Prêt en 3 semaines.'],
-    ['Dans les trois cas, il faut le même socle : commutateurs, pare-feu, bornes, câblage, onduleur, fibre.'] ] },
+    ['Dans les trois cas, il faut le même socle : commutateurs, pare-feu, bornes, câblage, onduleur (une batterie de secours), fibre.'] ] },
   d8: { n: 4, t: 'Prix, temps passé, électricité', k: 'Relevé de prix', from: 'claire', d: '2027-09-24', body: [
     ['Prix hors taxes, sur cinq ans. Un jour de travail interne coûte 320 € à Aurora. Le kilowattheure est compté 0,25 €.'],
     ['Piste A : la maintenance du serveur se paye chaque année. Serveur et stockage consomment 200 watts, jour et nuit, toute l\'année. Quentin y passera 6 jours par an.'],

@@ -158,7 +158,7 @@ lab(5, { title: 'Un dossier pour décider', level: 'Intermédiaire', mins: 28, r
     { t: 'L\'argumentaire donne des chiffres, une exigence, des limites et l\'effet sur l\'environnement', c: L => none(IS.arg(L)) },
     { t: 'Karim a validé le dossier de choix', c: L => L.dcOk }, tr(5) ],
   hints: [
-    'Une note ne se donne pas au goût : cherche le chiffre de la piste, puis la case du barème où il tombe. Le coût s\'entend socle compris.',
+    'Une note ne se donne pas au goût : cherche le chiffre de la piste, puis la case du barème où il tombe. Le coût s\'entend socle compris : le matériel commun à toutes les pistes, commutateurs, pare-feu, bornes, câblage.',
     'Coûts avec le socle : 36 250 € pour A, 42 070 € pour C. Temps : 6 jours pour A, 2 pour C. Délai : 6 semaines pour A, 3 pour C.',
     'Clauses à négocier : délai, dépannage, données, responsabilité, fin du contrat. Choisis la correction qui se vérifie, pas celle qui demande l\'impossible.',
     'Poids : 30, 25, 20, 15, 10. Notes A : 5, 4, 2, 4, 4. Notes C : 3, 3, 5, 5, 3. Le critère qui fait basculer : le temps d\'exploitation. Piste retenue : A. Responsables, dans l\'ordre : Ondalis, Aurora, Ondalis, opérateur, Aurora, Ondalis, Aurora. L\'argumentaire cite par exemple E6 et 36 250 €.' ],
