@@ -125,14 +125,14 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 
 > 24/12, 15 h 10 UTC : t3 a maintenant 16 Go et 8 cœurs (plafond : charge sous ~12, plus de 3 Go disponibles). Agents
 > relancés après la pause : section de l'application, `btsposte`, `btswin`, `btsreseau`, `btsip`, `btslinux`, `btsparc`,
-> `btsprog`, `btsweb`, `btsrgpd`, `btsidentite`, `btsprojet`, `btsrisque`, `btsvirtu`, `btssauve`, `btsscript`, `btsdroits`, `btsservices` (15 agents de cours au 24/12, 16 h 15 UTC ; `btsveille`, `btsrgpd`, `btsweb`, `btslinux`, `btsprojet`, `btsprog`, `btsparc` publiés ; lancés ensuite : `btssql`, `btsdeploy`, `btsconcevoir`, `btssrvlin`, `btsroutage`, `btsparefeu`). À lancer dès que `btswin` est publié : `btsusages`, `btssupport` (moteur GLPI de `btsparc` : mode d'emploi en tête de son `sim.js` ; restent à ajouter priorité, délais, escalade). Rien d'autre n'est lancé : au retour d'un agent, publier puis lancer le cours suivant de la liste.
+> `btsprog`, `btsweb`, `btsrgpd`, `btsidentite`, `btsprojet`, `btsrisque`, `btsvirtu`, `btssauve`, `btsscript`, `btsdroits`, `btsservices` (15 agents de cours au 24/12, 16 h 15 UTC ; `btsveille`, `btsrgpd`, `btsweb`, `btslinux`, `btsprojet`, `btsprog`, `btsparc` publiés ; lancés ensuite : `btssql`, `btsdeploy`, `btsconcevoir`, `btssrvlin`, `btsroutage`, `btsparefeu`, `btsvlan` ; `btsposte` publié). À lancer dès que `btswin` est publié : `btsusages`, `btssupport` (moteur GLPI de `btsparc` : mode d'emploi en tête de son `sim.js` ; restent à ajouter priorité, délais, escalade). Rien d'autre n'est lancé : au retour d'un agent, publier puis lancer le cours suivant de la liste.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
 - [ ] Modules d'épreuve E5, E6, E7 et « Monter son labo chez soi » (plan (d) et (g)) : après la section, moteur puis contenus.
 
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
-Semestre 1 : - [ ] btsposte - [ ] btswin - [ ] btsreseau - [ ] btsip - [x] btslinux - [ ] btsusages - [x] btsparc
+Semestre 1 : - [x] btsposte - [ ] btswin - [ ] btsreseau - [ ] btsip - [x] btslinux - [ ] btsusages - [x] btsparc
 - [ ] btssupport - [x] btsprog - [x] btsweb - [ ] btssql - [x] btsrgpd - [ ] btsidentite - [x] btsveille
 Semestre 2 : - [ ] btsdroits - [ ] btsservices - [ ] btsvlan - [ ] btsvirtu - [ ] btssauve - [ ] btsscript
 - [x] btsprojet - [ ] btsdeploy - [ ] btsrisque
@@ -148,3 +148,4 @@ Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] bt
 - `btsprojet` (`dea8b03`) : largeur téléphone non testée ; chapitre 2 à 11 ou 12 mots nouveaux (maximum 10) ; textes libres contrôlés par règles simples, pas sur le sens ; vocabulaire d'OpenProject lu en partie. **Point transversal** : les traces « portfolio » de fin de mission font partie de la progression, donc partent sur le serveur avec un compte : à rapprocher de la décision (g) « portfolio dans le navigateur seulement » quand le module E5 sera construit.
 - `btsprog` (`60f0d26`) : interpréteur Python neuf (sous-ensemble ; 340 programmes du cours comparés à Python 3.13.5) ; 505 min annoncées ; chapitre 4 au-dessus de dix mots nouveaux ; interface de type Thonny non comparée au vrai logiciel ; aucune mission regardée sur téléphone.
 - `btsparc` (`df10ee8`, 11 fichiers) : articles et arrêts cités de mémoire, sans lien (arrêts de 2001 et 2005 sur la vie privée au travail, articles L1321-4, L2312-38 du code du travail, L113-2) : à vérifier sur Légifrance ; chapitre 6 à 11 mots nouveaux ; quelques textes de l'agent d'inventaire approchés ; missions 3, 7, 8 non jouées à la souris.
+- `btsposte` (`04d424f`) : articles R. 543-172 et suivants (DEEE), fiches de processeurs et numéros de version de Windows écrits de mémoire ; chapitres 1, 2, 8 à dix mots nouveaux ou plus ; 2 chapitres non vus en sombre ni à 390 px ; deux retouches finales non revues à l'écran.
