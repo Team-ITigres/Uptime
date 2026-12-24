@@ -178,6 +178,14 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > contrôlés) ; `btsrisque` c2 : chiffres 48 % et 8 % non confirmés ; `btssauve` : recommandation ANSSI n° 12 non contrôlée ;
 > NIS 2 : pas de promulgation trouvée au 24/12 ; écrans corrigés non revus, sombre non vu.
 > 24/12, 19 h 55 UTC : `btsqos` publié.
+> 24/12, 20 h 00 UTC : relecture B du semestre 1 rendue et republiée (`btssupport` 6 corrections, `btsprog` 7, `btsweb` 21,
+> `btssql` 4, `btsrgpd` 6, `btsidentite` 18, `btsveille` 10 ; compétences toutes rattachées ; RFC 9989 = DMARC vérifiée). Erreur
+> corrigée dans `btsweb` c7 et l'aide-mémoire de la mission 5 : 13 et 25 mois sont des recommandations de la CNIL, pas des
+> conditions de l'exemption ; **la console Audience de la mission 5 les traite encore en conditions (à corriger)**. Restes :
+> écrans modifiés non vus dans le navigateur (occupé) ; Légifrance 403 ; `btsrgpd` c2 : sanction CNIL de 5 M€ (11/2026) non
+> confirmée ; dates du récit qui reculent (`btsprog` 12/2026 après `btssupport` 01/2027, `btsrgpd` et `btsidentite` après
+> `btssql`) ; Aurora incohérente (SAS, Claire Morel, hébergée par Ondalis dans `btsweb` ; association, Claire Dumas, hébergée
+> chez elle dans `btsidentite`) : à traiter dans la passe d'harmonisation.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
