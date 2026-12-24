@@ -43,7 +43,7 @@ WP.download = (L, a, from) => {
 
 // ------------------------------------------------------------------ relecture d'un message d'information
 const JARGON = /\b(phishing|smishing|vishing|spear|malwares?|ransomwares?|payload|ioc|mfa|2fa|totp|spf|dkim|dmarc|url|uri|smtp|csirt|soc|edr|credentials?|spoofing|spoofé|fqdn|dns|ip|tls|header|headers|end-?user)\b/i;
-const BLAME = /\b(stupide|idiot|naïfs?|naïves?|incompétents?|bêtes?|honte|coupables?|responsable de cette erreur|sanctions?|sanctionnée?s?|licenciements?|virée?s?)\b|\b(thomas|inès|paul|nadia)\s+(a|est|s'est)\b/i;
+const BLAME = /\b(stupide|idiot|naïfs?|naïves?|incompétents?|bêtes?|honte|coupables?|responsable de cette erreur|sanctions?|sanctionnée?s?|licenciements?|virée?s?)\b|\b(thomas|inès|paul|maxime|nadia)\s+(a|est|s'est)\b/i;
 const FEAR = /(!{2,}|catastroph|panique|terrible|URGENT\s*!)/;
 WP.words = t => (String(t || '').match(/[\p{L}\d]+/gu) || []).length;
 // Six critères simples, chacun vérifié sur le texte. Un message qui les remplit n'est pas forcément parfait : il est utilisable.
@@ -61,7 +61,7 @@ WP.reviewOk = t => WP.review(t).every(c => c.ok);
 WP.jargonIn = t => (JARGON.exec(t) || [])[0] || (BLAME.exec(t) || [])[0] || null;
 
 // ===================================================================== mots de passe
-const COMMON = ['motdepasse', 'password', 'azerty', 'qwerty', 'aurora', 'bienvenue', 'soleil', 'bonjour', 'football', 'marseille', 'doudou', 'loulou', 'chouchou', 'secret', 'admin', 'stade', 'boutique', 'princesse', 'tournesol', 'maillot', 'billets', 'thomas', 'ines', 'paul', 'karim', 'septembre', 'octobre', 'novembre', 'decembre', 'janvier', 'ete', 'hiver', 'printemps'];
+const COMMON = ['motdepasse', 'password', 'azerty', 'qwerty', 'aurora', 'bienvenue', 'soleil', 'bonjour', 'football', 'marseille', 'doudou', 'loulou', 'chouchou', 'secret', 'admin', 'stade', 'boutique', 'princesse', 'tournesol', 'maillot', 'billets', 'thomas', 'ines', 'paul', 'maxime', 'karim', 'septembre', 'octobre', 'novembre', 'decembre', 'janvier', 'ete', 'hiver', 'printemps'];
 // Mots de passe déjà publiés après une fuite : inutilisables, quelle que soit leur forme
 WP.LEAKED = ['aurora2024', 'aurora2025!', 'aurora2026!', 'azerty123', 'azerty123!', 'motdepasse1', 'motdepasse1!', 'bonjour123', 'stade-aurora1', '123456', 'football10', 'soleil75'];
 const plain = s => low(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
