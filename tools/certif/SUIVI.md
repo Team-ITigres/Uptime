@@ -5,7 +5,8 @@ Ce fichier suffit pour reprendre le travail sans aucun historique de conversatio
 > **État au 24/12/2026 : ENCOR terminé. Chantier en cours : parcours BTS SIO SISR.** Matteo a répondu (décisions en
 > `tools/bts/SISR.md` (g)) et a dit : « fais-toi confiance, travaille, je verrai à la fin ». Ne plus attendre de
 > réponse : trancher seul les choix réversibles, les noter en (g), continuer. Suivre la section « Chantier BTS » en
-> fin de ce fichier. Après le BTS : CCIE **Enterprise Infrastructure** (choix de Matteo), puis CISSP, puis OSCP.
+> fin de ce fichier. Après le BTS (README de l'équipe, modifié le 24/12) : **deuxième partie du CCNP** (ENARSI 300-410), puis CCIE
+> **Enterprise Infrastructure** (choix de Matteo), puis CISSP, puis OSCP. Écrire `FINI` au bout de chaque ligne du README terminée.
 
 ## Mission (consigne de Matteo, 23/12/2026)
 1. Finir entièrement la certification CCNP Enterprise ENCOR 350-401 : les 14 cours de `tools/certif/ENCOR.md`, puis
@@ -122,10 +123,9 @@ de parties, donne la liste `files` exacte dans ta réponse finale. Écris unique
 aucun push, aucun `git stash`. Chromium : `/home/matteo/outils/layout-shift/node_modules/playwright-core`. Réponse
 finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f). »
 
-> **Pause du 24/12/2026, 14 h 30 UTC** : la machine t3 est déplacée sur un autre serveur (16 Go de RAM). Les 6 agents
-> lancés à 14 h 26 ont été arrêtés après quelques minutes : la section de l'application (`app/views/bts.js`) et les
-> cours `btsposte`, `btswin`, `btsreseau`, `btsip`, `btslinux`. **À relancer tous les six** avec le même brief ; les
-> fichiers partiels éventuels dans `courses/bts*/` et `app/` sont à reprendre, pas à supprimer.
+> 24/12, 15 h 10 UTC : t3 a maintenant 16 Go et 8 cœurs (plafond : charge sous ~12, plus de 3 Go disponibles). Agents
+> relancés après la pause : section de l'application, `btsposte`, `btswin`, `btsreseau`, `btsip`, `btslinux`, `btsparc`,
+> `btsprog`. Rien d'autre n'est lancé : au retour d'un agent, publier puis lancer le cours suivant de la liste.
 
 ### Application
 - [ ] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`, points du plan (e)) : agent lancé le 24/12.
