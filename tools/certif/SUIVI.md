@@ -122,6 +122,11 @@ de parties, donne la liste `files` exacte dans ta réponse finale. Écris unique
 aucun push, aucun `git stash`. Chromium : `/home/matteo/outils/layout-shift/node_modules/playwright-core`. Réponse
 finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f). »
 
+> **Pause du 24/12/2026, 14 h 30 UTC** : la machine t3 est déplacée sur un autre serveur (16 Go de RAM). Les 6 agents
+> lancés à 14 h 26 ont été arrêtés après quelques minutes : la section de l'application (`app/views/bts.js`) et les
+> cours `btsposte`, `btswin`, `btsreseau`, `btsip`, `btslinux`. **À relancer tous les six** avec le même brief ; les
+> fichiers partiels éventuels dans `courses/bts*/` et `app/` sont à reprendre, pas à supprimer.
+
 ### Application
 - [ ] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`, points du plan (e)) : agent lancé le 24/12.
 - [ ] Modules d'épreuve E5, E6, E7 et « Monter son labo chez soi » (plan (d) et (g)) : après la section, moteur puis contenus.
