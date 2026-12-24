@@ -28,7 +28,7 @@ function shellHTML() {
   <div class="u-shell${U.account && U.account.active() ? ' has-acct' : ''}">${bgHTML()}<aside class="u-rail" aria-label="Navigation principale"></aside>${U.account ? U.account.shellBar() : ''}<main class="u-main" id="u-main" tabindex="-1"></main></div>
   <nav class="u-tabbar" aria-label="Navigation"></nav>`;
 }
-function navKey() { const h = (location.hash.slice(1) || 'home'); const sec = tid => M.isDiploma(M.track(tid)) ? 'bts' : 'certs'; if (h.startsWith('cert-')) return sec(h.slice(5)); if (h.startsWith('exam-')) return 'certs'; if (h.startsWith('c-')) { const c = M.course(h.slice(2)); return c && c.track ? sec(c.track) : 'roadmap'; } return h; }
+function navKey() { const h = (location.hash.slice(1) || 'home'); const sec = tid => M.isDiploma(M.track(tid)) ? 'bts' : 'certs'; if (h.startsWith('cert-')) return sec(h.slice(5)); if (h.startsWith('exam-')) return 'certs'; if (h.startsWith('bts-')) return 'bts'; if (h.startsWith('c-')) { const c = M.course(h.slice(2)); return c && c.track ? sec(c.track) : 'roadmap'; } return h; }
 // Barre latérale flottante, toujours dépliée et fixe. Seule exception : sous 1000 px de large, elle passe
 // d'office en colonne d'icônes (info-bulles et sous-menu en volet), faute de place ; sous 640 px, barre d'onglets.
 const narrowMQ = G.matchMedia ? G.matchMedia('(max-width:1000px)') : { matches: false };
@@ -106,14 +106,15 @@ function parse(h) {
   if (['roadmap', 'certs', 'bts', 'review', 'codex', 'profile'].includes(h)) return { v: h };
   let m;
   if ((m = /^cert-([a-z0-9-]+)$/.exec(h))) return M.isDiploma(M.track(m[1])) ? { v: 'bts' } : { v: 'cert', tid: m[1] };
+  if ((m = /^bts-(e5|e6|e7|labo)(?:-([a-z0-9-]+))?$/.exec(h))) return { v: 'bts-' + m[1], mod: m[1], sub: m[2] || '' };
   if ((m = /^exam-([a-z0-9]+)(?:-([a-z]+))?$/.exec(h))) return { v: 'exam', tid: m[1], sub: m[2] || '' };
   if ((m = /^c-([a-z0-9]+)$/.exec(h))) return { v: 'course', cid: m[1] };
   if ((m = /^p-([a-z0-9]+)-([a-z0-9-]+)$/.exec(h))) return { v: 'player', cid: m[1], chid: m[2] };
   if ((m = /^m-([a-z0-9]+)-([a-z0-9-]+)$/.exec(h))) return { v: 'mission', cid: m[1], lid: m[2] };
   return { v: 'home' };
 }
-// Vues plein écran : chapitre, mission, et les questions d'un examen blanc (pas son accueil ni son bilan)
-const isFull = r => r.v === 'player' || r.v === 'mission' || (r.v === 'exam' && !!r.sub && r.sub !== 'bilan');
+// Vues plein écran : chapitre, mission, les questions d'un examen blanc (pas son accueil ni son bilan), et ce que déclare un module BTS
+const isFull = r => r.v === 'player' || r.v === 'mission' || (r.v === 'exam' && !!r.sub && r.sub !== 'bilan') || (!!r.mod && U.btsMod.isFull(r.mod, r.sub));
 let current = null;
 function route() {
   U.leave();

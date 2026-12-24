@@ -1,0 +1,43 @@
+/* Module « Monter son labo chez soi » : tout sélecteur commence par .bx-labo. */
+.bx-labo .bx-why{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 36px}
+.bx-labo .bx-why h3{font-size:17px}
+.bx-labo .bx-why p{margin:6px 0 0;font-size:15px;color:var(--ink2)}
+.bx-labo .bx-pal{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.bx-labo .bx-pal a{display:flex;align-items:center;gap:18px;padding:18px 20px;color:var(--ink);text-decoration:none;transition:border-color .2s}
+.bx-labo .bx-pal a:hover,.bx-labo .bx-real6 a:hover{border-color:var(--dom)}
+.bx-labo .bx-pal .u-xd-n{font-size:26px;width:22px}
+.bx-labo .bx-pal div{flex:1}
+.bx-labo .bx-pal h3{font-size:18px}
+.bx-labo .bx-pal p{margin:3px 0 0;font-size:14.5px;color:var(--mute)}
+.bx-labo .bx-pal small{flex:none;font-size:13.5px;color:var(--mute)}
+.bx-labo .bx-pal a>.u-ic{color:var(--dom)}
+.bx-labo .bx-links{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}
+.bx-labo .bx-links a{display:block;padding:14px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.bx-labo .bx-links a:hover b{color:var(--dom)}
+.bx-labo .bx-links span{display:block;font-size:14.5px;color:var(--mute)}
+.bx-labo .bx-tab{width:100%;max-width:640px;border-collapse:collapse;font-size:15px}
+.bx-labo .bx-tab caption{padding-bottom:6px;text-align:left;font-weight:600}
+.bx-labo .bx-tab :is(th,td){padding:10px 0;border-top:1px solid var(--line);text-align:left;font-weight:400}
+.bx-labo .bx-tab td{padding-left:20px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.bx-labo .bx-need{list-style:none;margin:0;padding:0}
+.bx-labo .bx-need li+li{border-top:1px solid var(--line)}
+.bx-labo .bx-need .bx-chk{padding-bottom:0}
+.bx-labo .bx-need div{padding:4px 0 14px 36px;font-size:15px;color:var(--ink2);max-width:88ch}
+.bx-labo .bx-need div p{margin:0 0 4px}
+.bx-labo .bx-real6{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.bx-labo .bx-real6 li{display:grid}
+.bx-labo .bx-real6 a{display:flex;flex-direction:column;padding:20px;color:var(--ink);text-decoration:none;transition:border-color .2s}
+.bx-labo .bx-real6 small{font-size:13.5px;color:var(--mute)}
+.bx-labo .bx-real6 h3{margin-top:6px;font-size:19px}
+.bx-labo .bx-real6 p{margin:8px 0 14px;font-size:15px;color:var(--ink2)}
+.bx-labo .bx-real6 span{font-size:13.5px;color:var(--mute)}
+.bx-labo .bx-real6 a>span{margin-top:auto}
+.bx-labo .bx-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 36px}
+.bx-labo .bx-two h3{font-size:17px}
+@media (max-width:900px){.bx-labo .bx-why{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .bx-labo :is(.bx-links,.bx-real6,.bx-two){grid-template-columns:minmax(0,1fr)}
+  .bx-labo .bx-pal a{flex-wrap:wrap;gap:6px 14px;padding:16px}
+  .bx-labo .bx-pal div{flex-basis:calc(100% - 80px)}
+  .bx-labo .bx-pal small{flex-basis:100%;padding-left:36px;order:3}
+}

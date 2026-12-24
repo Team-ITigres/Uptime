@@ -1,0 +1,130 @@
+/* Uptime — composants communs des modules d'épreuve du BTS (app/bts-mod.js). Préfixe bx-. */
+.bx-k{display:block;margin-bottom:6px;font-size:14px;font-weight:600;color:var(--dom)}
+.bxm .bx-tot b{color:var(--ink)}
+.bx-tot .u-ring-in b{font-size:19px}
+.bxm :is(p,li,dd,blockquote){overflow-wrap:break-word}
+.bx-small{font-size:13.5px}
+.bx-hint{margin:4px 0 0;font-size:14px;color:var(--mute);max-width:72ch}
+
+/* onglets du module */
+.bx-tabs{display:flex;gap:4px;margin:28px 0 0;padding:4px 0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line2)}
+.bx-tabs::-webkit-scrollbar{display:none}
+.bx-tabs a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:var(--mute);font-size:15px;font-weight:500;text-decoration:none}
+.bx-tabs a:hover{color:var(--ink);background:var(--bg2)}
+.bx-tabs a:focus-visible{outline-offset:-2px}
+.bx-tabs a[aria-current]{color:var(--ink);background:var(--dom-soft);font-weight:600}
+
+/* bandeaux */
+.bx-real{margin-top:28px;padding:16px 18px}
+.bx-real>.u-ic{flex:none}
+.bx-real b{color:var(--ink);font-size:15px}
+.bx-real blockquote{margin:6px 0;font-size:15.5px;font-weight:500;color:var(--ink)}
+.bx-real p{margin:4px 0 0;max-width:86ch}
+.bx-soon{display:flex;gap:12px;margin:28px 0 0;padding:16px 18px;border-radius:14px;border:1px dashed var(--line2);font-size:15px;color:var(--ink2)}
+.bx-soon .u-ic{margin-top:2px;color:var(--dom)}
+.bx-soon b{color:var(--ink)}
+
+/* liste de faits */
+.bx-facts{margin:0;padding:6px 20px}
+.bx-facts>div{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:4px 24px;padding:14px 0}
+.bx-facts>div+div{border-top:1px solid var(--line)}
+.bx-facts dt{font-weight:600;font-size:15px}
+.bx-facts dd{margin:0;font-size:15px;color:var(--ink2);max-width:76ch}
+.bx-facts ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.bx-tabs+.bx-facts{margin-top:28px}
+.bx-list{margin:12px 0 0;padding-left:20px;display:grid;gap:8px;font-size:15px;color:var(--ink2);max-width:82ch}
+.bxm :is(.bx-list,.bx-facts) li::marker{color:var(--dom)}
+.bx-list b{color:var(--ink)}
+
+/* cases à cocher */
+.bx-chks{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.bx-chks li+li{border-top:1px solid var(--line)}
+.bx-chk{display:flex;gap:14px;padding:14px 0;cursor:pointer;font-size:15.5px;line-height:1.55;color:var(--ink2);max-width:88ch}
+.bx-chk b{color:var(--ink)}
+.bx-chk input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--btn);cursor:pointer}
+.bx-chk input:checked+span{color:var(--mute)}
+
+/* rédaction */
+.bx-ed label{font-weight:600;font-size:15.5px}
+.bx-ed textarea{display:block;width:100%;margin-top:10px;padding:14px;font-size:16px;line-height:1.6;resize:vertical}
+.bx-saved{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;min-height:22px;margin:6px 0 0;font-size:13.5px;color:var(--mute)}
+.bx-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.bx-panel>.u-card{padding:22px 24px}
+.bx-panel h2{font-size:19px}
+.bx-panel p{font-size:15px;color:var(--ink2);max-width:80ch}
+.bx-panel .bx-act{margin-top:18px}
+.bx-panel .bx-msg{margin:0}
+.bx-panel .bx-msg:not(:empty){margin-top:12px}
+
+/* auto-évaluation : cinq niveaux du jury */
+.bx-grid{display:grid}
+.bx-grid fieldset{margin:0;padding:16px 0;border:0}
+.bx-grid fieldset+fieldset{border-top:1px solid var(--line)}
+.bx-grid legend{float:left;width:100%;margin-bottom:10px;padding:0;font-weight:500;font-size:15.5px;line-height:1.45}
+.bx-grid fieldset>div{clear:both;display:flex;flex-wrap:wrap;gap:8px}
+.bx-grid label{position:relative;cursor:pointer}
+.bx-grid input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.bx-grid label span{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:var(--card);font-size:14px;color:var(--ink2)}
+.bx-grid label:hover span{border-color:var(--ink)}
+.bx-grid input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+.bx-grid input:focus-visible+span{outline:2px solid var(--signal);outline-offset:2px}
+
+/* question de jury */
+.bx-jury{padding:20px 22px}
+.bx-jury+.bx-jury{margin-top:14px}
+.bx-jury h3{font-size:18px;line-height:1.35;margin-bottom:12px}
+.bx-ans summary,.bx-det summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none;font-weight:600;font-size:15px}
+.bx-ans summary::-webkit-details-marker,.bx-det summary::-webkit-details-marker{display:none}
+.bx-ans summary>.u-ic:last-child,.bx-det summary>.u-ic{width:18px;height:18px;margin-left:auto;color:var(--mute);transition:transform .2s}
+.bx-ans[open] summary>.u-ic:last-child,.bx-det[open] summary>.u-ic{transform:rotate(180deg)}
+.bx-ans dl{margin:6px 0 0;display:grid;gap:14px}
+.bx-ans dt{font-weight:600;font-size:14.5px}
+.bx-ans .no dt{color:var(--down)}
+.bx-ans .ok dt{color:var(--signal-2)}
+.bx-ans dd{margin:3px 0 0;font-size:15px;color:var(--ink2);max-width:80ch}
+.bx-det{border-top:1px solid var(--line)}
+.bx-det:last-of-type{border-bottom:1px solid var(--line)}
+.bx-det .bx-list{margin:0 0 16px}
+
+/* chronomètre */
+.bx-timer{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;padding:16px 20px;border-radius:16px;border:1px solid var(--line2);background:var(--card)}
+.bx-timer small{display:block;font-size:13.5px;color:var(--mute)}
+.bx-timer b{font-size:34px;line-height:1.1}
+.bx-timer.low b{color:var(--amber)}
+.bx-timer.over b{color:var(--down)}
+.bx-tact{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.bx-timer p{flex-basis:100%;margin:0;font-size:14.5px;color:var(--ink2)}
+.bx-timer p:empty{display:none}
+
+@media (max-width:640px){
+  .bx-tabs{margin-inline:-16px;padding-inline:12px}
+  .bx-facts{padding:4px 16px}
+  .bx-facts>div{grid-template-columns:minmax(0,1fr)}
+  .bx-panel>.u-card,.bx-jury{padding:18px 16px}
+  .bx-act .btn{flex:1 1 auto}
+  .bx-tact{margin-left:0;width:100%}
+  .bx-tact .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){.bxm summary>.u-ic{transition:none!important}}
+
+/* ------------------------------------------------------------ impression : seule la copie #bx-paper sort, en noir sur blanc */
+#bx-paper{display:none}
+@media print{
+  @page{margin:16mm}
+  body.bx-printing{background:#fff}
+  body.bx-printing>:not(#bx-paper){display:none!important}
+  body.bx-printing #bx-paper{display:block;color-scheme:light;font-size:11pt;color:#111;
+    --bg:#fff;--bg2:#fff;--bg3:#ddd;--card:#fff;--ink:#111;--ink2:#222;--mute:#444;--dim:#555;--line:#ccc;--line2:#999;--dom:#111;--dom-soft:#eee;--mist:#fff;--amber:#111;--amber-bg:#fff;--signal:#111;--signal-2:#111;--down:#111;--btn:#111;--shadow:none}
+  #bx-paper .u-h{--dom:#111;--dom-soft:#eee}
+  #bx-paper *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+  #bx-paper .u-road{min-height:0}
+  #bx-paper .u-card,#bx-paper .u-note{background:#fff!important;border:1px solid #bbb!important}
+  #bx-paper .u-card::after{display:none!important}
+  #bx-paper :is(.u-sec,.bx-facts){margin-top:22px}
+  #bx-paper .u-sec .bx-facts{margin-top:0}
+  #bx-paper :is(h1,h2,h3,summary){break-after:avoid}
+  #bx-paper :is(li,fieldset,.bx-jury,.bx-facts>div){break-inside:avoid}
+  #bx-paper .bx-written{min-height:60px;margin-top:8px;padding:10px;border:1px solid #bbb;white-space:pre-wrap;overflow-wrap:anywhere}
+  #bx-paper .bx-chk input{-webkit-appearance:auto;appearance:auto}
+  #bx-paper .bx-grid input:checked+span{background:#fff;color:#111;border:2px solid #111}
+}

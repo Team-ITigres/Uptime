@@ -19,30 +19,7 @@ const SEMS = [
   [2, 'Semestre 2', 'Tes premiers services et tes premiers équipements réseau.'],
   [3, '', 'Concevoir, faire tourner et défendre une infrastructure complète.'],
 ];
-// Modules d'épreuve prévus : [icône, étiquette, titre, contenu]
-const MODULES = [
-  ['say', 'Épreuve E5', 'Portfolio et oral', 'Préparer ton dossier en ligne, raconter ce que tu as fait et t\'entraîner aux questions du jury.'],
-  ['terminal', 'Épreuve E6', 'Épreuve pratique', 'Décrire tes deux réalisations, puis t\'exercer au rythme de l\'épreuve, chronomètre en main.'],
-  ['list', 'Épreuve E7', 'Études de cas', 'Lire un dossier, organiser tes 4 heures et rédiger des réponses, avec des corrigés.'],
-  ['server', 'Matériel réel', 'Monter son labo chez soi', 'Machines virtuelles, vieux PC, switch d\'occasion : de quoi faire tes réalisations pour de vrai.'],
-];
-// Compétences, avec les mots du référentiel. Les codes B1.1 à B3.5 viennent du guide d'accompagnement, les lettres sont les nôtres.
-const COMPS = [
-  ['B1.1', 'Gérer le patrimoine informatique', { a: 'Recenser et identifier les ressources numériques', b: 'Exploiter des référentiels, normes et standards adoptés par le prestataire informatique', c: 'Mettre en place et vérifier les niveaux d\'habilitation associés à un service', d: 'Vérifier les conditions de la continuité d\'un service informatique', e: 'Gérer des sauvegardes', f: 'Vérifier le respect des règles d\'utilisation des ressources numériques' }],
-  ['B1.2', 'Répondre aux incidents et aux demandes d\'assistance et d\'évolution', { a: 'Collecter, suivre et orienter des demandes', b: 'Traiter des demandes concernant les services réseau et système, applicatifs', c: 'Traiter des demandes concernant les applications' }],
-  ['B1.3', 'Développer la présence en ligne de l\'organisation', { a: 'Participer à la valorisation de l\'image de l\'organisation sur les médias numériques en tenant compte du cadre juridique et des enjeux économiques', b: 'Référencer les services en ligne de l\'organisation et mesurer leur visibilité', c: 'Participer à l\'évolution d\'un site Web exploitant les données de l\'organisation' }],
-  ['B1.4', 'Travailler en mode projet', { a: 'Analyser les objectifs et les modalités d\'organisation d\'un projet', b: 'Planifier les activités', c: 'Évaluer les indicateurs de suivi d\'un projet et analyser les écarts' }],
-  ['B1.5', 'Mettre à disposition des utilisateurs un service informatique', { a: 'Réaliser les tests d\'intégration et d\'acceptation d\'un service', b: 'Déployer un service', c: 'Accompagner les utilisateurs dans la mise en place d\'un service' }],
-  ['B1.6', 'Organiser son développement professionnel', { a: 'Mettre en place son environnement d\'apprentissage personnel', b: 'Mettre en œuvre des outils et stratégies de veille informationnelle', c: 'Gérer son identité professionnelle', d: 'Développer son projet professionnel' }],
-  ['B2.1', 'Concevoir une solution d\'infrastructure réseau', { a: 'Analyser un besoin exprimé et son contexte juridique', b: 'Étudier l\'impact d\'une évolution d\'un élément d\'infrastructure sur le système informatique', c: 'Élaborer un dossier de choix d\'une solution d\'infrastructure et rédiger les spécifications techniques', d: 'Choisir les éléments nécessaires pour assurer la qualité et la disponibilité d\'un service', e: 'Maquetter et prototyper une solution d\'infrastructure permettant d\'atteindre la qualité de service attendue', f: 'Déterminer et préparer les tests nécessaires à la validation de la solution d\'infrastructure retenue' }],
-  ['B2.2', 'Installer, tester et déployer une solution d\'infrastructure réseau', { a: 'Installer et configurer des éléments d\'infrastructure', b: 'Installer et configurer des éléments nécessaires pour assurer la continuité des services', c: 'Installer et configurer des éléments nécessaires pour assurer la qualité de service', d: 'Rédiger ou mettre à jour la documentation technique et utilisateur d\'une solution d\'infrastructure', e: 'Tester l\'intégration et l\'acceptation d\'une solution d\'infrastructure', f: 'Déployer une solution d\'infrastructure' }],
-  ['B2.3', 'Exploiter, dépanner et superviser une solution d\'infrastructure réseau', { a: 'Administrer sur site et à distance des éléments d\'une infrastructure', b: 'Automatiser des tâches d\'administration', c: 'Gérer des indicateurs et des fichiers d\'activité des éléments d\'une infrastructure', d: 'Identifier, qualifier, évaluer et réagir face à un incident ou à un problème', e: 'Évaluer, maintenir et améliorer la qualité d\'un service' }],
-  ['B3.1', 'Protéger les données à caractère personnel', { a: 'Recenser les traitements sur les données à caractère personnel au sein de l\'organisation', b: 'Identifier les risques liés à la collecte, au traitement, au stockage et à la diffusion des données à caractère personnel', c: 'Appliquer la réglementation en matière de collecte, de traitement et de conservation des données à caractère personnel', d: 'Sensibiliser les utilisateurs à la protection des données à caractère personnel' }],
-  ['B3.2', 'Préserver l\'identité numérique de l\'organisation', { a: 'Protéger l\'identité numérique d\'une organisation', b: 'Déployer les moyens appropriés de preuve électronique' }],
-  ['B3.3', 'Sécuriser les équipements et les usages des utilisateurs', { a: 'Informer les utilisateurs sur les risques associés à l\'utilisation d\'une ressource numérique et promouvoir les bons usages à adopter', b: 'Identifier les menaces et mettre en œuvre les défenses appropriées', c: 'Gérer les accès et les privilèges appropriés', d: 'Vérifier l\'efficacité de la protection' }],
-  ['B3.4', 'Garantir la disponibilité, l\'intégrité et la confidentialité des services informatiques et des données de l\'organisation face à des cyberattaques', { a: 'Caractériser les risques liés à l\'utilisation malveillante d\'un service informatique', b: 'Recenser les conséquences d\'une perte de disponibilité, d\'intégrité ou de confidentialité', c: 'Identifier les obligations légales qui s\'imposent en matière d\'archivage et de protection des données de l\'organisation', d: 'Organiser la collecte et la conservation des preuves numériques', e: 'Appliquer les procédures garantissant le respect des obligations légales' }],
-  ['B3.5', 'Assurer la cybersécurité d\'une infrastructure réseau, d\'un système, d\'un service', { a: 'Participer à la vérification des éléments contribuant à la sûreté d\'une infrastructure informatique', b: 'Prendre en compte la sécurité dans un projet de mise en œuvre d\'une solution d\'infrastructure', c: 'Mettre en œuvre et vérifier la conformité d\'une infrastructure à un référentiel, une norme ou un standard de sécurité', d: 'Prévenir les attaques', e: 'Détecter les actions malveillantes', f: 'Analyser les incidents de sécurité, proposer et mettre en œuvre des contre-mesures' }],
-];
+const COMPS = U.btsMod.COMPS;
 
 const STATE = { soon: ['', 'lock', 'Bientôt'], ready: ['', '', 'À faire'], run: ['p', '', 'En cours'], done: ['y', 'check', 'Terminé'] };
 
@@ -79,6 +56,10 @@ U.views.bts = main => {
       <ul>${codes.map(x => { const y = seen.has(x), l = cs.filter(c => (c.comp || []).includes(x));
         return `<li class="${y ? 'y' : ''}"><i>${y ? U.icon('check') : ''}</i><span><b>${esc(subs[x.slice(-1)])}</b><small>${y ? 'Vue' : 'Pas encore vue'}${l.length ? ` · Cours : ${l.map(c => c.status === 'ready' ? `<a href="#c-${c.id}">${esc(c.title)}</a>` : esc(c.title)).join(' ; ')}` : ''}</small></span></li>`; }).join('')}</ul></details>`; };
 
+  // Modules d'épreuve (app/views/bts-*.js) : « À venir » tant que leur contenu n'est pas prêt (champ ready)
+  const moduleCard = d => { const p = U.btsMod.prog(d.id);
+    return `<li><a class="${d.ready ? 'on' : ''}" href="#bts-${d.id}"><div class="u-bts-mh"><span class="u-bts-mi">${U.icon(d.icon)}</span>${d.ready ? `<span class="u-chip ${p.done ? 'sig' : ''}">${p.done ? U.pct(p.frac) : 'À faire'}</span>` : `<span class="u-chip">${U.icon('lock')}À venir</span>`}</div><small>${esc(d.kicker)}</small><h3>${esc(d.name)}</h3><p>${esc(d.text)}</p>${p.done ? `<div class="u-bar" role="img" aria-label="Avancement : ${U.pct(p.frac)}"><i style="width:${(p.frac * 100).toFixed(1)}%"></i></div>` : ''}</a></li>`; };
+
   main.innerHTML = `<div class="u-page u-road u-xcert u-bts u-h" style="--h:${t.hue}">
     <header class="u-road-h"><div><h1 class="u-h1">BTS SIO SISR</h1><p class="u-lead">Prépare chez toi, à ton rythme, la partie informatique du BTS Services informatiques aux organisations, option réseaux et systèmes. On part de zéro : aucune connaissance n'est demandée.</p></div>
       <div class="u-road-tot">${U.ring(f, 84, 7, '', `<b class="u-num">${Math.round(f * 100)}%</b>`)}<span><b>Préparation</b><br>moyenne des<br>trois blocs</span></div></header>
@@ -99,7 +80,7 @@ U.views.bts = main => {
       <div class="u-bts-cs">${t.domains.map(d => `<div class="u-card"><h3>${esc(d.n)} : ${esc(d.name)}</h3>${COMPS.filter(c => c[0][1] === d.id[1]).map(comp).join('')}</div>`).join('')}</div></section>
 
     <section class="u-sec" aria-labelledby="bm-h"><div class="u-sech"><h2 id="bm-h">Se préparer aux épreuves</h2></div>
-      <ul class="u-bts-ms">${MODULES.map(([ic, k, name, text]) => `<li><div class="u-bts-mh"><span class="u-bts-mi">${U.icon(ic)}</span><span class="u-chip">${U.icon('lock')}À venir</span></div><small>${k}</small><h3>${name}</h3><p>${text}</p></li>`).join('')}</ul></section>
+      <ul class="u-bts-ms">${U.btsMod.list().map(moduleCard).join('')}</ul></section>
 
     <p class="mut u-bts-legal">Préparation indépendante, écrite à partir du référentiel officiel. Uptime ne délivre pas le diplôme.</p>
   </div>`;
