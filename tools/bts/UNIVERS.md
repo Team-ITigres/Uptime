@@ -3,8 +3,8 @@
 Référence unique pour les 39 cours `courses/bts*/`. Un cours qui contredit ce fichier a tort. Relevé et arbitré le 24/12/2026.
 
 Règle d'arbitrage : la version la plus fréquente dans les cours BTS, départagée par les cours d'infrastructure
-(`itil`, `itam`, `budget`, `lead`, `risk`), où ces personnages sont nés. Les 23 cours de première année sont alignés.
-Les 16 cours de deuxième année ne le sont pas encore : voir (f).
+(`itil`, `itam`, `budget`, `lead`, `risk`), où ces personnages sont nés. Les 23 cours de première année sont alignés,
+ainsi que quinze cours de deuxième année (24/12/2026) : voir (f) pour les corrections, les exceptions et les écarts d'adresses.
 
 ## (a) Aurora et Ondalis
 
@@ -81,6 +81,10 @@ Passés par le service : **Salma**, alternante de l'année d'avant (`btsprog`) ;
 | **Nora Belkacem** | Déléguée à la protection des données (DPO) | Rattachée à la direction |
 | **Émilie Garnier** | Responsable du centre de formation, ouvert le 19 avril 2027 | Formation |
 | **Bruno**, **Hélène** | Guides du stade (`btssql`) | Stade |
+| **Sylvie Marchal** | Responsable d'exploitation du stade, deuxième année (`btsauto`, `btsqos`) | Stade |
+| **Fanny** (sans nom de famille) | Commerciale, deuxième année (`btsvpn`, `PC-FANNY`) | Commerce |
+| **Rémi Tessier** | Technicien. Il a installé les serveurs d'affichage à la main (`btsauto`, « Rémi T. ») | Informatique |
+| **Noé Lambert** | Stagiaire, parti début 2028 (`btswifi`). Sans lien avec Théo Lambert | Stagiaire |
 | **Inès Caron** | Directrice de l'Académie, deuxième année seulement. Toujours citée avec son nom, pour ne pas la confondre avec Inès Morel | Académie |
 
 Homonymes tolérés, parce qu'ils ne jouent aucun rôle suivi : clients et auteurs d'avis (`btsweb`, `btssql`), personnes
@@ -155,31 +159,31 @@ janvier 2027. Semestre 2 : février à juin 2027, prolongé en juillet, car l'al
 | 22 | `btsdeploy` | Juin 2027 | 21 juin au 29 juillet |
 | 23 | `btsrisque` | Juin 2027 | 21 juin au 16 juillet |
 
-Deuxième année : septembre 2027 à mai 2028. « Décalage » : nombre de jours à ajouter au récit actuel. Tous sont des
-multiples de 7, donc les jours de la semaine restent justes.
+Deuxième année : septembre 2027 à mai 2028. « Décalage » : nombre de jours ajoutés au récit d'origine, multiple de 7, donc
+les jours de la semaine restent justes. Les seules dates déplacées d'un jour sont signalées.
 
-| N° | Cours | Mois conseillé | Récit actuel | Décalage proposé |
+| N° | Cours | Mois | Dates du récit | Décalage |
 |---|---|---|---|---|
 | 24 | `btsconcevoir` | Septembre 2027 | 13 septembre au 25 octobre 2027 | Aucun |
 | 25 | `btsroutage` | Octobre 2027 | 4 octobre 2027 | Aucun |
 | 26 | `btsparefeu` | Décembre 2027 | 13 décembre 2027 au 7 janvier 2028 | Aucun |
 | 27 | `btsvpn` | Janvier 2028 | 17 janvier 2028 | Aucun |
 | 28 | `btswifi` | Janvier 2028 | 24 janvier au 16 février 2028 | Aucun |
-| 29 | `btssrvlin` | Février 2028 | Janvier **2027** | +392 (4 janvier 2027 devient 31 janvier 2028) |
-| 30 | `btssrvwin` | Février 2028 | 8 novembre au 7 décembre 2027 | +91 (8 novembre devient 7 février). Revoir « a commencé » |
+| 29 | `btssrvlin` | Février 2028 | 31 janvier au 21 février 2028 | Appliqué : +392 |
+| 30 | `btssrvwin` | Février 2028 | 7 février au 7 mars 2028 | Appliqué : +91 |
 | 31 | `btssuperv` | Février 2028 | 7 février au 9 mars 2028 | Aucun |
 | 32 | `btsha` | Mars 2028 | 6 au 24 mars 2028 | Aucun |
 | 33 | `btsqos` | Mars 2028 | 6 mars 2028 | Aucun |
-| 34 | `btsauto` | Mars 2028 | 8 au 25 mars **2027** | +385 (8 mars 2027 devient 27 mars 2028) |
-| 35 | `btscloud` | Avril 2028 | 7 février au 20 mars 2028 | +56 |
-| 36 | `btsdepan` | Avril 2028 | 6 au 18 mars 2028 | +49 (évite le lundi de Pâques, 17 avril) |
-| 37 | `btsdurcir` | Avril 2028 | 1er au 26 mars **2027** | +420 (1er mars 2027 devient 24 avril 2028) |
-| 38 | `btsdetect` | Mai 2028 | 1er au 19 mars 2028 | +63, **avec** `btsreponse` |
-| 39 | `btsreponse` | Mai 2028 | 12 au 24 mars 2028 | +63, **avec** `btsdetect` : c'est le même incident |
+| 34 | `btsauto` | Mars 2028 | 27 mars au 15 avril 2028 | Appliqué : +385. Heure d'été |
+| 35 | `btscloud` | Avril 2028 | 3 avril au 18 mai 2028 | Appliqué : +56. Mission 6 le mardi 18 avril (lundi de Pâques le 17). Le 8 mai est férié : c'est la raison du report au 15 mai. Les stages « de printemps » sont devenus « d'été » |
+| 36 | `btsdepan` | Avril 2028 | 3 au 15 avril 2028 | Appliqué : **+28**, et non +49, qui plaçait la mission 6 le 1er mai et à cheval sur deux mois. Commence le même jour que `btscloud` |
+| 37 | `btsdurcir` | Avril 2028 | 24 avril au 19 mai 2028, ouverture le 15 mai | Appliqué : +420. Exceptions : le lundi 8 mars devient le **mardi 2 mai** (1er mai férié), le 15 mars le mardi 9 mai |
+| 38 | `btsdetect` | Mars 2028 | 13 au 19 mars 2028, archive du 1er mars | **Aucun, exception justifiée** : même incident que `btsreponse`, dont la date est retenue |
+| 39 | `btsreponse` | Mars 2028 | 17 au 25 mars 2028 (dimanche 19 : l'incident ; samedi 25 : le derby) | **Aucun, date retenue.** Tout se passe avant l'heure d'été du 26 mars : journaux, sauvegardes, chapitre 5 et mission 4 comptent sur UTC+1. `btsdetect` raconte le même incident : ne pas le décaler non plus |
 
-Avant d'appliquer un décalage : l'heure d'été commence le 26 mars 2028. Les moteurs qui calculent l'heure de Paris avec
-un écart fixe d'une heure, ou qui affichent « CET », sont à corriger en même temps. Vérifier aussi les certificats, les
-journaux et les numéros de série datés, puis relancer `tools/level.sh`.
+Heure d'été : elle commence le 26 mars 2028. `btsauto`, `btscloud`, `btsdepan` et `btsdurcir` affichent donc l'heure de Paris en
+UTC+2 (« CEST », +0200). `btssrvlin`, `btssrvwin`, `btsdetect` et `btsreponse` restent en UTC+1. Dans `btsdepan` et `btsdurcir`,
+l'écart est une constante (`TZ` dans `sim.js`) : tout nouveau décalage qui franchit le 26 mars doit la changer aussi.
 
 ### Matchs à domicile
 26 septembre 2026 (Belfort, 20 h), 27 novembre (gala), 9 janvier 2027 (Lyon, 19 h), 16 janvier (portes ouvertes et match, 20 h),
@@ -211,26 +215,49 @@ journaux et les numéros de série datés, puis relancer `tools/level.sh`.
 | `btsrisque` | Sarah Lambert (Sonia Pereira) |
 | `btsveille`, `btsvlan`, `btsdeploy` | Rien |
 
-## (f) Écarts restants en deuxième année
+## (f) Deuxième année : écarts corrigés, exceptions et adresses
 
+### Corrigés
+| Cours | Ce qui contredisait le canon |
+|---|---|
+| `btsconcevoir` | Inès Caron : nom complet à la première apparition de chaque chapitre, dans les missions et dans la console |
+| `btsroutage` | Inès à l'atelier (Agathe). L'atelier ne « déménage plus au stade », il y change de local, et il répare le matériel du club, pas des vélos |
+| `btsparefeu` | Inès à la billetterie (Lina Caron) |
+| `btsvpn` | Inès commerciale (Maya Roux, `PC-MAYA`), Nadia commerciale (Fanny, `PC-FANNY`) |
+| `btswifi` | Anne, directrice (Gérard Blanc), Julie Nguyen (Elsa Nguyen, `elsa.nguyen`), Karim « responsable informatique » (DSI) |
+| `btssrvlin` | Récit en janvier 2027 |
+| `btssrvwin` | Samia Colin (Sonia Pereira), Julie Nguyen (Antoine Renaud), Anne Vasseur (Gérard Blanc), Lina Costa (Carla Costa), fonctions de Claire et de Karim, récit en novembre 2027. Le contrat d'Ondalis qui se termine le 29 février ne porte que sur les serveurs |
+| `btsqos` | Inès à l'atelier (Agathe), « directrice du stade » (Sylvie Marchal) |
+| `btsauto` | Nadia responsable du stade (Sylvie), Bruno (Rémi), noms abrégés, adresses de messagerie sans nom, récit en mars 2027 |
+| `btscloud` | Adresse `karim@` (`karim.haddad@`), récit commençant avant `btsha` |
+| `btsdepan` | Claire « responsable de la comptabilité » (DAF), récit en mars |
+| `btsdurcir` | Récit en mars 2027 |
+| `btsdetect` | Comptes `l.martin`, `i.roche`, `h.petit`, `t.garnier` (`maud.perrin`, `ines.morel`, `hugo.bernard`, `thomas.vidal`) |
+| `btssuperv`, `btsha` | Rien |
+
+### Reste à faire
 | Cours | À corriger |
 |---|---|
-| `btsconcevoir` | Inès Caron, directrice de l'Académie : garder, mais avec son nom à la première apparition de chaque chapitre. 10.20.0.0/16 attribuée à l'Académie, alors que d'autres cours y mettent des serveurs du siège |
-| `btsroutage` | Inès à l'atelier : Agathe Simon. L'atelier « déménage au stade » alors qu'il y est depuis `btsip`, et il répare des vélos : parler d'un nouveau local et du matériel du club |
-| `btsparefeu` | « Inès, à la billetterie » : Lina Caron, chargée des ventes |
-| `btsvpn` | Inès commerciale, qui tiendra la boutique : Maya Roux. Nadia commerciale (`PC-NADIA`) : un autre prénom, Nadia est comptable |
-| `btswifi` | Anne, directrice : Gérard Blanc. Julie Nguyen (billetterie) : Antoine Renaud, ou Elsa Nguyen s'il faut une femme |
-| `btssrvlin` | Récit en janvier 2027, présenté comme la deuxième année |
-| `btssrvwin` | Table `TEAM` copiée de l'ancien `btsdroits` : Samia Colin (Sonia Pereira), Julie Nguyen (Antoine Renaud), Anne Vasseur (Gérard Blanc), Lina Costa (Carla Costa), Claire « responsable comptable » (DAF). Récit en novembre 2027 |
-| `btssuperv` | Rien sur les personnes |
-| `btsha` | Rien sur les personnes |
-| `btsqos` | Inès à l'atelier du stade : Agathe |
-| `btsauto` | Nadia responsable du stade : proposer Sylvie Marchal, responsable d'exploitation du stade. Bruno T. développeur, alors que Bruno est parti en 2026 : un autre prénom. Noms abrégés « Karim B. » (Karim H.) et « Hugo D. » (Hugo B.). Récit en mars 2027 |
-| `btscloud` | Rien sur les personnes. Récit commençant avant `btsha` |
-| `btsdepan` | Claire « responsable de la comptabilité » : DAF. Récit en mars |
-| `btsdurcir` | Récit en mars 2027 |
-| `btsdetect` | Rien sur les personnes. Récit en mars |
 | `btsreponse` | « Claire, la directrice, parle au nom d'Aurora » : c'est Gérard Blanc, ou Claire Dubois en tant que DAF déléguée. Sofiane « technicien » : administrateur systèmes et réseaux. Récit en mars |
+| `btsreponse` | Comptes `l.martin`, `i.roche`, `h.petit`, `t.garnier` dans `sim-siem.js` : reprendre ceux de `btsdetect` |
+
+### Adresses et noms d'équipements : écarts recensés, non réécrits
+Les objectifs et les moteurs s'appuient sur ces valeurs. Chaque cours est cohérent avec lui-même.
+
+| Élément | Écart |
+|---|---|
+| `srv-bdd01` | 10.20.10.51 dans `btsha`, 10.10.20.90 dans `btsdepan` |
+| 10.10.20.90 | `srv-bdd01` dans `btsdepan`, `srv-docker` dans `btscloud` |
+| 10.20.10.45 | `srv-log01` (`btssuperv`, `btsdetect`, `btsreponse`), `mon01` dans `btsha`, `srv-club01` dans `btsdurcir` |
+| `mon01` | 10.20.0.45, sauf `btsha` |
+| 10.10.20.11 | `SRV-FICHIERS` dans les cours de réseau, `SRV-AD02` dans `btssrvwin` |
+| `SRV-FICHIERS01` | 10.10.20.30 dans `btssrvwin`, 10.20.10.20 dans `btssuperv`, `btsdetect` et `btsreponse` |
+| `SRV-AD01` | 10.10.20.10 dans `btssrvwin`, 10.20.10.10 dans `btssuperv`, `btsdetect` et `btsreponse` |
+| `web01` | 10.10.43.10 dans `btsparefeu` (DMZ du stade). `srv-web01` est en 10.10.20.80 ailleurs |
+| Cœur de réseau | `sw-coeur` dans `btsdepan`, `sw-core01` dans `btssuperv`, `btsdetect` et `btsreponse` |
+| 10.20.0.0/16 | Réservée à l'Académie par `btsconcevoir`, serveurs du siège ailleurs |
+| 10.10.60.0 | Nouveau réseau, absent du plan, dans `btsroutage`, alors que `btsservices` y place déjà `srv-atelier` |
+| Opérateur | `btsdepan` nomme Télévia, opérateur de la fibre du siège. Compatible avec Ondalis, qui assure l'infogérance |
 
 Cours d'infrastructure, pour mémoire et sans correction demandée : `itam` et `intune` placent Inès Morel à la
 communication, `itil` nomme Sarah Lambert à la boutique et Thomas Vidal intendant, `risk` a un DPO externe.
