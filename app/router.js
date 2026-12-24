@@ -32,26 +32,15 @@ function navKey() { const h = (location.hash.slice(1) || 'home'); const sec = ti
 // Barre latérale flottante, toujours dépliée et fixe. Seule exception : sous 1000 px de large, elle passe
 // d'office en colonne d'icônes (info-bulles et sous-menu en volet), faute de place ; sous 640 px, barre d'onglets.
 const narrowMQ = G.matchMedia ? G.matchMedia('(max-width:1000px)') : { matches: false };
-let subOpen = null, meOpen = false;
+let meOpen = false;
 try { localStorage.removeItem('uptime-rail'); } catch (e) { /* ancien réglage de repli, devenu inutile */ }
 function applyRail() { const sh = U.$('.u-shell'); if (sh) sh.classList.toggle('rail-min', narrowMQ.matches); }
-function railSub() {
-  // Sous-menu de « Parcours » : les cours commencés (et pas terminés), sinon le cours conseillé
-  const ready = M.infra().filter(c => c.status === 'ready');
-  let list = ready.filter(c => M.courseStarted(c.id) && !M.courseDone(c.id)).slice(0, 4);
-  if (!list.length) { const c = M.course(M.currentCourse()); if (c) list = [c]; }
-  return list;
-}
 function rail() {
   const P = U.store.P, CAT = U.catalog, r = U.store.rankInfo(), due = M.dueCount(), st = U.store.streakNow(), k = navKey();
-  const h = location.hash.slice(1), curC = (/^c-([a-z0-9]+)$/.exec(h) || [])[1];
-  const sub = railSub(), open = subOpen == null ? (k === 'roadmap') : subOpen;
   const item = (id, label, ic) => {
     const on = k === id, bdg = id === 'review' && due ? `<i class="bdg" aria-label="${due} cartes dues">${due}</i>` : '';
     const a = `<a href="#${id}" class="u-nav-a ${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''} data-tip="${esc(label)}">${U.icon(ic)}<span class="u-rl-t">${label}</span>${bdg}</a>`;
-    if (id !== 'roadmap' || !sub.length) return a;
-    return `<div class="u-nav-g ${open ? 'open' : ''} ${on ? 'on' : ''}"><div class="u-nav-row">${a.replace(' data-tip="Parcours"', '')}<button type="button" class="u-nav-x" data-rail-sub aria-expanded="${open}" aria-label="${open ? 'Masquer' : 'Afficher'} les cours en cours">${U.icon('chevron')}</button></div>
-      <div class="u-nav-sub"><div class="u-nav-subin" role="group" aria-label="Cours en cours"><span class="u-nav-subh">Cours en cours</span>${sub.map(c => `<a href="#c-${c.id}" class="${curC === c.id ? 'on' : ''}" ${curC === c.id ? 'aria-current="page"' : ''}><span>${esc(c.title)}</span><small class="u-num">${U.pct(M.courseFrac(c.id))}</small></a>`).join('')}</div></div></div>`;
+    return a;
   };
   const doms = CAT.domains.map(d => {
     const cs = M.infra().filter(c => c.dom === d.id), f = M.domainFrac(d.id);
@@ -84,8 +73,6 @@ function rail() {
 function railEvents() {
   const setMe = v => { meOpen = v; const me = U.$('.u-rl-me'); if (!me) return; me.classList.toggle('open', v); U.$('#u-rl-pop').hidden = !v; U.$('[data-rail-me]').setAttribute('aria-expanded', String(v)); };
   document.addEventListener('click', e => {
-    const sb = e.target.closest('[data-rail-sub]');
-    if (sb) { const g = sb.closest('.u-nav-g'); subOpen = !g.classList.contains('open'); g.classList.toggle('open', subOpen); sb.setAttribute('aria-expanded', String(subOpen)); sb.setAttribute('aria-label', `${subOpen ? 'Masquer' : 'Afficher'} les cours en cours`); return; }
     if (e.target.closest('[data-rail-me]')) { setMe(!meOpen); return; }
     if (meOpen && !e.target.closest('.u-rl-pop')) setMe(false);
     const d = e.target.closest('.u-rail [data-dom]');
