@@ -149,7 +149,7 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
 Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btslinux - [ ] btsusages - [x] btsparc
 - [ ] btssupport - [x] btsprog - [x] btsweb - [ ] btssql - [x] btsrgpd - [x] btsidentite - [x] btsveille
-Semestre 2 : - [ ] btsdroits - [x] btsservices - [ ] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
+Semestre 2 : - [x] btsdroits - [x] btsservices - [ ] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
 - [x] btsprojet - [ ] btsdeploy - [x] btsrisque
 Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] btsvpn - [ ] btswifi - [ ] btssrvlin
 - [ ] btssrvwin - [ ] btssuperv - [ ] btsha - [ ] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
@@ -171,3 +171,4 @@ Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] bt
 - `btsreseau` (`29ad319`, 12 fichiers) : chapitres 1, 7 et 10 au-dessus de dix mots nouveaux ; deux exposés de plus de 90 mots (c2, c11) ; `http://203.0.113.10` affiche la page des horaires, pas l'accueil d'Aurora ; relecture « débutant » à faire.
 - `btsservices` (`2171648`, 10 fichiers) : durée de conservation des journaux (CNIL, six mois à un an) et devoir de réserve de l'administrateur écrits de mémoire ; PowerShell réexpliqué ici (`btsdroits` n'avait pas encore de `story.js`) : à rapprocher ; aucun `explore` ; un jeu de c10 non fini en sombre ; relecture « débutant » à faire.
 - `btsscript` (`6142543`, 14 fichiers, 814 Ko) : 544 min annoncées ; bonne réponse la plus longue dans 11 quiz sur 21 ; bash et PowerShell en sous-ensembles ; relecture « débutant » à faire.
+- `btsdroits` : article 323-1 du code pénal et article 32 du RGPD cités de mémoire ; messages d'erreur PowerShell en français non comparés à un vrai Windows Server 2025 ; `logoff` rouvre la session tout seul ; missions 2, 3, 5, 6, 7 rejouées par le moteur seulement ; relecture « débutant » à faire.
