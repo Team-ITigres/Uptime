@@ -281,13 +281,18 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > `archivage`, `identite`. Ils n'éditent pas `bts/e7/index.js` : au retour, ajouter leurs lignes, `check-e7.js`, rejouer dans
 > Chromium, commiter `bts/e7/`. Incertain E7 : droit lu hors Légifrance (loi 2023-22, Code pénal 323-1 à 323-7, 226-17, L. 123-22,
 > HDS, déclaration des incidents de santé) ; `clinique` C.3.3 : départ des 72 h à faire relire ; durée réelle non testée.
+> 25/12, 0 h 50 UTC : module E6 publié (10 épreuves : vlan, dhcp, annuaire, deploy, sauve, superv, ha, vpn, dmz, script ; 63
+> questions de jury, 21 par compétence). Pas de simulateur dans le module (choix assumé : l'annexe II.E exige du réel). Incertain :
+> corrigés non exécutés sur de vraies machines (PowerShell, IOS, FOG, Centreon, OPNsense) ; commandes hors des cours (réservation et
+> alias DNS/DHCP Windows, routes OPNsense, `RENAME USER`, `option redispatch`, cookies HAProxy, `Get-WinEvent`) ; libellés OPNsense
+> des passerelles et routes, Secure Boot avec FOG à confirmer. Reste pour clore le BTS : contenu E7 supplémentaire (2 agents).
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
 - [x] Socle des modules d'épreuve et « Monter son labo chez soi » publiés (`26df5ef`).
 - [x] Module E5 publié le 24/12.
 - [x] Module E7 publié le 25/12 (2 sujets, 6 cas ; 4 sujets et 9 cas de plus en cours).
-- [ ] Module E6 : agent lancé le 24/12 à 23 h 30.
+- [x] Module E6 publié le 25/12.
 
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
 Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btslinux - [x] btsusages - [x] btsparc
