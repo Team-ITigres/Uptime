@@ -21,7 +21,7 @@ W.stamp = (ms, sec) => { const d = new Date(ms); return W.day(ms) + ' ' + two(d.
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 W.longDate = (ms) => { const d = new Date(ms); return JOURS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MOIS[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + ':' + two(d.getUTCSeconds()); };
-// Dates saisies : 26/02/2027, 2027-02-26, avec ou sans heure. Rend un instant ou null.
+// Dates saisies : 26/03/2027, 2027-03-26, avec ou sans heure. Rend un instant ou null.
 W.parseDate = (s) => {
   const t = String(s).trim(); let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2}))?/.exec(t), y, mo, d;
   if (m) [d, mo, y] = [+m[1], +m[2], +m[3]];
@@ -282,7 +282,7 @@ W.ERR = {
   noshare: ['Aucun objet MSFT_SMBShare trouvé avec la propriété « Name » égale à la valeur demandée.', 'ObjectNotFound', 'CmdletizationQuery_NotFound_Name', 'Ce partage n’existe pas sur ce serveur : Get-SmbShare les liste tous.'],
   acl: ['Accès refusé.', 'PermissionDenied', 'UnauthorizedAccess', 'Il faut le contrôle total sur un dossier pour en changer les droits.'],
   direxists: ['Un élément avec le nom spécifié existe déjà.', 'ResourceExists', 'DirectoryExist', 'Le dossier est déjà là : inutile de le recréer.'],
-  date: ['La date indiquée n’est pas valide.', 'InvalidArgument', 'ParameterArgumentTransformationError', 'Écris la date jour/mois/année, par exemple 26/02/2027.'],
+  date: ['La date indiquée n’est pas valide.', 'InvalidArgument', 'ParameterArgumentTransformationError', 'Écris la date jour/mois/année, par exemple 26/03/2027.'],
 };
 W.uiErr = (code) => { const k = String(code).split(':')[0], e = W.ERR[k]; const why = /^pw:/.test(code) ? ' Ici, ' + W.PWWHY[code.slice(3)] + '.' : ''; return e ? { m: e[0], tip: e[3] + why } : { m: String(code), tip: '' }; };
 
@@ -405,10 +405,10 @@ function baseGroups(L) {
 const PW = (sam) => 'Perso-' + sam.length + '-' + W.plain(sam).split('').reverse().join('').toUpperCase().slice(0, 4) + '!' + sam.length * 37;
 // Personnes d'Aurora : compte, prénom, nom, service, fonction, bureau, téléphone, responsable
 const TEAM = [
-  ['ines.morel', 'Inès', 'Morel', 'Accueil', 'Agente d’accueil', 'Hall', '200', 'claire.dubois'], ['paul.rey', 'Paul', 'Rey', 'Boutique', 'Vendeur', 'Boutique', '241', 'samia.colin'],
-  ['samia.colin', 'Samia', 'Colin', 'Boutique', 'Responsable de la boutique', 'Boutique', '240', 'anne.vasseur'], ['thomas.vidal', 'Thomas', 'Vidal', 'Commerce', 'Chargé des partenaires', '1er étage', '251', 'anne.vasseur'],
-  ['claire.dubois', 'Claire', 'Dubois', 'Compta', 'Responsable comptable', '2e étage', '231', 'anne.vasseur'], ['marc.olive', 'Marc', 'Olive', 'Compta', 'Comptable', '2e étage', '232', 'claire.dubois'],
-  ['julie.nguyen', 'Julie', 'Nguyen', 'Billetterie', 'Responsable de la billetterie', 'Guichets', '230', 'anne.vasseur'], ['anne.vasseur', 'Anne', 'Vasseur', 'Direction', 'Directrice générale', '3e étage', '301', ''],
+  ['ines.morel', 'Inès', 'Morel', 'Accueil', 'Agente d’accueil', 'Hall', '200', 'claire.dubois'], ['paul.rey', 'Paul', 'Rey', 'Boutique', 'Vendeur', 'Boutique', '241', 'sonia.pereira'],
+  ['sonia.pereira', 'Sonia', 'Pereira', 'Boutique', 'Responsable de la boutique', 'Boutique', '240', 'gerard.blanc'], ['thomas.vidal', 'Thomas', 'Vidal', 'Commerce', 'Chargé des partenaires', '1er étage', '251', 'gerard.blanc'],
+  ['claire.dubois', 'Claire', 'Dubois', 'Compta', 'Directrice administrative et financière', '2e étage', '231', 'gerard.blanc'], ['marc.olive', 'Marc', 'Olive', 'Compta', 'Comptable', '2e étage', '232', 'claire.dubois'],
+  ['antoine.renaud', 'Antoine', 'Renaud', 'Billetterie', 'Responsable de la billetterie', 'Guichets', '230', 'gerard.blanc'], ['gerard.blanc', 'Gérard', 'Blanc', 'Direction', 'Directeur général', '3e étage', '301', ''],
 ];
 const IT = [['karim.haddad', 'Karim', 'Haddad', 'Responsable informatique', '211'], ['lea.martin', 'Léa', 'Martin', 'Centre de services', '210'], ['hugo.bernard', 'Hugo', 'Bernard', 'Centre de services', '212'], ['alternant', 'Alternant', 'Support', 'Alternance BTS SIO SISR', '213']];
 const vol = () => [ace('Administrateurs', 'F'), ace('Système', 'F'), ace('CREATEUR PROPRIETAIRE', 'F', { me: false }), ace('Utilisateurs', 'RX')];
@@ -423,7 +423,7 @@ function aurora(L) {
   ou(P.users, 'Un dossier par service'); for (const [n, d] of SERVICES) ou(P.u(n), d); ou(P.groups, 'Groupes GG (qui est qui) et DL (qui peut quoi)'); ou('OU=Postes,' + P.root, 'Ordinateurs des utilisateurs'); ou('OU=Serveurs,' + P.root, 'Serveurs membres du domaine'); ou(P.left, 'Comptes désactivés, en attente de suppression');
   baseGroups(L);
   for (const [s, g, n, svc, ti, of, ph, mg] of TEAM) W.addPerson(L, s, g, n, { ou: P.u(svc), title: ti, dept: svc, office: of, phone: ph, mgr: mg, pw: PW(s) });
-  for (const [s, g, n, ti, ph] of IT) W.addPerson(L, s, g, n, { ou: P.u('Informatique'), title: ti, dept: 'Informatique', office: '1er étage', phone: ph, mgr: s === 'karim.haddad' ? 'anne.vasseur' : 'karim.haddad', pw: PW(s) });
+  for (const [s, g, n, ti, ph] of IT) W.addPerson(L, s, g, n, { ou: P.u('Informatique'), title: ti, dept: 'Informatique', office: '1er étage', phone: ph, mgr: s === 'karim.haddad' ? 'gerard.blanc' : 'karim.haddad', pw: PW(s) });
   L.ad.users.alternant.cn = 'Alternant (toi)';
   W.addPerson(L, 'adm-alternant', 'Alternant', 'Administration', { cn: 'Alternant (administration)', ou: 'OU=Administration,' + DN, desc: 'Compte d’administration, limité à OU=Aurora', pw: PW('adm-alternant') });
   W.addPerson(L, 'adm-karim', 'Karim', 'Administration', { cn: 'Karim (administration)', ou: 'OU=Administration,' + DN, desc: 'Compte d’administration du domaine', pw: PW('adm-karim') });
@@ -431,7 +431,7 @@ function aurora(L) {
   L.ad.groups['Admins du domaine'].m.push('Administrateur', 'adm-karim');
   W.addGroup(L, 'GG-Support-Admin', ['adm-alternant'], { ou: 'OU=Administration,' + DN, desc: 'Délégation sur OU=Aurora, administration de SRV-FICHIERS01' });
   W.addGroup(L, 'GG-Informatique', ['karim.haddad', 'lea.martin', 'hugo.bernard', 'alternant'], { desc: 'Service informatique' });
-  W.addGroup(L, 'GG-Direction', ['anne.vasseur'], { desc: 'Direction générale' });
+  W.addGroup(L, 'GG-Direction', ['gerard.blanc'], { desc: 'Direction générale' });
   for (const h of ['SRV-FICHIERS01']) L.ad.comps[h] = { name: h, ou: 'OU=Serveurs,' + P.root, desc: W.HOSTS[h][2], on: true, rid: rid(L) };
   L.ad.comps['SRV-AD01'] = { name: 'SRV-AD01', ou: 'OU=Domain Controllers,' + DN, desc: '', on: true, rid: 1000 };
   for (const h of Object.keys(W.HOSTS).filter((k) => /^(adm|pc)$/.test(W.HOSTS[k][3]) && k !== 'PC-LABO01')) L.ad.comps[h] = { name: h, ou: 'OU=Postes,' + P.root, desc: W.HOSTS[h][2], on: true, rid: rid(L) };
@@ -452,7 +452,7 @@ function labo(L) {
 }
 W.CR = 'Fait : \nPourquoi : \nVérifié : \n';
 W.create = (spec) => {
-  const w = spec.world || {}; const L = { id: spec.id || 'jeu', t0: w.now || W.at(2027, 1, 5, 8, 35), clock: 0, rev: 0, full: false, dom: null, ad: null, fs: {}, feat: {}, nic: {}, sess: {}, files: {}, ev: [], ui: {}, R: {}, pcs: w.pcs || [], near: w.near || [], cons: spec.consoles || null, docs: [] };
+  const w = spec.world || {}; const L = { id: spec.id || 'jeu', t0: w.now || W.at(2027, 2, 2, 8, 35), clock: 0, rev: 0, full: false, dom: null, ad: null, fs: {}, feat: {}, nic: {}, sess: {}, files: {}, ev: [], ui: {}, R: {}, pcs: w.pcs || [], near: w.near || [], cons: spec.consoles || null, docs: [] };
   (w.kind === 'labo' ? labo : aurora)(L);
   if (spec.setup) spec.setup(L);
   const open = w.kind === 'labo' ? { } : { 'PC-ADMIN': 'adm-alternant', 'PC-SUPPORT': 'alternant' };
