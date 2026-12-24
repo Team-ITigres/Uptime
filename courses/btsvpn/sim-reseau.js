@@ -31,8 +31,8 @@ const HOTES = X.HOTES = {
   'CAISSE-ANN01': { ip: '10.10.70.21', r: 'fw-annecy', role: 'caisse de la boutique éphémère', svc: [] },
   'poste-alt': { ip: '192.168.1.42', gw: '192.168.1.254', pub: '192.0.2.44', dev: 'wlp2s0', role: 'ton portable, chez toi', deb: 1, svc: [] },
   'PC-THOMAS': { ip: '192.168.43.17', gw: '192.168.43.1', pub: '192.0.2.77', role: 'portable de Thomas, en partage 4G', svc: [] },
-  'PC-INES': { ip: '192.168.1.23', gw: '192.168.1.1', pub: '192.0.2.91', role: 'portable d\'Inès, à la boutique', svc: [] },
-  'PC-NADIA': { ip: '192.168.1.31', gw: '192.168.1.1', pub: '192.0.2.118', role: 'portable de Nadia, commerciale', svc: [] },
+  'PC-MAYA': { ip: '192.168.1.23', gw: '192.168.1.1', pub: '192.0.2.91', role: 'portable de Maya, à la boutique', svc: [] },
+  'PC-FANNY': { ip: '192.168.1.31', gw: '192.168.1.1', pub: '192.0.2.118', role: 'portable de Fanny, commerciale', svc: [] },
 };
 const MACS = {}; const macDe = X.macDe = n => MACS[n] || (MACS[n] = (/^rt-/.test(n) ? '52:54:00:' : /^PC|^SRV|^CAISSE|^IMP/.test(n) ? '9c:5a:44:' : 'bc:24:11:') + hex('mac' + n, 6).replace(/(..)(?=.)/g, '$1:'));
 const INET = X.INET = [{ name: 'box de l\'opérateur', ip: '203.0.113.1' }, { name: 'box Lyon', ip: '198.51.100.9' }, { name: 'SITE-FOURN', ip: '192.0.2.80' }, { name: 'dns public', ip: '192.0.2.53' }];

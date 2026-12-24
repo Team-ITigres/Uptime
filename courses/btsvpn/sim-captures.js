@@ -31,7 +31,7 @@ X.capture = {
 X.activite = L => {
   if (!L.cap || !L.cap.on) return; const va = (de, ip, pr, port, app) => { const r = flux(L, de, ip, pr, port); X.temoin(L, { de, vers: ip, pr, port, ok: r.ok, nb: 2, app }); L.now += 700; };
   for (const sa of L.V.c.sa) { X.temoinIke(L, sa); L.now += 150; } if (L.V.R['rt-lyon']) { va('PC-LOG01', '10.10.20.80', 'tcp', 80, 'http'); va('PC-LOG01', '10.10.20.80', 'icmp', 0); } if (L.V.R['fw-annecy']) va('CAISSE-ANN01', '10.10.20.80', 'tcp', 80, 'http');
-  for (const n of ['PC-THOMAS', 'poste-alt', 'PC-INES', 'PC-NADIA']) if (X.ifaceDe(L, n)) va(n, n === 'poste-alt' ? '10.10.20.22' : '10.10.20.11', 'tcp', n === 'poste-alt' ? 22 : 445, n === 'poste-alt' ? 'ssh' : 'smb');
+  for (const n of ['PC-THOMAS', 'poste-alt', 'PC-MAYA', 'PC-FANNY']) if (X.ifaceDe(L, n)) va(n, n === 'poste-alt' ? '10.10.20.22' : '10.10.20.11', 'tcp', n === 'poste-alt' ? 22 : 445, n === 'poste-alt' ? 'ssh' : 'smb');
 };
 
 // ===================================================================== fabrication
