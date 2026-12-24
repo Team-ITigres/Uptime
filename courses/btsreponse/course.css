@@ -402,6 +402,12 @@ ol.bre-lt::before{content:'';position:absolute;left:67px;top:6px;bottom:6px;widt
 .bre-rp header span{color:var(--d-doux)}
 .bre-rp ul{padding-left:18px;color:var(--d-doux);font-size:13.5px}
 .bre-rp li{margin:2px 0}
+.bre-rp .bre-ru{list-style:none;padding:0;display:grid;gap:6px;color:inherit}
+.bre-ru li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start}
+.bre-ru svg{width:16px;height:16px;margin-top:2px}
+.bre-ru .ok svg{color:var(--d-ok)}.bre-ru .ko svg{color:var(--d-ko)}
+.bre-ru small{display:block;color:var(--d-doux);font-size:13px}
+.bre-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .bre-docu{padding:16px 18px;border:1px solid var(--d-ligne);border-radius:8px;background:var(--d-carte);color:var(--d-encre);font:13px/1.65 var(--d-mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .bre-ge{padding-left:22px;display:grid;gap:6px}
 .bre-ge li{margin:0}

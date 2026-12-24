@@ -90,7 +90,7 @@ alert dns any any -> any any (msg:"AURORA nom de domaine piege"; dns.query; cont
 alert tcp any any -> $HOME_NET 22 (msg:"AURORA trop de connexions SSH"; flags:S; threshold:type both, track by_src, count 5, seconds 60; classtype:attempted-recon; sid:1000003; rev:1;)
 alert tcp any any -> $HOME_NET any (msg:"AURORA balayage de ports"; flags:S; threshold:type both, track by_src, count 10, seconds 10; classtype:network-scan; sid:1000010; rev:1;)
 `;
-const UTIL = [['l.martin', '10.20.30.63'], ['i.roche', '10.20.30.84'], ['h.petit', '10.20.30.51'], ['t.garnier', '10.20.30.72']];
+const UTIL = [['maud.perrin', '10.20.30.63'], ['ines.morel', '10.20.30.84'], ['hugo.bernard', '10.20.30.51'], ['thomas.vidal', '10.20.30.72']];
 // une plage d'activité ordinaire entre deux instants
 J.vie = (a, b, seed, n = 40) => { const r = rng(seed), E = []; for (let k = 0; k < n; k++) { const t = Math.floor(a + (k + r()) * (b - a) / n), z = r(), u = UTIL[Math.floor(r() * UTIL.length)]; if (z < 0.34) E.push(J.win(t, r() < 0.6 ? 'srv-ad01' : 'srv-fichiers01', 4624, u[0], u[1], X.quiEst(u[1]) || 'pc-bureau')); else if (z < 0.42) E.push(J.win(t, 'srv-ad01', 4625, u[0], u[1], X.quiEst(u[1]) || 'pc-bureau')); else if (z < 0.6) E.push(J.ssh(t, 'srv-app01', true, 'quentin', IP.ADM, { cle: true })); else if (z < 0.7) E.push(J.sudo(t, 'srv-app01', 'quentin', '/usr/bin/systemctl status materiel')); else E.push(J.web(t, `203.0.113.${90 + Math.floor(r() * 9)}`, 'GET', r() < 0.12 ? '/favicon.ico' : '/catalogue', r() < 0.12 ? 404 : 200)); } return E; };
 const lent = (d, h, m, n, pas, src, cpt) => Array.from({ length: n }, (_, k) => J.ssh(jour(d, h, m, 7) + k * pas * 1000 + (hash('z' + k) % 9) * 1000, 'srv-app01', false, cpt[k % cpt.length], src));

@@ -25,7 +25,7 @@ const CLE = `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI${fakeB64('intrus', 43)} maj@p
 const P = (H) => ({
   d: (p, m = 0o755, u = 0, g = 0, t = H.boot) => { H.fs[p] = { t: 'd', m, u, g, mt: t }; },
   f: (p, c, o = {}) => { H.fs[p] = Object.assign({ t: 'f', m: 0o644, u: 0, g: 0, c, mt: H.boot }, o); },
-  compte: (n, id, gecos, o = {}) => { const z = o.t || H.boot, a = (p, l) => { H.fs[p].c += l + '\n'; H.fs[p].mt = Math.max(H.fs[p].mt, z); }; a('/etc/passwd', `${n}:x:${id}:${id}:${gecos}:${o.home || '/home/' + n}:${o.sh || '/bin/bash'}`); a('/etc/group', `${n}:x:${id}:`); a('/etc/shadow', `${n}:${o.sh ? '!' : '$y$j9T$' + fakeB64(n + H.name, 22) + '$' + fakeB64(n + 'h', 43)}:20465:0:99999:7:::`); if (!o.sh) X._.mkHome(H, '/home/' + n, id, id, z); if (o.sudo) H.fs['/etc/group'].c = H.fs['/etc/group'].c.replace(/^sudo:x:27:(.*)$/m, `sudo:x:27:$1,${n}`); },
+  compte: (n, id, gecos, o = {}) => { const z = o.t || H.boot, a = (p, l) => { H.fs[p].c += l + '\n'; H.fs[p].mt = Math.max(H.fs[p].mt, z); }; a('/etc/passwd', `${n}:x:${id}:${id}:${gecos}:${o.home || '/home/' + n}:${o.sh || '/bin/bash'}`); a('/etc/group', `${n}:x:${id}:`); a('/etc/shadow', `${n}:${o.sh ? '!' : '$y$j9T$' + fakeB64(n + H.name, 22) + '$' + fakeB64(n + 'h', 43)}:${o.t ? Math.floor(o.t / 864e5) : 21195}:0:99999:7:::`); if (!o.sh) X._.mkHome(H, '/home/' + n, id, id, z); if (o.sudo) H.fs['/etc/group'].c = H.fs['/etc/group'].c.replace(/^sudo:x:27:(.*)$/m, `sudo:x:27:$1,${n}`); },
   bin: p => { H.fs[p] = { t: 'f', m: 0o755, u: 0, g: 0, c: '\x7fELF\x02\x01\x01' + hash(p) + '\0', bin: true, mt: H.boot }; },
 });
 const poseP = (L, H, noms) => { for (const n of noms) X.pose(L, H, n); };
