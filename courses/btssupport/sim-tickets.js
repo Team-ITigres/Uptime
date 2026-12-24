@@ -18,7 +18,7 @@ X.SOURCES = ['Helpdesk', 'Courriel', 'Téléphone', 'Direct', 'Écrit', 'Autre']
 X.WAITS = ['Réponse du demandeur', 'Fournisseur', 'Livraison de matériel', 'Décision d\'un responsable'];
 X.LINKS = { rel: 'Lié à', dup: 'Duplique', dupby: 'Dupliqué par', child: 'Fils de', parent: 'Père de' };
 const INV = { rel: 'rel', dup: 'dupby', dupby: 'dup', child: 'parent', parent: 'child' };
-X.GROUPS = { n1: ['Centre de services (N1)', ['alternant.sio', 'lea.martin', 'hugo.bernard']], n2: ['Systèmes et réseaux (N2)', ['quentin.leroy', 'sofiane.amrani']] };
+X.GROUPS = { n1: ['Centre de services (N1)', ['alternant.sio', 'lea.martin', 'hugo.bernard']], n2: ['Systèmes et réseaux (N2)', ['quentin.lemaire', 'sofiane.benali']] };
 X.groupName = g => (X.GROUPS[g] || [''])[0];
 
 // ===================================================================== temps : minutes depuis 1970, et heures ouvrées

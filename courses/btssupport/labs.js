@@ -64,11 +64,11 @@ function S4(L) {
   reply(L, 'tarifs', 'Approbation de Sonia Pereira reçue. Droit de modification sur Tarifs-Boutique pour theo.lambert, à retirer le 2 février.', { priv: true }); set(L, 'tarifs', { group: 'n2' });
 }
 function S5(L) {
-  reply(L, 'dns', 'Bonjour Inès, as-tu changé quelque chose sur ton portable depuis vendredi ? As-tu travaillé chez toi ?');
-  let w = ask(L, 'AUR-LT-0087', 'dns', 'Bonjour Inès, je me connecte pour chercher pourquoi les sites ne s\'ouvrent plus. Je regarde les réglages du réseau.');
+  reply(L, 'dns', 'Bonjour Emma, as-tu changé quelque chose sur ton portable depuis vendredi ? As-tu travaillé chez toi ?');
+  let w = ask(L, 'AUR-LT-0087', 'dns', 'Bonjour Emma, je me connecte pour chercher pourquoi les sites ne s\'ouvrent plus. Je regarde les réglages du réseau.');
   type(w, false, ['ipconfig /all', 'ping 10.20.10.1', 'ping 10.10.10.30', 'nslookup intranet.aurora-sport.fr', 'nslookup intranet.aurora-sport.fr 10.10.10.20']);
   type(w, true, ['netsh interface ipv4 set dnsservers name="Ethernet" source=dhcp', 'ipconfig /flushdns', 'nslookup intranet.aurora-sport.fr']); WP.browseTo(w, 'intranet.aurora-sport.fr'); bye(L);
-  solved(L, 'dns', 'Cause : le portable demandait les noms des sites à la box de la maison, injoignable depuis le bureau.\nCe qui a été fait : réglage remis en automatique. Il marchera au bureau comme à la maison.\nVérifié : l\'intranet et un site public s\'ouvrent, avec Inès.');
+  solved(L, 'dns', 'Cause : le portable demandait les noms des sites à la box de la maison, injoignable depuis le bureau.\nCe qui a été fait : réglage remis en automatique. Il marchera au bureau comme à la maison.\nVérifié : l\'intranet et un site public s\'ouvrent, avec Emma.');
   act(L, 'call.dial', { id: 'julien' }); talk(L, 'julien', ['led', 'plug', 'end']);
   w = ask(L, 'AUR-BTQ-03', 'cable', 'Bonjour Julien, je me connecte au poste 3 pour vérifier que tout est revenu.'); type(w, false, ['ipconfig', 'ping intranet.aurora-sport.fr']); bye(L);
   solved(L, 'cable', 'Cause : câble réseau débranché au mur, après le passage de l\'aspirateur.\nCe qui a été fait : câble rebranché par Julien, guidé au téléphone.\nVérifié : voyant vert, adresse reçue, intranet joignable depuis le poste 3.');
@@ -98,7 +98,7 @@ function S7(L) {
   act(L, 'call.dial', { id: 'karim' }); talk(L, 'karim', ['info', 'end']);
   act(L, 'call.dial', { id: 'quentin' }); talk(L, 'quentin', ['esc', 'up', 'end']);
   w = ask(L, 'AUR-BIL-01', 'maj', 'Sarah, le serveur est relancé. Je vérifie depuis le guichet 1 avant de l\'annoncer.'); WP.run(w, { u: w.user }, 'Billetix.Guichet'); WP.browseTo(w, 'billetterie.aurora-sport.fr'); type(w, false, ['ping billetterie.aurora-sport.fr']); bye(L);
-  solved(L, 'maj', 'Cause : le disque du serveur de billetterie était plein, son service s\'est arrêté à 8 h 52.\nCe qui a été fait : place libérée et service relancé par Quentin Leroy.\nVérifié : guichet 1 ouvert à distance, puis ventes confirmées par Antoine.');
+  solved(L, 'maj', 'Cause : le disque du serveur de billetterie était plein, son service s\'est arrêté à 8 h 52.\nCe qui a été fait : place libérée et service relancé par Quentin Lemaire.\nVérifié : guichet 1 ouvert à distance, puis ventes confirmées par Antoine.');
 }
 function S8(L) {
   act(L, 'call.pick', { id: 'elsa' }); talk(L, 'elsa', ['hello', 'src', 'hdmi', 'fix', 'end']);
@@ -214,24 +214,24 @@ lab(4, 'Dire oui, dire non, faire valider', 'Intermédiaire', 25, { consoles: BO
 // ======================================================================= 5
 lab(5, 'Trois « internet ne marche plus »', 'Intermédiaire', 35, { consoles: BOTH, solve: S5,
   brief: `<p><b>Lundi 11 janvier, 8 h 50.</b> Trois tickets, presque le même titre, trois causes différentes. La méthode est la même : du câble vers le site, une question à la fois.</p>${NET}
-  <ul><li><b>Inès</b> (AUR-LT-0087) : plus aucun site. Relève ses réglages, trouve l'étage qui bloque, répare.</li>
+  <ul><li><b>Emma</b> (AUR-LT-0087) : plus aucun site. Relève ses réglages, trouve l'étage qui bloque, répare.</li>
   <li><b>Julien</b> (AUR-BTQ-03) : plus rien du tout. Peux-tu seulement te connecter à son poste ? Sinon, guide-le au téléphone, puis vérifie.</li>
   <li><b>Claire</b> (AUR-LT-0086) : un seul site ne s'ouvre pas. Prouve de quel côté est la panne. Ce qui ne dépend pas d'Aurora s'attribue au <b>fournisseur</b>, et le ticket passe <b>En attente</b>.</li></ul>
   <p>L'article « Pas de réseau : les cinq questions » donne l'ordre des tests.</p>${TR('un tableau à trois lignes : symptôme, test décisif, cause.')}`,
   objectives: [
-    { t: 'Inès : réglages relevés avec ipconfig /all, et DNS testé avec nslookup', c: L => did(L, 'AUR-LT-0087', 'ipconfig', e => e.all) && did(L, 'AUR-LT-0087', 'nslookup') },
-    { t: 'Inès : serveur DNS de nouveau automatique, l\'intranet s\'ouvre', c: L => !!pcOf(L, 'AUR-LT-0087') && L.pcs['AUR-LT-0087'].net.dnsMode === 'dhcp' && X.ok.web(L, 'AUR-LT-0087') },
-    { t: 'Le ticket d\'Inès est résolu, solution en trois rubriques', c: L => okSol(K(L, 'dns')) },
+    { t: 'Emma : réglages relevés avec ipconfig /all, et DNS testé avec nslookup', c: L => did(L, 'AUR-LT-0087', 'ipconfig', e => e.all) && did(L, 'AUR-LT-0087', 'nslookup') },
+    { t: 'Emma : serveur DNS de nouveau automatique, l\'intranet s\'ouvre', c: L => !!pcOf(L, 'AUR-LT-0087') && L.pcs['AUR-LT-0087'].net.dnsMode === 'dhcp' && X.ok.web(L, 'AUR-LT-0087') },
+    { t: 'Le ticket d\'Emma est résolu, solution en trois rubriques', c: L => okSol(K(L, 'dns')) },
     { t: 'Julien : câble rebranché par téléphone, puis poste vérifié à distance', c: L => !!L.flags.cable && ['ping', 'web'].some(t => did(L, 'AUR-BTQ-03', t, e => e.ok)) },
     { t: 'Le ticket de Julien est résolu, solution en trois rubriques', c: L => okSol(K(L, 'cable')) },
     { t: 'Claire : preuve faite que le site de Distrinet ne répond pas alors qu\'un autre site s\'ouvre', c: L => ['ping', 'web'].some(t => did(L, 'AUR-LT-0086', t, e => !e.ok && /distrinet/.test(e.host || e.to || ''))) && ['ping', 'web'].some(t => did(L, 'AUR-LT-0086', t, e => e.ok && !/distrinet/.test(e.host || e.to || ''))) },
     { t: 'Le ticket de Claire est en attente du fournisseur Distrinet, et Claire est prévenue', c: L => { const t = K(L, 'distri'); return +t.sup === 1 && t.status === 'En attente' && t.why === 'Fournisseur' && pub(L, t); } },
   ],
   hints: ['Commence toujours par comparer : que dit <code>ipconfig /all</code> sur le poste en panne, et qu\'attendrait-on ? L\'article donne l\'adresse du DNS d\'Aurora.',
-    'Chez Inès, le ping de la passerelle répond et celui d\'une adresse interne aussi : le chemin est bon. Mais <code>nslookup intranet.aurora-sport.fr</code> attend dans le vide. Regarde l\'adresse du serveur DNS : est-ce une adresse d\'Aurora ? Demande aussi à Inès ce qui a changé depuis vendredi.',
+    'Chez Emma, le ping de la passerelle répond et celui d\'une adresse interne aussi : le chemin est bon. Mais <code>nslookup intranet.aurora-sport.fr</code> attend dans le vide. Regarde l\'adresse du serveur DNS : est-ce une adresse d\'Aurora ? Demande aussi à Emma ce qui a changé depuis vendredi.',
     'Le poste de Julien n\'est pas joignable : un poste sans réseau ne se dépanne pas par le réseau. Va dans <b>Téléphone</b>, appelle Julien, et fais-lui regarder le petit voyant avant de parler du câble.',
-    'Inès : <b>Paramètres &gt; Réseau et Internet</b>, « Modifier » en face du DNS, mode Automatique. Ou, en administrateur : <code>netsh interface ipv4 set dnsservers name="Ethernet" source=dhcp</code>. Claire : ouvre <code>www.service-public.gouv.fr</code> puis <code>commandes.distrinet.example</code> dans Microsoft Edge. Dans son ticket : réponds-lui, choisis le fournisseur Distrinet, statut En attente, raison Fournisseur, Sauvegarder.'],
-  solutionSteps: ['Inès : prise en main, ipconfig /all, ping de la passerelle, nslookup intranet.aurora-sport.fr. Le DNS 192.168.1.254 est celui d\'une box.', 'Paramètres > Réseau et Internet > Modifier le DNS : Automatique. Vérifier l\'intranet, fermer, résoudre.', 'Julien : la prise en main échoue. Téléphone > Appeler Julien : voyant, puis câble. Se connecter, ping intranet.aurora-sport.fr, fermer, résoudre.', 'Claire : dans Edge, un site public s\'ouvre, Distrinet non. Lui répondre, puis fournisseur Distrinet, En attente, raison Fournisseur, Sauvegarder.'] }),
+    'Emma : <b>Paramètres &gt; Réseau et Internet</b>, « Modifier » en face du DNS, mode Automatique. Ou, en administrateur : <code>netsh interface ipv4 set dnsservers name="Ethernet" source=dhcp</code>. Claire : ouvre <code>www.service-public.gouv.fr</code> puis <code>commandes.distrinet.example</code> dans Microsoft Edge. Dans son ticket : réponds-lui, choisis le fournisseur Distrinet, statut En attente, raison Fournisseur, Sauvegarder.'],
+  solutionSteps: ['Emma : prise en main, ipconfig /all, ping de la passerelle, nslookup intranet.aurora-sport.fr. Le DNS 192.168.1.254 est celui d\'une box.', 'Paramètres > Réseau et Internet > Modifier le DNS : Automatique. Vérifier l\'intranet, fermer, résoudre.', 'Julien : la prise en main échoue. Téléphone > Appeler Julien : voyant, puis câble. Se connecter, ping intranet.aurora-sport.fr, fermer, résoudre.', 'Claire : dans Edge, un site public s\'ouvre, Distrinet non. Lui répondre, puis fournisseur Distrinet, En attente, raison Fournisseur, Sauvegarder.'] }),
 // ======================================================================= 6
 lab(6, 'L\'application qui boude', 'Intermédiaire', 35, { consoles: BOTH, solve: S6,
   brief: `<p><b>Mercredi 13 janvier, 13 h 40.</b> Deux tickets sur le même logiciel, Billetix. Même logiciel ne veut pas dire même panne.</p>${NET}

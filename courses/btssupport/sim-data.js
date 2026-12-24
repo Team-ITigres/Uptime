@@ -12,9 +12,9 @@ X.DAYS = { 1: ['2027-01-04', '09:02'], 2: ['2027-01-04', '09:32'], 3: ['2027-01-
 // ===================================================================== personnes et fournisseurs
 const USERS = [
   ['alternant.sio', 'Toi (alternance)', 'Informatique', 'Alternant BTS SIO SISR', '210'], ['lea.martin', 'Léa Martin', 'Informatique', 'Technicienne, centre de services', '211'],
-  ['hugo.bernard', 'Hugo Bernard', 'Informatique', 'Technicien, centre de services', '212'], ['quentin.leroy', 'Quentin Leroy', 'Informatique', 'Administrateur systèmes et réseaux', '220'],
-  ['sofiane.amrani', 'Sofiane Amrani', 'Informatique', 'Administrateur systèmes et réseaux', '221'], ['karim.haddad', 'Karim Haddad', 'Informatique', 'DSI', '200'],
-  ['claire.dubois', 'Claire Dubois', 'Finance', 'Directrice administrative et financière', '300'], ['ines.morel', 'Inès Morel', 'Communication', 'Chargée de communication', '310'],
+  ['hugo.bernard', 'Hugo Bernard', 'Informatique', 'Technicien, centre de services', '212'], ['quentin.lemaire', 'Quentin Lemaire', 'Informatique', 'Administrateur systèmes et réseaux', '220'],
+  ['sofiane.benali', 'Sofiane Benali', 'Informatique', 'Administrateur systèmes et réseaux', '221'], ['karim.haddad', 'Karim Haddad', 'Informatique', 'DSI', '200'],
+  ['claire.dubois', 'Claire Dubois', 'Finance', 'Directrice administrative et financière', '300'], ['emma.fontaine', 'Emma Fontaine', 'Communication', 'Chargée de communication', '310'],
   ['sonia.pereira', 'Sonia Pereira', 'Boutique', 'Responsable de la boutique', '400'], ['theo.lambert', 'Théo Lambert', 'Boutique', 'Vendeur', '401'],
   ['marie.faure', 'Marie Faure', 'Boutique', 'Vendeuse', '402'], ['julien.petit', 'Julien Petit', 'Boutique', 'Vendeur', '403'],
   ['antoine.renaud', 'Antoine Renaud', 'Billetterie', 'Responsable de la billetterie', '500'], ['sarah.girard', 'Sarah Girard', 'Billetterie', 'Guichetière', '504'],
@@ -69,14 +69,14 @@ const OLD = [
   ['2026-12-15', '10:25', 'theo.lambert', 'Demande', 'Compte et accès > Droits', 'Accès au planning de la boutique', 2, 2, 'hugo.bernard', .7, 4],
   ['2026-12-16', '14:02', 'maxime.roche', 'Incident', 'Logiciel > Billetterie', 'Guichet 2 : Billetix refuse de se connecter', 4, 2, 'hugo.bernard', 1.4, 2, 1],
   ['2026-12-17', '08:41', 'claire.dubois', 'Incident', 'Compte et accès > Mot de passe', 'Mot de passe oublié après les congés', 4, 2, 'lea.martin', .3, 5],
-  ['2026-12-18', '11:30', 'ines.morel', 'Demande', 'Logiciel > Bureautique', 'Lire des vidéos pour le site', 2, 2, 'hugo.bernard', .4, 5],
-  ['2026-12-19', '16:12', 'antoine.renaud', 'Incident', 'Réseau > Équipement', 'Wi-Fi coupé au bureau de la billetterie', 3, 3, 'quentin.leroy', .6, 4],
+  ['2026-12-18', '11:30', 'emma.fontaine', 'Demande', 'Logiciel > Bureautique', 'Lire des vidéos pour le site', 2, 2, 'hugo.bernard', .4, 5],
+  ['2026-12-19', '16:12', 'antoine.renaud', 'Incident', 'Réseau > Équipement', 'Wi-Fi coupé au bureau de la billetterie', 3, 3, 'quentin.lemaire', .6, 4],
   ['2026-12-21', '09:05', 'elsa.nguyen', 'Incident', 'Matériel > Poste de travail', 'Portable très lent depuis la mise à jour', 3, 2, 'lea.martin', .8, 3],
   ['2026-12-22', '13:20', 'julien.petit', 'Incident', 'Matériel > Caisse', 'Caisse 2 : le tiroir ne s\'ouvre plus', 4, 3, 'hugo.bernard', 1.2, 3],
   ['2026-12-23', '10:48', 'sonia.pereira', 'Demande', 'Achat > Matériel', 'Un second lecteur de codes-barres', 2, 2, 'lea.martin', .5, 4],
   ['2026-12-28', '09:33', 'marie.faure', 'Incident', 'Réseau > Accès à internet', 'Aucune page ne s\'ouvre', 4, 2, 'hugo.bernard', .4, 5],
   ['2026-12-29', '15:07', 'maxime.roche', 'Incident', 'Logiciel > Billetterie', 'Guichet 7 : Billetix se ferme', 4, 2, 'lea.martin', .9, 3, 1],
-  ['2026-12-30', '11:11', 'lina.caron', 'Demande', 'Évolution > Logiciel', 'Exporter les ventes au format tableur', 2, 3, 'quentin.leroy', .6, 4],
+  ['2026-12-30', '11:11', 'lina.caron', 'Demande', 'Évolution > Logiciel', 'Exporter les ventes au format tableur', 2, 3, 'quentin.lemaire', .6, 4],
 ];
 
 // ===================================================================== construction du monde
@@ -97,7 +97,7 @@ X.world = () => {
   for (let n = 1; n <= 12; n++) add({ name: 'AUR-BIL-' + p2(n), ...DELL, serial: sn('', 7), inv: `AUR-PF-${n === 12 ? '2026-022' : '2023-0' + p2(n)}`, loc: 'Stade > Billetterie', group: 'Billetterie', contact: 'guichet' });
   for (const n of [1, 2, 3, 4, 5, 6, 7, 9]) add({ name: 'AUR-BTQ-' + p2(n), ...DELL, serial: sn('', 7), inv: 'AUR-PF-2023-0' + p2(12 + n), loc: n === 2 ? 'Boutique > Bureau' : 'Boutique > Surface de vente', group: 'Boutique', contact: 'boutique' });
   [['01', '8CC3140K2M'], ['02', '8CC3140K7D']].forEach(([n, serial]) => add({ name: 'AUR-CAI-' + n, mfr: 'HP', model: 'Engage One Pro', type: 'Caisse', serial, inv: 'AUR-PF-2024-0' + n, loc: 'Boutique > Surface de vente', group: 'Boutique' }));
-  [['0061', 'sonia.pereira', 'Boutique > Bureau'], ['0062', 'antoine.renaud', 'Stade > Bureau de la billetterie'], ['0071', 'elsa.nguyen', 'Stade > Bureau de la billetterie'], ['0072', 'sarah.girard', 'Stade > Bureau de la billetterie'], ['0073', 'maxime.roche', 'Stade > Bureau de la billetterie'], ['0081', 'lina.caron', 'Stade > Bureau de la billetterie'], ['0086', 'claire.dubois', 'Siège > Bureaux'], ['0087', 'ines.morel', 'Siège > Bureaux']]
+  [['0061', 'sonia.pereira', 'Boutique > Bureau'], ['0062', 'antoine.renaud', 'Stade > Bureau de la billetterie'], ['0071', 'elsa.nguyen', 'Stade > Bureau de la billetterie'], ['0072', 'sarah.girard', 'Stade > Bureau de la billetterie'], ['0073', 'maxime.roche', 'Stade > Bureau de la billetterie'], ['0081', 'lina.caron', 'Stade > Bureau de la billetterie'], ['0086', 'claire.dubois', 'Siège > Bureaux'], ['0087', 'emma.fontaine', 'Siège > Bureaux']]
     .forEach(([n, user, loc]) => add({ name: 'AUR-LT-' + n, ...LEN, serial: sn('PF', 6), inv: 'AUR-PC-2026-0' + n.slice(-2), loc, user, contact: user }));
   [['IMP-BIL-01', 'Ticket de caisse', 'EPSON', 'TM-T88VII', 'Stade > Billetterie'], ['IMP-BIL-02', 'Laser', 'HP', 'LaserJet Pro 4002dn', 'Stade > Bureau de la billetterie'], ['IMP-BTQ-01', 'Laser', 'HP', 'LaserJet Pro 4002dn', 'Boutique > Bureau'], ['IMP-SIE-01', 'Laser', 'HP', 'LaserJet Pro 4002dn', 'Siège > Bureaux']]
     .forEach(([name, type, mfr, model, loc], i) => add({ it: 'Printer', name, type, mfr, model, serial: sn('VNB', 7), inv: 'AUR-IM-2025-00' + (i + 1), loc }));
@@ -119,7 +119,7 @@ X.world = () => {
   KB.forEach(([title, cat, body, d, views, faq]) => L.kb.push({ id: ++L.seq.kb, title, body, cat, faq: !!faq, by: 'lea.martin', at: T.n(d, '10:00'), upd: T.n(d, '10:00'), views, used: Math.round(views / 2) }));
   OLD.forEach(([d, h, by, type, cat, title, urg, imp, tech, part, sat, reop]) => {
     const open = T.n(d, h), pri = X.MATRIX[urg][imp], [tto, ttr] = X.SLA[pri], taken = X.bizAdd(open, Math.round(tto * Math.min(.9, part))), solved = X.bizAdd(open, Math.round(ttr * part));
-    X.newTicket(L, { title, content: title + '.', type, cat, urg, imp, pri, by, tech, group: tech === 'quentin.leroy' ? 'n2' : 'n1', src: 'Courriel', status: 'Clos', open, taken, solved, closed: solved, sat, reop: reop || 0, fu: [{ t: solved, by: tech, kind: 'Solution', text: 'Demande traitée et vérifiée avec le demandeur.', priv: false }], log: [{ t: solved, by: tech, f: 'Statut', o: 'En cours (Attribué)', n: 'Clos' }] });
+    X.newTicket(L, { title, content: title + '.', type, cat, urg, imp, pri, by, tech, group: tech === 'quentin.lemaire' ? 'n2' : 'n1', src: 'Courriel', status: 'Clos', open, taken, solved, closed: solved, sat, reop: reop || 0, fu: [{ t: solved, by: tech, kind: 'Solution', text: 'Demande traitée et vérifiée avec le demandeur.', priv: false }], log: [{ t: solved, by: tech, f: 'Statut', o: 'En cours (Attribué)', n: 'Clos' }] });
   });
   return L;
 };
@@ -131,7 +131,7 @@ const it = (L, ...names) => names.map(n => { const a = A(L, n); return { t: a.it
 const tk = (L, f) => X.newTicket(L, Object.assign({ log: [{ t: f.open, by: f.by, f: 'Création', o: '', n: X.userName(L, f.by) }] }, f));
 // ce qui restait ouvert a été terminé par l'équipe entre deux missions, dans les délais
 const settle = (L, keep = []) => L.tickets.filter(t => X.OPEN(t) && !keep.includes(t.key)).forEach(t => {
-  const ttr = X.SLA[t.pri][1], end = Math.min(L.t - 5, X.bizAdd(t.open, Math.round(ttr * .6))), who = t.group === 'n2' ? 'quentin.leroy' : t.tech && t.tech !== L.me ? t.tech : 'hugo.bernard';
+  const ttr = X.SLA[t.pri][1], end = Math.min(L.t - 5, X.bizAdd(t.open, Math.round(ttr * .6))), who = t.group === 'n2' ? 'quentin.lemaire' : t.tech && t.tech !== L.me ? t.tech : 'hugo.bernard';
   if (!t.taken) t.taken = Math.min(end, t.open + 8); if (!t.tech) t.tech = who; t.waits.forEach(w => { if (!w[1]) w[1] = end; });
   t.fu.push({ t: end, by: who, kind: 'Solution', text: 'Terminé par l\'équipe et vérifié avec le demandeur.', priv: false }); t.log.push({ t: end, by: who, f: 'Statut', o: t.status, n: 'Clos' }); t.status = 'Clos'; t.why = ''; t.solved = end; t.closed = end; t.sat = 4;
 });
@@ -160,7 +160,7 @@ X.SETUPS[4] = L => {
 };
 X.SETUPS[5] = L => {
   settle(L);
-  tk(L, { key: 'dns', by: 'ines.morel', open: at(L, '08:36'), src: 'Téléphone', title: 'Internet ne marche plus', content: 'Pris au téléphone par Hugo. Inès n\'ouvre plus aucun site depuis ce matin sur AUR-LT-0087, branché au bureau. Sa voisine n\'a aucun problème. Elle doit publier l\'affiche du match avant 11 h.', urg: 4, imp: 2, cat: 'Réseau > Accès à internet', items: it(L, 'AUR-LT-0087') });
+  tk(L, { key: 'dns', by: 'emma.fontaine', open: at(L, '08:36'), src: 'Téléphone', title: 'Internet ne marche plus', content: 'Pris au téléphone par Hugo. Emma n\'ouvre plus aucun site depuis ce matin sur AUR-LT-0087, branché au bureau. Sa voisine n\'a aucun problème. Elle doit publier l\'affiche du match avant 11 h.', urg: 4, imp: 2, cat: 'Réseau > Accès à internet', items: it(L, 'AUR-LT-0087') });
   tk(L, { key: 'cable', by: 'julien.petit', open: at(L, '08:40'), src: 'Courriel', title: 'Plus rien sur le poste 3', content: 'Depuis mon téléphone : le poste AUR-BTQ-03 n\'a plus internet ni l\'intranet depuis l\'ouverture. Il y a un petit globe barré en bas de l\'écran. Julien', urg: 4, imp: 2, cat: 'Réseau > Accès à internet', items: it(L, 'AUR-BTQ-03') });
   tk(L, { key: 'distri', by: 'claire.dubois', open: at(L, '08:44'), src: 'Helpdesk', title: 'Impossible d\'ouvrir le site de Distrinet', content: 'Le site commandes.distrinet.example tourne dans le vide sur mon portable. Les autres sites s\'ouvrent. J\'ai une commande à valider dans la journée. Claire', urg: 3, imp: 2, cat: 'Réseau > Accès à internet', items: it(L, 'AUR-LT-0086') });
 };
@@ -235,7 +235,7 @@ guichet(8, 'Maxime Roche', 'maxime.roche', inM(6));
 guichet(9, 'Maxime Roche', 'maxime.roche', inM(8), { btx: { srv: 'billet01.aurora-sport.fr' } });
 const lt = (n, who, user, on, o) => { X.PCS[n] = Object.assign({ who, on, make: L => poste(L, n, user, who, typeof o === 'function' ? o(L) : o) }, (o || {}).x); };
 lt('AUR-LT-0071', 'Elsa Nguyen', 'elsa', inM(4), { ip: '10.20.70.41', printers: ['IMP-BIL-02'], files: { 'Downloads/': { 'Abonnes-jeunes.7z': { s: 182000 } } } });
-lt('AUR-LT-0087', 'Inès Morel', 'ines', inM(5), { ip: '10.20.10.47', net: { dnsMode: 'static', dns: ['192.168.1.254'] }, files: { 'Desktop/': { 'Affiche-match-23-janvier.pdf': { s: 512000, title: 'Aurora contre Dijon', body: ['Samedi 23 janvier 2027, 20 h, stade Aurora.'] } }, 'Documents/': { 'Personnel/': { 'Vacances.jpg': 2400000 } } } });
+lt('AUR-LT-0087', 'Emma Fontaine', 'emma', inM(5), { ip: '10.20.10.47', net: { dnsMode: 'static', dns: ['192.168.1.254'] }, files: { 'Desktop/': { 'Affiche-match-23-janvier.pdf': { s: 512000, title: 'Aurora contre Rennes', body: ['Samedi 23 janvier 2027, 20 h, stade Aurora.'] } }, 'Documents/': { 'Personnel/': { 'Vacances.jpg': 2400000 } } } });
 lt('AUR-LT-0086', 'Claire Dubois', 'claire', inM(5), { ip: '10.20.10.46', lan: { down: { '203.0.113.140': 1 } } });
 X.PCS['AUR-BTQ-03'] = { who: 'Julien Petit', on: inM(5), offline: L => L.flags.cable ? '' : 'AUR-BTQ-03 ne répond pas : le poste est éteint ou n\'a plus de réseau. Sans réseau, aucune prise en main à distance n\'est possible.', make: L => poste(L, 'AUR-BTQ-03', 'boutique', 'Poste de la boutique', { ip: '10.20.60.33', printers: ['IMP-BTQ-01'] }) };
 lt('AUR-LT-0081', 'Lina Caron', 'lina', inM(6), { ip: '10.20.70.51', printers: ['IMP-BIL-02'], guichet: 21, btx: { v: '9.6.1', broken: '9.6.1' }, then: w => { const a = WP.app(w, 'Billetix.Guichet'); [22, 14, 9].forEach(m => WP.crash(w, a, w.now - m * 60000)); } });
@@ -268,10 +268,10 @@ X.CALLS = {
     { id: 'reboot', t: 'Redémarre-le trois ou quatre fois, on verra bien.', a: 'Ça prend cinq minutes à chaque fois, et j\'ai un client…', bad: 1 },
     { id: 'plug', t: 'Suis le câble jusqu\'au mur. Est-il bien enfoncé des deux côtés ?', a: 'Côté mur… il pend ! L\'aspirateur est passé samedi. Je le remets : clic. Le voyant est vert !', f: ['Cause', 'Câble débranché au mur'], need: ['led'], do: L => { L.flags.cable = 1; } },
     ends('Parfait. Je me connecte pour vérifier, puis je clos le ticket avec toi.', 'Merci, je reste à côté.', { need: ['plug'] })] },
-  quentin: { who: 'quentin.leroy', num: '220', out: 1, when: inM(7), open: 'Quentin, équipe systèmes et réseaux.', qs: [
+  quentin: { who: 'quentin.lemaire', num: '220', out: 1, when: inM(7), open: 'Quentin, équipe systèmes et réseaux.', qs: [
     { id: 'early', t: 'La billetterie ne marche pas, tu peux regarder ?', a: 'Quel ticket ? Qu\'as-tu testé, depuis quels postes ? Écris-moi ça dans le ticket et passe-le au N2, je commence aussitôt.', if: L => !escDone(L) },
     { id: 'esc', t: 'Je t\'ai passé un incident majeur, tout est dans le ticket. Tu peux prendre ?', a: 'Je l\'ai sous les yeux, c\'est clair. Le service de billetterie est arrêté : disque plein. Je libère de la place et je relance. Vingt minutes.', f: ['Quentin', 'Serveur : disque plein, remise en route en 20 min'], if: L => escDone(L) },
-    { id: 'up', t: 'Je reste en ligne. Dis-moi quand je peux tester.', a: 'C\'est relancé. Teste depuis un guichet avant d\'annoncer quoi que ce soit.', f: ['Serveur', 'Relancé, à vérifier depuis un guichet'], need: ['esc'], do: L => { X.tick(L, 20); L.flags.srv = 1; Object.values(L.pcs).forEach(p => { p.lan.down = {}; }); const t = X.tkey(L, 'maj'); t.fu.push({ t: L.t, by: 'quentin.leroy', kind: 'Suivi', text: 'Disque de SRV-BILLET plein à cause des journaux. Place libérée, service relancé. À vérifier depuis un guichet.', priv: true }); } },
+    { id: 'up', t: 'Je reste en ligne. Dis-moi quand je peux tester.', a: 'C\'est relancé. Teste depuis un guichet avant d\'annoncer quoi que ce soit.', f: ['Serveur', 'Relancé, à vérifier depuis un guichet'], need: ['esc'], do: L => { X.tick(L, 20); L.flags.srv = 1; Object.values(L.pcs).forEach(p => { p.lan.down = {}; }); const t = X.tkey(L, 'maj'); t.fu.push({ t: L.t, by: 'quentin.lemaire', kind: 'Suivi', text: 'Disque de SRV-BILLET plein à cause des journaux. Place libérée, service relancé. À vérifier depuis un guichet.', priv: true }); } },
     ends('Merci Quentin, je m\'en occupe.', 'À plus.', {})] },
   karim: { who: 'karim.haddad', num: '200', out: 1, when: inM(7), open: 'Karim, je t\'écoute.', qs: [
     { id: 'info', t: 'Incident majeur : aucun guichet ne vend depuis 8 h 52. Le N2 est dessus. Je te rappelle à 9 h 45.', a: 'Merci de m\'avoir prévenu tout de suite. Je m\'occupe de la direction, toi des guichets.', f: ['Karim', 'Prévenu ; prochain point à 9 h 45'] },
