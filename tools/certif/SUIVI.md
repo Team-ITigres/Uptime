@@ -275,12 +275,19 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > l'avertissement « forme, pas fond ». Non vérifiés : Code pénal 323-1 (extraits de cybermalveillance.gouv.fr seulement), légitime
 > défense, dossier « Perso », responsabilité civile de l'administrateur ; missions 3, 4, 5, 8 contrôlées par leur solution.
 > Reste pour clore le BTS : modules E6 et E7 (agents en cours), puis 4 sujets et 9 cas courts E7 de plus.
+> 25/12, 0 h 35 UTC : module E7 publié (`f15290a` : moteur, sujets `mairie` et `clinique` à 80 points, 6 cas courts, méthode ;
+> format dans `tools/bts/E7.md`, contrôle `node tools/bts/check-e7.js` → `OK`). Deux agents de contenu lancés : (1) `cooperative`,
+> `ecole`, cas `wifi`, `hameconnage`, `droits`, `preuve`, `charte` ; (2) `transporteur`, `association`, cas `vpn`, `vulnerabilites`,
+> `archivage`, `identite`. Ils n'éditent pas `bts/e7/index.js` : au retour, ajouter leurs lignes, `check-e7.js`, rejouer dans
+> Chromium, commiter `bts/e7/`. Incertain E7 : droit lu hors Légifrance (loi 2023-22, Code pénal 323-1 à 323-7, 226-17, L. 123-22,
+> HDS, déclaration des incidents de santé) ; `clinique` C.3.3 : départ des 72 h à faire relire ; durée réelle non testée.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
 - [x] Socle des modules d'épreuve et « Monter son labo chez soi » publiés (`26df5ef`).
 - [x] Module E5 publié le 24/12.
-- [ ] Modules E6, E7 : agents lancés le 24/12 à 23 h 30.
+- [x] Module E7 publié le 25/12 (2 sujets, 6 cas ; 4 sujets et 9 cas de plus en cours).
+- [ ] Module E6 : agent lancé le 24/12 à 23 h 30.
 
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
 Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btslinux - [x] btsusages - [x] btsparc
