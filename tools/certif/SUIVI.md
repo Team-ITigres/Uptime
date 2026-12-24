@@ -240,10 +240,18 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > l'harmonisation de l'année 2 : `btsauto` et `btsdurcir` datés de mars 2027, les autres de 2028 ; Nadia responsable du stade
 > (`btsauto`) ou à la paie (`btscloud`), Claire envoie les salaires (`btsdepan`), « directrice du stade » (`btsqos`) ;
 > `srv-bdd01` en 10.20.10.51 (`btsha`) et 10.10.20.90 (`btsdepan`) ; cœur `sw-core01` ou `sw-coeur`. Reste à relire : `btsreponse`.
+> 24/12, 23 h 30 UTC : socle des modules d'épreuve et module labo publiés (`26df5ef` ; contrat : `tools/bts/MODULES.md`). Trois
+> agents lancés, un par module, chacun dans ses seuls fichiers (`app/views/bts-eN.js`, `app/bts-eN.css`, `bts/eN/`) : E5 (tableau de
+> synthèse, fiche guidée, listes de contrôle, oral avec 80 questions, 3 portfolios fictifs), E6 (fiches, 10 épreuves au vrai rythme,
+> 60 questions), E7 (moteur d'étude de cas, 2 sujets complets, 6 cas courts ; restent ensuite 4 sujets et 9 cas courts à écrire
+> d'après le format rendu par l'agent). Au retour de chacun : relire, rejouer `#bts-eN` dans Chromium, commiter ses fichiers.
+> Labo, à dire à Matteo : prix et consommations indicatifs (annonces et estimations), prérequis de GLPI 12 sous Debian 13 non
+> confirmés, aucun texte trouvé sur l'acceptation d'une réalisation montée chez soi par un candidat individuel.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
-- [ ] Modules d'épreuve E5, E6, E7 et « Monter son labo chez soi » (plan (d) et (g)) : après la section, moteur puis contenus.
+- [x] Socle des modules d'épreuve et « Monter son labo chez soi » publiés (`26df5ef`).
+- [ ] Modules E5, E6, E7 : agents lancés le 24/12 à 23 h 30.
 
 ### Cours (source de vérité : `catalog.js`, publié = `status: 'ready'`)
 Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btslinux - [x] btsusages - [x] btsparc
