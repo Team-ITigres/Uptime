@@ -54,7 +54,7 @@ const REFERENTIEL = { kind: 'ref', intro: 'Référentiel de gestion du parc d\'A
   ['3. Statuts', ['En stock, En service, En réparation, Retour fournisseur, À localiser, En attente d\'effacement, Réformé, Volé ou perdu.', 'Un élément introuvable pendant le tour physique passe en « À localiser ». On ne le met pas à la corbeille.']],
   ['4. Corbeille', ['La corbeille sert aux fiches créées par erreur : doublons et fautes de saisie. Entre deux fiches du même appareil, on garde celle que l\'inventaire automatique alimente.']],
   ['5. Sortie du parc', ['Aucun élément qui a contenu des données ne passe en « Réformé » sans un certificat d\'effacement ou de destruction, avec exactement son numéro de série, rattaché à sa fiche.']],
-  ['6. Ordinateurs portables : exigences minimales', ['Windows 11 Professionnel, 16 Go de mémoire, recharge en USB-C, Wi-Fi 6, garantie de 36 mois sur site.', 'Un portable livré qui ne respecte pas ces exigences repart chez le fournisseur.']],
+  ['6. Ordinateurs portables : exigences minimales', ['Windows 11 Professionnel, 16 Go de mémoire, recharge en USB-C, Wi-Fi 6 (une génération récente du Wi-Fi), garantie de 36 mois sur site.', 'Un portable livré qui ne respecte pas ces exigences repart chez le fournisseur.']],
   ['7. Logiciels', ['Un logiciel payant n\'est installé que si une licence est enregistrée, avec sa facture.', 'Compression de fichiers : 7-Zip, libre et gratuit. Prise en main à distance : uniquement l\'outil du centre de services.']],
 ] };
 const CHARTE = { kind: 'ref', intro: 'Charte d\'utilisation des ressources numériques d\'Aurora, annexée au règlement intérieur. En vigueur depuis le 01/07/2025.', secs: [
