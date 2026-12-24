@@ -15,12 +15,12 @@ const id = (L, r) => X.R(L, r).id;
 X.SOL[1] = L => {
   read(L); for (const p in X.PHR) act(L, 'tri', { id: p, c: X.PHR[p] });
   for (const p in X.QUEST) act(L, 'ask', { id: p, q: X.QUEST[p].a });
-  trace(L, 1, 'J\'ai trié douze demandes du cahier des charges de l\'Académie et repéré trois points à éclaircir.', 'Une solution imposée ou une phrase floue conduit au mauvais achat.', 'J\'ai posé trois questions ouvertes et noté les réponses d\'Inès et de Claire.');
+  trace(L, 1, 'J\'ai trié douze demandes du cahier des charges de l\'Académie et repéré trois points à éclaircir.', 'Une solution imposée ou une phrase floue conduit au mauvais achat.', 'J\'ai posé trois questions ouvertes et noté les réponses d\'Inès Caron et de Claire.');
 };
 X.SOL[2] = L => {
   read(L); X.REQ.forEach(([e, , , p, , a]) => { act(L, 'req', { id: e, k: 'p', v: p }); act(L, 'req', { id: e, k: 'm', v: a }); });
   X.LAW.forEach(([l, , v]) => act(L, 'law', { id: l, v })); act(L, 'req.send');
-  trace(L, 2, 'J\'ai écrit douze exigences numérotées, avec une priorité et une mesure pour chacune.', 'Le demandeur et le prestataire doivent pouvoir dire ensemble si c\'est réussi.', 'Inès a relu la liste et l\'a validée ; Nora a confirmé les obligations.');
+  trace(L, 2, 'J\'ai écrit douze exigences numérotées, avec une priorité et une mesure pour chacune.', 'Le demandeur et le prestataire doivent pouvoir dire ensemble si c\'est réussi.', 'Inès Caron a relu la liste et l\'a validée ; Nora a confirmé les obligations.');
 };
 X.SOL[3] = L => {
   read(L); X.COMP.forEach(([c, , v, , a]) => { act(L, 'comp', { id: c, v }); if (v) act(L, 'comp', { id: c, a }); });
@@ -72,7 +72,7 @@ X.SOL[8] = L => {
   X.SPEC.forEach(([s, , , a, e]) => { act(L, 'sp', { id: s, k: 'v', v: a }); act(L, 'sp', { id: s, k: 'e', v: e[0] }); }); X.TESTS.forEach(([e, , a, , d, , r]) => { act(L, 'ts', { id: e, k: 'a', v: a }); act(L, 'ts', { id: e, k: 'd', v: d }); act(L, 'ts', { id: e, k: 'r', v: r }); });
   act(L, 'syn', { v: 'Tout sera prêt pour l\'ouverture du 10 janvier 2028 : 24 postes pour l\'équipe, 8 en salle d\'étude, 6 pour l\'atelier vidéo, et Internet pour les jeunes et les parents. Si un appareil tombe en panne, vos dossiers reviennent en moins d\'une heure. Le tout coûte 40 340 € sur cinq ans.' });
   act(L, 'fin.send');
-  trace(L, 8, 'J\'ai adapté le schéma à une demande tardive, rédigé les spécifications et préparé huit tests.', 'Le prestataire doit pouvoir installer sans deviner, et Inès accepter sans être informaticienne.', 'Chaque test a un jeu d\'essai et un résultat mesurable ; Karim a validé le dossier complet.');
+  trace(L, 8, 'J\'ai adapté le schéma à une demande tardive, rédigé les spécifications et préparé huit tests.', 'Le prestataire doit pouvoir installer sans deviner, et Inès Caron accepter sans être informaticienne.', 'Chaque test a un jeu d\'essai et un résultat mesurable ; Karim a validé le dossier complet.');
 };
 
 // ===================================================================== missions
@@ -88,7 +88,7 @@ lab(1, { title: 'Que demande-t-on vraiment ?', level: 'Fondation', mins: 20, rou
     { t: 'Fonctions et qualités : p. ex. « ouvrir ses dossiers » et « une heure de panne au plus » sont dans la bonne famille', c: L => ['p1', 'p2', 'p3', 'p4'].every(p => L.cl[p] === X.PHR[p]) },
     { t: 'Les contraintes et les règles de droit sont repérées', c: L => ['p7', 'p9', 'p10', 'p11'].every(p => L.cl[p] === X.PHR[p]) },
     { t: 'La solution imposée, les phrases floues et la demande hors sujet sont mises à part', c: L => ['p5', 'p6', 'p8', 'p12'].every(p => L.cl[p] === X.PHR[p]) },
-    { t: 'Inès a donné une mesure pour « rapide », et la vraie raison du « même serveur »', c: L => X.asked(L, 'p5') && X.asked(L, 'p6') },
+    { t: 'Inès Caron a donné une mesure pour « rapide », et la vraie raison du « même serveur »', c: L => X.asked(L, 'p5') && X.asked(L, 'p6') },
     { t: 'Claire a précisé qui sont les visiteurs', c: L => X.asked(L, 'p12') }, tr(1) ],
   hints: [
     'Pour chaque phrase, demande-toi : est-ce <b>quoi faire</b>, <b>à quel niveau</b>, une <b>limite</b>, une <b>règle de droit</b>, ou déjà un <b>moyen</b> ?',
@@ -98,7 +98,7 @@ lab(1, { title: 'Que demande-t-on vraiment ?', level: 'Fondation', mins: 20, rou
   solutionSteps: ['Page « Documents » : ouvre les quatre documents', 'Classe les douze phrases soulignées', 'Page « Exigences », onglet « Questions » : « Que doit-on pouvoir faire, et en combien de temps ? », « Qu\'est-ce qui vous plaît dans le serveur du siège ? », « Qui sont ces visiteurs, et que viendraient-ils faire en ligne ? »', 'Page « Traces » : trois lignes'] }),
 
 lab(2, { title: 'Des exigences qu\'on peut vérifier', level: 'Fondation', mins: 22, route: 'exigences/liste',
-  brief: '<p>Mercredi 15 septembre. Léa a noté l\'entretien avec Inès. À toi d\'écrire la liste que tout le monde signera.</p><ul><li>Lis l\'<b>entretien</b>.</li><li>Pour chacune des douze exigences, choisis une <b>priorité</b> et la phrase qui se <b>mesure</b>.</li><li>Dans l\'onglet « Cadre juridique », distingue les vraies <b>obligations</b> des idées reçues.</li><li>Envoie la liste à Inès, puis garde ta trace.</li></ul>',
+  brief: '<p>Mercredi 15 septembre. Léa a noté l\'entretien avec Inès Caron. À toi d\'écrire la liste que tout le monde signera.</p><ul><li>Lis l\'<b>entretien</b>.</li><li>Pour chacune des douze exigences, choisis une <b>priorité</b> et la phrase qui se <b>mesure</b>.</li><li>Dans l\'onglet « Cadre juridique », distingue les vraies <b>obligations</b> des idées reçues.</li><li>Envoie la liste à Inès, puis garde ta trace.</li></ul>',
   objectives: [
     { t: 'L\'entretien avec Inès est lu', c: L => !!L.rd.d5 },
     { t: 'Les neuf exigences indispensables et les trois souhaitables sont séparées', c: L => X.REQ.every(r => L.req[r[0]].p === r[3]) },
@@ -112,7 +112,7 @@ lab(2, { title: 'Des exigences qu\'on peut vérifier', level: 'Fondation', mins:
     'Méfie-toi des phrases qui parlent d\'un matériel, d\'un sentiment (« satisfaits », « rapide ») ou de l\'absolu (« jamais », « permanence »).',
     'Souhaitable, selon Inès : la rapidité (E7), l\'empreinte (E11), les visiteurs (E12). Tout le reste est indispensable. Côté loi : le RGPD demande d\'informer, d\'encadrer et de tenir un registre ; il ne demande pas d\'autorisation préalable ici.',
     'Mesures : E1 « 24 postes… et 8 postes… », E2 « …lui sont refusés », E3 « 60 téléphones… », E4 « …une heure au plus », E5 « …quatre heures… », E6 « Internet débranché… », E7 « 20 Mo… », E8 « …inscrit au journal », E9 « …sur cinq ans », E10 « …avant le lundi 10 janvier », E11 « …reconditionné », E12 « 20 téléphones… ». Obligations : registre, familles, sous-traitance, licences.' ],
-  solutionSteps: ['Lis « Entretien avec Inès »', 'Page « Exigences », onglet « Liste » : priorité et mesure pour E1 à E12', 'Onglet « Cadre juridique » : oui pour le registre, les familles, la sous-traitance et les licences ; non pour le reste', 'Bouton « Envoyer à Inès », puis la trace'] }),
+  solutionSteps: ['Lis « Entretien avec Inès Caron »', 'Page « Exigences », onglet « Liste » : priorité et mesure pour E1 à E12', 'Onglet « Cadre juridique » : oui pour le registre, les familles, la sous-traitance et les licences ; non pour le reste', 'Bouton « Envoyer à Inès Caron », puis la trace'] }),
 
 lab(3, { title: 'Ce que l\'Académie va bousculer', level: 'Intermédiaire', mins: 22, route: 'impact/elements',
   brief: '<p>Lundi 20 septembre. Quentin s\'inquiète : « Un nouveau site, d\'accord. Mais qu\'est-ce que ça change chez moi ? »</p><ul><li>Lis sa fiche sur le système du siège.</li><li>Marque ce qui est <b>touché</b>, et choisis l\'<b>action</b>.</li><li>Dis ce qui change pour les <b>personnes</b>, et prépare une parade pour quatre <b>risques</b>.</li><li>Range les étapes du <b>changement</b> sur le pare-feu, et calcule la durée de la <b>copie</b> de nuit.</li></ul>',
@@ -199,7 +199,7 @@ lab(7, { title: 'Une panne, une heure', level: 'Avancé', mins: 30, route: 'sche
   solutionSteps: ['Schéma, onglet « Dessin » : rechange sur le pare-feu et les commutateurs, relais sur le stockage, onduleur', 'Onglet « Maquette » : coupe le serveur, le pare-feu et un commutateur', 'Page « Continuité » : sauvegardes, journaux, alertes, ordre du mode dégradé', 'Trace'] }),
 
 lab(8, { title: 'Le dossier complet', level: 'Avancé', mins: 45, route: 'home',
-  brief: '<p>Lundi 25 octobre. Tout était prêt… jusqu\'au courriel d\'Inès. Un atelier vidéo, et les parents le samedi. L\'ouverture ne bouge pas.</p><ul><li>Mesure l\'<b>évolution</b> : ce qu\'elle touche, ce qu\'elle coûte.</li><li>Adapte le <b>schéma</b> sans rien affaiblir.</li><li>Rédige les <b>spécifications</b>, chacune reliée à une exigence.</li><li>Corrige et complète le <b>plan de tests</b> commencé par Hugo.</li><li>Écris la <b>synthèse</b> pour Inès, puis envoie le dossier à Karim.</li></ul>',
+  brief: '<p>Lundi 25 octobre. Tout était prêt… jusqu\'au courriel d\'Inès Caron. Un atelier vidéo, et les parents le samedi. L\'ouverture ne bouge pas.</p><ul><li>Mesure l\'<b>évolution</b> : ce qu\'elle touche, ce qu\'elle coûte.</li><li>Adapte le <b>schéma</b> sans rien affaiblir.</li><li>Rédige les <b>spécifications</b>, chacune reliée à une exigence.</li><li>Corrige et complète le <b>plan de tests</b> commencé par Hugo.</li><li>Écris la <b>synthèse</b> pour Inès, puis envoie le dossier à Karim.</li></ul>',
   objectives: [
     { t: 'L\'impact de l\'évolution est mesuré, et son coût calculé', c: L => none(IS.evo(L)) },
     { t: 'L\'atelier vidéo est relié par une fibre de 130 m, sur son réseau, avec accès aux dossiers', c: L => X.videoOk(L) },
@@ -207,7 +207,7 @@ lab(8, { title: 'Le dossier complet', level: 'Avancé', mins: 45, route: 'home',
     { t: 'Le schéma reste sans erreur, et aucune panne ne dépasse une heure', c: L => none(IS.sch(L)) && none(X.fragile(L)) },
     { t: 'Sept spécifications mesurables, reliées chacune à une exigence', c: L => none(IS.spec(L)) },
     { t: 'Huit tests complets : geste, jeu d\'essai, résultat attendu', c: L => none(IS.test(L)) },
-    { t: 'La synthèse pour Inès donne la date et le coût, sans jargon', c: L => none(IS.syn(L)) },
+    { t: 'La synthèse pour Inès Caron donne la date et le coût, sans jargon', c: L => none(IS.syn(L)) },
     { t: 'Karim a validé le dossier, dans l\'enveloppe de 45 000 €', c: L => !!L.closed && X.fullCost(L) <= X.MAX }, tr(8) ],
   hints: [
     'Prends les pages dans l\'ordre : « Évolution », « Schéma », « Spécifications », « Tests », puis « Synthèse ». L\'avis de Léa existe sur chacune, et « Traçabilité » montre les trous.',

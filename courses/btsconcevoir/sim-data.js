@@ -37,7 +37,7 @@ X.DOCS = {
     [['p11', 'L\'enveloppe est de 45 000 € hors taxes au plus, sur cinq ans, achats et dépenses de chaque année compris.']],
     [['p12', 'Prévoyez aussi quelque chose pour les visiteurs, si c\'est possible.']],
     ['Le club s\'est engagé à réduire son empreinte, c\'est-à-dire son effet sur l\'environnement. Si du matériel reconditionné (déjà utilisé, remis en état et garanti) fait l\'affaire, je préfère.'] ] },
-  d5: { n: 2, t: 'Entretien avec Inès', k: 'Notes', from: 'lea', d: '2027-09-14', body: [
+  d5: { n: 2, t: 'Entretien avec Inès Caron', k: 'Notes', from: 'lea', d: '2027-09-14', body: [
     ['Inès a classé ses demandes avec nous. « Sans ça, je n\'ouvre pas » : les postes reliés, les dossiers par service, Internet pour les jeunes mais séparé, l\'heure de panne au plus, les quatre heures de ressaisie au plus, le planning sans Internet, la protection des dossiers des mineurs, le budget et la date.'],
     ['« Ce serait bien, mais j\'ouvre quand même » : la rapidité, le Wi-Fi des visiteurs, le matériel reconditionné.'],
     ['Sa définition de « rapide » : « Un dossier de 20 Mo s\'ouvre en moins de trois secondes, même le mercredi quand tout le monde est là. »'],
