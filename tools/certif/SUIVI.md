@@ -211,7 +211,9 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > 24/12, 22 h 41 UTC : `btscloud` publié (`c220c92`). En cours : `btsdurcir`, `btsreponse`.
 > 24/12, 22 h 46 UTC : `btsdurcir` publié (`6905126`). En cours : `btsreponse` (dernier cours). Ensuite : relecture « débutant » et
 > « référentiel » de la deuxième année, passe d'harmonisation des personnages, modules E5, E6, E7 et « Monter son labo chez soi ».
-> L'erreur JavaScript de `kit/vgames.js` (jeu `pick`) a été vue par deux agents (`btsdepan`, `btsdurcir`) : à contrôler dans le kit.
+> L'erreur JavaScript de `kit/vgames.js` (jeu `pick`), vue par deux agents (`btsdepan`, `btsdurcir`), venait d'un clic sur « Manche
+> suivante » après la dernière manche (bouton masqué, cliqué par leur script) : garde ajoutée dans `rounds` (`kit/games.js`).
+> `sh tools/level.sh ospf` échoue dans le dépôt (`courses/ospf/console.js` absent) : état antérieur, non lié, à regarder.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
