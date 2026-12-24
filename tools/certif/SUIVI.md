@@ -151,6 +151,9 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > `btscloud`, `btsdurcir` ; `btsdetect` puis `btsreponse` ; agent « retouches de l'application ».
 > 24/12, 19 h 13 UTC : `btsvlan` publié ; `btscloud` lancé. Restent à lancer : `btsdurcir` ; `btsdetect` puis `btsreponse` ;
 > agent « retouches de l'application ».
+> 24/12, 19 h 15 UTC : `btsconcevoir` publié ; `btsdurcir` lancé. Restent à lancer : `btsdetect` puis `btsreponse` ; agent
+> « retouches de l'application ». Pour le module E6 : copier ensemble `sim-schema.js`, `console-schema.js`, `course-schema.css`
+> de `btsconcevoir` (espace de noms `G.BCC` à renommer).
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12. Restes : « Aujourd'hui » conseille encore les cours d'infra à un apprenant BTS ; sous-titre du logo « Parcours responsable d'infra ».
@@ -161,7 +164,7 @@ Semestre 1 : - [x] btsposte - [x] btswin - [x] btsreseau - [x] btsip - [x] btsli
 - [x] btssupport - [x] btsprog - [x] btsweb - [x] btssql - [x] btsrgpd - [x] btsidentite - [x] btsveille
 Semestre 2 : - [x] btsdroits - [x] btsservices - [x] btsvlan - [x] btsvirtu - [x] btssauve - [x] btsscript
 - [x] btsprojet - [ ] btsdeploy - [x] btsrisque
-Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] btsvpn - [ ] btswifi - [ ] btssrvlin
+Deuxième année : - [x] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] btsvpn - [ ] btswifi - [ ] btssrvlin
 - [ ] btssrvwin - [ ] btssuperv - [ ] btsha - [ ] btsqos - [ ] btsauto - [ ] btscloud - [ ] btsdepan - [ ] btsdurcir
 - [ ] btsdetect - [ ] btsreponse
 
@@ -186,3 +189,4 @@ Deuxième année : - [ ] btsconcevoir - [ ] btsroutage - [ ] btsparefeu - [ ] bt
 - `btssql` (`3a9a2ae`) : `pg_dump` simulé sans la numérotation automatique des `id` ; la page PHP affiche toujours « 14:00:00 » ; tableaux larges à faire défiler sur téléphone ; article 323-1 et délai CNIL de 72 h écrits de mémoire ; mission 8 jouée par `solve` seulement ; relecture « débutant » à faire.
 - `btssupport` (`cf1f5fd`, 17 fichiers, 685 Ko) : missions 1 et 3 seules jouées à la main, mission 4 jamais regardée ; deux quiz (c2, c8) non vus au test ; une colonne de la liste des tickets déplacée après les passes ; ingénierie sociale réexpliquée en c6 (à rapprocher de `btsusages`) ; téléphone intégré à la console (absent du vrai GLPI) ; recommandations CNIL de c5 de mémoire ; relecture « débutant » à faire.
 - `btsvlan` (`0101823`, 12 fichiers) : 537 min annoncées ; port LACP sans partenaire affiché `(I)` (certains Catalyst affichent `(s)`) ; `reload in 10` cité mais non simulé ; sorties IOS XE 17.12 non comparées à un vrai switch ; article 1231-1 du Code civil et guide ANSSI de mémoire ; chapitres 1, 2, 10 non rejoués après les dernières retouches ; relecture « débutant » à faire.
+- `btsconcevoir` (`925d81b`, 14 fichiers) : missions validées par « Appliquer la solution », pas rejouées à la main ; articles 1103 et 1170 du Code civil, article 28 du RGPD, durée CNIL des journaux cités de mémoire ; sur petit écran le schéma défile de côté et commence bas (missions 6 et 8) ; relecture « débutant » à faire.
