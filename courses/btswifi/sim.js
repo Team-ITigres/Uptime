@@ -329,7 +329,7 @@ function monde() {
     devs: {}, hosts: {}, mdm: { n: 0, mob: [], regles: [], profils: [], applis: [] }, doss: { fait: false, concl: '' } };
   const P0 = { ssid: VIEUX.nom, k: 'psk', psk: VIEUX.psk }, D = (n, o) => { L.devs[n] = mkDev(n, Object.assign({ prof: clone(P0) }, o)); };
   D('LT-CLAIRE', { type: 'portable', os: 'Windows 11 25H2', qui: 'Claire, comptabilité', x: 27, y: 5, user: 'claire.dubois' }); D('LT-THOMAS', { type: 'portable', os: 'Windows 11 25H2', qui: 'Thomas, commerce', x: 50, y: 7, user: 'thomas.vidal' });
-  D('TEL-INES', { os: 'Android 16', qui: 'Inès, accueil', x: 6, y: 9, user: 'ines.morel' }); D('TEL-KARIM', { os: 'iOS 26', qui: 'Karim, responsable informatique', x: 36, y: 20, user: 'karim.haddad' }); D('TAB-FORM', { type: 'tablette', os: 'iPadOS 26', qui: 'Salle de formation', x: 50, y: 24, user: 'formation' });
+  D('TEL-INES', { os: 'Android 16', qui: 'Inès, accueil', x: 6, y: 9, user: 'ines.morel' }); D('TEL-KARIM', { os: 'iOS 26', qui: 'Karim, DSI', x: 36, y: 20, user: 'karim.haddad' }); D('TAB-FORM', { type: 'tablette', os: 'iPadOS 26', qui: 'Salle de formation', x: 50, y: 24, user: 'formation' });
   D('LECTEUR-02', { type: 'lecteur', os: 'Android 9', qui: 'Inventaire, lecteur de codes-barres', x: 33, y: 11, w3: false, b5: false }); D('TEL-VISITEUR', { os: 'Android 15', qui: 'Téléphone de test, côté visiteur', x: 14, y: 11, pro: false, prof: null });
   const H = (n, o) => { L.hosts[n] = mkHost(n, o); }; H('PC-ACC02', { port: 'Gi1/0/1' }); H('PC-CPT01', { port: 'Gi1/0/2' }); H('PC-CPT02', { port: 'Gi1/0/3' }); H('IMP-ETG2', { type: 'imprimante', port: 'Gi1/0/4' }); H('PC-FORM01', { port: 'Gi1/0/6' });
   for (const d of Object.values(L.devs)) d.mdp = d.user && USERS[d.user] ? USERS[d.user][0] : ''; return L;
