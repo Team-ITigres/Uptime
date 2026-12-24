@@ -105,7 +105,7 @@ G.LABS = [
     kept(1),
   ],
   hints: [
-    'Commence par <b>Métiers</b>. Clique une carte pour ouvrir la fiche, puis « Accueil » ou « Métiers » dans le fil d\'Ariane pour revenir. Trois fiches suffisent.',
+    'Commence par <b>Métiers</b>. Clique une carte pour ouvrir la fiche, puis « Accueil » ou « Métiers » dans le fil d\'Ariane (le chemin affiché en haut de la page) pour revenir. Trois fiches suffisent.',
     'Pour chaque compétence, cherche la ligne du carnet qui en parle. « Sans aide » veut dire <b>Fait sans aide</b>. « Léa à côté de moi » veut dire <b>Fait avec de l\'aide</b>. Rien dans le carnet : <b>Jamais fait</b>.',
     'Une compétence monte à « Fait et expliqué à d\'autres » : relis la ligne du 6 octobre. Pour les objectifs, écris ce qu\'une personne debout derrière toi verrait : « Je sais redémarrer… », et non « Je veux progresser ».',
     'Réponse : ordinateur = expliqué à d\'autres ; Windows, réseau, ticket, base de données, menace, sans jargon = sans aide ; Linux, inventaire, programme, procédure = avec de l\'aide ; service du réseau = jamais fait. Besoin « Linux » : « Je sais redémarrer un service sous Linux et lire son journal, sans notes », dans quatre à six semaines, par une maquette, pour la situation où Hugo est absent.',
@@ -173,7 +173,7 @@ G.LABS = [
 
 { id: 'btsveille-5', n: 5, title: 'Prévenir, résumer, transmettre', level: 'Intermédiaire', mins: 30, routers: {}, consoles: ['esp'], firstWindow: 'c:esp', start: 'reader', solve: S5,
   brief: `<p><b>Jeudi 28 janvier, 8 h 40.</b> C'est ton rendez-vous de veille. Une des nouveautés de la nuit concerne directement le stade.</p>
-  <ul><li>Trouve-la, et décide : bulletin de fin de semaine, ou coup de téléphone maintenant ?</li><li>Rédige une fiche sur cette menace, avec une source primaire et une deuxième source.</li><li>Rédige une fiche sur une technologie émergente, avec une citation exacte.</li><li>Réunis-les dans un bulletin, pour les bonnes personnes.</li></ul><p>Léa te rappelle : « Avec tes mots. Si je veux lire l'article, je clique sur la source. »</p>${FOOT}`,
+  <ul><li>Trouve-la, et décide : bulletin de fin de semaine, ou coup de téléphone maintenant ?</li><li>Rédige une fiche sur cette menace, avec une source primaire et une deuxième source.</li><li>Rédige une fiche sur une technologie émergente (nouvelle, encore peu répandue), avec une citation exacte.</li><li>Réunis-les dans un bulletin, pour les bonnes personnes.</li></ul><p>Léa te rappelle : « Avec tes mots. Si je veux lire l'article, je clique sur la source. »</p>${FOOT}`,
   objectives: [
     { t: 'Prévenir Karim sans attendre, à partir d\'une source primaire', c: L => !!L.warned[1] },
     { t: 'Terminer une fiche « menace » sur NovaGate : source primaire, recoupement, impact, action', c: L => fiches(L, f => f.kind === 'menace' && f.src.some(s => D.art(s).crit === 1)).length > 0 },
