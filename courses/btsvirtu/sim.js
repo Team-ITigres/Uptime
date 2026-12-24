@@ -23,7 +23,7 @@ function uuid(seed) { const h = hex(seed, 32); return `${h.slice(0, 8)}-${h.slic
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 function fp(seed) { const r = rng(Math.imul(seed + 5, 1597334677)); let s = ''; while (s.length < 43) s += B64[Math.floor(r() * 64)]; return 'SHA256:' + s; }
 const GiB = 1024 ** 3;
-const T0 = Date.UTC(2027, 1, 1, 8, 0, 0) / 1000; // lundi 1er février 2027, 9 h à Paris
+const T0 = Date.UTC(2027, 2, 1, 8, 0, 0) / 1000; // lundi 1er mars 2027, 9 h à Paris
 const D = t => new Date((t + 3600) * 1000);
 const iso = t => { const d = D(t); return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}`; };
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'], MEN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], JEN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

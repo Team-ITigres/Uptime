@@ -3,7 +3,7 @@
 (function (G) {
 'use strict';
 const X = G.BVM, A = X.api, E = X.engine, PW = X.PW;
-const day = (d, h = 9, m = 5) => Date.UTC(2027, 1, d, h - 1, m, 0) / 1000;
+const day = (d, h = 9, m = 5) => Date.UTC(2027, 2, d, h - 1, m, 0) / 1000;
 const tools = l => `<p><b>Ta boîte à outils</b></p><ul>${l.map(([c, d]) => `<li><code>${c}</code> : ${d}</li>`).join('')}</ul>`;
 const both = '<p>Deux chemins, un seul serveur : la console web <b>pve-labo</b> ou le terminal <b>poste</b>. Choisis, ou mélange.</p>';
 const pw = `<p>Compte <code>alternant</code> dans les machines virtuelles, mot de passe <code>${PW}</code>. Rien ne s'affiche pendant la frappe : c'est normal.</p>`;
@@ -24,7 +24,7 @@ qm list
 qm config 104
 qm start 104
 qm status 104
-qm set 104 --description "Ancien wiki du support. Rallumé le 1er février pour relire une procédure, à la demande de Léa."
+qm set 104 --description "Ancien wiki du support. Rallumé le 1er mars pour relire une procédure, à la demande de Léa."
 qm list`;
 const S3 = `ssh root@pve-labo
 qm list
@@ -37,7 +37,7 @@ qm set 102 --memory 4096 --cores 2
 qm pending 102
 qm reboot 102
 qm status 102
-qm set 102 --description "3 février : mémoire de 1 à 4 Gio, 2 cœurs au lieu de 1. La charge dépassait le processeur et la machine utilisait le swap."
+qm set 102 --description "3 mars : mémoire de 1 à 4 Gio, 2 cœurs au lieu de 1. La charge dépassait le processeur et la machine utilisait le swap."
 exit
 ${ssh('10.10.20.152', 'uptime\nfree -h', false)}`;
 const S4 = `ssh root@pve-labo
@@ -48,9 +48,9 @@ exit
 ${ssh('10.10.20.153', 'df -h\nlsblk\nls /srv/photos')}
 ssh root@pve-labo
 qm disk resize 105 scsi1 +10G
-qm set 105 --description "8 février : disque de données scsi1 agrandi de 10 à 20 Gio, système de fichiers étendu avec resize2fs."
+qm set 105 --description "8 mars : disque de données scsi1 agrandi de 10 à 20 Gio, système de fichiers étendu avec resize2fs."
 exit
-${ssh('10.10.20.153', `lsblk\nsudo resize2fs /dev/sdb\n${PW}\ndf -h /srv\necho "test du 8 février" > /srv/photos/essai.txt\nls -l /srv/photos`, false)}`;
+${ssh('10.10.20.153', `lsblk\nsudo resize2fs /dev/sdb\n${PW}\ndf -h /srv\necho "test du 8 mars" > /srv/photos/essai.txt\nls -l /srv/photos`, false)}`;
 const S6 = `ssh root@pve-labo
 qm listsnapshot 101
 qm snapshot 101 avant-maj --description "Avant la mise à jour de nginx, demandée par Sofiane"
@@ -102,8 +102,8 @@ exit
 curl http://10.10.20.153
 ${ssh('10.10.20.153', 'ping -c 2 192.168.50.20', false)}
 ssh root@pve-labo
-qm set 141 --description "Maquette billetterie, site. vmbr0 + vmbr1 (192.168.50.10). Demande de Karim, à supprimer le 31 mars."
-qm set 142 --description "Maquette billetterie, base. vmbr1 seulement (192.168.50.20). Demande de Karim, à supprimer le 31 mars."
+qm set 141 --description "Maquette billetterie, site. vmbr0 + vmbr1 (192.168.50.10). Demande de Karim, à supprimer le 30 avril."
+qm set 142 --description "Maquette billetterie, base. vmbr1 seulement (192.168.50.20). Demande de Karim, à supprimer le 30 avril."
 qm snapshot 141 recette
 qm snapshot 142 recette
 qm list`;
