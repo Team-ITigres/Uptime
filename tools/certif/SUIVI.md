@@ -263,6 +263,11 @@ finale au format de `tools/CREATION.md` (≤ 15 lignes) plus ce que demande (f).
 > environnement). Incertain : règles du candidat individuel (durée de stage, équivalence d'un emploi, dispenses) présentées « à
 > vérifier auprès du rectorat » ; critères d'auto-évaluation de l'oral et découpage des 10 minutes maison, pas ceux de la grille
 > officielle ; CSV non ouvert dans un vrai tableur ; fin du chronomètre de 30 minutes non testée.
+> 25/12, 0 h 05 UTC : harmonisation de la deuxième année rendue et republiée (13 cours modifiés ; `btssuperv`, `btsha` conformes).
+> Dates décalées vers 2027-2028 ; exceptions justifiées dans `UNIVERS.md` (`btsdetect` et `btsreponse` restent en mars : même
+> incident, leçon fondée sur UTC+1). Adresses et noms d'équipements divergents recensés dans `UNIVERS.md`, non réécrits. Incertain :
+> statut de Debian 13 et Windows Server 2025 en 2028 ; contrat d'Ondalis dans `btssrvwin`. Reste : `btsreponse` (agent en cours, il
+> doit aussi reprendre les comptes de `btsdetect` dans `sim-siem.js`), modules E6 et E7.
 
 ### Application
 - [x] Section « BTS SIO SISR » (`#bts`, `app/views/bts.js`) publiée le 24/12 ; retouches (« Aujourd'hui », sous-titre du logo, aide du schéma, F5 en mission) publiées le 24/12 au soir. Restes : voir la note de 22 h 15.
