@@ -401,6 +401,13 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       modification d'un exporter, libellés d'Assurance (« Excessive time lag », seuil de 3 minutes, « Certificate is not yet valid »), texte
       de `debug ip sla`, seuils de santé simplifiés ; bonne réponse la plus longue dans 11 quiz sur 40. Lancés : relecture d'`enaperf`,
       banque `serv` (cible 50, tranche `serv-004`). En cours aussi : `enapolicy`, relecture d'`enaredist`.
+      25/12, 3 h 45 UTC : `enapolicy` publié (`cbeca50`, 12 ch, 146 écrans, 8 missions). **Les 13 cours ENARSI sont publiés.** Incertain :
+      ordre des filtres BGP (le cours suit la FAQ Cisco 5816), prefix-list inexistante dans un `match`, règles de `continue`, libellés de
+      `best-path-reason` ; simplifications du simulateur (`clear … soft`, `send-community` et `next-hop-self` sans `clear`) ; confédérations
+      et voisins dynamiques restent dans le moteur sans être enseignés. Lancés : relecture d'`enapolicy`, banque `route` (cible 70, rien
+      sur les exclusions de 1.11.d). En cours aussi : relectures d'`enaredist` et d'`enaperf`, banque `serv`.
+      Ensuite : `check-exam.js` et commit de `certif/enarsi/` pour chaque banque ; relecture de la banque (`RELECTURE.md`) ; `enarsi: ALL`
+      dans `BANKS` (`app/exam.js`) ; rejouer `#exam-enarsi` ; écrire `FINI` au bout de la ligne CCNP du README ; passer au CCIE EI.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
