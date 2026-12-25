@@ -466,3 +466,24 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
 - `enavrf` : messages IOS écrits de mémoire (refus de `ip vrf receive` sans PBR, refus d'IPv6 dans une VRF sans cette famille, absence de RD sous BGP, texte de `vrf upgrade-cli`, `show ip static route bfd`) ; `set vrf` sans route dans la VRF : le simulateur jette le paquet, Cisco ne le précise pas ; BFD instable affiché Down en continu ; bit DN non simulé. Moteur réutilisable (`G.XNVF`) : tables par VRF, PBR, IP SLA et suivi d'objets, BFD, postes de test Linux.
 - `enaeigrp` : formats de `show ip eigrp topology active`, `debug eigrp fsm`, `show ip eigrp events` et `traffic` non vérifiés ; `Router-ID: 0.0.0.0` en IPv6 sans IPv4 ; métrique classic d'une loopback annoncée par un routeur named (2848) ; HMAC et key chain ensemble : appuyé sur des forums ; SIA en état figé ; `distribute-list`, `offset-list`, `leak-map` répondent « non simulée » (à simuler dans `enaredist`). Moteur réutilisable (`G.NEI`).
 - `enafiltre` : textes écrits de mémoire (`%SISF-4-IP_THEFT`, `%SISF-4-PAK_DROP`, `%IPV6_ACL-6-ACCESSLOG…`, `debug ip cef drops rpf`, `debug ipv6 nd`, `debug ntp packets`, refus de politique) ; liste d'exception uRPF IPv4 limitée aux numéros : à confirmer en 17.12 ; NTP, SLAAC, DHCPv6 convergent aussitôt ; `allow-self-ping`, `validate prefix`, destination guard non simulés. Moteur réutilisable (`G.EFL`) : IPv4 et IPv6 communs, uRPF, `time-range`, NTP, SISF, DHCPv6 par relais.
+
+## Chantier CCIE Enterprise Infrastructure (lancé le 25/12/2026)
+Plan : `tools/certif/CCIE.md` (programme officiel v1.1 lu en entier dans le PDF Cisco, 251 sous-points rattachés ; versions de lab IOS XE 17.9,
+SD-WAN 20.9, DNA Center 2.3). Catalogue : track `ccie`, 17 cours `cci*` en `status: 'soon'`. Pas de QCM : l'entraînement final est un lab
+blanc de 4 h (plan, « L'entraînement final ») ; ne pas déclarer `ccie` dans `BANKS`.
+Choix pris seul par l'orchestrateur, réversibles (plan, « Points incertains et choix à confirmer ») : 17 cours ; un chapitre « côté
+concepteur » par cours plutôt qu'un cours de conception ; lab blanc de 4 h en deux modules ; noms de l'examen (vManage, DNA Center) ;
+module d'IA ignoré (annoncé pour 2028, non confirmé).
+Procédure par cours : comme ENARSI. Brief : « Brief des agents créateurs d'un cours de certification CCIE » du plan. Au retour :
+`bash tools/certif/accept.sh <id> "<id> : cours de certification CCIE (<points>)"` (+ liste `files` si découpage), puis relecture
+(`REVUE-COURS.md` appliqué à `CCIE.md`) et second `accept.sh`.
+Dépendances : `ccisdaop` après `ccisda` ; `ccisdwpol` après `ccisdwan` ; `cciserv` après `cciroute`.
+- Vague 1, lancée le 25/12 à 5 h UTC (6 agents) : `cciroute`, `cciigp`, `ccibgp`, `ccimcast`, `ccisda`, `ccisdwan`.
+- Vague 2 : `ccicampus`, `ccimpls`, `ccidmvpn`, `ccisec`, `cciauto`, `cciops`.
+- Vague 3 : `ccisdaop`, `ccisdwpol`, `cciserv`, `cciqos`, `cciapi`.
+- Vague 4 : lab blanc (mode lab de `mission.js`, chronomètre, sauvegarde protégée), quand un cours par domaine est publié et relu.
+- `sh tools/check.sh` échoue dans le dépôt (`courses/*.js` introuvable) : état antérieur, non lié.
+
+### Cours CCIE (source de vérité : `catalog.js`)
+- [ ] ccicampus - [ ] cciigp - [ ] cciroute - [ ] ccibgp - [ ] ccimcast - [ ] ccisda - [ ] ccisdaop - [ ] ccisdwan - [ ] ccisdwpol
+- [ ] ccimpls - [ ] ccidmvpn - [ ] ccisec - [ ] cciserv - [ ] cciqos - [ ] cciops - [ ] cciauto - [ ] cciapi - [ ] lab blanc
