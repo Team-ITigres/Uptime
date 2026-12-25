@@ -2,11 +2,15 @@
 
 Ce fichier suffit pour reprendre le travail sans aucun historique de conversation. Il est tenu à jour à chaque étape.
 
-> **État au 24/12/2026 : ENCOR terminé. Chantier en cours : parcours BTS SIO SISR.** Matteo a répondu (décisions en
-> `tools/bts/SISR.md` (g)) et a dit : « fais-toi confiance, travaille, je verrai à la fin ». Ne plus attendre de
-> réponse : trancher seul les choix réversibles, les noter en (g), continuer. Suivre la section « Chantier BTS » en
-> fin de ce fichier. Après le BTS (README de l'équipe, modifié le 24/12) : **deuxième partie du CCNP** (ENARSI 300-410), puis CCIE
-> **Enterprise Infrastructure** (choix de Matteo), puis CISSP, puis OSCP. Écrire `FINI` au bout de chaque ligne du README terminée.
+> **État au 25/12/2026 : ENCOR terminé, parcours BTS SIO SISR terminé.** BTS : 39 cours publiés, relus (débutant et
+> référentiel) et harmonisés (`tools/bts/UNIVERS.md`) ; section `#bts` ; modules E5, E6, E7 (6 sujets, 15 cas courts) et
+> « Monter son labo chez soi » publiés. Détail et limites : section « Chantier BTS » et « Points incertains » en fin de fichier.
+> **Chantier en cours : deuxième partie du CCNP, ENARSI 300-410** (README de l'équipe), section « Chantier ENARSI » en fin de
+> fichier. Ensuite : CCIE **Enterprise Infrastructure** (choix de Matteo), puis CISSP, puis OSCP. Écrire `FINI` au bout de chaque
+> ligne du README terminée. Matteo, 24/12 : « fais-toi confiance, travaille, je verrai à la fin » : trancher seul les choix
+> réversibles, les noter, continuer. **Un seul orchestrateur lance `accept.sh` à la fois** (deux en parallèle écrasent `catalog.js`).
+> **Déploiement** : le 25/12 à 0 h, le site `uptime.nono013.ovh` ne répond pas et les déploiements GitHub restent « queued » depuis le
+> 24/12 à 19 h 54 UTC (runner auto-hébergé de l'équipe hors ligne) : tout ce qui a été poussé depuis n'est pas en ligne. À dire à Matteo.
 
 ## Mission (consigne de Matteo, 23/12/2026)
 1. Finir entièrement la certification CCNP Enterprise ENCOR 350-401 : les 14 cours de `tools/certif/ENCOR.md`, puis
@@ -340,3 +344,12 @@ Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [x] bt
 - `btssrvwin` (15 fichiers, 683 Ko) : libellés français de `repadmin`, `dcdiag`, `gpresult` et des erreurs de modules non comparés à un vrai serveur ; `Restore-GPO` sans confirmation déduit, non vérifié ; numéros KB inventés (dit dans le cours) ; Windows PowerShell 5.1 en français ici, messages anglais de PowerShell 7 dans `btsscript` : à harmoniser ; sauvegardes des missions 694 Ko ; consoles des missions 1, 3, 6 non regardées ; relecture « débutant » à faire.
 - `btsdeploy` (7 fichiers) : option de l'agent FOG `CA=` gardée alors que la documentation se contredit (`CAFINGERPRINT=`) ; règle Microsoft sur la recopie d'images résumée ; libellés FOG en français et durées de copie simplifiés ; 490 min annoncées ; missions 1, 5, 6 et l'essentiel de la 8 validées par `solve` ; relecture « débutant » à faire.
 - `btsqos` (7 fichiers) : confiance DSCP par défaut du Catalyst 9200 tirée d'une présentation Cisco Live et de forums ; rechargement de `tos` par `allow_reload=yes` dans Asterisk 22 non essayé ; localisation des appels d'urgence multi-sites et information avant enregistrement d'un appel (CNIL) non vérifiées ; bonne réponse la plus longue dans 11 quiz sur 23 ; aucune scène `explore` ; mission 6 non vue à l'écran ; délais, pertes et MOS en modèle simplifié ; relecture « débutant » à faire.
+
+## Chantier ENARSI 300-410 (lancé le 25/12/2026)
+Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Services »). Même méthode que ENCOR (`tools/certif/ENCOR.md`,
+`BANQUE.md`, `RELECTURE.md`, `REVUE-COURS.md`, `EXAMEN.md`). Étapes :
+- [ ] Plan `tools/certif/ENARSI.md` (programme officiel lu sur le web, découpage en cours `ena*`, brief) et catalogue (`tracks` : `enarsi`,
+      cours en `status: 'soon'`) : agent lancé le 25/12. Au retour : relire, commiter, vérifier `#certs` et `#cert-enarsi` dans Chromium.
+- [ ] Cours `ena*` : un agent Opus 5.6 par cours, 6 à 8 à la fois (la limite d'usage de 5 heures a sauté avec 19 agents), `accept.sh`.
+- [ ] Banque de questions `certif/enarsi/q-<xdom>.js` et examen blanc (`app/exam.js` est générique par `tracks`).
+- [ ] Relecture croisée des cours et de la banque.
