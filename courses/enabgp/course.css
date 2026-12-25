@@ -1,0 +1,157 @@
+/* Uptime — cours ENARSI « BGP : sessions, iBGP et IPv6 » : arcs des sessions entre loopbacks sur la topologie, schémas de leçon et mini-jeux propres.
+   Préfixe unique .ab ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.ab, .tsvg .ab-arc, .ab-lgs {
+  --ab-ink: #15212b;
+  --ab-mute: #4f616c;
+  --ab-line: #c9d5dd;
+  --ab-card: #ffffff;
+  --ab-soft: #f0f5f8;
+  --ab-acc: #0b5f8a;
+  --ab-acc-ink: #ffffff;
+  --ab-ok: #12643d;
+  --ab-ok-bg: #dcf2e5;
+  --ab-ko: #9b2733;
+  --ab-ko-bg: #f9e2e5;
+  --ab-focus: #6f4bc2;
+}
+:root[data-theme=dark] :is(.ab, .tsvg .ab-arc, .ab-lgs) {
+  --ab-ink: #e4edf3;
+  --ab-mute: #a6b8c4;
+  --ab-line: #34495a;
+  --ab-card: #15212b;
+  --ab-soft: #1c2b36;
+  --ab-acc: #6cc0ec;
+  --ab-acc-ink: #06202e;
+  --ab-ok: #84dcaa;
+  --ab-ok-bg: #12352a;
+  --ab-ko: #f3a2ac;
+  --ab-ko-bg: #3d1a21;
+  --ab-focus: #b796f3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.ab, .tsvg .ab-arc, .ab-lgs) {
+    --ab-ink: #e4edf3;
+    --ab-mute: #a6b8c4;
+    --ab-line: #34495a;
+    --ab-card: #15212b;
+    --ab-soft: #1c2b36;
+    --ab-acc: #6cc0ec;
+    --ab-acc-ink: #06202e;
+    --ab-ok: #84dcaa;
+    --ab-ok-bg: #12352a;
+    --ab-ko: #f3a2ac;
+    --ab-ko-bg: #3d1a21;
+    --ab-focus: #b796f3;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie : session entre loopbacks, sans lien direct */
+.tsvg .ab-arc { fill: none; stroke-width: 2.5; stroke-dasharray: 3 6; stroke-linecap: round; pointer-events: none; }
+.tsvg .ab-arc.ok { stroke: var(--ab-ok); }
+.tsvg .ab-arc.ko { stroke: var(--ab-ko); }
+.ab-lgs { color: var(--ab-ok); }
+
+/* ---------------------------------------------------------------- schémas de leçon */
+.ab-fig { margin: 14px 0; }
+.ab-fig svg { display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto; }
+.ab-fig text { fill: var(--ab-ink); font: 600 13px var(--mono); text-anchor: middle; }
+.ab-fig text.s { fill: var(--ab-mute); font: 500 12px var(--sans, system-ui, sans-serif); }
+.ab-fig text.l { text-anchor: start; }
+.ab-fig text.ok { fill: var(--ab-ok); }
+.ab-fig text.ko { fill: var(--ab-ko); }
+.ab-fig .bx { fill: var(--ab-card); stroke: var(--ab-line); stroke-width: 1.5; }
+.ab-fig .bx.a { stroke: var(--ab-acc); stroke-width: 2; }
+.ab-fig .zn { fill: var(--ab-soft); stroke: var(--ab-line); stroke-dasharray: 5 5; }
+.ab-fig .ln { fill: none; stroke: var(--ab-mute); stroke-width: 2; }
+.ab-fig .ln.ok { stroke: var(--ab-ok); stroke-width: 2.5; }
+.ab-fig .ln.ko { stroke: var(--ab-ko); stroke-width: 2.5; stroke-dasharray: 6 5; }
+.ab-fig .mv { stroke-dasharray: 7 7; animation: ab-flow 1.1s linear infinite; }
+@keyframes ab-flow { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) { .ab-fig .mv { animation: none; } }
+
+/* ---------------------------------------------------------------- éléments communs */
+.ab { color: var(--ab-ink); container-type: inline-size; }
+.game.ab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.ab h5 { margin: 0 0 8px; font-size: 14px; color: var(--ab-ink); }
+.ab :focus-visible { outline: 3px solid var(--ab-focus); outline-offset: 2px; }
+.ab .btn.on, .ab .btn.on:hover, .ab .btn.on:focus { background: var(--ab-acc); border-color: var(--ab-acc); color: var(--ab-acc-ink); }
+.ab-q { margin: 14px 0 8px; font-size: 15px; font-weight: 600; }
+.ab-scroll { overflow-x: auto; }
+.ab-tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; background: var(--ab-card); border: 1px solid var(--ab-line); border-radius: 12px; overflow: hidden; }
+.ab-tbl th, .ab-tbl td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--ab-line); white-space: nowrap; vertical-align: middle; }
+.ab-tbl th { background: var(--ab-soft); color: var(--ab-mute); font-size: 12.5px; font-weight: 600; }
+.ab-tbl tbody tr:last-child td { border-bottom: 0; }
+.ab-tbl code { background: none; padding: 0; color: var(--ab-ink); font: 13.5px var(--mono); }
+.ab .chip.right { background: var(--ab-ok-bg); border-color: var(--ab-ok); color: var(--ab-ok); }
+.ab .chip.ab-bad { background: var(--ab-ko-bg); border-color: var(--ab-ko); color: var(--ab-ko); }
+
+/* ---------------------------------------------------------------- consignes cochées (terminal de leçon, banc du MED) */
+.ab-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ab-tasks li { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border: 1px solid var(--ab-line); border-radius: 12px; background: var(--ab-card); font-size: 15px; max-width: none; }
+.ab-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--ab-mute); position: relative; }
+.ab-tasks li.y { background: var(--ab-ok-bg); border-color: var(--ab-ok); }
+.ab-tasks li.y .ab-dot { background: var(--ab-ok); border-color: var(--ab-ok); }
+.ab-tasks li.y .ab-dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border: solid var(--ab-card); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.ab-tasks li > span:last-child { min-width: 0; }
+.ab-tasks code { white-space: normal; overflow-wrap: anywhere; }
+.ab-tabs { display: flex; gap: 6px; }
+.ab-mount { height: min(400px, 60vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term); }
+.ab-mount > * { flex: 1; min-width: 0; }
+.ab-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; }
+
+/* ---------------------------------------------------------------- atelier du voisinage */
+.ab-cfgs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 14px; }
+.ab-card { padding: 14px; border: 1px solid var(--ab-line); border-radius: 14px; background: var(--ab-soft); min-width: 0; }
+.ab-card .cfgx { margin: 0 0 14px; padding: 12px 14px; font-size: 12.5px; line-height: 1.55; }
+.ab-card .cfgx:last-child { margin-bottom: 0; }
+.ab-f { margin-bottom: 12px; }
+.ab-f:last-child { margin-bottom: 0; }
+.ab-l { display: block; margin-bottom: 5px; font: 600 12.5px var(--mono); color: var(--ab-mute); }
+.ab-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------------------------------------------------------------- lire une sortie */
+.ab-lines { padding: 10px 6px; border-radius: 14px; border: 1px solid var(--term-line); background: var(--term); overflow-x: auto; }
+.ab-lines button, .ab-nl { display: block; min-width: 100%; width: max-content; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: var(--term-ink); font: 13px/1.6 var(--mono); text-align: left; white-space: pre; cursor: pointer; }
+.ab-nl { cursor: default; }
+.ab-lines button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.ab-lines button.ok { background: #1b5a3f; color: #fff; }
+.ab-lines button.ko { background: #6b2530; color: #fff; }
+
+
+/* ---------------------------------------------------------------- choix, étages, tableau d'état */
+.ab-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ab-chips[hidden] { display: none; }
+.ab-chips .chip { font-family: var(--mono); font-size: 13.5px; }
+.ab-net { margin: 10px 0 0; padding: 12px 14px; font-size: 12.5px; line-height: 1.55; overflow-x: auto; white-space: pre; }
+.ab-floors { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.ab-floors button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--ab-line); border-radius: 12px; background: var(--ab-card); color: var(--ab-ink); font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; }
+.ab-floors button b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--ab-soft); color: var(--ab-mute); font: 700 13px/24px var(--mono); text-align: center; }
+.ab-floors button:hover:not(:disabled) { border-color: var(--ab-acc); }
+.ab-floors button.right { border-color: var(--ab-ok); background: var(--ab-ok-bg); }
+.ab-floors button.ab-bad { border-color: var(--ab-ko); background: var(--ab-ko-bg); }
+.ab-tbl td.y { background: var(--ab-ok-bg); color: var(--ab-ok); font-weight: 600; }
+.ab-tbl td.n { background: var(--ab-ko-bg); color: var(--ab-ko); font-weight: 600; }
+
+/* ---------------------------------------------------------------- route reflector */
+.ab-rrg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 18px; align-items: center; }
+.ab-rrg h5:not(:first-child) { margin-top: 16px; }
+.ab-rrs svg { display: block; width: 100%; max-width: 320px; margin: 0 auto; }
+.ab-rrs line { stroke: var(--ab-line); stroke-width: 3; }
+.ab-rrs line.cl { stroke: var(--ab-ok); }
+.ab-rrs circle { fill: var(--ab-card); stroke: var(--ab-mute); stroke-width: 2; }
+.ab-rrs circle.cl { fill: var(--ab-ok-bg); stroke: var(--ab-ok); }
+.ab-rrs circle.rr { fill: var(--ab-acc); stroke: var(--ab-acc); }
+.ab-rrs text { fill: var(--ab-ink); font: 700 15px var(--mono); text-anchor: middle; }
+.ab-rrs circle.rr + text { fill: var(--ab-acc-ink); }
+.ab-rrc { display: flex; flex-wrap: wrap; gap: 8px; }
+.ab-rrc .btn { font-family: var(--mono); font-size: 13px; }
+.ab-ok { margin-top: 14px; }
+
+/* ---------------------------------------------------------------- chaîne d'AS */
+.ab-chain { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding-bottom: 4px; }
+.ab-chain > div { flex: 1 0 118px; display: grid; gap: 2px; padding: 10px 12px; border: 1.5px solid var(--ab-line); border-radius: 12px; background: var(--ab-card); text-align: center; font-size: 13.5px; color: var(--ab-mute); }
+.ab-chain > div b { color: var(--ab-ink); font: 700 14px var(--mono); }
+.ab-chain > div.me { border-color: var(--ab-acc); }
+.ab-chain > i { flex: 0 0 22px; align-self: center; height: 3px; background: var(--ab-mute); }
+
+@container (max-width: 640px) { .ab-cfgs, .ab-rrg { grid-template-columns: minmax(0, 1fr); } }
