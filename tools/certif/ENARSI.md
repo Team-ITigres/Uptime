@@ -162,12 +162,11 @@ Le cours en gras est responsable du point (il l'enseigne et l'évalue en entier)
 - `catalog.js` : `tracks` contient `enarsi` ; chaque cours porte `track: 'enarsi'` et `xdom` (`route`, `vpn`, `sec` ou `serv`), sans `phase`.
 - La section « Certifications » et la page `#cert-enarsi` s'affichent sans code nouveau.
 - Examen blanc : mêmes règles qu'ENCOR (`tools/certif/EXAMEN.md`), 90 minutes, poids 35/20/20/25, banque dans
-  `certif/enarsi/q-route.js`, `q-vpn.js`, `q-sec.js`, `q-serv.js`. Cible : 105, 60, 60 et 75 questions (300 au total).
-- **À faire avant la banque** (deux endroits ne connaissent encore qu'ENCOR) :
-  1. `app/exam.js` : ajouter `enarsi: 'certif/enarsi/'` à `DIR`, une fois les quatre fichiers remplis. Tant que l'entrée manque, la page
-     affiche « Examen blanc : bientôt », ce qui est voulu.
-  2. `tools/certif/check-exam.js` : domaines (`DIGIT`), programme lu dans `ENCOR.md`, `track` et `UPTIME_EXAM.encor` sont écrits en dur. Son
-     motif de lecture n'accepte qu'un chiffre après le point : il doit aussi lire 1.10 et 1.11 (`[1-9]\d?`).
+  `certif/enarsi/q-route.js`, `q-vpn.js`, `q-sec.js`, `q-serv.js`. Cible : 70, 40, 40 et 50 questions (200 au total, pour un examen de
+  75 questions tirées selon les poids ; voir `tools/certif/BANQUE.md`).
+- Fait le 25/12/2026 : `app/exam.js`, `app/views/exam.js` et `tools/certif/check-exam.js` sont génériques (toute certification de
+  `tracks`). Pour ouvrir l'examen ENARSI : déclarer `enarsi: ALL` dans `BANKS` en tête de `app/exam.js`, une fois les quatre fichiers
+  remplis et relus. Tant que l'entrée manque, la page affiche « Examen blanc : bientôt », ce qui est voulu.
 
 ## Règles propres à ce chantier
 - Aucune question réelle d'examen (les « dumps » sont interdits par Cisco et inutiles) : toutes les questions sont

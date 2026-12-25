@@ -1,35 +1,45 @@
 #!/usr/bin/env node
-/* Valide un fichier de la banque de l'examen blanc (format : tools/certif/EXAMEN.md). Sans dépendance.
-   Usage : node tools/certif/check-exam.js certif/encor/q-infra.js [autres fichiers…]   (sans argument : toute la banque)
+/* Valide un fichier de la banque d'un examen blanc (format : tools/certif/EXAMEN.md). Sans dépendance.
+   Usage : node tools/certif/check-exam.js certif/encor/q-infra.js [autres fichiers…]   certification déduite du dossier
+           node tools/certif/check-exam.js enarsi [fichiers…]   toute la banque d'une certification, ou des fichiers rangés ailleurs
+           node tools/certif/check-exam.js                      toutes les banques
    Affiche « EXAMEN OK : <fichier> (<n> questions) » par fichier valide ; code de sortie 1 à la première banque en erreur. */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..', '..');
-const DIGIT = { arch: 1, virt: 2, infra: 3, assur: 4, sec: 5, auto: 6 };
+// Une ligne par certification : document qui porte la table du programme officiel, et parents: true si un point découpé en
+// a, b, c… est aussi accepté sans sa lettre (ENARSI : « VRF et global » de 1.9 et « VRF-Lite » de 1.11 n'ont pas de lettre).
+const PROGRAMMES = { encor: { doc: 'ENCOR.md' }, enarsi: { doc: 'ENARSI.md', parents: true } };
+const CATALOG = (() => { const w = {}; w.window = w; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'catalog.js'), 'utf8'), w); return w.Uptime.catalog; })();
 
-// Points du programme, lus dans ENCOR.md ; un point découpé en a, b, c… n'est accepté qu'avec sa lettre.
-function programme() {
-  const pts = new Set();
-  for (const l of fs.readFileSync(path.join(__dirname, 'ENCOR.md'), 'utf8').split('\n')) {
-    const m = /^\|\s*\d+ %\s*\|\s*([1-6])\.0 /.exec(l); if (!m) continue;
-    for (const x of l.matchAll(/(?<![\d.v])([1-6])\.([1-9])(?:\.([a-z]))?(?![\w.])/g)) if (x[1] === m[1]) pts.add(x[0]);
+// Points du programme, lus dans la table du document : PTS (acceptés) et FINE (niveau le plus fin, à couvrir en entier).
+function programme({ doc, parents }) {
+  const all = new Set();
+  for (const l of fs.readFileSync(path.join(__dirname, doc), 'utf8').split('\n')) {
+    const m = /^\|\s*\d+ %\s*\|\s*([1-9])\.0 /.exec(l); if (!m) continue;
+    for (const x of l.matchAll(/(?<![\d.v])([1-9])\.([1-9]\d?)(?:\.([a-z]))?(?![\w.])/g)) if (x[1] === m[1]) all.add(x[0]);
   }
-  for (const p of [...pts]) if (/[a-z]$/.test(p)) pts.delete(p.slice(0, -2));
-  return pts;
+  const FINE = new Set(all);
+  for (const p of all) if (/[a-z]$/.test(p)) FINE.delete(p.slice(0, -2));
+  return { PTS: parents ? all : FINE, FINE };
 }
-function courses() {
-  const w = {}; w.window = w; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'catalog.js'), 'utf8'), w);
-  return new Set(w.Uptime.catalog.courses.filter(c => c.track === 'encor').map(c => c.id));
+// Tout ce qui dépend de la certification : domaines (catalog.js, « 3.0 » donne 3), points du programme, cours du parcours.
+const known = {};
+function certif(id) {
+  if (known[id]) return known[id];
+  const t = CATALOG.tracks.find(x => x.id === id);
+  if (!t || !PROGRAMMES[id]) throw new Error(`certification « ${id} » inconnue : attendu certif/<${Object.keys(PROGRAMMES).join('|')}>/q-<domaine>.js`);
+  return known[id] = { id, name: t.exam.split(' ')[0], DIGIT: Object.fromEntries(t.domains.map(d => [d.id, parseInt(d.n, 10)])), CRS: new Set(CATALOG.courses.filter(c => c.track === id).map(c => c.id)), ...programme(PROGRAMMES[id]) };
 }
 
-function check(file, PTS, CRS) {
+function check(file, { id: cert, name, DIGIT, PTS, FINE, CRS }) {
   const err = [], warn = [];
   const dom = (/^q-([a-z]+)\.js$/.exec(path.basename(file)) || [])[1];
   if (!DIGIT[dom]) return { err: [`nom de fichier inattendu : attendu q-<${Object.keys(DIGIT).join('|')}>.js`], warn, n: 0 };
   const src = fs.readFileSync(file, 'utf8'), w = {}; w.window = w;
   try { vm.runInNewContext(src, w, { filename: file, timeout: 5000 }); } catch (e) { return { err: ['le fichier ne se charge pas : ' + e.message], warn, n: 0 }; }
-  const Q = w.UPTIME_EXAM && w.UPTIME_EXAM.encor && w.UPTIME_EXAM.encor[dom];
-  if (!Array.isArray(Q) || !Q.length) return { err: [`UPTIME_EXAM.encor.${dom} doit être un tableau non vide`], warn, n: 0 };
+  const Q = w.UPTIME_EXAM && w.UPTIME_EXAM[cert] && w.UPTIME_EXAM[cert][dom];
+  if (!Array.isArray(Q) || !Q.length) return { err: [`UPTIME_EXAM.${cert}.${dom} doit être un tableau non vide`], warn, n: 0 };
 
   const ids = new Set(), texts = new Map(), pos = {}, byPt = {}; let single = 0, longest = 0;
   const KEYS = ['id', 'pt', 'see', 'q', 'code', 'pick', 'o'];
@@ -45,8 +55,8 @@ function check(file, PTS, CRS) {
     if (!new RegExp(`^${dom}-\\d{3}$`).test(x.id || '')) err.push(`${at} : id attendu sous la forme ${dom}-001`);
     if (ids.has(x.id)) err.push(`${at} : id en double`); ids.add(x.id);
     if (!PTS.has(x.pt) || +String(x.pt)[0] !== DIGIT[dom]) err.push(`${at} : point du programme « ${x.pt} » inconnu dans le domaine ${DIGIT[dom]}.0 (prendre le niveau le plus fin, ex. 3.1.b)`);
-    else byPt[x.pt] = (byPt[x.pt] || 0) + 1;
-    if (!CRS.has(x.see)) err.push(`${at} : cours à revoir « ${x.see} » absent du parcours ENCOR`);
+    else { byPt[x.pt] = (byPt[x.pt] || 0) + 1; if (!FINE.has(x.pt)) warn.push(`${at} : ${x.pt} est découpé, préférer un sous-point (${x.pt}.a…) s'il convient`); }
+    if (!CRS.has(x.see)) err.push(`${at} : cours à revoir « ${x.see} » absent du parcours ${name}`);
     text(at, 'énoncé (q)', x.q, 20);
     const key = String(x.q).toLowerCase().replace(/\s+/g, ' ') + '|' + (x.code || []).join('\n');
     if (texts.has(key)) err.push(`${at} : même question que ${texts.get(key)}`); texts.set(key, x.id);
@@ -81,17 +91,17 @@ function check(file, PTS, CRS) {
     for (let k = 0; k < 4; k++) { const f = (pos[k] || 0) / single; if (f < .1 || f > .45) err.push(`bonne réponse en position ${k + 1} dans ${Math.round(f * 100)} % des questions (attendu : 10 à 45 %)`); }
     if (longest / single > .45) err.push(`la bonne réponse est la plus longue dans ${Math.round(longest / single * 100)} % des questions (45 % au plus)`);
   }
-  const missing = [...PTS].filter(p => +p[0] === DIGIT[dom] && !byPt[p]);
+  const missing = [...FINE].filter(p => +p[0] === DIGIT[dom] && !byPt[p]);
   if (missing.length) warn.push(`points sans question : ${missing.join(', ')}`);
   return { err, warn, n: Q.length, info: `positions 1 à 4 : ${[0, 1, 2, 3].map(k => pos[k] || 0).join('/')} · plusieurs réponses : ${Q.length - single} · ${Object.keys(byPt).sort().map(p => `${p} ×${byPt[p]}`).join(', ')}` };
 }
 
-const dir = path.join(ROOT, 'certif', 'encor');
-const files = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(DIGIT).map(d => path.join(dir, `q-${d}.js`));
-const PTS = programme(), CRS = courses(); let bad = 0;
+const args = process.argv.slice(2), only = args.find(a => !a.endsWith('.js')); let files = args.filter(a => a.endsWith('.js')), bad = 0;
+if (only && !PROGRAMMES[only]) { console.log(`  ERREUR : certification « ${only} » inconnue (${Object.keys(PROGRAMMES).join(', ')})`); process.exit(1); }
+if (!files.length) files = (only ? [only] : Object.keys(PROGRAMMES)).flatMap(c => Object.keys(certif(c).DIGIT).map(d => path.join(ROOT, 'certif', c, `q-${d}.js`)));
 for (const f of files) {
   const name = path.relative(process.cwd(), path.resolve(f));
-  let r; try { r = check(f, PTS, CRS); } catch (e) { r = { err: [e.message], warn: [], n: 0 }; }
+  let r; try { r = check(f, certif(only || path.basename(path.dirname(path.resolve(f))))); } catch (e) { r = { err: [e.message], warn: [], n: 0 }; }
   r.warn.forEach(m => console.log(`  avertissement : ${m}`));
   if (r.err.length) { bad++; r.err.forEach(m => console.log(`  ERREUR : ${m}`)); console.log(`EXAMEN EN ERREUR : ${name} (${r.err.length} erreur${r.err.length > 1 ? 's' : ''})`); }
   else { console.log(`  ${r.info}`); console.log(`EXAMEN OK : ${name} (${r.n} questions)`); }

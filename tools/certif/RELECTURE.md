@@ -1,7 +1,8 @@
-# Brief des relecteurs de la banque de questions ENCOR
+# Brief des relecteurs de la banque de questions (ENCOR, ENARSI)
 
-Tu relis, avec un regard neuf et sceptique, un ou plusieurs fichiers `certif/encor/q-<xdom>.js` écrits par un autre
-agent. Lis d'abord `tools/certif/EXAMEN.md` (format, règles) et `tools/certif/ENCOR.md` (programme officiel).
+Tu relis, avec un regard neuf et sceptique, un ou plusieurs fichiers `certif/<certif>/q-<xdom>.js` (`encor` ou `enarsi`) écrits par un
+autre agent. Lis d'abord `tools/certif/EXAMEN.md` (format, règles) et le programme officiel de la certification
+(`tools/certif/ENCOR.md` ou `tools/certif/ENARSI.md`).
 Ton but : qu'aucune question ne puisse apprendre quelque chose de faux à un candidat au CCNP.
 
 Pour CHAQUE question, sans te fier à la réponse marquée `ok` : résous-la toi-même, puis compare.
@@ -10,6 +11,7 @@ Pour CHAQUE question, sans te fier à la réponse marquée `ok` : résous-la toi
 - L'énoncé, la sortie ou la configuration affichée sont-ils cohérents et réalistes pour IOS XE 17.x ?
 - Chaque explication (`why`) est-elle exacte ?
 - La question relève-t-elle bien du point du programme indiqué (`pt`) et du cours indiqué (`see`) ?
+- La question est-elle originale ? Aucune reprise d'un examen réel, d'un recueil ou d'un site de « dumps ».
 - En cas de doute sur un fait, vérifie par une recherche web (documentation Cisco, RFC). Si le doute persiste,
   la question est réécrite pour ne plus dépendre du point douteux, ou supprimée.
 - Repère aussi les indices involontaires : bonne réponse nettement plus longue ou plus précise que les autres,

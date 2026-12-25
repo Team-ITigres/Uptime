@@ -8,11 +8,15 @@
 (function (G) {
 'use strict';
 const U = G.Uptime, M = U.model;
-const DIR = { encor: 'certif/encor/' }; // certifications qui ont une banque
-const MAX_Q = 100, HIST = 10, SERIES = 10;
-const EX = U.exam = { MAX_Q, SERIES, MARK: .8 }; // MARK : repère maison (Cisco ne publie pas de seuil de réussite)
+// Certifications qui ont une banque : domaines dont le fichier existe, ou ALL quand la banque est complète.
+// Un domaine absent de la liste s'affiche « à venir » ; un fichier annoncé mais illisible bloque l'examen (réseau en panne).
+const ALL = null, BANKS = { encor: ALL }; // enarsi : à déclarer quand sa banque est complète (jusque-là « Examen blanc : bientôt »)
+const PACE = 100 / 120; // questions par minute : 100 questions pour 120 minutes, 75 pour 90
+const HIST = 10, SERIES = 10;
+const EX = U.exam = { SERIES, MARK: .8 }; // MARK : repère maison (l'éditeur ne publie pas de seuil de réussite)
 
-EX.has = tid => !!DIR[tid];
+EX.has = tid => tid in BANKS;
+EX.max = t => Math.round(t.minutes * PACE); // nombre de questions d'un examen complet
 EX.rec = tid => { const E = U.store.P.exams; const r = E[tid] && typeof E[tid] === 'object' ? E[tid] : (E[tid] = {}); if (!Array.isArray(r.hist)) r.hist = []; if (!r.tr) r.tr = {}; return r; };
 EX.running = tid => { const r = EX.rec(tid).run; return !!r && r.end > Date.now(); };
 
@@ -22,16 +26,16 @@ const index = {}; // tid -> { id de question : question } (avec q.dom)
 EX.loaded = tid => !!index[tid];
 EX.load = async tid => {
   if (index[tid]) return true;
-  const doms = M.track(tid).domains.map(d => d.id);
+  const doms = M.track(tid).domains.map(d => d.id).filter(d => !BANKS[tid] || BANKS[tid].includes(d));
   try {
-    await Promise.all(doms.filter(d => !bank(tid)[d]).map(d => U.loader.file(`${DIR[tid]}q-${d}.js`)));
+    await Promise.all(doms.filter(d => !bank(tid)[d]).map(d => U.loader.file(`certif/${tid}/q-${d}.js`)));
     const ix = {};
     for (const d of doms) { if (!(bank(tid)[d] || []).length) throw new Error('banque vide : ' + d); for (const q of bank(tid)[d]) { q.dom = d; ix[q.id] = q; } }
     index[tid] = ix; return true;
   } catch (e) { console.warn('[uptime] examen', e && e.message); return false; }
 };
 EX.q = (tid, id) => index[tid][id];
-EX.size = (tid, dom) => bank(tid)[dom].length;
+EX.size = (tid, dom) => (bank(tid)[dom] || []).length; // 0 : domaine à venir
 EX.need = q => q.pick || 1;
 
 // ------------------------------------------------------------ hasard reproductible : une graine suffit à retrouver l'ordre des propositions
@@ -40,14 +44,16 @@ const mix = (a, r) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i
 EX.seed = () => Math.floor(Math.random() * 2147483647);
 EX.order = (seed, q) => { let h = seed | 0; for (const c of q.id) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return mix(q.o.map((_, i) => i), rng(h)); };
 
-// Nombre de questions par domaine : le plus grand examen (100 au plus) qui respecte les poids avec la banque actuelle.
+// Nombre de questions par domaine : le plus grand examen (EX.max au plus) qui respecte les poids avec la banque actuelle.
+// Banque incomplète : les poids s'appliquent entre les domaines déjà écrits.
 EX.plan = t => {
-  const W = t.domains.reduce((a, d) => a + d.weight, 0), tot = t.domains.reduce((a, d) => a + EX.size(t.id, d.id), 0);
-  for (let n = Math.min(MAX_Q, tot); n > 0; n--) {
-    const parts = t.domains.map(d => { const x = n * d.weight / W; return { d: d.id, k: Math.floor(x), r: x - Math.floor(x) }; });
+  const doms = t.domains.filter(d => EX.size(t.id, d.id)), max = EX.max(t);
+  const W = doms.reduce((a, d) => a + d.weight, 0), tot = doms.reduce((a, d) => a + EX.size(t.id, d.id), 0);
+  for (let n = Math.min(max, tot); n > 0; n--) {
+    const parts = doms.map(d => { const x = n * d.weight / W; return { d: d.id, k: Math.floor(x), r: x - Math.floor(x) }; });
     let left = n - parts.reduce((a, p) => a + p.k, 0);
     parts.slice().sort((a, b) => b.r - a.r).forEach(p => { if (left > 0) { p.k++; left--; } });
-    if (parts.every(p => p.k <= EX.size(t.id, p.d))) return { n, by: Object.fromEntries(parts.map(p => [p.d, p.k])), min: Math.max(1, Math.round(t.minutes * n / MAX_Q)) };
+    if (parts.every(p => p.k <= EX.size(t.id, p.d))) return { n, by: Object.fromEntries(parts.map(p => [p.d, p.k])), min: Math.max(1, Math.round(t.minutes * n / max)) };
   }
   return { n: 0, by: {}, min: 0 };
 };
@@ -56,7 +62,7 @@ EX.plan = t => {
 EX.start = t => {
   const rec = EX.rec(t.id), plan = EX.plan(t), s = EX.seed(), r = rng(s), seen = new Set((rec.last || {}).q || []);
   // dans chaque domaine, les questions absentes du dernier examen passent d'abord
-  const ids = t.domains.flatMap(d => { const all = mix(bank(t.id)[d.id].map(q => q.id), r); return all.filter(x => !seen.has(x)).concat(all.filter(x => seen.has(x))).slice(0, plan.by[d.id]); });
+  const ids = t.domains.filter(d => plan.by[d.id]).flatMap(d => { const all = mix(bank(t.id)[d.id].map(q => q.id), r); return all.filter(x => !seen.has(x)).concat(all.filter(x => seen.has(x))).slice(0, plan.by[d.id]); });
   rec.run = { s, t0: Date.now(), end: Date.now() + plan.min * 60e3, q: mix(ids, r), a: {}, m: {}, i: 0 };
   U.store.save(true); return rec.run;
 };

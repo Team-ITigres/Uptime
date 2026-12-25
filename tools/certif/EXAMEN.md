@@ -1,10 +1,13 @@
-# Banque de questions de l'examen blanc ENCOR
+# Banques de questions des examens blancs (ENCOR, ENARSI)
 
-Ce document fixe le format des fichiers `certif/encor/q-<xdom>.js` et les règles d'écriture des questions.
-Le programme officiel, ses points et ses poids sont dans `tools/certif/ENCOR.md` : le lire d'abord.
-Exemples à imiter : les questions déjà présentes dans les six fichiers.
+Ce document fixe le format des fichiers `certif/<certif>/q-<xdom>.js` et les règles d'écriture des questions, pour toutes les
+certifications. `<certif>` est l'identifiant de `tracks` dans `catalog.js` : `encor` ou `enarsi`.
+Le programme officiel, ses points et ses poids sont dans `tools/certif/ENCOR.md` ou `tools/certif/ENARSI.md` : le lire d'abord.
+Exemples à imiter : les questions déjà présentes dans les fichiers, surtout ceux d'ENCOR.
 
 ## Fichiers
+
+**ENCOR 350-401** (120 minutes, 100 questions au plus)
 
 | Fichier | Tableau rempli | Domaine | Poids |
 |---|---|---|---|
@@ -15,10 +18,26 @@ Exemples à imiter : les questions déjà présentes dans les six fichiers.
 | `certif/encor/q-sec.js` | `UPTIME_EXAM.encor.sec` | 5.0 Security | 20 % |
 | `certif/encor/q-auto.js` | `UPTIME_EXAM.encor.auto` | 6.0 Automation and Artificial Intelligence | 15 % |
 
-L'application charge ces six fichiers seulement à l'ouverture de `#exam-encor`. Il n'y a rien à déclarer ailleurs :
-ajouter une question au tableau suffit. Le nombre de questions de l'examen s'adapte à la banque : c'est le plus grand
-nombre, 100 au plus, qui respecte les poids. Pour atteindre 100, il faut au moins 15, 10, 30, 10, 20 et 15 questions ;
-viser trois à quatre fois plus pour que deux examens de suite soient différents.
+**ENARSI 300-410** (90 minutes, 75 questions au plus)
+
+| Fichier | Tableau rempli | Domaine | Poids | Cible |
+|---|---|---|---|---|
+| `certif/enarsi/q-route.js` | `UPTIME_EXAM.enarsi.route` | 1.0 Layer 3 Technologies | 35 % | 70 |
+| `certif/enarsi/q-vpn.js` | `UPTIME_EXAM.enarsi.vpn` | 2.0 VPN Technologies | 20 % | 40 |
+| `certif/enarsi/q-sec.js` | `UPTIME_EXAM.enarsi.sec` | 3.0 Infrastructure Security | 20 % | 40 |
+| `certif/enarsi/q-serv.js` | `UPTIME_EXAM.enarsi.serv` | 4.0 Infrastructure Services | 25 % | 50 |
+
+Soit 200 questions pour ENARSI. Ces cibles remplacent celles écrites dans `ENARSI.md`.
+
+L'application charge les fichiers d'une certification seulement à l'ouverture de `#exam-<certif>`. Ajouter une question à un
+fichier déjà publié suffit : rien à déclarer. Le nombre de questions de l'examen s'adapte à la banque : c'est le plus grand
+nombre qui respecte les poids, dans la limite d'un examen complet, calculée sur la durée (100 questions pour 120 minutes, 75 pour
+90). Pour l'atteindre, il faut au moins 15, 10, 30, 10, 20 et 15 questions pour ENCOR, et 26, 15, 15 et 19 pour ENARSI ;
+viser environ trois fois plus pour que deux examens de suite soient différents.
+
+**Publier un nouveau fichier** : `BANKS`, en tête de `app/exam.js`, liste les domaines dont le fichier existe (`enarsi: ['serv']`).
+Y ajouter le domaine en même temps que son fichier, puis écrire `ALL` quand la banque est complète. Un domaine non listé s'affiche
+« Questions à venir » et l'examen porte sur les autres. Une certification absente de `BANKS` affiche « Examen blanc : bientôt ».
 
 ## Format d'un fichier
 
@@ -43,8 +62,8 @@ B.encor.infra = [
 | Champ | Obligatoire | Contenu |
 |---|---|---|
 | `id` | oui | `<xdom>-` et trois chiffres (`infra-001`). **Stable** : la progression s'y réfère. Ne jamais renuméroter ni réutiliser l'identifiant d'une question supprimée ; une nouvelle question prend le numéro suivant. |
-| `pt` | oui | Point du programme, au niveau le plus fin : `3.1.b`, ou `4.2` quand le point n'est pas découpé. |
-| `see` | oui | Cours à revoir : identifiant `enc…` de `catalog.js`. |
+| `pt` | oui | Point du programme, au niveau le plus fin : `3.1.b`, ou `4.2` quand le point n'est pas découpé. ENARSI seulement : un point découpé est accepté sans lettre (`1.9` pour EIGRP en VRF, `1.11` pour BGP en VRF-Lite), avec un avertissement ; à réserver à ce qu'aucune lettre ne couvre. |
+| `see` | oui | Cours à revoir : identifiant d'un cours du même parcours dans `catalog.js` : `enc…` pour ENCOR, `ena…` pour ENARSI. |
 | `q` | oui | Énoncé, terminé par une question. |
 | `code` | non | Sortie ou configuration affichée en chasse fixe : tableau, une chaîne par ligne, espaces d'alignement compris, sans tabulation. 30 lignes au plus, 80 caractères par ligne de préférence. |
 | `pick` | si plusieurs bonnes réponses | Nombre de bonnes réponses (`2` ou `3`). L'application affiche elle-même « Choisis-en deux » : ne pas l'écrire dans l'énoncé. |
@@ -70,6 +89,7 @@ citer une position (« la réponse B ») ni renvoyer aux autres (« toutes les r
    message ou d'une configuration, choix de la commande, dépannage (cause ou correction), comparaison. Au moins 40 % des
    questions avec un bloc `code` là où le programme dit « configure », « troubleshoot » ou « interpret ». Éviter la définition récitée.
 4. **Verbe du programme.** « Describe » n'appelle pas une syntaxe pointue ; « configure and verify » et « troubleshoot » l'appellent.
+   ENARSI est un examen de dépannage (18 points sur 25) : partir d'un symptôme et d'une sortie, demander la cause ou la correction.
 5. **Propositions crédibles.** Chaque fausse proposition est une erreur que commet vraiment un apprenant. Pas de
    proposition absurde, pas de commande inventée, sauf si l'erreur de syntaxe est le sujet et que `why` le dit.
 6. **Longueurs comparables.** La bonne réponse ne doit pas se repérer parce qu'elle est la plus longue ou la plus précise.
@@ -86,8 +106,10 @@ citer une position (« la réponse B ») ni renvoyer aux autres (« toutes les r
 ## Validation
 
 ```sh
-node tools/certif/check-exam.js certif/encor/q-infra.js   # un fichier
-node tools/certif/check-exam.js                           # toute la banque
+node tools/certif/check-exam.js certif/enarsi/q-serv.js   # un fichier (certification déduite du dossier)
+node tools/certif/check-exam.js encor                     # toute la banque d'une certification
+node tools/certif/check-exam.js enarsi /tmp/q-serv.js     # un fichier rangé ailleurs
+node tools/certif/check-exam.js                           # toutes les banques (un fichier absent est une erreur)
 ```
 
 Le fichier est valide quand la dernière ligne est `EXAMEN OK : <fichier> (<n> questions)`. Le validateur refuse : structure ou

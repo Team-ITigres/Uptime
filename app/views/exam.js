@@ -28,7 +28,7 @@ U.views.exam = (main, r) => {
     if (U.currentRoute() !== r) return;
     if (r.sub === 'run') return run(main, t);
     if (r.sub === 'bilan') return report(main, t);
-    if (r.sub && domOf(t, r.sub)) return train(main, t, domOf(t, r.sub));
+    if (r.sub && domOf(t, r.sub) && EX.size(t.id, r.sub)) return train(main, t, domOf(t, r.sub));
     home(main, t);
   };
   if (EX.loaded(t.id)) { go(); return; }
@@ -47,7 +47,10 @@ const leaveTo = h => location.replace('#' + h);
 function home(main, t) {
   EX.settle(t);
   const rec = EX.rec(t.id), run = rec.run, plan = EX.plan(t), left = () => clock((run.end - Date.now()) / 1000);
-  const trow = d => { const s = EX.trained(t.id, d.id);
+  const max = EX.max(t), later = t.domains.filter(d => !EX.size(t.id, d.id));
+  const trow = d => {
+    if (later.includes(d)) return `<li><div class="u-lab soon"><span class="u-lab-n u-num">${esc(d.n)}</span><span class="u-lab-t"><b>${esc(d.name)}</b><small>Questions à venir</small></span></div></li>`;
+    const s = EX.trained(t.id, d.id);
     return `<li><a class="u-lab" href="#exam-${t.id}-${d.id}"><span class="u-lab-n u-num">${esc(d.n)}</span><span class="u-lab-t"><b>${esc(d.name)}</b><small>${U.plural(s.n, 'question')} · ${s.seen ? `${s.ok} réussie${s.ok > 1 ? 's' : ''}` : 'pas encore commencé'}</small><span class="u-bar"><i style="width:${(s.ok / s.n * 100).toFixed(1)}%"></i></span></span>${U.icon('arrow')}</a></li>`; };
   const hrow = h => `<li><div class="u-ex-hd"><b>${new Date(h.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</b><small>${h.ok} / ${h.n} justes · ${h.x ? 'temps écoulé' : spent(h.sec)}</small></div><b class="u-ex-hn u-num">${U.pct(h.ok / h.n)}</b>
     <dl>${t.domains.map(d => { const x = h.d[d.id]; return `<div title="${esc(d.name)}"><dt>${esc(d.n)}</dt><dd class="u-num">${x ? U.pct(x[0] / x[1]) : '—'}</dd></div>`; }).join('')}</dl></li>`;
@@ -61,9 +64,9 @@ function home(main, t) {
       : `<div class="u-xfacts"><span class="u-chip">${U.icon('quiz')}${plan.n} questions</span><span class="u-chip">${U.icon('clock')}${plan.min} min</span></div>
           <ul class="u-ex-rules"><li>Aucune correction avant la fin.</li><li>Tu peux passer une question, y revenir et la marquer « à revoir ».</li><li>Le chronomètre continue si tu quittes la page. Tes réponses sont gardées.</li><li>Quand il faut plusieurs réponses, elles doivent toutes être justes.</li></ul>
           <div class="u-ex-act"><button type="button" class="btn big go" data-start>${U.icon('play')}Commencer</button>${rec.last ? `<a class="btn big ghost" href="#exam-${t.id}-bilan">Revoir le dernier bilan</a>` : ''}</div>`}</div>
-      <div class="u-ex-split"><h3>Répartition des questions</h3><ul>${t.domains.map(d => `<li><span>${esc(d.name)}</span><b class="u-num">${plan.by[d.id]}</b><span class="u-bar"><i style="width:${(d.weight / Math.max(...t.domains.map(x => x.weight)) * 100).toFixed(1)}%"></i></span></li>`).join('')}</ul></div>
+      <div class="u-ex-split"><h3>Répartition des questions</h3><ul>${t.domains.map(d => `<li><span>${esc(d.name)}</span><b class="u-num">${plan.by[d.id] || 0}</b><span class="u-bar"><i style="width:${((plan.by[d.id] ? d.weight : 0) / Math.max(...t.domains.map(x => x.weight)) * 100).toFixed(1)}%"></i></span></li>`).join('')}</ul></div>
     </section>
-    <p class="u-note">${U.icon('bulb')}<span>Questions originales, écrites pour Uptime à partir du programme officiel. Ce ne sont pas des questions du véritable examen.${plan.n < EX.MAX_Q ? ' La banque grandit : l\'examen s\'allongera avec elle, jusqu\'à 100 questions en 120 minutes.' : ''}</span></p>
+    <p class="u-note">${U.icon('bulb')}<span>Questions originales, écrites pour Uptime à partir du programme officiel. Ce ne sont pas des questions du véritable examen.${later.length ? ` Banque en cours d'écriture : ${U.plural(later.length, 'domaine n\'a', 'domaines n\'ont')} pas encore de questions, l'examen ne couvre pas tout le programme.` : ''}${plan.n < max ? ` La banque grandit : l'examen s'allongera avec elle, jusqu'à ${max} questions en ${t.minutes} minutes.` : ''}</span></p>
     <section class="u-sec" aria-labelledby="et-h"><div class="u-sech"><h2 id="et-h">Entraînement par domaine</h2><span class="mut">séries de ${EX.SERIES}, sans chronomètre</span></div>
       <ol class="u-labs u-xcourses u-ex-doms">${t.domains.map(trow).join('')}</ol></section>
     <section class="u-sec" aria-labelledby="eh-h"><div class="u-sech"><h2 id="eh-h">Tes examens</h2>${rec.hist.length ? `<span class="mut">${rec.hist.length > 1 ? `les ${rec.hist.length} derniers` : 'le dernier'}</span>` : ''}</div>
@@ -174,7 +177,7 @@ function report(main, t) {
     ${crumb(t, `<a href="#exam-${t.id}">Examen blanc</a>`, '<span>Bilan</span>')}
     <header class="u-card u-ex-score">${U.ring(f, 132, 10, '', `<b class="u-num">${U.pct(f)}</b>`)}
       <div><h1 class="u-h1">Ton bilan</h1><p class="u-lead"><b>${h.ok} bonnes réponses sur ${h.n}</b>, ${h.x ? 'au bout du temps prévu' : `en ${spent(h.sec)}`}.</p>
-        <p class="u-ex-rep"><b>${over ? 'Au-dessus' : 'En dessous'} du repère Uptime (${U.pct(EX.MARK)}).</b> Ce repère est le nôtre : Cisco ne publie pas le score nécessaire pour réussir.</p>
+        <p class="u-ex-rep"><b>${over ? 'Au-dessus' : 'En dessous'} du repère Uptime (${U.pct(EX.MARK)}).</b> Ce repère est le nôtre : ${esc(t.vendor)} ne publie pas le score nécessaire pour réussir.</p>
         ${first ? `<p class="u-ex-rep">À travailler d'abord : <a href="#exam-${t.id}-${first.id}">${esc(first.name)}</a>, le domaine où tu perds le plus de points.</p>` : ''}</div></header>
     <section class="u-sec" aria-labelledby="eb-h"><div class="u-sech"><h2 id="eb-h">Par domaine</h2></div><ol class="u-card u-xdoms">${t.domains.map(row).join('')}</ol></section>
     <section class="u-sec" aria-labelledby="ee-h"><div class="u-sech"><h2 id="ee-h">${bad.length ? U.plural(bad.length, 'question à revoir', 'questions à revoir') : 'Aucune erreur'}</h2>${bad.length ? '<span class="mut">ouvre une question pour voir la correction</span>' : ''}</div>
