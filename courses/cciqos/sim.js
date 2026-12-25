@@ -284,7 +284,7 @@ function cmapMatch(d, name, h, depth = 0) {
   return cm.any ? r.some(Boolean) : r.every(Boolean);
 }
 function polClasses(pm) { const l = pm.cls.slice(); if (!l.find(c => c.name === 'class-default')) l.push(mkPolClass('class-default')); return l; }
-function mkPolClass(name) { return { name, prio: null, bw: null, bwr: null, fq: false, wred: null, ql: null, qb: null, police: null, set: null, setK: 'dscp', setT: null, setCos: null, setQg: null, setImp: null, setTop: null, shape: null, child: null }; }
+function mkPolClass(name) { return { name, prio: null, bw: null, bwr: null, fq: false, fqp: false, wred: null, ql: null, qb: null, police: null, set: null, setK: 'dscp', setT: null, setCos: null, setQg: null, setImp: null, setTop: null, shape: null, child: null }; }
 const isQueuing = c => !!(c.prio || c.bw || c.bwr || c.fq || c.wred || c.ql || c.qb || c.shape || c.child);
 function polHasQueuing(d, name) { const pm = d.pmaps[name]; return !!pm && polClasses(pm).some(isQueuing); }
 // première classe qui reconnaît le paquet, dans l'ordre de la policy-map
@@ -493,8 +493,8 @@ function runPol(d, pname, C, items, depth, stage) {
     if (c.D > 0 && c.a >= c.D * 0.999 && !c.cl.shape) cap = Math.max(c.a, c.D / 0.7);
     if (!c.items.length) cap = Math.max(cap, 1);
     // après un tunnel, tous les paquets ont les mêmes adresses et le même protocole : fair-queue n'y voit qu'un seul flux,
-    // sauf si « qos pre-classify » a gardé une copie de l'en-tête intérieur
-    const one = c.cl.fq && stage === 'phy' && c.items.some(it => it.enc && !it.pre);
+    // sauf si « qos pre-classify » (tunnel) en a gardé une copie et si « fair-queue pre-classify » (classe) la lit (IOS XE 16.4 et suivants)
+    const one = c.cl.fq && stage === 'phy' && c.items.some(it => it.enc && !(it.pre && c.cl.fqp));
     c.q = classQueue(c.items, cap, one ? Object.assign({}, c.cl, { fq: false }) : c.cl, C);
   }
   return node;

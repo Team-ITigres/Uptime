@@ -206,7 +206,7 @@ function fmtPolClass(cl, ind) {
   if (cl.bw) o.push(cl.bw.kbps ? `${ind}bandwidth ${cl.bw.kbps} (kbps)` : `${ind}bandwidth ${cl.bw.pct} (%)`);
   if (cl.bwr) o.push(cl.bwr.pct != null ? `${ind}bandwidth remaining ${cl.bwr.pct} (%)` : `${ind}bandwidth remaining ratio ${cl.bwr.ratio}`);
   if (cl.shape) o.push(`${ind}Average Rate Traffic Shaping`, cl.shape.pct != null ? `${ind}cir ${cl.shape.pct}%` : `${ind}cir ${cl.shape.avg} (bps)` + (cl.shape.bc ? ` bc ${cl.shape.bc} (bits)` : '') + (cl.shape.be != null ? ` be ${cl.shape.be} (bits)` : ''));
-  if (cl.fq) o.push(`${ind}fair-queue`);
+  if (cl.fq) o.push(`${ind}fair-queue${cl.fqp ? ' pre-classify' : ''}`);
   if (cl.wred) {
     o.push(`${ind}packet-based wred, exponential weight 9`);
     const ks = Object.keys(cl.wt || {}).map(Number).sort((a, b) => a - b);
@@ -402,7 +402,7 @@ function classCfg(c) {
   if (c.bw) x.push(c.bw.kbps ? `bandwidth ${c.bw.kbps}` : `bandwidth percent ${c.bw.pct}`);
   if (c.bwr) x.push(c.bwr.pct != null ? `bandwidth remaining percent ${c.bwr.pct}` : `bandwidth remaining ratio ${c.bwr.ratio}`);
   if (c.shape) x.push(`shape average ${c.shape.pct != null ? 'percent ' + c.shape.pct : c.shape.avg}${c.shape.bc ? ' ' + c.shape.bc : ''}${c.shape.be != null ? ' ' + c.shape.be : ''}`);
-  if (c.fq) x.push('fair-queue');
+  if (c.fq) x.push(c.fqp ? 'fair-queue pre-classify' : 'fair-queue');
   if (c.wred) { x.push(c.wred === 'dscp' ? 'random-detect dscp-based' : 'random-detect'); Object.keys(c.wt || {}).map(Number).sort((a, b) => a - b).forEach(k => x.push(`random-detect ${c.wred === 'dscp' ? 'dscp ' + dscpName(k) : 'precedence ' + k} ${c.wt[k].join(' ')}`)); if (c.ecn) x.push('random-detect ecn'); }
   if (c.ql) x.push(`queue-limit ${c.ql} packets`); if (c.qb) x.push(`queue-buffers ratio ${c.qb}`); x.push(...setCfg(c));
   if (c.police) { const q = c.police; x.push(`police cir ${q.pct != null ? 'percent ' + q.pct : q.cir}${q.bc ? ' bc ' + q.bc : ''}${q.ppct != null ? ' pir percent ' + q.ppct : q.pir ? ' pir ' + q.pir : ''}${q.be ? ' be ' + q.be : ''}`, ` conform-action ${actTxt(q.conform)} `, ` exceed-action ${actTxt(q.exceed)} `, ...(q.violate ? [` violate-action ${actTxt(q.violate)} `] : [])); }
@@ -836,7 +836,7 @@ const CMD = {
   pmapc: [
     C_('priority', (S, a, n) => cfgPriority(S, a, n), { rest: 1, ph: '<8-10000000>', sub: [['percent', '% of total bandwidth'], ['level', 'Multi-Level Priority Queue']] }),
     C_('bandwidth', (S, a, n) => cfgBandwidth(S, a, n), { rest: 1, ph: '<8-10000000>', sub: [['percent', '% of total Bandwidth'], ['remaining', 'percent/ratio of the remaining bandwidth']] }),
-    C_('fair-queue', (S, a, n) => { const c = PC(S); if (!c) return ''; if (!n && c.prio) return '% fair-queue is not supported in a priority class'; c.fq = !n; return ''; }, { only: RTR }),
+    C_('fair-queue', (S, a, n) => { const c = PC(S); if (!c) return ''; if (!n && c.prio) return '% fair-queue is not supported in a priority class'; if (a[0] && !pfx(a[0], 'pre-classify', 1)) return { caret: 0 }; if (a[1]) return { caret: 1 }; c.fq = !n; c.fqp = !n && !!a[0]; return ''; }, { rest: 1, sub: [['pre-classify', 'Use the pre-classified inner header to hash flows'], ['<cr>', '']], only: RTR }),
     C_('random-detect', (S, a, n) => cfgWred(S, a, n), { rest: 1, sub: [['dscp', 'parameters for each dscp value'], ['dscp-based', 'Enable dscp-based WRED as drop policy'], ['ecn', 'explicit congestion notification'], ['precedence', 'parameters for each precedence value'], ['precedence-based', 'Enable precedence-based WRED as drop policy']], only: RTR }),
     C_('queue-limit', (S, a, n) => { const c = PC(S); if (!c) return ''; if (n) { c.ql = null; return ''; } const v = num(a[0], 1, 32768); if (v == null) return a[0] ? { caret: 0 } : INC; if (a[1] && !pfx(a[1], 'packets', 1)) return { caret: 1 }; c.ql = v; return ''; }, { rest: 1, ph: '<1-32768>', only: RTR }),
     C_('queue-buffers ratio', (S, a, n) => { const c = PC(S); if (n) { c.qb = null; return ''; } const v = num(a[0], 0, 100); if (v == null) return a[0] ? { caret: 0 } : INC; c.qb = v; return ''; }, { rest: 1, ph: '<0-100>', only: C93 }),
@@ -910,6 +910,7 @@ function ctxWords(d, key, a) {
   }
   if (key === 'bandwidth') return at('remaining') ? (l.length === 1 ? [['percent', '% of the remaining bandwidth'], ['ratio', 'ratio for sharing excess bandwidth']] : l.length === 2 ? [[last.startsWith('p') ? '<1-100>' : '<1-1000>']] : CR) : at('percent') && l.length === 1 ? [['<1-100>', 'Percentage']] : CR;
   if (key === 'priority') return (last === 'percent' ? [['<1-100>', 'Percentage']] : last === 'level' ? [['<1-2>', 'Multi-Level Priority Queue level']] : CR);
+  if (key === 'fair-queue') return CR;
   if (key === 'random-detect') return l[0] === 'dscp' ? [DS, [['<1-32768>', 'minimum threshold (packets)']], [['<1-32768>', 'maximum threshold (packets)']], [['<1-65535>', 'mark probability denominator'], ...CR]][l.length - 1] || CR : l[0] === 'precedence' && l.length === 1 ? [['<0-7>', 'IP precedence']] : CR;
   if (key === 'set') return at('dscp') || last === 'dscp' ? (dscpParse(last) == null ? DS : CR) : l[0] === 'ip' && l.length === 1 ? [['dscp'], ['precedence']] : at('cos') && l.length === 1 ? [['<0-7>']] : at('precedence') && l.length === 1 ? [['<0-7>']] : at('qos-group') && l.length === 1 ? [['<0-99>']] : CR;
   if (key === 'shape') return [[['<8000-10000000000>', 'Target Bit Rate (bits per second)'], ['percent', '% of interface bandwidth for Committed information rate']], [['<256-800000000>', 'bits per interval, sustained (Bc)'], ...CR], [['<0-800000000>', 'bits per interval, excess (Be)'], ...CR]][l.length - 1] || CR;
