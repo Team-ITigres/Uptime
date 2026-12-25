@@ -223,7 +223,7 @@ function tryOpen(L, ribs, C, A, vrf, X, n) {
   if (!bk.ok) return T(bk.why === 'A' ? `une liste d'accès de ${bk.r} bloque la réponse de TCP 179` : bk.why === 'T' ? `côté ${B.name}, le TTL de ${ttlB} expire en route` : `${B.name} n'a pas de route retour vers ${src}`, 'to');
   const bRt = lpm(ribs[B.name][tk(f, vB)], src); if (extB && (!bRt || bRt.code !== 'C') && !(nB.mh > 1) && !nB.ttl && !nB.dcc) return T(`côté ${B.name} : voisin externe non directement connecté, sans ebgp-multihop`, 'rst');
   if (n.ttl && 256 - Math.max(1, bk.hops.length) - (255 - ttlB) < 255 - n.ttl) return T('ttl-security : les paquets du voisin arrivent avec un TTL trop bas', 'to');
-  if ((n.pwd || '') !== (nB.pwd || '')) return T('mot de passe MD5 différent', 'to', { log: `%TCP-6-BADAUTH: ${n.pwd && nB.pwd ? 'Invalid' : 'No'} MD5 digest from ${X}(179) to ${src}(${11000 + Number(bin(src) & 0x3FFFn)}) tableid - 0`, md5: true });
+  if ((n.pwd || '') !== (nB.pwd || '')) return T('mot de passe MD5 différent', 'to', { log: n.pwd ? `%TCP-6-BADAUTH: ${nB.pwd ? 'Invalid' : 'No'} MD5 digest from ${X}(179) to ${src}(${11000 + Number(bin(src) & 0x3FFFn)}) tableid - 0` : null, md5: true });
   if (dyn) { const d = C.dyn[B.name] ||= {}, cur = Object.keys(d); if (!d[src]) { if (cur.length >= B.bgp.limit) return T(`${B.name} a atteint sa limite de voisins dynamiques (${B.bgp.limit})`, 'rst', { full: B.name }); } }
   return { ok: true, src, B, vB, nB, dyn, hops: w.hops.length };
 }
