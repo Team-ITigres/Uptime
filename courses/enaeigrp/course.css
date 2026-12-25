@@ -1,0 +1,169 @@
+/* Uptime — cours EIGRP pour ENARSI : mini-jeux, mini-terminal guidé et étiquettes de topologie.
+   Préfixe unique .ne- ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.ne-g, .ne-mx, .ne-fig {
+  --ne-ink: #17212b; --ne-mute: #4d5f6e; --ne-line: #c8d2db; --ne-line2: #92a5b4;
+  --ne-card: #ffffff; --ne-soft: #eff3f6;
+  --ne-acc: #1c5a92; --ne-acc-ink: #ffffff; --ne-acc-soft: #dfeaf5;
+  --ne-ok: #11643f; --ne-ok-bg: #dcf2e5; --ne-ko: #9a2b38; --ne-ko-bg: #f9e2e5;
+  --ne-warn: #875000; --ne-warn-bg: #fbecce; --ne-focus: #6d45b8;
+  --ne-out: #14202a; --ne-out-ink: #d7e3ec; --ne-out-hov: #243644;
+  --ne-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.ne-g, .ne-mx, .ne-fig) {
+  --ne-ink: #e2ebf2; --ne-mute: #a7b8c6; --ne-line: #344655; --ne-line2: #587085;
+  --ne-card: #16212b; --ne-soft: #1d2a35;
+  --ne-acc: #83bdf0; --ne-acc-ink: #08213a; --ne-acc-soft: #17334d;
+  --ne-ok: #7ddba7; --ne-ok-bg: #133526; --ne-ko: #f2a0aa; --ne-ko-bg: #3c1a20;
+  --ne-warn: #f3c66d; --ne-warn-bg: #3a2b0f; --ne-focus: #b896f2;
+  --ne-out: #0c141b; --ne-out-ink: #d2dfe9; --ne-out-hov: #1d2c39;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.ne-g, .ne-mx, .ne-fig) {
+    --ne-ink: #e2ebf2; --ne-mute: #a7b8c6; --ne-line: #344655; --ne-line2: #587085;
+    --ne-card: #16212b; --ne-soft: #1d2a35;
+    --ne-acc: #83bdf0; --ne-acc-ink: #08213a; --ne-acc-soft: #17334d;
+    --ne-ok: #7ddba7; --ne-ok-bg: #133526; --ne-ko: #f2a0aa; --ne-ko-bg: #3c1a20;
+    --ne-warn: #f3c66d; --ne-warn-bg: #3a2b0f; --ne-focus: #b896f2;
+    --ne-out: #0c141b; --ne-out-ink: #d2dfe9; --ne-out-hov: #1d2c39;
+  }
+}
+
+/* ------------------------------------------------------------ topologie : familles actives sur un lien */
+.tsvg .ne-pr { fill: var(--mute); font-weight: 600; }
+.tsvg .ne-pr.ne-all { fill: var(--signal-2); }
+
+/* ------------------------------------------------------------ socle des jeux */
+.ne-g { color: var(--ne-ink); container-type: inline-size; display: grid; gap: 14px; font-size: 15.5px; line-height: 1.5; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.ne-g p { margin: 0; }
+.ne-g code { font-family: var(--ne-mono); font-size: .9em; }
+.ne-g .btn { justify-self: start; }
+.ne-g [data-lock] .ne-ok, [data-lock] .ne-g .ne-ok { display: none; } /* manche jouée : la suite est en bas à droite */
+.ne-g :is(button, input):focus-visible, .ne-n:focus-visible { outline: 3px solid var(--ne-focus); outline-offset: 2px; }
+.ne-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ne-form { font: 500 15px/1.5 var(--ne-mono); color: var(--ne-mute); padding: 10px 14px; border-radius: 10px; background: var(--ne-soft); font-variant-numeric: tabular-nums; }
+.ne-form b { color: var(--ne-acc); }
+.ne-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ne-opts .opt { margin: 0; }
+.ne-tw { overflow-x: auto; }
+.ne-g .ne-t { width: 100%; margin: 0; border-collapse: collapse; font-size: 14.5px; }
+.ne-g .ne-t :is(th, td) { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--ne-line); }
+.ne-g .ne-t code { white-space: nowrap; }
+.ne-g .ne-t tbody th { font-weight: 500; color: var(--ne-mute); }
+.ne-g .ne-dead :is(th, td) { color: var(--ne-ko); text-decoration: line-through; }
+.ne-rng { display: grid; grid-template-columns: auto 76px minmax(0, 1fr); gap: 12px; align-items: center; font-weight: 500; }
+.ne-rng input { width: 100%; min-width: 0; accent-color: var(--ne-acc); min-height: 32px; }
+.ne-v { font: 700 17px var(--ne-mono); color: var(--ne-acc); }
+
+/* ------------------------------------------------------------ mini-terminal guidé */
+.game.ne-term { grid-template-columns: minmax(0, 1fr); }
+.ne-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: nes; }
+.ne-steps li { counter-increment: nes; position: relative; padding: 9px 14px 9px 46px; border-radius: 10px; border: 1px solid var(--ne-line); background: var(--ne-card); color: var(--ne-mute); }
+.ne-steps li::before { content: counter(nes); position: absolute; left: 12px; top: 9px; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; font: 600 12.5px var(--ne-mono); background: var(--ne-soft); color: var(--ne-mute); }
+.ne-steps li.now { color: var(--ne-ink); border-color: var(--ne-acc); }
+.ne-steps li.now::before { background: var(--ne-acc); color: var(--ne-acc-ink); }
+.ne-steps li.y { background: var(--ne-ok-bg); border-color: transparent; color: var(--ne-ok); }
+.ne-steps li.y::before { content: '✓'; background: var(--ne-ok); color: var(--ne-card); }
+.ne-mount { height: 400px; min-width: 0; display: grid; border-radius: 12px; overflow: hidden; }
+.ne-mount > * { min-width: 0; min-height: 0; height: 100%; }
+
+.ne-mount input:focus-visible { outline: 0; }
+
+/* ------------------------------------------------------------ lecture d'une sortie, ligne par ligne */
+.ne-out { background: var(--ne-out); color: var(--ne-out-ink); border-radius: 12px; padding: 12px 8px; overflow-x: auto; font: 500 13px/1.5 var(--ne-mono); }
+.ne-out > * { display: block; min-width: max-content; }
+.ne-cmd { padding: 0 8px 8px; opacity: .75; white-space: pre; }
+.ne-out button { width: 100%; padding: 2px 8px; min-height: 24px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; white-space: pre; cursor: pointer; }
+.ne-out button:hover:not(:disabled) { background: var(--ne-out-hov); }
+.ne-out button.right { background: #1d5a3c; color: #e3ffef; }
+.ne-out button.wrong { background: #6d2631; color: #ffe9ec; }
+.ne-out button:disabled { cursor: default; }
+@container (min-width: 700px) { /* écran large : une ligne trop longue passe à la ligne, avec retrait */
+  .ne-out > * { min-width: 0; }
+  .ne-out button { white-space: pre-wrap; padding-left: 32px; text-indent: -24px; }
+}
+
+/* ------------------------------------------------------------ étages du named mode */
+.ne-hand, .ne-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ne-chip { min-height: 38px; padding: 6px 12px; border-radius: 9px; border: 1px solid var(--ne-line2); background: var(--ne-card); color: var(--ne-ink); font: 500 14px/1.3 inherit; font-family: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.ne-chip:hover { border-color: var(--ne-acc); }
+.ne-chip.on { background: var(--ne-acc); border-color: var(--ne-acc); color: var(--ne-acc-ink); }
+.ne-floors { display: grid; gap: 8px; }
+.ne-floor { display: grid; grid-template-columns: minmax(200px, auto) minmax(0, 1fr); gap: 0 14px; align-items: center; padding: 11px 14px; border-radius: 12px; border: 1px dashed var(--ne-line2); background: var(--ne-soft); color: var(--ne-ink); font: inherit; text-align: left; cursor: pointer; }
+.ne-floor:hover { border-color: var(--ne-acc); border-style: solid; }
+.ne-floor small { grid-column: 1; font: 500 12px var(--ne-mono); color: var(--ne-mute); }
+.ne-floor span { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; gap: 6px; }
+.ne-floor span code { padding: 3px 8px; border-radius: 7px; background: var(--ne-ok-bg); color: var(--ne-ok); font-size: 12.5px; }
+.ne-floor.f1 { margin-left: 20px; } .ne-floor.f2, .ne-floor.f3 { margin-left: 40px; }
+
+/* ------------------------------------------------------------ frise des clés */
+.ne-keys { display: grid; gap: 14px; }
+.ne-keys > div { display: grid; gap: 6px; }
+.ne-kb { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 14px; }
+.ne-kb > i { position: relative; display: block; height: 22px; border-radius: 6px; background: var(--ne-soft); }
+.ne-kb > i > i { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--ne-acc); opacity: .75; }
+.ne-kb em { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--ne-warn); }
+
+/* ------------------------------------------------------------ boutons segmentés, objectifs, rôles */
+.ne-wl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; align-items: center; }
+.ne-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--ne-line2); border-radius: 9px; overflow: hidden; }
+.ne-seg button { min-height: 40px; padding: 6px 8px; border: 0; border-left: 1px solid var(--ne-line2); background: var(--ne-card); color: var(--ne-ink); font: 500 13.5px/1.25 inherit; font-family: inherit; cursor: pointer; }
+.ne-seg button:first-child { border-left: 0; }
+.ne-seg button:hover:not(:disabled):not(.on) { background: var(--ne-soft); }
+.ne-seg button.on { background: var(--ne-ko-bg); color: var(--ne-ko); }
+.ne-seg button.on:not(:disabled) { background: var(--ne-acc); color: var(--ne-acc-ink); }
+.ne-seg button.right:disabled { background: var(--ne-ok-bg); color: var(--ne-ok); font-weight: 600; }
+.ne-goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ne-goals li { padding: 9px 14px; border-radius: 10px; border: 1px dashed var(--ne-line2); color: var(--ne-mute); }
+.ne-goals li.y { border: 1px solid transparent; background: var(--ne-ok-bg); color: var(--ne-ok); }
+.ne-feas { display: grid; gap: 8px; }
+.ne-fr { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(0, 2fr); gap: 8px 16px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--ne-line); background: var(--ne-card); }
+.ne-fr > div:first-child { display: grid; gap: 2px; }
+.ne-fr code { color: var(--ne-mute); }
+
+/* ------------------------------------------------------------ questions « style examen » */
+.ne-exam { display: block; font: 500 15px/1.4 var(--font, sans-serif); letter-spacing: 0; opacity: .75; margin-bottom: 6px; }
+.ne-q { display: block; font-size: 22px; line-height: 1.45; font-weight: 600; letter-spacing: 0; }
+.ne-q .cfgx { font-weight: 400; letter-spacing: 0; margin: 12px 0; }
+.ne-q code { font-size: .88em; font-weight: 500; }
+
+/* ------------------------------------------------------------ tableaux et schémas du récit */
+.ne-mx { overflow-x: auto; margin: 18px 0; color: var(--ne-ink); }
+.ne-mx table { width: 100%; min-width: 520px; margin: 0; border-collapse: collapse; font-size: 14.5px; }
+.ne-mx :is(th, td) { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ne-line); }
+.ne-mx thead th { color: var(--ne-mute); font-weight: 600; border-bottom: 2px solid var(--ne-line2); }
+.ne-mx tbody th { font-weight: 600; }
+.ne-fig { margin: 18px 0; color: var(--ne-ink); }
+.ne-g .ne-fig { margin: 0; }
+.ne-g .ne-fig svg { max-width: 720px; margin: 0 auto; }
+.ne-fig svg { display: block; width: 100%; height: auto; }
+.ne-fig .bx, .ne-n rect, .ne-node rect { fill: var(--ne-card); stroke: var(--ne-line2); stroke-width: 1.5; }
+.ne-fig .bk { fill: var(--ne-acc-soft); stroke: var(--ne-acc); stroke-width: 1.5; }
+.ne-fig .no { fill: var(--ne-ko-bg); stroke: var(--ne-ko); stroke-width: 1.5; }
+.ne-fig .ln { stroke: var(--ne-line2); stroke-width: 2.5; fill: none; }
+.ne-fig .hi { stroke: var(--ne-acc); stroke-width: 3.5; }
+.ne-fig .wa { stroke: var(--ne-warn); stroke-dasharray: 7 5; }
+.ne-fig text { fill: var(--ne-ink); font: 600 14px var(--font, sans-serif); text-anchor: middle; }
+.ne-fig text.sm { font-weight: 500; font-size: 12.5px; fill: var(--ne-mute); }
+.ne-fig text.mo { font: 500 12.5px var(--ne-mono); fill: var(--ne-mute); }
+.ne-n { cursor: pointer; }
+.ne-n:hover rect { stroke: var(--ne-acc); }
+.ne-n.on rect { fill: var(--ne-acc-soft); stroke: var(--ne-acc); stroke-width: 3; }
+.ne-n.right rect { fill: var(--ne-ok-bg); stroke: var(--ne-ok); stroke-width: 3; }
+.ne-n.off { opacity: .55; }
+.ne-node.ask rect { fill: var(--ne-warn-bg); stroke: var(--ne-warn); stroke-width: 2.5; }
+.ne-node.ok rect { fill: var(--ne-ok-bg); stroke: var(--ne-ok); }
+.ne-node.ko rect { fill: var(--ne-ko-bg); stroke: var(--ne-ko); stroke-width: 2.5; }
+
+@container (max-width: 600px) {
+  .ne-fr, .ne-kb, .ne-wl, .ne-floor { grid-template-columns: minmax(0, 1fr); }
+  .ne-floor span { grid-column: 1; grid-row: auto; margin-top: 6px; }
+  .ne-floor.f1 { margin-left: 8px; } .ne-floor.f2, .ne-floor.f3 { margin-left: 16px; }
+  .ne-seg { grid-auto-flow: row; }
+  .ne-wl .ne-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ne-seg button { border-left: 0; border-top: 1px solid var(--ne-line2); }
+  .ne-seg button:first-child { border-top: 0; }
+}
+@media (max-width: 560px) {
+  .ne-opts { grid-template-columns: minmax(0, 1fr); }
+  .ne-mount { height: 340px; }
+}
