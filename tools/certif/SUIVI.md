@@ -5,8 +5,8 @@ Ce fichier suffit pour reprendre le travail sans aucun historique de conversatio
 > **État au 25/12/2026 : ENCOR terminé, parcours BTS SIO SISR terminé.** BTS : 39 cours publiés, relus (débutant et
 > référentiel) et harmonisés (`tools/bts/UNIVERS.md`) ; section `#bts` ; modules E5, E6, E7 (6 sujets, 15 cas courts) et
 > « Monter son labo chez soi » publiés. Détail et limites : section « Chantier BTS » et « Points incertains » en fin de fichier.
-> **Chantier en cours : deuxième partie du CCNP, ENARSI 300-410** (README de l'équipe), section « Chantier ENARSI » en fin de
-> fichier. Ensuite : CCIE **Enterprise Infrastructure** (choix de Matteo), puis CISSP, puis OSCP. Écrire `FINI` au bout de chaque
+> **ENARSI 300-410 terminé le 25/12** (13 cours, examen blanc de 200 questions ; section « Chantier ENARSI »). **Chantier en cours :
+> CCIE Enterprise Infrastructure** (choix de Matteo ; plan `tools/certif/CCIE.md`, section « Chantier CCIE » en fin de fichier), puis CISSP, puis OSCP. Écrire `FINI` au bout de chaque
 > ligne du README terminée. Matteo, 24/12 : « fais-toi confiance, travaille, je verrai à la fin » : trancher seul les choix
 > réversibles, les noter, continuer. **Un seul orchestrateur lance `accept.sh` à la fois** (deux en parallèle écrasent `catalog.js`).
 > **Déploiement** : le 25/12 à 0 h, le site `uptime.nono013.ovh` ne répond pas et les déploiements GitHub restent « queued » depuis le
@@ -350,7 +350,7 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
 `BANQUE.md`, `RELECTURE.md`, `REVUE-COURS.md`, `EXAMEN.md`). Étapes :
 - [x] Plan `tools/certif/ENARSI.md` et catalogue publiés (`981db68`) : programme officiel v1.1 (édition 2025, 90 minutes ; Layer 3 35 %,
       VPN 20 %, Infrastructure Security 20 %, Infrastructure Services 25 %), 13 cours `ena*`.
-- [ ] Cours, procédure : `bash tools/certif/accept.sh <id> "<id> : cours de certification ENARSI (<points>)"`. Brief : celui des agents lancés
+- [x] Cours, procédure : `bash tools/certif/accept.sh <id> "<id> : cours de certification ENARSI (<points>)"`. Brief : celui des agents lancés
       (lire `tools/certif/ENARSI.md` en entier, `tools/CREATION.md`, `tools/PEDAGO.md` ; écrire seulement dans `courses/<id>/`).
       Lancés le 25/12 à 0 h 15 UTC (7 agents) : `enaeigrp`, `enaospf`, `enabgp`, `enavrf`, `enampls`, `enadmvpn`, `enactrl`.
       À lancer ensuite, au fil des retours (rester à 7 agents) : `enafiltre`, `enadhcp`, `enamgmt`, `enaperf` ; `enaredist` après
@@ -437,15 +437,22 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       25/12 : banque `serv` relue et commitée (50 relues, 10 corrigées, 0 supprimée). `serv-047` avait une bonne réponse fausse (75 %) :
       réécrite, 30 sur 50 soit 60 %, point clos. Aussi : `serv-019`, `023`, `029`, `037`, explications de `015`, `018`, `044`, `049`.
       Doute mineur : `serv-044` (retirer aussi l'enregistrement du monitor sur Catalyst 3850). Reste : relecture de `q-route.js`.
+      25/12, 4 h 40 UTC : banque `route` relue (70 relues, 9 corrigées, 0 supprimée ; `route-035` avait une bonne réponse fausse : DUAL
+      passe en Active si le voisin de plus petite métrique restante n'est pas faisable, RFC 7868 ; `route-060` rendue indépendante de la
+      version pour `remove-private-as`). **Examen ENARSI ouvert** (`enarsi: ALL` dans `BANKS`) ; `#exam-enarsi` (75 questions, 90 min) et
+      `#exam-encor` rejoués dans Chromium, aucune erreur. **ENARSI clos : `FINI` écrit au README** (13 cours publiés et relus, 200
+      questions relues). Reste, lancé à 4 h 40 (un agent, au retour `accept.sh` sur les deux cours) : `enaeigrp` résume « Active = pas de
+      feasible successor » (incomplet) ; `enabgp` présente l'ancien comportement de `remove-private-as` sur un chemin mixte.
+      Non fait pour ENARSI : aucun cours confronté à un équipement réel ; écrans modifiés par les relecteurs non regardés un par un.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
-- [ ] Banque ENARSI (cibles : route 70, vpn 40, sec 40, serv 50 ; brief `tools/certif/BANQUE.md`) : un agent par domaine, lancé quand les
+- [x] Banque ENARSI (cibles : route 70, vpn 40, sec 40, serv 50 ; brief `tools/certif/BANQUE.md`) : un agent par domaine, lancé quand les
       cours du domaine sont publiés. `vpn` : 40 questions publiées le 25/12 (à relire en priorité : `vpn-013` Domain ID par défaut, `vpn-025` debug NHRP, `vpn-027` `if-state nhrp`). `q-serv.js` a 6 questions d'amorce (`serv-004`, objet suivi d'une sonde
       IP SLA non planifiée : deux docs Cisco se contredisent, à trancher à la relecture). À lancer : `route` (après `enaredist`, `enabgp`,
       `enapolicy`), `sec` : 40 questions publiées le 25/12 (à relire en priorité : `sec-005` nom absent de la base locale, `sec-024` uRPF loose et route par défaut) ; `serv` (après `enadhcp`, `enamgmt`, `enaperf`). Au retour : `node tools/certif/check-exam.js
       certif/enarsi/q-<xdom>.js` → `EXAMEN OK`, commiter `certif/enarsi/`. Quand les quatre sont là et relus : `enarsi: ALL` dans `BANKS`.
-- [ ] Relecture croisée des cours (`tools/certif/REVUE-COURS.md`) et de la banque (`tools/certif/RELECTURE.md`).
+- [x] Relecture croisée des cours (`tools/certif/REVUE-COURS.md`) et de la banque (`tools/certif/RELECTURE.md`).
 - Incertain (plan) : nombre de questions et seuil de réussite non trouvés chez Cisco ; date d'effet de l'édition 2025 ; labs en IOS XE 17.12.
 
 ### Points incertains par cours ENARSI publié

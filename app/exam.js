@@ -10,7 +10,7 @@
 const U = G.Uptime, M = U.model;
 // Certifications qui ont une banque : domaines dont le fichier existe, ou ALL quand la banque est complète.
 // Un domaine absent de la liste s'affiche « à venir » ; un fichier annoncé mais illisible bloque l'examen (réseau en panne).
-const ALL = null, BANKS = { encor: ALL }; // enarsi : à déclarer quand sa banque est complète (jusque-là « Examen blanc : bientôt »)
+const ALL = null, BANKS = { encor: ALL, enarsi: ALL };
 const PACE = 100 / 120; // questions par minute : 100 questions pour 120 minutes, 75 pour 90
 const HIST = 10, SERIES = 10;
 const EX = U.exam = { SERIES, MARK: .8 }; // MARK : repère maison (l'éditeur ne publie pas de seuil de réussite)
