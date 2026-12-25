@@ -1,0 +1,159 @@
+/* Uptime — cours ENARSI OSPF : mini-jeux, mini-terminal guidé, lecture de sorties et compléments de topologie.
+   Préfixe unique .os- ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.os-g, .os-mx, .os-fig {
+  --os-ink: #15232e; --os-mute: #4c6070; --os-line: #c5d2dc; --os-line2: #93a8b8;
+  --os-card: #ffffff; --os-soft: #eef3f6;
+  --os-acc: #3b4bb8; --os-acc-ink: #ffffff; --os-acc-soft: #e2e6fa;
+  --os-ok: #11643f; --os-ok-bg: #dcf2e5; --os-ko: #9a2b38; --os-ko-bg: #f9e2e5;
+  --os-warn: #875000; --os-warn-bg: #fbecce; --os-focus: #a8480c;
+  --os-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.os-g, .os-mx, .os-fig) {
+  --os-ink: #e2ecf3; --os-mute: #a8bac7; --os-line: #344957; --os-line2: #587082;
+  --os-card: #16222b; --os-soft: #1d2b35;
+  --os-acc: #a5b1ff; --os-acc-ink: #12173d; --os-acc-soft: #252d5c;
+  --os-ok: #7ddba7; --os-ok-bg: #133526; --os-ko: #f2a0aa; --os-ko-bg: #3c1a20;
+  --os-warn: #f3c66d; --os-warn-bg: #3a2b0f; --os-focus: #f3b06a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.os-g, .os-mx, .os-fig) {
+    --os-ink: #e2ecf3; --os-mute: #a8bac7; --os-line: #344957; --os-line2: #587082;
+    --os-card: #16222b; --os-soft: #1d2b35;
+    --os-acc: #a5b1ff; --os-acc-ink: #12173d; --os-acc-soft: #252d5c;
+    --os-ok: #7ddba7; --os-ok-bg: #133526; --os-ko: #f2a0aa; --os-ko-bg: #3c1a20;
+    --os-warn: #f3c66d; --os-warn-bg: #3a2b0f; --os-focus: #f3b06a;
+  }
+}
+
+/* ------------------------------------------------------------ topologie : protocoles actifs sur un lien */
+.tsvg .os-pr { fill: var(--mute); font-weight: 600; }
+.tsvg .os-pr.os-all { fill: var(--signal-2); }
+
+/* ------------------------------------------------------------ socle des jeux */
+.os-g { color: var(--os-ink); container-type: inline-size; display: grid; gap: 14px; font-size: 15.5px; line-height: 1.5; min-width: 0; }
+.os-g p { margin: 0; }
+.os-g code { font-family: var(--os-mono); font-size: .9em; }
+.os-g .btn { justify-self: start; }
+.os-g [data-lock] .os-ok, [data-lock] .os-g .os-ok { display: none; } /* manche jouée : la suite est en bas à droite */
+.os-g button:focus-visible { outline: 3px solid var(--os-focus); outline-offset: 2px; }
+.os-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.os-form { font: 500 15px var(--os-mono); color: var(--os-mute); padding: 10px 14px; border-radius: 10px; background: var(--os-soft); font-variant-numeric: tabular-nums; }
+.os-form b { color: var(--os-acc); }
+
+/* ------------------------------------------------------------ mini-terminal guidé */
+.game.os-term { grid-template-columns: minmax(0, 1fr); }
+.os-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: oss; }
+.os-steps li { counter-increment: oss; position: relative; padding: 9px 14px 9px 46px; border-radius: 10px; border: 1px solid var(--os-line); background: var(--os-card); color: var(--os-mute); }
+.os-steps li::before { content: counter(oss); position: absolute; left: 12px; top: 9px; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; font: 600 12.5px var(--os-mono); background: var(--os-soft); color: var(--os-mute); }
+.os-steps li.now { color: var(--os-ink); border-color: var(--os-acc); }
+.os-steps li.now::before { background: var(--os-acc); color: var(--os-acc-ink); }
+.os-steps li.y { background: var(--os-ok-bg); border-color: transparent; color: var(--os-ok); }
+.os-steps li.y::before { content: '✓'; background: var(--os-ok); color: var(--os-card); }
+.os-mount { height: 380px; min-width: 0; display: grid; border-radius: 12px; overflow: hidden; }
+.os-mount > * { min-width: 0; min-height: 0; height: 100%; }
+
+/* ------------------------------------------------------------ tableaux dans les jeux */
+.os-tw { overflow-x: auto; }
+.os-g .os-t { width: 100%; margin: 0; border-collapse: collapse; font-size: 14.5px; }
+.os-g .os-t th, .os-g .os-t td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--os-line); }
+.os-g .os-t tbody th { font-weight: 500; color: var(--os-mute); }
+.os-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.os-opts .opt { margin: 0; }
+
+/* ------------------------------------------------------------ questions « style examen » : énoncé long, corps plus petit */
+.os-exam { display: block; font: 500 15px/1.4 var(--font, sans-serif); letter-spacing: 0; opacity: .75; margin-bottom: 6px; }
+.os-q { display: block; font-size: 22px; line-height: 1.45; font-weight: 600; letter-spacing: 0; }
+.os-q .cfgx { font-weight: 400; letter-spacing: 0; margin: 12px 0; }
+.os-q code { font-size: .88em; font-weight: 500; }
+
+/* ------------------------------------------------------------ tableaux et schémas du récit */
+.os-mx { overflow-x: auto; margin: 18px 0; color: var(--os-ink); }
+.os-mx table { width: 100%; min-width: 520px; margin: 0; border-collapse: collapse; font-size: 14.5px; }
+.os-mx th, .os-mx td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--os-line); }
+.os-mx thead th { color: var(--os-mute); font-weight: 600; border-bottom: 2px solid var(--os-line2); }
+.os-mx tbody th { font-weight: 600; }
+.os-mx .y { color: var(--os-ok); font-weight: 600; }
+.os-mx .n { color: var(--os-mute); }
+.os-fig { margin: 18px 0; color: var(--os-ink); }
+.os-fig svg { display: block; width: 100%; height: auto; }
+.os-fig .bx { fill: var(--os-card); stroke: var(--os-line2); stroke-width: 1.5; }
+.os-fig .bk { fill: var(--os-acc-soft); stroke: var(--os-acc); stroke-width: 1.5; }
+.os-fig .ln { stroke: var(--os-line2); stroke-width: 2.5; fill: none; }
+.os-fig .hi { stroke: var(--os-acc); stroke-width: 3.5; }
+.os-fig .wa { stroke: var(--os-warn); stroke-dasharray: 7 5; }
+.os-fig text { fill: var(--os-ink); font: 600 14px var(--font, sans-serif); text-anchor: middle; }
+.os-fig text.sm { font-weight: 500; font-size: 12.5px; fill: var(--os-mute); }
+.os-fig text.mo { font: 500 12.5px var(--os-mono); fill: var(--os-mute); }
+
+
+/* ------------------------------------------------------------ topologie : virtual link et nuage E-Tree */
+.tsvg .os-vl { fill: none; stroke: var(--dim); stroke-width: 2.5; stroke-dasharray: 3 7; stroke-linecap: round; pointer-events: none; }
+.tsvg .os-vl.up { stroke: hsl(268 55% 60%); stroke-dasharray: 9 6; }
+.tsvg .os-cl path { fill: var(--bg2); stroke: var(--line2); stroke-width: 1.5; }
+.tsvg .os-cl text { fill: var(--mute); font: 600 12px var(--font); text-anchor: middle; }
+
+/* ------------------------------------------------------------ boutons d'option et segments */
+.os-row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.os-row > span { font-weight: 600; min-width: 128px; }
+.os-seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.os-seg button, .os-chip { min-height: 40px; padding: 7px 13px; border-radius: 9px; border: 1px solid var(--os-line2); background: var(--os-card); color: var(--os-ink); font: 500 14px/1.25 var(--os-mono); cursor: pointer; }
+.os-seg button:hover:not(:disabled), .os-chip:hover:not(:disabled) { border-color: var(--os-acc); }
+.os-seg button.on, .os-chip.on { background: var(--os-acc); border-color: var(--os-acc); color: var(--os-acc-ink); }
+.os-seg button:disabled, .os-chip:disabled { cursor: default; opacity: 1; }
+.os-seg button.right, .os-chip.right { box-shadow: 0 0 0 2px var(--os-ok); }
+.os-seg button.wrong, .os-chip.wrong { background: var(--os-ko-bg); border-color: var(--os-ko); color: var(--os-ko); }
+.os-box { display: grid; gap: 12px; padding: 16px; border-radius: 12px; border: 1px solid var(--os-line); background: var(--os-card); }
+.os-log { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--os-soft); color: var(--os-ink); font: 500 13.5px/1.55 var(--os-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.os-log.ok { background: var(--os-ok-bg); color: var(--os-ok); }
+.os-log.ko { background: var(--os-ko-bg); color: var(--os-ko); }
+
+/* ------------------------------------------------------------ lecture d'une sortie : la ligne qui trahit */
+.os-out { display: grid; overflow-x: auto; padding: 8px 0; border-radius: 12px; border: 1px solid var(--os-line); background: var(--os-card); }
+.os-out button { display: block; width: 100%; min-width: max-content; min-height: 27px; margin: 0; padding: 3px 16px; border: 0; background: none; color: var(--os-ink); font: 500 13.5px/1.5 var(--os-mono); text-align: left; white-space: pre; cursor: pointer; }
+.os-out button:hover:not(:disabled) { background: var(--os-acc-soft); }
+.os-out button:disabled { cursor: default; color: var(--os-mute); }
+.os-out button.right { background: var(--os-ok-bg); color: var(--os-ok); font-weight: 700; }
+.os-out button.wrong { background: var(--os-ko-bg); color: var(--os-ko); }
+.os-out .os-cmd { padding: 3px 16px 7px; color: var(--os-mute); font: 500 13.5px/1.5 var(--os-mono); white-space: pre; }
+
+/* ------------------------------------------------------------ nuage E-Tree : matrice de joignabilité */
+.os-g .os-tw table.os-mat { display: table; border-collapse: separate; border-spacing: 5px; margin: 0; width: auto; min-width: 0; font-size: 14px; }
+.os-g .os-tw .os-mat th { padding: 4px 8px; font-weight: 600; color: var(--os-mute); text-align: left; border: 0; }
+.os-g .os-tw .os-mat td { width: 86px; height: 34px; padding: 6px 8px; line-height: 1.4; vertical-align: middle; border: 0; border-radius: 7px; text-align: center; font: 600 13px var(--os-mono); background: var(--os-soft); color: var(--os-mute); }
+.os-g .os-tw .os-mat td.y { background: var(--os-ok-bg); color: var(--os-ok); }
+.os-g .os-tw .os-mat td.n { background: var(--os-ko-bg); color: var(--os-ko); }
+
+/* ------------------------------------------------------------ rôles des routeurs, trajet d'une annonce, virtual link */
+.os-map svg { display: block; width: 100%; height: auto; }
+.os-map .zo { fill: var(--os-soft); stroke: var(--os-line2); }
+.os-map .zo.z0 { fill: var(--os-acc-soft); stroke: var(--os-acc); }
+.os-map .ln { stroke: var(--os-line2); stroke-width: 2.5; }
+.os-map .nd { fill: var(--os-card); stroke: var(--os-ink); stroke-width: 2; }
+.os-map .nd.sel { fill: var(--os-acc); stroke: var(--os-acc); }
+.os-map text { fill: var(--os-ink); font: 600 14px var(--font, sans-serif); text-anchor: middle; }
+.os-map text.sm { fill: var(--os-mute); font: 500 12px var(--os-mono); }
+.os-map text.inv { fill: var(--os-acc-ink); }
+.os-trip { display: grid; gap: 8px; }
+.os-stop { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: 8px 16px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--os-line); background: var(--os-card); }
+.os-stop small { display: block; color: var(--os-mute); font-size: 13.5px; }
+.os-cand { display: grid; gap: 8px; }
+.os-cand button { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; min-height: 54px; padding: 10px 14px; border-radius: 11px; border: 1px solid var(--os-line2); background: var(--os-card); color: var(--os-ink); font: inherit; text-align: left; cursor: pointer; }
+.os-cand button b { font: 700 16px var(--os-mono); color: var(--os-acc); }
+.os-cand button:hover:not(:disabled) { border-color: var(--os-acc); }
+.os-cand button:disabled { cursor: default; }
+.os-cand button.right { background: var(--os-ok-bg); border-color: var(--os-ok); }
+.os-cand button.right b { color: var(--os-ok); }
+.os-cand button.wrong { background: var(--os-ko-bg); border-color: var(--os-ko); }
+.os-sel { min-height: 40px; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--os-line2); background: var(--os-card); color: var(--os-ink); font: 500 14px var(--os-mono); max-width: 100%; }
+.os-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 500 14px var(--os-mono); }
+.os-g select:focus-visible { outline: 3px solid var(--os-focus); outline-offset: 2px; }
+
+@container (max-width: 560px) {
+  .os-stop { grid-template-columns: minmax(0, 1fr); }
+  .os-opts { grid-template-columns: minmax(0, 1fr); }
+  .os-g .os-tw .os-mat td { width: 58px; padding: 0 3px; font-size: 12px; }
+}
+@media (max-width: 560px) {
+  .os-opts { grid-template-columns: minmax(0, 1fr); }
+  .os-mount { height: 320px; }
+}
