@@ -4,6 +4,6 @@ Ceci est la liste de tous les points à améliorer pour toi, continue dans ta m�
 
 - Une fois la certif CCNP 2eme partie finie, fais la CCIE FINI
 
-- Une fois la certif CCIE finie, fais la CISSP
+- Une fois la certif CCIE finie, fais la CISSP FINI
 
 - Une fois la certif CISSP finie, fais la OSCP
