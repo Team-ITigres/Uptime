@@ -1,0 +1,628 @@
+/* Uptime — cours ENACTRL : topologie, terminal guidé, lecture de sorties et mini-jeux. Préfixe .ect- ;
+   palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.ect-g, .tsvg .ect-swi, .tsvg .ect-hst, .tsvg .ect-cld, .tsvg .ect-seg {
+  --ect-ink: #142430;
+  --ect-mute: #4d6273;
+  --ect-line: #c3d2dd;
+  --ect-line2: #96acbc;
+  --ect-card: #ffffff;
+  --ect-soft: #edf3f7;
+  --ect-accent: #0f6b78;
+  --ect-accent-soft: #d9eff2;
+  --ect-lead: #8a5a00;
+  --ect-lead-bg: #fbefd2;
+  --ect-ok: #11643f;
+  --ect-ok-bg: #dcf2e5;
+  --ect-ko: #9a2b38;
+  --ect-ko-bg: #f9e2e5;
+  --ect-focus: #6d45b8;
+  --ect-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.ect-g, .tsvg .ect-swi, .tsvg .ect-hst, .tsvg .ect-cld, .tsvg .ect-seg) {
+  --ect-ink: #e2ecf4;
+  --ect-mute: #a7bac9;
+  --ect-line: #33495a;
+  --ect-line2: #4d6679;
+  --ect-card: #15212b;
+  --ect-soft: #1c2a36;
+  --ect-accent: #6fcbd6;
+  --ect-accent-soft: #12333a;
+  --ect-lead: #f3c66d;
+  --ect-lead-bg: #3a2b0f;
+  --ect-ok: #7ddba7;
+  --ect-ok-bg: #133526;
+  --ect-ko: #f2a0aa;
+  --ect-ko-bg: #3c1a20;
+  --ect-focus: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.ect-g, .tsvg .ect-swi, .tsvg .ect-hst, .tsvg .ect-cld, .tsvg .ect-seg) {
+    --ect-ink: #e2ecf4;
+    --ect-mute: #a7bac9;
+    --ect-line: #33495a;
+    --ect-line2: #4d6679;
+    --ect-card: #15212b;
+    --ect-soft: #1c2a36;
+    --ect-accent: #6fcbd6;
+    --ect-accent-soft: #12333a;
+    --ect-lead: #f3c66d;
+    --ect-lead-bg: #3a2b0f;
+    --ect-ok: #7ddba7;
+    --ect-ok-bg: #133526;
+    --ect-ko: #f2a0aa;
+    --ect-ko-bg: #3c1a20;
+    --ect-focus: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ topologie (svg 760×340 dessiné par engine.js) */
+.tsvg .ect-swi rect,
+.tsvg .ect-hst rect {
+  fill: var(--ect-soft);
+  stroke: var(--ect-line2);
+  stroke-width: 1.6;
+}
+.tsvg .ect-swi path,
+.tsvg .ect-hst path {
+  stroke: var(--ect-mute);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tsvg .ect-swi.root rect,
+.tsvg .ect-hst.root rect {
+  fill: var(--ect-lead-bg);
+  stroke: var(--ect-lead);
+  stroke-width: 2.4;
+}
+.tsvg .ect-swi.root path,
+.tsvg .ect-hst.root path {
+  stroke: var(--ect-lead);
+}
+.tsvg .ect-cld {
+  fill: var(--ect-soft);
+  stroke: var(--ect-line2);
+  stroke-width: 1.6;
+}
+.tsvg .ect-seg rect {
+  fill: var(--ect-card);
+  stroke: var(--ect-line2);
+  stroke-width: 1.4;
+}
+.tsvg .ect-seg text {
+  fill: var(--ect-mute);
+  font: 600 11px var(--ect-mono);
+  text-anchor: middle;
+}
+.tsvg .ect-tbg {
+  fill: var(--card);
+  opacity: .9;
+  pointer-events: none;
+}
+.tsvg .ect-passive {
+  cursor: default;
+}
+.tsvg .tnode.sel .ect-swi rect,
+.tsvg .tnode.sel .ect-hst rect,
+.tsvg .tnode:hover:not(.ect-passive) .ect-swi rect,
+.tsvg .tnode:hover:not(.ect-passive) .ect-hst rect {
+  stroke: var(--ect-accent);
+  stroke-width: 3;
+}
+.tsvg .tnode:focus-visible {
+  outline: none;
+}
+.tsvg .tnode:focus-visible .ect-swi rect,
+.tsvg .tnode:focus-visible .ect-hst rect {
+  stroke: var(--ect-focus);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+.tsvg .ect-hst.bad rect {
+  fill: var(--ect-ko-bg);
+  stroke: var(--ect-ko);
+}
+.tsvg .ect-hst.bad path {
+  stroke: var(--ect-ko);
+}
+.tsvg .ect-hott {
+  fill: #b3261e;
+  font-weight: 700;
+}
+:root[data-theme=dark] .tsvg .ect-hott {
+  fill: #f2a0aa;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .tsvg .ect-hott {
+    fill: #f2a0aa;
+  }
+}
+.tsvg .ect-flt {
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ structure commune des mini-jeux */
+.ect-g {
+  display: grid;
+  gap: 12px;
+  color: var(--ect-ink);
+  container-type: inline-size;
+}
+.ect-g > * {
+  min-width: 0;
+}
+.ect-g p {
+  margin: 0;
+  line-height: 1.55;
+}
+.ect-mono,
+.ect-g p code,
+.ect-task code {
+  font-family: var(--ect-mono);
+  font-size: .92em;
+  background: var(--ect-soft);
+  border: 1px solid var(--ect-line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--ect-ink);
+  overflow-wrap: anywhere;
+}
+.ect-ch {
+  display: grid;
+  gap: 8px;
+}
+.ect-g .ect-opt {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.7;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--ect-line);
+  background: var(--ect-card);
+  color: var(--ect-ink);
+  border-radius: 12px;
+  transition: border-color .15s, background-color .15s;
+}
+.ect-g .ect-opt:hover:not(:disabled) {
+  border-color: var(--ect-accent);
+  background: var(--ect-accent-soft);
+}
+.ect-g :is(.ect-opt, .ect-ln, .btn, input[type=range], .ect-tabs button):focus-visible {
+  outline: 3px solid var(--ect-focus);
+  outline-offset: 2px;
+}
+.ect-g .ect-opt:disabled {
+  cursor: default;
+  opacity: .75;
+  color: var(--ect-ink);
+  background: var(--ect-card);
+  border-color: var(--ect-line);
+}
+.ect-g .ect-opt.ect-picked {
+  border-color: var(--ect-ko);
+  background: var(--ect-ko-bg);
+  opacity: 1;
+}
+.ect-g .ect-opt.ect-good {
+  border-color: var(--ect-ok);
+  background: var(--ect-ok-bg);
+  opacity: 1;
+}
+.ect-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ect-steps {
+  color: var(--ect-mute);
+  font-size: 13px;
+}
+.ect-task {
+  min-height: 1.6em;
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------ terminal guidé */
+.ect-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ect-tabs button {
+  font: 600 13px var(--ect-mono);
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--ect-line);
+  background: var(--ect-card);
+  color: var(--ect-mute);
+  cursor: pointer;
+}
+.ect-tabs button.on {
+  border-color: var(--ect-accent);
+  background: var(--ect-accent-soft);
+  color: var(--ect-ink);
+}
+.ect-term {
+  border: 1px solid var(--ect-line2);
+  border-radius: 10px;
+  background: #0f1820;
+  color: #d7e3ec;
+  font-family: var(--ect-mono);
+  font-size: 13px;
+  overflow: hidden;
+}
+.ect-term:focus-within {
+  outline: 3px solid var(--ect-focus);
+  outline-offset: 2px;
+}
+.ect-g .ect-scr {
+  margin: 0;
+  padding: 10px 12px 2px;
+  height: 260px;
+  overflow: auto;
+  white-space: pre;
+  font: inherit;
+  line-height: 1.45;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+}
+.ect-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 12px 10px;
+}
+.ect-pr {
+  color: #8fd3a8;
+  white-space: nowrap;
+}
+.ect-g .ect-term input.ect-in {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  outline: none;
+  background: transparent !important;
+  color: #ffffff;
+  caret-color: #8fd3a8;
+  font: inherit;
+  padding: 4px 2px;
+  appearance: none;
+}
+
+/* ------------------------------------------------------------ lecture d'une sortie */
+.ect-out {
+  background: #0f1820;
+  color: #d7e3ec;
+  border: 1px solid var(--ect-line2);
+  border-radius: 10px;
+  padding: 10px 6px;
+  overflow-x: auto;
+  font: 500 12.5px/1.5 var(--ect-mono);
+}
+.ect-cmd {
+  color: #8fd3a8;
+  padding: 0 6px 6px;
+  white-space: pre;
+}
+.ect-ln {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+}
+button.ect-ln {
+  cursor: pointer;
+}
+button.ect-ln:hover:not(:disabled) {
+  background: #24394a;
+}
+button.ect-ln:disabled {
+  cursor: default;
+}
+button.ect-ln.ect-good {
+  background: #1d5a3c;
+  color: #ffffff;
+}
+button.ect-ln.ect-picked {
+  background: #6b2530;
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------ topologie vivante */
+.ect-topo {
+  background: var(--card);
+  border: 1px solid var(--ect-line);
+  border-radius: 14px;
+  padding: 6px;
+}
+.ect-topo svg {
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  display: block;
+}
+.ect-info {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--ect-soft);
+  border: 1px solid var(--ect-line);
+}
+.ect-acts .btn.ect-on {
+  border-color: var(--ect-ko);
+  color: var(--ect-ko);
+  background: var(--ect-ko-bg);
+}
+
+/* ------------------------------------------------------------ liste d'accès : le paquet et le refus implicite */
+.ect-pk {
+  padding: 10px 14px;
+  border: 1.5px solid var(--ect-accent);
+  border-radius: 10px;
+  background: var(--ect-accent-soft);
+}
+button.ect-ln.ect-imp {
+  color: #f0c987;
+  font-style: italic;
+}
+button.ect-ln.ect-imp.ect-good {
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------ chaîne de méthodes AAA */
+.ect-chain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ect-chain > i {
+  font-style: normal;
+  color: var(--ect-mute);
+}
+.ect-m {
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--ect-line2);
+  border-radius: 12px;
+  background: var(--ect-card);
+}
+.ect-m small {
+  color: var(--ect-mute);
+}
+.ect-m b {
+  font: 600 14px var(--ect-mono);
+}
+.ect-m span {
+  color: var(--ect-mute);
+  font-size: 13.5px;
+}
+.ect-m em {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 1.3em;
+  color: var(--ect-ok);
+}
+.ect-m.off {
+  border-style: dashed;
+  background: var(--ect-ko-bg);
+}
+.ect-m.off em {
+  color: var(--ect-ko);
+}
+
+/* ------------------------------------------------------------ plan de contrôle : jauges et champ texte */
+.ect-br {
+  display: grid;
+  grid-template-columns: minmax(130px, 200px) 1fr;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ect-row .btn.ect-on {
+  border-color: var(--ect-ok);
+  background: var(--ect-ok-bg);
+  color: var(--ect-ok);
+}
+/* ------------------------------------------------------------ curseurs et jauges */
+.ect-sl {
+  display: grid;
+  grid-template-columns: minmax(130px, 220px) 1fr 74px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ect-sl input {
+  width: 100%;
+  accent-color: var(--ect-accent);
+}
+.ect-sl output {
+  font: 600 13px var(--ect-mono);
+  text-align: right;
+}
+.ect-bar {
+  position: relative;
+  height: 34px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--ect-soft);
+  border: 1px solid var(--ect-line);
+}
+.ect-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ect-accent-soft);
+  border-right: 3px solid var(--ect-accent);
+  transition: width .2s;
+}
+.ect-bar span {
+  position: relative;
+  line-height: 32px;
+  padding: 0 12px;
+  font: 600 13px/32px var(--ect-mono);
+}
+
+/* ------------------------------------------------------------ extraits de configuration, chaîne AAA, enquête, tri */
+.ect-g pre.ect-cfg,
+.ect-g pre.ect-pre {
+  margin: 0;
+  padding: 10px 14px;
+  overflow-x: auto;
+  white-space: pre;
+  font: 500 12.5px/1.55 var(--ect-mono);
+  background: var(--ect-soft);
+  color: var(--ect-ink);
+  border: 1px solid var(--ect-line);
+  border-radius: 10px;
+}
+.ect-g pre.ect-pre {
+  padding: 0 6px;
+  max-height: 300px;
+  overflow-y: auto;
+  background: none;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+}
+.ect-fs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ect-fs legend {
+  padding: 0 0 4px;
+  color: var(--ect-mute);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ect-g :is(.ect-fs, .ect-tests, .ect-row) .btn.ect-on {
+  border-color: var(--ect-accent);
+  background: var(--ect-accent-soft);
+  color: var(--ect-ink);
+}
+.ect-m.ect-pass {
+  border-color: var(--ect-ok);
+  background: var(--ect-ok-bg);
+}
+.ect-m.ect-fail {
+  border-color: var(--ect-ko);
+  background: var(--ect-ko-bg);
+}
+.ect-m.ect-err {
+  border-style: dashed;
+  border-color: var(--ect-lead);
+  background: var(--ect-lead-bg);
+}
+.ect-m.ect-fail em {
+  color: var(--ect-ko);
+}
+.ect-m.ect-err em {
+  color: var(--ect-lead);
+}
+.ect-tri {
+  display: grid;
+  gap: 8px;
+}
+.ect-fam {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 220px;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--ect-line);
+  border-radius: 10px;
+  background: var(--ect-card);
+}
+.ect-g .ect-fam select {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--ect-line2);
+  border-radius: 8px;
+  background: var(--ect-card);
+  color: var(--ect-ink);
+  font: inherit;
+  font-size: 14px;
+}
+.ect-g .ect-fam select:focus-visible,
+.ect-g .ect-out:focus-visible {
+  outline: 3px solid var(--ect-focus);
+  outline-offset: 2px;
+}
+.ect-st {
+  font: 600 13px var(--ect-mono);
+}
+.ect-st.ok {
+  color: var(--ect-ok);
+}
+.ect-st.no {
+  color: var(--ect-ko);
+}
+
+/* ------------------------------------------------------------ petits écrans et mouvement réduit */
+@container (max-width: 560px) {
+  .ect-fam {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .ect-br {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .ect-chain {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ect-sl {
+    grid-template-columns: 1fr 74px;
+  }
+  .ect-sl span {
+    grid-column: 1 / -1;
+  }
+  .ect-out {
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ect-g .ect-opt,
+  .ect-bar i {
+    transition: none;
+  }
+  .tsvg .lk.stuck {
+    animation: none;
+  }
+}
+
+.tsvg .rt.ect-hot .rt-top {
+  fill: #c9453c;
+}
+.tsvg .rt.ect-hot .rt-side {
+  fill: #8e2a24;
+}
