@@ -489,11 +489,12 @@ Dépendances : `ccisdaop` après `ccisda` ; `ccisdwpol` après `ccisdwan` ; `cci
 - 25/12, 4 h 35 UTC : `cciroute` publié (`67cce37`, 12 fichiers dont `story-2.js`, 132 écrans, 41 quiz, moteur `G.CRT`, paire VASI prête pour `cciserv`). Incertain : protocoles sur VASI, plafond de 1000 préfixes à l'import, `bgp redistribute-internal` en VRF, plusieurs sorties ; aucune mission « Fondation ». Relecture lancée. `cciserv` débloqué.
 - 25/12, 4 h 40 UTC : `cciigp` relu et republié (`be59095`). Corrigé : métrique classic 10 Gb/s (512), distance avant `leak-map`, E1 et `max-metric`, mots-clés OSPFv3, `prefix-suppression` et adresses secondaires ; ajouté : types de réseau, défauts de throttling, Goodbye. Reste douteux : `FULL to INIT, 1-Way` après `shutdown`, `show run` d'un résumé avec `leak-map`.
 - 25/12, 4 h 40 UTC : lancés `ccimpls` et `ccidmvpn` (vague 2). En cours : `ccisda`, `ccicampus`, `ccimpls`, `ccidmvpn`, relectures de `ccimcast` et `cciroute` (6 agents). Suite : `ccisec`, `cciauto`, `cciops`, puis vague 3.
+- 25/12, 4 h 40 UTC : `ccisda` publié (`a94bee0`, 12 ch, 152 écrans, 57 quiz, moteur `G.CSD` ; à étendre par `ccisdaop` : border priority, authentification des ports, pools, Layer 2 handoff, remote border). **Vague 1 entièrement publiée.** Incertain : syntaxe LISP 17.9, seuils des modèles de site, PAgP vers extended nodes, quelques `say` de plus de 90 mots. Relecture lancée ; `ccisdaop` débloqué après elle.
 - Vague 2 : `ccicampus`, `ccimpls`, `ccidmvpn`, `ccisec`, `cciauto`, `cciops`.
 - Vague 3 : `ccisdaop`, `ccisdwpol`, `cciserv`, `cciqos`, `cciapi`.
 - Vague 4 : lab blanc (mode lab de `mission.js`, chronomètre, sauvegarde protégée), quand un cours par domaine est publié et relu.
 - `sh tools/check.sh` échoue dans le dépôt (`courses/*.js` introuvable) : état antérieur, non lié.
 
 ### Cours CCIE (source de vérité : `catalog.js`)
-- [ ] ccicampus - [x] cciigp - [x] cciroute - [x] ccibgp - [x] ccimcast - [ ] ccisda - [ ] ccisdaop - [x] ccisdwan - [ ] ccisdwpol
+- [ ] ccicampus - [x] cciigp - [x] cciroute - [x] ccibgp - [x] ccimcast - [x] ccisda - [ ] ccisdaop - [x] ccisdwan - [ ] ccisdwpol
 - [ ] ccimpls - [ ] ccidmvpn - [ ] ccisec - [ ] cciserv - [ ] cciqos - [ ] cciops - [ ] cciauto - [ ] cciapi - [ ] lab blanc
