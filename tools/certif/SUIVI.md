@@ -408,6 +408,10 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       sur les exclusions de 1.11.d). En cours aussi : relectures d'`enaredist` et d'`enaperf`, banque `serv`.
       Ensuite : `check-exam.js` et commit de `certif/enarsi/` pour chaque banque ; relecture de la banque (`RELECTURE.md`) ; `enarsi: ALL`
       dans `BANKS` (`app/exam.js`) ; rejouer `#exam-enarsi` ; écrire `FINI` au bout de la ligne CCNP du README ; passer au CCIE EI.
+      25/12 : `enaredist` relu et republié. Corrigé : `subnets` implicite depuis IOS XE 16.10, en-tête de `show ip ospf summary-address`,
+      `external 1 & 2` dans `show ip protocols`, symptôme faux du jeu « Sens inversé » (c8), filtre `in` OSPF sur une jonction ; ajoutés :
+      IS-IS 115, ODR 160, `nssa-external` vers BGP, `include-connected`. Douteux : effet de `no discard-route` (forums seulement),
+      suffixe `, Not Advertise`, ligne d'offset-list EIGRP.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
