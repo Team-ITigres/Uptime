@@ -1,0 +1,51 @@
+/* Uptime — module E7, cas court « preuves numériques, signature et horodatage ». Organisation, personnes et adresses inventées.
+   Sources relevées le 24/12/2026 : règlement eIDAS consolidé (EUR-Lex), CNIL (messagerie et fichiers des employés). */
+(function (G) {
+'use strict';
+const B = G.UPTIME_BTS = G.UPTIME_BTS || {}; B.e7 = B.e7 || {};
+B.e7['cas-preuve'] = {
+  id: 'cas-preuve', org: 'Imprimerie Colombel', title: 'Recueillir et défendre une preuve', minutes: 35,
+  contexte: [
+    'L\'imprimerie Colombel fabrique des emballages pour des marques de cosmétiques. Le 14 juin 2027, un concurrent présente à un client une maquette identique à la sienne, pas encore publiée.',
+    'La directrice, Mathilde Orsoni, soupçonne une copie de fichiers et prépare une plainte. Elle appelle **Quartz Conseil**, ton employeur, qui gère ses serveurs.',
+  ],
+  lexique: [['Empreinte', 'Suite de caractères calculée à partir d\'un fichier ; elle change si le fichier change'], ['Horodatage', 'Attestation électronique de la date et de l\'heure'], ['UTC', 'Heure de référence mondiale ; l\'été, l\'heure de Paris a deux heures d\'avance sur elle'], ['Scellé', 'Emballage fermé et signé : s\'il est ouvert, cela se voit']],
+  docs: [
+    { id: 'faits', title: 'Premières constatations', body: [
+      'Journal du serveur de fichiers, exporté le 15 juin 2027. **Il est tenu en heure UTC.**',
+      { log: ['10/06/2027 12:04:31 UTC  b.maurin  PC-STUDIO2  lecture   /maquettes/lune-v7.pdf', '10/06/2027 19:52:10 UTC  b.maurin  PC-STUDIO2  lecture   /maquettes (212 fichiers en 3 min)', '10/06/2027 19:55:48 UTC  b.maurin  PC-STUDIO2  support USB connecté, série 7C-1180'] },
+      { h: 'Notes d\'une collègue, 15 juin' },
+      { t: ['Heure de Paris', 'Action'], r: [['09:15', 'Elle ouvre la session de `b.maurin` sur `PC-STUDIO2` et parcourt ses dossiers « pour voir ».'], ['09:40', 'Elle trouve une clé USB dans le tiroir du bureau, la branche sur son propre ordinateur et ouvre trois fichiers.'], ['10:05', 'Elle pose la clé sur le bureau de la directrice. Aucune note n\'est prise.'], ['10:30', 'Tu arrives. Tu exportes le journal et calcules son empreinte.']] },
+    ] },
+    { id: 'copies', title: 'Copies du journal', body: [
+      { t: ['Élément', 'Empreinte SHA-256'], r: [['Export d\'origine, 15 juin, 10:34, note signée', '`999fad5804b489089fc7b459dab95a881e8cc0d6c677f4bb831038eaddaf9ff2`'], ['Copie 1, disque au coffre', '`999fad5804b489089fc7b459dab95a881e8cc0d6c677f4bb831038eaddaf9ff2`'], ['Copie 2, reçue par courriel et ouverte dans un tableur, puis enregistrée', '`6ff38af43b20b3e7794985d60c6b3516dd80d987789a09f417ba20d9b9c3ca17`']] },
+    ] },
+    { id: 'contrat', title: 'Contrat de confidentialité et règlement eIDAS', src: ['Règlement (UE) n° 910/2014 consolidé, EUR-Lex', 'https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:02014R0910-20241018'], body: [
+      'Le studio a signé en ligne un accord de confidentialité avec chaque graphiste. Le fichier de Bastien Maurin porte une **signature électronique avancée** et un **horodatage qualifié** du 3 mars 2025.',
+      { loi: ['Article 25, paragraphe 1 : L\'effet juridique et la recevabilité d\'une signature électronique comme preuve en justice ne peuvent être refusés au seul motif que cette signature se présente sous une forme électronique ou qu\'elle ne satisfait pas aux exigences de la signature électronique qualifiée.', 'Article 26 (extrait) : Une signature électronique avancée satisfait aux exigences suivantes : a) être liée au signataire de manière univoque ; b) permettre d\'identifier le signataire ; […] d) être liée aux données associées à cette signature de telle sorte que toute modification ultérieure des données soit détectable.', 'Article 41, paragraphe 2 : Un horodatage électronique qualifié bénéficie d\'une présomption d\'exactitude de la date et de l\'heure qu\'il indique et d\'intégrité des données auxquelles se rapportent cette date et cette heure.'] },
+    ] },
+    { id: 'cnil', title: 'Fichiers d\'un salarié : ce que dit la CNIL', src: ['CNIL, le contrôle de l\'utilisation d\'internet et de la messagerie électronique', 'https://www.cnil.fr/fr/le-controle-de-lutilisation-dinternet-et-de-la-messagerie-electronique-0'], body: [
+      { loi: ['Par défaut, les fichiers ont un caractère professionnel et l\'employeur peut y accéder librement.', 'Lorsque les fichiers sont identifiés comme personnels, l\'employeur peut y accéder : en présence de l\'employé ou après l\'avoir appelé ; en cas de risque ou évènement particulier, qu\'il appartient aux juridictions d\'apprécier.'] },
+      'Le bureau de `PC-STUDIO2` contient un dossier « Personnel - Bastien ». Bastien Maurin est en congé jusqu\'au 21 juin.',
+    ] },
+  ],
+  dossiers: [{ id: 'A', title: 'Constitution d\'un dossier de preuves', missions: [{ title: 'Collecte, conservation et valeur des éléments', docs: ['faits', 'copies', 'contrat', 'cnil'], intro: 'Mathilde Orsoni veut un dossier solide. Tu fais le tri entre ce qui tient et ce qui a été abîmé.', qs: [
+    { id: 'A.1.1', comp: 'B3.4.d', lignes: 6, q: 'Expliquer en quoi les trois actions menées entre 09:15 et 10:05 fragilisent les preuves.',
+      grille: [[1, 'Session ouverte et dossiers parcourus : dates d\'accès et traces du poste modifiées, sous le compte de la personne soupçonnée.'], [1, 'Clé branchée sur un ordinateur ordinaire : contenu et dates peuvent changer, et l\'ordinateur est exposé.'], [1, 'Aucune note, clé laissée sur un bureau : on ne peut plus prouver où elle était, ni qui l\'a eue en main.']],
+      rep: [{ ul: ['**09:15** : utiliser la session de `b.maurin` ajoute des traces à son nom. Impossible ensuite de distinguer ses actions de celles de la collègue.', '**09:40** : brancher la clé sans protection en écriture peut modifier des dates ou des fichiers. Et une clé inconnue peut contenir un programme malveillant.', '**10:05** : sans note ni scellé, n\'importe qui a pu échanger ou modifier la clé. Sa provenance devient contestable.'] }],
+      err: ['Dire que la clé ne vaut plus rien : elle est fragilisée, un juge appréciera. On décrit honnêtement ce qui a été fait.', 'Reprocher à la collègue d\'avoir cherché : le problème est la méthode, et l\'absence de consigne.'], voir: ['btsrisque', 'btsreponse'] },
+    { id: 'A.1.2', comp: 'B3.4.d', q: 'Convertir en heure de Paris le moment de la connexion du support USB, puis désigner la copie du journal qui peut être produite.',
+      champs: [{ id: 'h', label: 'Heure de Paris', type: 'heure', ok: ['21:55:48'], pts: 1, ex: 'hh:mm:ss' }, { id: 'c', label: 'Copie à produire', type: 'choix', options: ['Copie 1', 'Copie 2', 'Les deux', 'Aucune'], ok: ['Copie 1'], pts: 1 }],
+      rep: ['En juin, Paris a deux heures d\'avance sur UTC : 19:55:48 UTC devient **21:55:48**. La lecture des 212 fichiers a donc eu lieu vers 21:52, un jeudi soir.', '**La copie 1** a la même empreinte que l\'export d\'origine. La copie 2 a été enregistrée de nouveau par un tableur : elle a changé, même si le texte semble identique.'],
+      err: ['Écrire 19:55 : la directrice chercherait qui était présent à la mauvaise heure.', 'Retirer deux heures au lieu de les ajouter.', 'Accuser l\'auteur de la copie 2 de fraude : un simple enregistrement suffit à changer l\'empreinte.'], voir: ['btsidentite', 'btsdetect'] },
+    { id: 'A.1.3', comp: 'B3.2.b', q: 'Associer chaque question posée sur l\'accord de confidentialité à l\'élément qui y répond le mieux.',
+      champs: [['q', 'Qui a signé ?', 'Signature électronique avancée'], ['d', 'Le document existait-il bien le 3 mars 2025 ?', 'Horodatage qualifié'], ['f', 'La copie conservée à part est-elle identique au fichier d\'origine, au caractère près ?', 'Comparaison des empreintes']].map(([id, label, ok]) => ({ id, label, type: 'choix', options: ['Signature électronique avancée', 'Horodatage qualifié', 'Comparaison des empreintes', 'Mot de passe du fichier'], ok: [ok], pts: 1 })),
+      rep: [{ t: ['Question', 'Élément', 'Raison'], r: [['Qui ?', 'Signature avancée', 'Elle est liée au signataire et permet de l\'identifier (article 26)'], ['Quand ?', 'Horodatage qualifié', 'Sa date est présumée exacte (article 41)'], ['Est-ce le même fichier ?', 'Empreintes', 'Deux fichiers identiques ont la même empreinte. La signature signale aussi une modification, mais l\'empreinte seule ne dit ni qui, ni quand']] }],
+      err: ['Croire que l\'empreinte identifie le signataire.', 'Écarter la signature parce qu\'elle n\'est pas « qualifiée » : l\'article 25 l\'interdit.'], voir: ['btsidentite'] },
+    { id: 'A.1.4', comp: 'B3.4.d', lignes: 9, q: 'Rédiger à l\'intention de la directrice la marche à suivre pour la clé, l\'ordinateur et le dossier « Personnel - Bastien ».',
+      grille: [[1, 'Clé : enveloppe scellée, étiquette avec date, lieu et personnes, registre de suivi, coffre.'], [1, 'Ordinateur : ne plus l\'utiliser, le mettre sous clé, copie intégrale faite par un spécialiste ou un expert.'], [1, 'Dossier personnel : ne pas l\'ouvrir sans la présence ou l\'appel du salarié, ou laisser faire les enquêteurs.'], [1, 'Récit exact de ce qui s\'est passé le matin, joint à la plainte, sans accuser : le journal désigne un compte.']],
+      rep: [{ ol: ['**La clé** : ne plus la brancher. La placer dans une enveloppe fermée et signée, avec la date, le lieu de la découverte et le nom des personnes qui l\'ont touchée. La ranger au coffre et noter chaque sortie.', '**L\'ordinateur** : personne ne s\'en sert. Il reste sous clé. Un spécialiste en fera une copie complète, sans modifier l\'original.', '**Le dossier « Personnel - Bastien »** : ne pas l\'ouvrir en son absence. Il faut l\'appeler ou attendre sa présence, ou laisser les enquêteurs agir.', '**La plainte** : joindre le journal, son empreinte et un récit fidèle de la matinée, erreurs comprises. Écrire « le compte `b.maurin` », pas « Bastien Maurin » : quelqu\'un d\'autre a pu l\'utiliser.'] }],
+      err: ['Ouvrir le dossier personnel parce que l\'ordinateur appartient à l\'entreprise.', 'Cacher les erreurs du matin : elles seront découvertes, et tout le dossier perdra en crédit.', 'Réinstaller l\'ordinateur pour le remplaçant.'], voir: ['btsrisque', 'btsreponse'] },
+  ] }] }],
+};
+})(typeof window !== 'undefined' ? window : globalThis);
