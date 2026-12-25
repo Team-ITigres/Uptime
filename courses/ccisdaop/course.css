@@ -483,3 +483,5 @@
 .so-out2 small { display: block; font-weight: 400; color: var(--so-ink); }
 
 .so-card > .so-btn { justify-self: start; }
+/* Commandes en gras dans les blocs de configuration : la couleur du texte courant est illisible sur ce fond en thème clair */
+.cfgx b, .prose .cfgx b { color: inherit; }
