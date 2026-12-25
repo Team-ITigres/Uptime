@@ -192,7 +192,7 @@ ADT.DOCS = {
   f3: D(6, 'Agenda de la semaine', 'Tableau', 'kh', '2027-06-14', [
     'Lundi 14 juin : quatre heures de vérification, de 13 h à 17 h. Antoine et Sarah sont disponibles.',
     'Lundi 21 juin : relecture automatique complète de la copie hors site, déjà programmée. Rapport à 18 h.',
-    'Samedi 26 juin : tournoi des partenaires, guichets ouverts à 17 h.']),
+    'Samedi 26 juin : Coupe des Rivages, guichets ouverts à 17 h.']),
   // ---------------------------------------------------------------- mission 7 : indicateurs
   g1: D(7, 'Cinq questions pour le comité', 'Courriel', 'gb', '2027-06-16', [
     '« Serai-je prévenu avant qu\'un ancien accès serve, et non après ? »',
@@ -376,7 +376,7 @@ ADT.LISTS = {
     ['carla.costa', 'M-106', 'Guichet', '2027-06-05'], ['paul.rey', 'M-107', 'Guichet et stock boutique', '2027-06-05'], ['clara.besson', 'M-201', 'Guichet', '2027-04-03'], ['jade.roche', 'M-202', 'Guichet', '2027-03-06'], ['quentin.lemaire', 'M-301', 'Administrateur', '2027-06-02'],
     ['marc.olive', 'M-401', 'Remboursement', '2027-06-04'], ['samir.kaci', 'M-501', 'Base d\'essai', '2027-05-28'], ['ond-tech1', 'E-012', 'Maintenance', '2027-05-30'], ['svc-export', '', 'Lecture complète', '2027-06-08'], ['svc-paiement', '', 'Écriture paiements', '2027-06-08']]), { t: 'Comptes de la billetterie', by: 'Quentin, extraction du 8 juin 2027' }),
   RH: Object.assign(T(['Nom', 'Matricule', 'Service', 'Situation'], [
-    ['Antoine Renaud', 'M-101', 'Billetterie', 'Présent'], ['Sarah Girard', 'M-102', 'Billetterie', 'Présente'], ['Maxime Roche', 'M-103', 'Billetterie', 'Présent'], ['Elsa Caradec', 'M-104', 'Billetterie', 'Présente, nom d\'usage changé en mai'], ['Lina Caron', 'M-105', 'Billetterie', 'Présente'], ['Carla Costa', 'M-106', 'Billetterie', 'Présente'],
+    ['Antoine Renaud', 'M-101', 'Billetterie', 'Présent'], ['Sarah Girard', 'M-102', 'Billetterie', 'Présente'], ['Maxime Roche', 'M-103', 'Billetterie', 'Présent'], ['Elsa Caradec', 'M-104', 'Billetterie', 'Présente, nom d\'usage : Nguyen'], ['Lina Caron', 'M-105', 'Billetterie', 'Présente'], ['Carla Costa', 'M-106', 'Billetterie', 'Présente'],
     ['Paul Rey', 'M-107', 'Billetterie depuis le 15 mars', 'Présent'], ['Clara Besson', 'M-201', 'Boutique', 'Partie le 12 mars 2027'], ['Jade Roche', 'M-202', 'Boutique', 'Présente'], ['Quentin Lemaire', 'M-301', 'Informatique', 'Présent'], ['Marc Olive', 'M-401', 'Comptabilité', 'Présent'], ['Samir Kaci', 'M-501', 'Ressources humaines', 'Présent']]), { t: 'Personnel', by: 'Ressources humaines, 8 juin 2027' }),
   DEM: Object.assign(T(['Compte', 'Rôle approuvé', 'Demandé par', 'Approuvé par', 'Fin prévue'], [
     ['antoine.renaud', 'Administrateur', 'Antoine Renaud', 'Antoine Renaud', ''], ['sarah.girard', 'Guichet', 'Antoine Renaud', 'Karim Haddad', ''], ['maxime.roche', 'Guichet', 'Antoine Renaud', 'Karim Haddad', ''], ['elsa.nguyen', 'Abonnements', 'Antoine Renaud', 'Karim Haddad', ''], ['lina.caron', 'Ventes', 'Antoine Renaud', 'Karim Haddad', ''],
@@ -388,7 +388,7 @@ ADT.ACAT = { parti: 'La personne a quitté Aurora', cumul: 'Un ancien droit est 
 ADT.ANOM = {
   'clara.besson': ['parti', ['RH:7', 'CPT:7']], 'paul.rey': ['cumul', ['RH:6', 'DEM:6', 'CPT:6']], 'antoine.renaud': ['auto', ['DEM:0']], 'svc-export': ['orph', ['CPT:13', 'e3.2']], 'marc.olive': ['diff', ['DEM:11', 'CPT:10']], 'jade.roche': ['fini', ['DEM:9']],
 };
-ADT.CALM = { 'elsa.nguyen': 'Elsa a changé de nom d\'usage. Son matricule est le même dans les deux listes : ce n\'est pas un compte inconnu.', 'samir.kaci': 'Samir forme les guichetiers sur la base d\'essai. Demandé par sa responsable, approuvé par Antoine.', 'ond-tech1': 'Le technicien figure au registre des prestataires, avec une date de fin à venir.', 'svc-paiement': 'Ce compte technique a un propriétaire et une demande approuvée.', 'quentin.lemaire': 'Quentin administre cette application : demandé par Karim, approuvé par Gérard.' };
+ADT.CALM = { 'elsa.nguyen': 'Elsa porte son nom d\'usage dans l\'application, et son nom de naissance dans la paie. Son matricule est le même dans les deux listes : ce n\'est pas un compte inconnu.', 'samir.kaci': 'Samir forme les guichetiers sur la base d\'essai. Demandé par sa responsable, approuvé par Antoine.', 'ond-tech1': 'Le technicien figure au registre des prestataires, avec une date de fin à venir.', 'svc-paiement': 'Ce compte technique a un propriétaire et une demande approuvée.', 'quentin.lemaire': 'Quentin administre cette application : demandé par Karim, approuvé par Gérard.' };
 ADT.CLAIM = {
   k1: { t: 'La revue d\'avril a bien eu lieu, à la date prévue.', v: 'vrai', pf: ['e1.1', 'e1.3', 'e1.2'] },
   k2: { t: 'Chaque compte a été examiné avant d\'être approuvé.', v: 'faux', pf: ['e1.2', 'e2.3', 'e2.1'] },
@@ -654,6 +654,7 @@ ADT.play = {
     const v = L.chn.v[k], p = pinned(L, 'chn.' + k)[0]; if (!v) return wait(d.t, 'Aucune conclusion.');
     const full = d.alt && L.chn.done.includes('x14') && v === d.alt.v && d.alt.pf.includes(p); if (full) return row('ok', d.t, 'Relue en entier, empreintes identiques.', 'kh');
     if (v !== d.v) return row('ko', d.t, v === 'ok' ? (d.why[p] || 'Karim l\'annonce au comité. Un fait de ton propre dossier dit autre chose, ou rien ne le démontre.') : v === 'ko' ? 'Tu annonces une promesse rompue. Aucune pièce ne la contredit.' : d.v === 'ok' ? 'Sarah a joué la scène devant témoin : c\'est démontré.' : 'Un fait contraire existe : ce n\'est plus un doute.', 'kh');
+    if (k === 'Q3' && !L.chn.done.includes('x6')) return row('warn', d.t, 'La règle est la bonne. Mais de quand date le dernier exercice, et qu\'a-t-il laissé de côté ? Tu ne l\'as pas lu.', 'ca');
     if (!d.pf.includes(p)) return row('warn', d.t, d.why[p] || 'La conclusion est juste. La pièce jointe ne la démontre pas.', 'ca');
     const m = Object.entries(d.num).find(([n, x]) => L.chn.num[`${k}.${n}`] !== x[2]); if (m) return row('warn', d.t, `Karim refait le calcul « ${m[1][0].toLowerCase()} » à partir du résultat, et ne trouve pas ton chiffre.`, 'kh');
     return row('ok', d.t, { ok: 'Observé, mesuré : quarante-huit billets par heure.', ko: { Q1: 'Trois heures vingt-cinq au lieu de deux. Karim le sait en juin, pas un soir de match.', Q2: 'Quarante-deux jours sans copie, sous un voyant presque vert. Réparé le soir même.', Q5: 'Un administrateur fera sa première restauration jeudi, accompagné.' }[k], nd: { Q3: 'Un exercice trop ancien, et sans les paiements. Karim fixe une date en juillet.', Q6: 'Écrit tel quel : réponse le 21 juin. Personne n\'a fait semblant de savoir.' }[k] }[v], 'kh');
