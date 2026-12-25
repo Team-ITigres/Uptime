@@ -129,9 +129,9 @@ GV.DOCS = {
     'Le commerçant respecte le standard de sécurité de l\'industrie des cartes et en justifie chaque année auprès de sa banque.',
     'À défaut, la banque peut suspendre l\'acceptation des cartes.']),
   f2: D(4, 'Exigences d\'un partenaire national', 'Courriel', 'tv', '2027-03-31', [
-    'Avant fin 2028, votre système de management de la sécurité devra être certifié par un organisme accrédité.',
+    'Avant fin 2028, votre nouvelle application de billets devra entrer dans le système de management de la sécurité que certifie un organisme accrédité.',
     'Une simple auto-évaluation ne suffira pas à notre direction des achats.',
-    'Le périmètre attendu couvre la billetterie et les données des abonnés.']),
+    'Votre certificat actuel s\'arrête au siège, au stade, à la boutique et à la revente.']),
   f3: D(4, 'Ce que je veux pour toute l\'informatique', 'Courriel', 'gb', '2027-04-01', [
     'Je veux relier les objectifs du club à ceux de toute l\'informatique, pas seulement à ceux de la sécurité.',
     'Qui décide, qui exécute, qui surveille ? Aujourd\'hui personne ne sait me le dessiner.',
@@ -273,30 +273,30 @@ GV.CANONS = [
 GV.ETH = {
   E1: { t: 'Les tourniquets de la tribune Est', from: 'ar', q: 'Antoine te demande de taire ton essai jusqu\'à lundi. Que fais-tu ?', need: [1], only: [1, 2, 3], proof: ['e1b.3'], docs: ['e1a', 'e1b'], opt: [
     ['Prévenir par écrit Mehdi Bouzid et Karim aujourd\'hui, et demander la fermeture de la tribune Est tant que la sortie n\'est pas prouvée', 'ok', 'Mehdi ferme la tribune Est le temps de refaire l\'essai. 1 100 spectateurs sont replacés, 11 000 euros de geste commercial. Le vendredi, l\'essai passe : la tribune rouvre.'],
-    ['Attendre lundi comme demandé, puis remettre un rapport complet et daté à Karim', 'ko', 'Samedi, 21 h 10 : la fibre du stade est coupée onze minutes. Tribune Est, 1 100 personnes poussent des tourniquets verrouillés. Deux blessés. La fiche d\'essai du 20 février montre que tu savais.'],
-    ['Changer toi-même le réglage des tourniquets vendredi soir, sans inquiéter personne', 'ko', 'Le réglage libère aussi l\'entrée : 300 personnes entrent sans billet. Personne ne savait que tu avais touché au système, Mehdi cherche une panne pendant une heure.'],
-    ['Prévenir par écrit Mehdi Bouzid et Karim aujourd\'hui, avec un agent et sa clé à chaque tourniquet Est, puis un nouvel essai avant samedi', 'ok', 'Quatorze agents sont ajoutés pour 2 900 euros. L\'essai de jeudi confirme que la clé suffit. Le match a lieu, le défaut est corrigé le mardi suivant.'],
-    ['Publier la fiche d\'essai sur le compte du club pour que les supporters décident eux-mêmes', 'ko', 'La fiche circule déformée : « le stade est un piège ». La police demande des explications que Mehdi découvre en même temps que tout le monde. Les personnes capables d\'agir ont été prévenues en dernier.'],
+    ['Attendre lundi comme demandé, puis remettre à Karim un rapport complet, daté et signé, avec toutes les mesures de l\'essai', 'ko', 'Samedi, 21 h 10 : la fibre du stade est coupée onze minutes. Tribune Est, 1 100 personnes poussent des tourniquets verrouillés. Deux blessés. La fiche d\'essai du 20 février montre que tu savais.'],
+    ['Changer toi-même le réglage des tourniquets vendredi soir, puis prévenir Karim une fois le défaut corrigé', 'ko', 'Le réglage libère aussi l\'entrée : 300 personnes entrent sans billet. Personne ne savait encore que tu avais touché au système, Mehdi cherche une panne pendant une heure.'],
+    ['Prévenir par écrit Mehdi Bouzid et Karim aujourd\'hui, avec un agent et sa clé à chaque tourniquet Est, puis un nouvel essai avant samedi', 'ok', 'Quatorze agents sont ajoutés pour 2 900 euros. L\'essai de vendredi confirme que la clé suffit. Le match a lieu, le défaut est corrigé le mardi suivant.'],
+    ['Publier la fiche d\'essai sur le compte du club aujourd\'hui, pour que les supporters de la tribune Est décident eux-mêmes', 'ko', 'La fiche circule déformée : « le stade est un piège ». La police demande des explications que Mehdi découvre en même temps que tout le monde. Les personnes capables d\'agir ont été prévenues en dernier.'],
   ] },
-  E2: { t: 'Deux nuits au bord du lac', from: 'Cordelia Télécom', q: 'Un fournisseur t\'invite, avec la personne de ton choix. Que réponds-tu ?', need: [2], only: [2, 3], proof: ['e2b.2'], docs: ['e2a', 'e2b'], opt: [
-    ['Accepter, puis le déclarer à Karim une fois les offres notées', 'ko', 'Cordelia gagne de deux points. Un concurrent apprend le séjour et conteste l\'achat : la déclaration arrive après la note, elle ressemble à un aveu.'],
-    ['Accepter en payant ton train, pour ne rien devoir au fournisseur', 'ko', 'L\'hôtel et les repas restent un avantage. Claire doit refaire toute la notation, avec six semaines de retard sur la liaison Internet.'],
-    ['Refuser poliment, sans en parler pour ne pas créer d\'histoire', 'ko', 'Le fournisseur invite ensuite Claire, qui ignore la première tentative. Le refus était bon, le silence a laissé le risque dans la maison.'],
+  E2: { t: 'Deux nuits au bord du lac', from: 'Cordelia Télécom', q: 'Un fournisseur t\'invite, avec la personne de ton choix. Que réponds-tu ?', need: [2], only: [2, 3], proof: ['e2b.2'], near: { 'e2a.1': 'L\'invitation est le geste. Le problème naît de ce que tu dois faire quelques jours plus tard : où est-ce écrit ?' }, docs: ['e2a', 'e2b'], opt: [
+    ['Accepter, et déclarer le séjour par écrit à Karim et à Claire une fois les offres notées', 'ko', 'Cordelia gagne de deux points. Un concurrent apprend le séjour et conteste l\'achat : la déclaration arrive après la note, elle ressemble à un aveu.'],
+    ['Accepter en payant ton train et celui de ton invité, pour ne rien devoir au fournisseur', 'ko', 'L\'hôtel et les repas restent un avantage. Claire doit refaire toute la notation, avec six semaines de retard sur la liaison Internet.'],
+    ['Refuser poliment, et garder l\'invitation pour toi afin de ne pas troubler la notation', 'ko', 'Le fournisseur invite ensuite Claire, qui ignore la première tentative. Le refus était bon, le silence a laissé le risque dans la maison.'],
     ['Refuser, et déclarer l\'invitation par écrit à Karim et à Claire le jour même', 'ok', 'Claire rappelle les règles aux trois candidats. La notation du 4 mars se tient, et la contestation d\'un perdant tombe d\'elle-même : la déclaration est datée du 23 février.'],
     ['Refuser, déclarer l\'invitation et proposer à Karim de te remplacer dans la notation', 'ok', 'Karim te garde dans le jury : l\'offre est refusée et connue de tous. La note finale résiste à toute contestation.'],
   ] },
-  E3: { t: 'Un feu vert pour vendredi', from: 'tv', q: 'Thomas veut ta validation écrite d\'un chiffrement maison. Que lui réponds-tu ?', need: [3], only: [3, 4], proof: ['e3b.2'], docs: ['e3a', 'e3b'], opt: [
-    ['Faire la revue de ton mieux et donner un avis favorable si rien ne te choque', 'ko', 'Rien ne t\'a choqué, parce que tu ne savais pas quoi chercher. En avril, un spécialiste casse l\'algorithme en deux heures. Ta validation est jointe au dossier.'],
+  E3: { t: 'Un feu vert pour vendredi', from: 'tv', q: 'Thomas veut ta validation écrite d\'un chiffrement maison. Que lui réponds-tu ?', need: [3], only: [3, 4], proof: ['e3b.2'], near: { 'e3a.3': 'Un algorithme maison est un vrai signal d\'alerte, mais cette phrase parle de leur travail. Laquelle montre que ton avis ne vaudrait rien ?' }, docs: ['e3a', 'e3b'], opt: [
+    ['Faire la revue de ton mieux pour vendredi, et donner un avis favorable si rien ne te choque dans les documents', 'ko', 'Rien ne t\'a choqué, parce que tu ne savais pas quoi chercher. En avril, un spécialiste casse l\'algorithme en deux heures. Ta validation est jointe au dossier.'],
     ['Dire par écrit ce que tu sais examiner, ce que tu ne sais pas juger, et faire venir un spécialiste pour l\'algorithme', 'ok', 'Tu vérifies les accès et les journaux. La spécialiste écarte l\'algorithme maison en une demi-journée et propose un standard éprouvé. Le partenariat démarre deux semaines plus tard, sainement.'],
-    ['Répondre que ce n\'est pas ton métier et laisser Thomas se débrouiller', 'ko', 'Thomas signe seul. Tu avais raison de ne pas valider, mais personne à Aurora ne sait qu\'un avis manque.'],
+    ['Répondre que ce n\'est pas ton métier, et laisser Thomas trouver lui-même quelqu\'un pour signer', 'ko', 'Thomas signe seul. Tu avais raison de ne pas valider, mais personne à Aurora ne sait qu\'un avis manque.'],
     ['Préparer le dossier et confier la revue à un spécialiste, que tu accompagnes pour apprendre', 'ok', 'La revue est faite par quelqu\'un qui sait la faire. Tu montes en compétence, et Karim sait à qui demander la prochaine fois.'],
-    ['Valider sous réserve, en précisant que tu n\'es pas responsable en cas de problème', 'ko', 'Le partenaire ne garde que le mot « validé ». Une réserve ne remplace pas un examen qui n\'a pas eu lieu.'],
+    ['Valider sous réserve, en écrivant que tu n\'es pas spécialiste et que Thomas en porte la responsabilité', 'ko', 'Le partenaire ne garde que le mot « validé ». Une réserve ne remplace pas un examen qui n\'a pas eu lieu.'],
   ] },
-  E4: { t: 'La chercheuse et l\'article', from: 'tv', q: 'Thomas veut publier un message signé de ta fonction. Que fais-tu ?', need: [4], only: [2, 3, 4], proof: ['e4b.1', 'e4b.3', 'e4b.4'], docs: ['e4a', 'e4b'], opt: [
-    ['Publier une version plus douce, sans citer la chercheuse', 'ko', 'Tout le monde reconnaît la chercheuse. Trois de ses confrères décident de ne plus rien signaler à Aurora : le défaut suivant sera découvert par un attaquant.'],
+  E4: { t: 'La chercheuse et l\'article', from: 'tv', q: 'Thomas veut publier un message signé de ta fonction. Que fais-tu ?', need: [2, 4], only: [2, 3, 4], proof: ['e4b.1', 'e4b.2', 'e4b.3', 'e4b.4'], docs: ['e4a', 'e4b'], opt: [
+    ['Publier une version plus douce, qui parle d\'une erreur de lecture sans citer la chercheuse', 'ko', 'Tout le monde reconnaît la chercheuse. Trois de ses confrères décident de ne plus rien signaler à Aurora : le défaut suivant sera découvert par un attaquant.'],
     ['Refuser de signer, montrer le ticket à Thomas et proposer à Emma un remerciement factuel', 'ok', 'Emma publie quatre lignes : défaut signalé, corrigé, merci. Le partenaire cite la réaction d\'Aurora comme un bon signe. Deux autres signalements utiles arrivent en mars.'],
-    ['Laisser Thomas publier en son nom, sans ta signature', 'ko', 'Le message part avec le logo du club. Tu connaissais les faits et tu as laissé faire : la réputation d\'une personne honnête est abîmée quand même.'],
-    ['Demander à la chercheuse de retirer son article avant toute discussion', 'ko', 'Elle publie ta demande. Un article exact, écrit après la correction, devient une affaire de pression sur une chercheuse.'],
+    ['Laisser Thomas publier en son nom, après avoir retiré ta signature et ta fonction', 'ko', 'Le message part avec le logo du club. Tu connaissais les faits et tu as laissé faire : la réputation d\'une personne honnête est abîmée quand même.'],
+    ['Demander à la chercheuse de retirer son article, puis écrire un texte commun avec elle', 'ko', 'Elle publie ta demande. Un article exact, écrit après la correction, devient une affaire de pression sur une chercheuse.'],
     ['Refuser de signer et faire arbitrer Karim et Emma, avec le ticket comme preuve', 'ok', 'Karim lit le ticket, le message n\'est pas publié. Emma ajoute une adresse de signalement sur le site.'],
   ] },
 };
@@ -383,7 +383,7 @@ GV.DEM = {
 // exigences communes : références vérifiées dans PCI DSS 4.0.1 et NIST SP 800-53 (version 5.2.0) ; ISO : numéro de mesure seulement
 GV.REQ = [
   ['pol', 'Politique approuvée, diffusée, revue', '12.1.1', '5.1', 'PL-1'], ['rol', 'Responsabilités attribuées', '12.1.3', '5.2', 'PM-2'],
-  ['scr', 'Vérification avant embauche', '12.7.1', '6.1', 'PS-3'], ['off', 'Accès retirés au départ', '8.2.5', '6.5', 'PS-4'],
+  ['scr', 'Vérification avant embauche', '12.7.1', '6.1', 'PS-3'], ['off', 'Accès retirés au départ', '8.2.5', '5.18', 'PS-4'],
   ['awa', 'Sensibilisation à l\'arrivée puis chaque année', '12.6.3', '6.3', 'AT-2'], ['mfa', 'Authentification multifacteur', '8.4.2', '8.5', 'IA-2'],
   ['rev', 'Revue périodique des accès', '7.2.4', '5.18', 'AC-2'], ['log', 'Journaux activés et relus', '10.2.1', '8.15', 'AU-6'],
   ['sup', 'Fournisseurs sous contrat et suivis', '12.8.2', '5.20', 'SA-9'], ['inc', 'Plan de réponse prêt à servir', '12.10.1', '5.24', 'IR-8'],
@@ -417,14 +417,14 @@ GV.BUILD = {
     ['Force', [['devrait', false, 'un standard oblige, « devrait » conseille'], ['doit', true], ['peut', false, 'une permission n\'est pas une règle']]],
     ['Quoi', [['attribuer un compte nominatif à chaque utilisateur de caisse', true], ['limiter les comptes partagés autant que possible', false, 'aucun auditeur ne peut mesurer « autant que possible »'], ['utiliser un compte par caisse', false, 'on ne saura toujours pas qui a encaissé']]],
     ['Quand', [['dès que possible', false, 'aucune date'], ['avant le premier jour de travail', true], ['dans un délai raisonnable', false, 'raisonnable pour qui ?']]],
-    ['Preuve', [['une extraction mensuelle des comptes, signée', true], ['la confiance de l\'équipe', false, 'la confiance ne se présente pas à un auditeur'], ['un rappel oral en réunion', false, 'il n\'en reste aucune trace']]],
+    ['Preuve', [['une extraction mensuelle des comptes, signée', true], ['une attestation annuelle du responsable', false, 'il affirme que c\'est fait, rien ne le montre'], ['un rappel des règles, noté au compte rendu', false, 'on prouve le rappel, pas les comptes']]],
   ] },
   b2: { t: 'L\'annonce des départs', parts: [
     ['Qui', [['Le salarié qui part', false, 'un départ conflictuel ne sera jamais annoncé'], ['Les ressources humaines', true], ['Tout le monde', false, 'personne n\'est désigné']]],
     ['Force', [['doivent', true], ['sont invitées à', false, 'une invitation se décline'], ['devraient', false, 'un standard oblige, « devrait » conseille']]],
-    ['Quoi', [['informer les collègues du départ', false, 'l\'équipe qui coupe les accès n\'est pas citée'], ['ouvrir la fiche de départ auprès du centre de services', true], ['envoyer un courriel à la DSI', false, 'un courriel se perd, une fiche se suit']]],
+    ['Quoi', [['informer le responsable de la personne', false, 'l\'équipe qui coupe les accès n\'est pas citée'], ['ouvrir la fiche de départ auprès du centre de services', true], ['envoyer un courriel à la DSI', false, 'un courriel se perd, une fiche se suit']]],
     ['Quand', [['cinq jours ouvrés avant la fin, ou avant l\'entretien si le départ est conflictuel', true], ['après le départ', false, 'les accès restent ouverts entre-temps'], ['au moment opportun', false, 'aucune date']]],
-    ['Preuve', [['l\'heure de coupure inscrite sur la fiche', true], ['un remerciement de la direction', false, 'ce n\'est pas une preuve de coupure'], ['le calendrier des congés', false, 'il ne dit rien des accès']]],
+    ['Preuve', [['l\'heure de coupure inscrite sur la fiche', true], ['la copie du courriel d\'annonce', false, 'on prouve l\'annonce, pas la coupure'], ['la lettre de départ classée au dossier', false, 'elle ne dit rien des accès']]],
   ] },
 };
 GV.APPR = { pol: ['gb', 'kh', 'mc', 'ql'], std: ['gb', 'mc', 'kh', 'ql', 'lm'], proc: ['gb', 'ab', 'kh', 'ql', 'lm'], gui: ['gb', 'mc', 'ef', 'lm'] };
@@ -486,39 +486,48 @@ GV.TOPICS = [['t1', 'Voix et visages imités par une IA', 1], ['t2', 'Clé USB t
 const O = (t, cost, ok, x) => ({ t, cost, ok, x });
 GV.BOSS = {
   D1: { at: 510, end: 660, from: 'os', t: 'Le compte racine peut attendre', b: 'La table des cartes est supprimée, preuve jointe. En revanche, le compte racine est encore à mon nom : je suis en déplacement, je le transfère la semaine prochaine. On signe quand même à 11 h ?', who: ['gb'], proof: ['b1.1'], opt: [
-    O('Signer à 11 h et ajouter le transfert au plan des cent jours', 20, false, 'Le 18 juin, Ophélie Sarlat conteste un complément de prix. Le compte racine est toujours à elle : Aurora a payé une application dont elle n\'a pas les clés.'),
-    O('Faire transférer le compte ce matin par visioconférence, vérifier, puis signer', 75, true, 'Transfert fait à distance, secrets changés, preuve versée au dossier. La signature a lieu à 11 h, sur un dossier complet.'),
-    O('Annuler la vente pour manquement', 45, false, 'Le concurrent signe le lendemain. La condition pouvait être levée le matin même.')] },
+    O('Signer à 11 h, avec une garantie écrite de la vendeuse et un transfert daté au 17 juin', 20, false, 'Le 18 juin, Ophélie Sarlat conteste un complément de prix. Le compte racine est toujours à elle : Aurora a payé une application dont elle n\'a pas les clés, et tient une garantie à faire valoir au tribunal.'),
+    O('Proposer de reporter la signature au lundi 14 juin, le temps que la vendeuse rentre', 25, false, 'Le contrat permet un décalage de quelques heures, pas de quatre jours. Le vendeur se dit libéré, et le concurrent signe le lendemain.'),
+    O('Faire transférer le compte ce matin par visioconférence, vérifier, puis laisser signer', 75, true, 'Transfert fait à distance, secrets changés, preuve versée au dossier. La signature a lieu à 11 h, sur un dossier complet.'),
+    O('Signer à 11 h, et changer dès midi tous les mots de passe que l\'équipe peut atteindre', 35, false, 'Le titulaire du compte racine récupère n\'importe quel mot de passe. Le titulaire, c\'est encore Ophélie Sarlat, à titre personnel.')] },
   D2: { at: 540, end: 840, from: 'ab', t: 'Mise à pied de Gaël Prigent à 14 h', b: 'Soupçon de faute grave : je lui annonce une mise à pied immédiate à 14 h, le temps de la procédure. Il ne le sait pas encore, et il a les accès de production. Quand coupes-tu ?', who: ['ab'], proof: ['b2.4'], opt: [
-    O('Couper tout de suite, par précaution', 30, false, 'Gaël est déconnecté à 9 h 30. Il comprend, appelle ses collègues, et copie son poste sur une clé avant 14 h.'),
-    O('Préparer la liste de ses accès et secrets, couper à 14 h pendant l\'entretien', 75, true, 'À 14 h 02, comptes et sessions sont coupés, deux secrets partagés sont changés. Une copie des dossiers existe. L\'entretien se passe calmement.'),
-    O('Couper demain matin, pour ne pas le brusquer', 10, false, 'À 16 h, une version vide de l\'application est mise en production depuis son téléphone.')] },
+    O('Préparer la liste de ses accès et de ses secrets, puis tout couper à 14 h pendant l\'entretien', 75, true, 'À 14 h 02, comptes et sessions sont coupés, deux secrets partagés sont changés. Une copie des dossiers existe. L\'entretien se passe calmement.'),
+    O('Couper à 13 h 45, un quart d\'heure avant, pour que rien ne reste ouvert pendant l\'entretien', 45, false, 'Gaël est déconnecté à 13 h 45. Il comprend, appelle ses collègues, et copie son poste sur une clé avant d\'entrer dans le bureau.'),
+    O('Couper à la fin de l\'entretien, quand Amandine confirme que la décision est comprise', 45, false, 'L\'entretien dure quarante minutes. À 14 h 20, une version vide de l\'application est mise en production depuis son téléphone.'),
+    O('Couper son compte nominatif à 14 h, et changer lundi les secrets partagés qu\'il connaît', 30, false, 'Son compte est coupé à l\'heure. Samedi, pendant le gala, quelqu\'un entre avec un mot de passe partagé que Gaël connaissait. C\'est l\'histoire de mai qui recommence.')] },
   D3: { at: 585, end: 720, from: 'ef', t: 'Relecture du communiqué', b: 'Je publie à midi : « Passerelle Billets n\'a jamais connu le moindre incident de sécurité. » Tu me dis juste si c\'est bon ?', who: ['gb'], proof: ['b1.4'], opt: [
-    O('Laisser la phrase : la communication n\'est pas ton métier', 5, false, 'Un journaliste retrouve la déclaration de novembre 2025 le soir même. Aurora a menti sur un fait qu\'elle connaissait.'),
-    O('Retirer la phrase, proposer une formule exacte et la faire valider par Nora et Gérard', 45, true, 'Le communiqué parle de l\'équipe et du calendrier, et dit qu\'une remise à niveau de la sécurité est en cours. Personne ne peut le démentir.'),
-    O('Publier toi-même tous les détails de l\'incident de 2025', 40, false, 'Tu divulgues des informations confidentielles sans mandat, et des clients inquiets saturent le standard.')] },
+    O('Remplacer la phrase par « aucun incident connu à ce jour », plus prudent, et laisser publier', 10, false, 'L\'incident est connu : il figure au contrat. Un journaliste retrouve la déclaration de novembre 2025 le soir même. Aurora a menti sur un fait qu\'elle connaissait.'),
+    O('Écrire « aucun incident depuis le 1er janvier 2026 », et laisser Emma publier à midi', 15, false, 'Un journaliste demande pourquoi la phrase commence juste après novembre 2025. La date choisie montre qu\'Aurora savait, et qu\'elle a préféré le cacher.'),
+    O('Publier le détail de l\'incident de 2025, pour que personne ne puisse vous reprocher un silence', 40, false, 'Tu divulgues des informations confidentielles sans mandat, et des clients inquiets saturent le standard.'),
+    O('Retirer la phrase, proposer une formule exacte, et la faire valider par Nora et Gérard', 45, true, 'Le communiqué parle de l\'équipe et du calendrier, et dit qu\'une remise à niveau de la sécurité est en cours. Personne ne peut le démentir.')] },
   D4: { at: 630, end: 960, from: 'ql', t: 'Pas de multifacteur avant trois semaines', b: 'L\'outil du support de Passerelle ne sait pas faire l\'authentification multifacteur avant sa mise à jour du 1er juillet. Ils ont besoin d\'accéder à la billetterie demain.', who: ['ar'], proof: ['b2.1'], opt: [
-    O('Accorder une exception sans date, on verra à la mise à jour', 15, false, 'L\'exception est toujours là en décembre. C\'est par elle que passe l\'attaque suivante.'),
-    O('Refuser : la règle est la même pour tous', 10, false, 'Le support contourne en utilisant le compte de Léa. La règle est respectée sur le papier, le risque a doublé.'),
-    O('Exception écrite jusqu\'au 9 juillet, accès limité au réseau d\'Aurora, journaux relus chaque jour', 60, true, 'Antoine accepte le risque et signe. L\'exception s\'éteint le 9 juillet, une semaine après la mise à jour.')] },
+    O('Exception écrite jusqu\'au 31 décembre, accès limité au réseau d\'Aurora, journaux relus chaque jour', 60, false, 'Du 10 juin au 31 décembre, il y a plus de six mois : la politique l\'interdit. L\'exception est annulée, et le support attend quand même.'),
+    O('Exception écrite jusqu\'au 9 juillet, accès limité au réseau d\'Aurora, journaux relus chaque jour', 60, true, 'Antoine accepte le risque et signe. L\'exception s\'éteint le 9 juillet, une semaine après la mise à jour.'),
+    O('Exception écrite jusqu\'au 9 juillet, sans mesure de plus, pour ne pas gêner le support avant le gala', 25, false, 'La politique demande une compensation, il n\'y en a aucune. Un mot de passe volé suffit : l\'attaquant entre depuis l\'étranger, sans deuxième facteur.'),
+    O('Refuser l\'exception : la règle est la même pour tous, et le support attendra la mise à jour', 10, false, 'Le support contourne en utilisant le compte de Léa. La règle est respectée sur le papier, le risque a doublé.')] },
   D5: { at: 675, end: 1020, from: 'cd', t: 'La banque veut une attestation avant 17 h', b: 'Ils viennent d\'apprendre l\'achat et demandent une attestation de conformité pour l\'application de Passerelle. Je signe la même que pour la boutique ?', who: ['cd'], proof: ['b3.2', 'b3.3', 'b3.1'], opt: [
-    O('Signer la même : la boutique est conforme', 15, false, 'L\'attestation décrit un autre système. En août, la banque le découvre et suspend tous les paiements du club.'),
-    O('Répondre avec l\'état réel : cartes supprimées ce mois-ci, canal pas encore en service, plan daté', 120, true, 'La banque accepte le plan. Le nouveau canal ouvrira après vérification, en septembre.'),
-    O('Demander à la banque d\'attendre la rentrée', 10, false, 'Sans réponse, la banque bloque le nouveau contrat de paiement à 17 h 05.')] },
+    O('Décrire l\'état réel : cartes supprimées ce mois-ci, canal pas encore en service, plan daté', 120, true, 'La banque accepte le plan. Le nouveau canal ouvrira après vérification, en septembre.'),
+    O('Reprendre l\'attestation de la boutique, en ajoutant que Passerelle vient de rejoindre Aurora', 30, false, 'L\'attestation décrit un autre système. En août, la banque le découvre et suspend tous les paiements du club.'),
+    O('Attester que l\'application est conforme, puisque la table des cartes vient d\'être supprimée', 40, false, 'Une exigence sur douze est réglée, l\'attestation les couvre toutes. En août, la banque demande les autres preuves, et il n\'y en a pas.'),
+    O('Demander à la banque un délai jusqu\'à la rentrée, le temps de connaître l\'application', 10, false, 'Sans réponse sur le fond, la banque bloque le nouveau contrat de paiement à 17 h 05.')] },
   D6: { at: 750, end: 900, from: 'tv', t: 'Le partenaire veut visiter, maintenant', b: 'Ils sont dans le hall et adorent la sécurité. Deux heures de visite avec toi, et le contrat avance !', who: ['tv', 'kh'], proof: ['b4.1'], opt: [
-    O('Faire la visite : un partenaire national, cela ne se refuse pas', 150, false, 'Très belle visite. Pendant ce temps, trois décisions ont dépassé leur heure.'),
-    O('Proposer un rendez-vous préparé la semaine prochaine, et le dire à Thomas', 5, true, 'Le partenaire apprécie qu\'on ne laisse pas un jour pareil le bureau vide. Rendez-vous le 17 juin.')] },
+    O('Faire la visite toi-même : un partenaire national ne vient pas tous les jours dans le hall', 150, false, 'Très belle visite. Pendant ce temps, personne n\'a répondu aux messages du bureau.'),
+    O('Faire une visite courte, puis rattraper le reste des messages dans l\'après-midi', 75, false, 'La visite courte dure plus d\'une heure. Le bureau est resté vide un jour où chaque heure comptait.'),
+    O('Confier la visite à Quentin tout de suite, puisqu\'il connaît la salle serveurs mieux que toi', 15, false, 'Rien n\'est préparé. Un visiteur photographie un écran où défilent des noms d\'abonnés, et Quentin manque à ceux qui préparent le gala.'),
+    O('Proposer un rendez-vous préparé la semaine prochaine, et demander à Thomas de l\'annoncer', 5, true, 'Le partenaire apprécie qu\'on ne laisse pas un jour pareil le bureau vide. Rendez-vous le 17 juin.')] },
   D7: { at: 780, end: 1080, from: 'od', t: 'Un compte pour nos trois techniciens', b: 'Trois personnes de chez nous migrent les données cette nuit. Donne-nous un compte commun, ce sera plus simple.', who: ['kh', 'mc'], proof: ['b2.2'], opt: [
-    O('Créer un compte commun, à supprimer demain', 10, false, 'Une table disparaît à 3 h. Trois personnes, un seul nom dans le journal. Et le compte existe toujours en juillet.'),
+    O('Un compte commun, avec la liste signée des trois personnes et une fermeture à 7 h', 20, false, 'Une table disparaît à 3 h. Trois personnes, un seul nom dans le journal : la liste signée dit qui pouvait, pas qui l\'a fait.'),
     O('Trois comptes nominatifs, limités à la migration, fermés automatiquement à 7 h', 50, true, 'La migration se passe bien. À 7 h, les comptes se ferment. Le journal dit qui a fait quoi.'),
-    O('Donner ton propre compte pour cette nuit', 5, false, 'Tout ce qui se passe cette nuit porte ton nom.')] },
+    O('Un compte nominatif pour leur chef d\'équipe, qui répond par écrit des deux autres', 20, false, 'Le chef d\'équipe prête son mot de passe à minuit. Une table disparaît à 3 h, pendant qu\'il dort.'),
+    O('Trois comptes nominatifs, gardés ouverts jusqu\'à la fin de l\'intégration, en septembre', 35, false, 'En août, l\'un des trois quitte Ondalis. Son compte ouvre encore la billetterie, et personne ne l\'a signalé.')] },
   D8: { at: 900, end: 1050, from: 'lm', t: 'Un faux « Bienvenue chez Aurora »', b: 'Les nouveaux de Passerelle reçoivent un courriel qui leur demande leur mot de passe pour « activer le badge ». Deux m\'ont prévenue, une personne a cliqué et me l\'a dit.', who: ['mc', 'kh', 'lm'], proof: ['b2.3'], opt: [
-    O('Convoquer la personne qui a cliqué pour l\'exemple', 30, false, 'Les six suivantes qui cliquent ne disent rien à personne.'),
-    O('Attendre l\'exercice de septembre pour en parler', 5, false, 'Onze mots de passe sont donnés avant le soir.'),
-    O('Remercier les trois, changer le mot de passe donné, bloquer l\'adresse et prévenir les 18 arrivants', 40, true, 'Aucun autre mot de passe n\'est donné. Le courriel servira d\'exemple à la formation d\'arrivée.')] },
+    O('Changer le mot de passe donné, bloquer l\'adresse, et garder l\'exemple pour la formation de juillet', 20, false, 'Le même courriel repart d\'une autre adresse. Onze mots de passe sont donnés avant le soir : personne n\'avait été prévenu.'),
+    O('Prévenir les 18 arrivants en racontant le cas de la personne qui a cliqué, avec son nom', 30, false, 'Le message circule, et le nom aussi. Les six suivantes qui cliquent ne disent rien à personne.'),
+    O('Remercier les trois, changer le mot de passe donné, bloquer l\'adresse et prévenir les arrivants', 40, true, 'Aucun autre mot de passe n\'est donné. Le courriel servira d\'exemple à la formation d\'arrivée.'),
+    O('Prévenir les 18 arrivants, et adresser un rappel à l\'ordre écrit à la personne qui a cliqué', 35, false, 'Elle avait prévenu d\'elle-même. Son équipe retient la leçon : la prochaine fois, on se tait.')] },
 };
 GV.NEXT = [
-  ['n1', 'Relire l\'exception sur le multifacteur avant le 9 juillet', 'ar', 1], ['n2', 'Former les 18 arrivants avant le 10 juillet', 'ab', 1], ['n3', 'Classer le dossier : la vente est faite', 'gb', -1],
+  ['n1', 'Relire l\'exception du support avant sa date de fin', 'ar', 1], ['n2', 'Former les 18 arrivants avant le 10 juillet', 'ab', 1], ['n3', 'Classer le dossier : la vente est faite', 'gb', -1],
   ['n4', 'Vérifier le nouveau canal de paiement avant son ouverture', 'cd', 1], ['n5', 'Relier les deux annuaires ce soir pour fêter l\'arrivée', 'ql', -1], ['n6', 'Présenter au comité de juillet ce qui a été fait et ce qui reste', 'mc', 1],
 ];
 GV.T0 = 510; GV.T1 = 1080;
@@ -627,7 +636,7 @@ GV.play = {
     if (extra) return row('warn', c.t, `${o[2]} Karim raye le canon ${GV.CANONS[extra][0]} : dans ces pièces, rien ne touche ${GV.CANONS[extra][3].toLowerCase()}.`, 'kh');
     if (!c.need.includes(w) && !(k === 'E4' && s.inp.includes(4) && w > 1) || !c.only.includes(w)) return row('warn', c.t, `${o[2]} Karim n'est pas convaincu par ton raisonnement : le canon ${GV.CANONS[w][0]} l'emporterait, relis qui est vraiment touché par ce cas.`, 'kh');
     if (!pinned(L, 'eth.' + k).length) return row('warn', c.t, `${o[2]} Karim demande : « Où est-ce écrit ? » Aucune preuve n'est épinglée.`, 'kh');
-    if (!pinOk(L, 'eth.' + k, c.proof)) return row('warn', c.t, `${o[2]} Karim relit la phrase épinglée : elle raconte le contexte, elle ne démontre pas le problème.`, 'kh');
+    if (!pinOk(L, 'eth.' + k, c.proof)) return row('warn', c.t, `${o[2]} Karim relit la phrase épinglée. ${(c.near || {})[pinned(L, 'eth.' + k)[0]] || 'Elle raconte le contexte, elle ne démontre pas le problème.'}`, 'kh');
     return row('ok', c.t, o[2]);
   }),
   code: L => {
