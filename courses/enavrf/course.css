@@ -1,0 +1,140 @@
+/* Uptime — cours ENARSI « PBR, VRF-Lite et BFD » : topologie (VRF colorées, sessions BFD, politiques, postes) et mini-jeux propres.
+   Préfixe unique .nv ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.nv, .tsvg :is(.nv-tag, .nv-h, .nv-sw, .nv-cut), .nv-lg {
+  --nv-ink: #16202b; --nv-mute: #51616f; --nv-line: #cad4de; --nv-card: #ffffff; --nv-soft: #f1f5f9;
+  --nv-acc: #0b5e74; --nv-acc-ink: #ffffff; --nv-ok: #12643d; --nv-ok-bg: #dcf2e5; --nv-ko: #9b2733; --nv-ko-bg: #f9e2e5; --nv-warn: #7a4a00; --nv-warn-bg: #fdeccb; --nv-focus: #2b4fa3;
+  --nv-c0: #1d4f9e; --nv-c0b: #dfe9fb; --nv-c1: #9a3412; --nv-c1b: #fde6d8; --nv-c2: #12643d; --nv-c2b: #d9f2e4; --nv-c3: #5b2a9d; --nv-c3b: #ece2fb; --nv-c4: #6b4f00; --nv-c4b: #f6ebc4;
+}
+:root[data-theme=dark] :is(.nv, .tsvg .nv-tag, .tsvg .nv-h, .tsvg .nv-sw, .tsvg .nv-cut, .nv-lg) {
+  --nv-ink: #e5edf5; --nv-mute: #a8b8c7; --nv-line: #35475a; --nv-card: #16212c; --nv-soft: #1c2a37;
+  --nv-acc: #7fd3ea; --nv-acc-ink: #06232c; --nv-ok: #84dcaa; --nv-ok-bg: #12352a; --nv-ko: #f3a2ac; --nv-ko-bg: #3d1a21; --nv-warn: #f7cd83; --nv-warn-bg: #46300c; --nv-focus: #a9c7ff;
+  --nv-c0: #a9c7ff; --nv-c0b: #1b325c; --nv-c1: #ffbf9c; --nv-c1b: #4f2413; --nv-c2: #8fe3b4; --nv-c2b: #14392a; --nv-c3: #d3bbff; --nv-c3b: #38225c; --nv-c4: #f0d27a; --nv-c4b: #3f330b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.nv, .tsvg .nv-tag, .tsvg .nv-h, .tsvg .nv-sw, .tsvg .nv-cut, .nv-lg) {
+    --nv-ink: #e5edf5; --nv-mute: #a8b8c7; --nv-line: #35475a; --nv-card: #16212c; --nv-soft: #1c2a37;
+    --nv-acc: #7fd3ea; --nv-acc-ink: #06232c; --nv-ok: #84dcaa; --nv-ok-bg: #12352a; --nv-ko: #f3a2ac; --nv-ko-bg: #3d1a21; --nv-warn: #f7cd83; --nv-warn-bg: #46300c; --nv-focus: #a9c7ff;
+    --nv-c0: #a9c7ff; --nv-c0b: #1b325c; --nv-c1: #ffbf9c; --nv-c1b: #4f2413; --nv-c2: #8fe3b4; --nv-c2b: #14392a; --nv-c3: #d3bbff; --nv-c3b: #38225c; --nv-c4: #f0d27a; --nv-c4b: #3f330b;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie */
+.tsvg .nv-tag, .tsvg .nv-h, .tsvg .nv-cut { pointer-events: none; }
+.tsvg .nv-tag text { font: 700 10.5px var(--mono); text-anchor: middle; }
+.tsvg .nv-tag rect { stroke-width: 1.2; }
+.tsvg .nv-c0 rect { fill: var(--nv-c0b); stroke: var(--nv-c0); } .tsvg .nv-c0 text { fill: var(--nv-c0); }
+.tsvg .nv-c1 rect { fill: var(--nv-c1b); stroke: var(--nv-c1); } .tsvg .nv-c1 text { fill: var(--nv-c1); }
+.tsvg .nv-c2 rect { fill: var(--nv-c2b); stroke: var(--nv-c2); } .tsvg .nv-c2 text { fill: var(--nv-c2); }
+.tsvg .nv-c3 rect { fill: var(--nv-c3b); stroke: var(--nv-c3); } .tsvg .nv-c3 text { fill: var(--nv-c3); }
+.tsvg .nv-c4 rect { fill: var(--nv-c4b); stroke: var(--nv-c4); } .tsvg .nv-c4 text { fill: var(--nv-c4); }
+.tsvg .nv-bfd rect { fill: var(--nv-ok); stroke: var(--nv-ok); } .tsvg .nv-bfd text { fill: var(--nv-card); }
+.tsvg .nv-bfk rect { fill: var(--nv-ko); stroke: var(--nv-ko); } .tsvg .nv-bfk text { fill: var(--nv-card); }
+.tsvg .nv-pbr rect { fill: var(--nv-warn-bg); stroke: var(--nv-warn); } .tsvg .nv-pbr text { fill: var(--nv-warn); }
+.tsvg .nv-cut { fill: none; stroke: var(--nv-ko); stroke-width: 4; stroke-linecap: round; }
+.tsvg .nv-h rect, .tsvg .nv-sw rect { fill: var(--nv-card); stroke: var(--nv-mute); stroke-width: 1.6; }
+.tsvg .nv-h path, .tsvg .nv-sw path { fill: none; stroke: var(--nv-mute); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tsvg .nv-h text { fill: var(--nv-ink); font: 600 12px var(--font); text-anchor: middle; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.tsvg .nv-h text.ip { fill: var(--nv-mute); font: 500 10.5px var(--mono); }
+.tsvg .nv-hr { pointer-events: auto; cursor: pointer; }
+.tsvg .nv-hr rect { stroke: var(--nv-acc); stroke-width: 2.2; }
+.tsvg .nv-hr path { stroke: var(--nv-acc); }
+.tsvg .nv-hr:focus-visible rect, .tsvg .nv-hr:hover rect, .tsvg .nv-sel rect { fill: var(--nv-c0b); }
+.nv-lg::before { background: var(--nv-ok) !important; border-color: var(--nv-ok) !important; }
+.nv-lgk::before { background: var(--nv-ko) !important; border-color: var(--nv-ko) !important; }
+.nv-lgp::before { background: var(--nv-warn) !important; border-color: var(--nv-warn) !important; }
+
+/* ---------------------------------------------------------------- éléments communs */
+.nv { color: var(--nv-ink); container-type: inline-size; }
+.game.nv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.nv :focus-visible { outline: 3px solid var(--nv-focus); outline-offset: 2px; }
+.nv .btn.on, .nv .btn.on:hover, .nv .btn.on:focus { background: var(--nv-acc); border-color: var(--nv-acc); color: var(--nv-acc-ink); }
+.nv .btn code { color: inherit !important; background: none !important; }
+.nv-q { margin: 12px 0 8px; font-size: 15px; font-weight: 600; }
+.nv-row, .nv-seg, .nv-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.nv-f { margin-bottom: 12px; }
+.nv-l { display: block; margin-bottom: 5px; font-size: 13.5px; font-weight: 600; color: var(--nv-mute); }
+.nv .chip.right { background: var(--nv-ok-bg); border-color: var(--nv-ok); color: var(--nv-ok); }
+.nv .chip.nv-bad { background: var(--nv-ko-bg); border-color: var(--nv-ko); color: var(--nv-ko); }
+.nv-bench { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.nv-card { padding: 14px; border: 1px solid var(--nv-line); border-radius: 14px; background: var(--nv-soft); min-width: 0; }
+.nv-card .nv-f:last-child { margin-bottom: 0; }
+.nv h5 { margin: 0 0 10px; font-size: 14px; color: var(--nv-ink); }
+.nv-cap { margin: 8px 0 0; font-size: 14px; color: var(--nv-mute); }
+
+/* ---------------------------------------------------------------- consignes cochées et terminal de leçon */
+.nv-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nv-tasks li { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 9px 12px; border: 1px solid var(--nv-line); border-radius: 12px; background: var(--nv-card); font-size: 15px; max-width: none; }
+.nv-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--nv-mute); position: relative; }
+.nv-tasks li.y { background: var(--nv-ok-bg); border-color: var(--nv-ok); }
+.nv-tasks li.y .nv-dot { background: var(--nv-ok); border-color: var(--nv-ok); }
+.nv-tasks li.y .nv-dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border: solid var(--nv-card); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.nv-tasks li > span:last-child { min-width: 0; }
+.nv-tasks code { white-space: normal; overflow-wrap: anywhere; }
+.nv-mount { height: min(420px, 62vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term); }
+.nv-mount > * { flex: 1; min-width: 0; }
+.nv-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; }
+
+/* ---------------------------------------------------------------- lire une sortie */
+.nv-lines { padding: 10px 6px; border-radius: 14px; border: 1px solid var(--term-line); background: var(--term); overflow-x: auto; }
+.nv-lines button, .nv-nl { display: block; min-width: 100%; width: max-content; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: var(--term-ink); font: 13px/1.6 var(--mono); text-align: left; white-space: pre; cursor: pointer; }
+.nv-nl { cursor: default; }
+.nv-lines button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.nv-lines button.ok { background: #1b5a3f; color: #fff; }
+.nv-lines button.ko { background: #6b2530; color: #fff; }
+
+/* ---------------------------------------------------------------- le paquet face à la politique, tables comparées */
+.nv-pkt { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--nv-warn); background: var(--nv-warn-bg); font-size: 14.5px; }
+.nv-pkt code { background: none; padding: 0; color: var(--nv-ink); font: 600 15px var(--mono); overflow-wrap: anywhere; }
+.nv-tbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
+.nv-tabg .nv-tbs { margin-top: 0; }
+.nv-tb { padding: 10px 12px; border: 1.5px solid var(--nv-line); border-radius: 12px; background: var(--nv-card); min-width: 0; }
+.nv-tb.hot { border-color: var(--nv-acc); background: var(--nv-soft); }
+.nv-tb b { font-size: 14px; }
+.nv-tb pre { margin: 6px 0 0; color: var(--nv-ink); font: 12.5px/1.55 var(--mono); overflow-x: auto; background: none; border: 0; padding: 0; }
+
+/* ---------------------------------------------------------------- assembler une commande */
+.nv-cmd { min-height: 46px; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--term-line); background: var(--term); color: var(--term-ink); font: 14px/1.6 var(--mono); overflow-wrap: anywhere; }
+.nv-pr { opacity: .72; margin-right: 8px; }
+.nv-cmd.ok { outline: 3px solid #2f9e6b; }
+.nv-cmd.ko { outline: 3px solid #c2505e; }
+.nv-bank { margin-bottom: 12px; }
+.nv-bank code { background: none; padding: 0; color: inherit; }
+.nv-bank .chip:disabled { opacity: .35; }
+
+/* ---------------------------------------------------------------- banc des minuteurs et course des protocoles */
+.nv-bar { display: grid; grid-template-columns: 150px minmax(0, 1fr) 76px; gap: 12px; align-items: center; margin-bottom: 8px; font-size: 14.5px; }
+.nv-bar b { font: 600 14.5px var(--mono); text-align: right; }
+.nv-track { position: relative; height: 16px; border-radius: 8px; background: var(--nv-soft); border: 1px solid var(--nv-line); overflow: hidden; }
+.nv-track i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--nv-warn); }
+.nv-track i.ok, .nv-lane.ok i { background: var(--nv-ok); }
+.nv-track i.ko, .nv-lane.ko i { background: var(--nv-ko); }
+.nv-track u { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--nv-ink); }
+.nv-race { display: grid; gap: 8px; }
+.nv-lane { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) 92px; gap: 14px; align-items: center; padding: 10px 14px; border: 1px solid var(--nv-line); border-radius: 12px; background: var(--nv-card); }
+.nv-lane div:first-child { display: grid; }
+.nv-lane div:first-child span { color: var(--nv-mute); font-size: 13px; }
+.nv-lane em { font: 600 14px var(--mono); text-align: right; }
+
+/* ---------------------------------------------------------------- schémas des leçons */
+.nv-fig { max-width: 680px; margin: 18px 0; padding: 14px; border: 1px solid var(--nv-line); border-radius: 14px; background: var(--nv-card); }
+.nv-svg { width: 100%; height: auto; display: block; }
+.nv-svg text { fill: var(--nv-ink); font: 600 13px var(--font); text-anchor: middle; }
+.nv-svg text.s { font: 500 11.5px var(--mono); fill: var(--nv-mute); }
+.nv-svg text.h { fill: var(--nv-mute); }
+.nv-svg text.l { text-anchor: start; }
+.nv-svg rect.bx { fill: var(--nv-soft); stroke: var(--nv-mute); stroke-width: 1.5; }
+.nv-svg rect.zone { fill: none; stroke: var(--nv-line); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.nv-svg .f0 rect { fill: var(--nv-c0b); stroke: var(--nv-c0); stroke-width: 1.5; } .nv-svg .f0 text { fill: var(--nv-c0); }
+.nv-svg .f1 rect { fill: var(--nv-c1b); stroke: var(--nv-c1); stroke-width: 1.5; } .nv-svg .f1 text { fill: var(--nv-c1); }
+.nv-svg .f2 rect { fill: var(--nv-c2b); stroke: var(--nv-c2); stroke-width: 1.5; } .nv-svg .f2 text { fill: var(--nv-c2); }
+.nv-svg .f3 rect { fill: var(--nv-c3b); stroke: var(--nv-c3); stroke-width: 1.5; } .nv-svg .f3 text { fill: var(--nv-c3); }
+.nv-svg .f4 rect { fill: var(--nv-c4b); stroke: var(--nv-c4); stroke-width: 1.5; } .nv-svg .f4 text { fill: var(--nv-c4); }
+.nv-svg .w { fill: none; stroke: var(--nv-mute); stroke-width: 2.4; }
+.nv-svg .go { fill: none; stroke: var(--nv-ok); stroke-width: 3; }
+.nv-svg .no { fill: none; stroke: var(--nv-ko); stroke-width: 3; stroke-dasharray: 6 7; }
+.nv-svg .ah { fill: var(--nv-mute); }
+.nv-svg circle.beat { fill: var(--nv-ok); }
+.nv-svg circle.echo { fill: var(--nv-c3); }
+
+@container (max-width: 640px) { .nv-bench { grid-template-columns: minmax(0, 1fr); } .nv-lane { grid-template-columns: minmax(0, 1fr) 80px; } .nv-lane .nv-track { grid-column: 1 / -1; grid-row: 2; } .nv-bar { grid-template-columns: minmax(0, 1fr) 76px; } .nv-bar .nv-track { grid-column: 1 / -1; grid-row: 2; } }
+@media (prefers-reduced-motion: reduce) { .nv-svg circle.beat, .nv-svg circle.echo { display: none; } }
