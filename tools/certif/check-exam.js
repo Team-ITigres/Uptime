@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..', '..');
 // Une ligne par certification : document qui porte la table du programme officiel, et parents: true si un point découpé en
 // a, b, c… est aussi accepté sans sa lettre (ENARSI : « VRF et global » de 1.9 et « VRF-Lite » de 1.11 n'ont pas de lettre).
-const PROGRAMMES = { encor: { doc: 'ENCOR.md' }, enarsi: { doc: 'ENARSI.md', parents: true } };
+const PROGRAMMES = { encor: { doc: 'ENCOR.md' }, enarsi: { doc: 'ENARSI.md', parents: true }, cissp: { doc: 'CISSP.md' } };
 const CATALOG = (() => { const w = {}; w.window = w; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'catalog.js'), 'utf8'), w); return w.Uptime.catalog; })();
 
 // Points du programme, lus dans la table du document : PTS (acceptés) et FINE (niveau le plus fin, à couvrir en entier).
