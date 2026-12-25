@@ -1,0 +1,167 @@
+/* Uptime — cours CCIE « Plusieurs tables, plusieurs protocoles » : topologie (VRF colorées, paires VASI, sessions BFD, postes) et mini-jeux propres.
+   Préfixe unique .cr ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.cr, .tsvg :is(.cr-tag, .cr-h, .cr-sw, .cr-cut), .cr-lg {
+  --cr-ink: #16202b; --cr-mute: #51616f; --cr-line: #cad4de; --cr-card: #ffffff; --cr-soft: #f1f5f9;
+  --cr-acc: #0b5e74; --cr-acc-ink: #ffffff; --cr-ok: #12643d; --cr-ok-bg: #dcf2e5; --cr-ko: #9b2733; --cr-ko-bg: #f9e2e5; --cr-warn: #7a4a00; --cr-warn-bg: #fdeccb; --cr-focus: #2b4fa3;
+  --cr-c0: #1d4f9e; --cr-c0b: #dfe9fb; --cr-c1: #9a3412; --cr-c1b: #fde6d8; --cr-c2: #12643d; --cr-c2b: #d9f2e4; --cr-c3: #5b2a9d; --cr-c3b: #ece2fb; --cr-c4: #6b4f00; --cr-c4b: #f6ebc4;
+}
+:root[data-theme=dark] :is(.cr, .tsvg .cr-tag, .tsvg .cr-h, .tsvg .cr-sw, .tsvg .cr-cut, .cr-lg) {
+  --cr-ink: #e5edf5; --cr-mute: #a8b8c7; --cr-line: #35475a; --cr-card: #16212c; --cr-soft: #1c2a37;
+  --cr-acc: #7fd3ea; --cr-acc-ink: #06232c; --cr-ok: #84dcaa; --cr-ok-bg: #12352a; --cr-ko: #f3a2ac; --cr-ko-bg: #3d1a21; --cr-warn: #f7cd83; --cr-warn-bg: #46300c; --cr-focus: #a9c7ff;
+  --cr-c0: #a9c7ff; --cr-c0b: #1b325c; --cr-c1: #ffbf9c; --cr-c1b: #4f2413; --cr-c2: #8fe3b4; --cr-c2b: #14392a; --cr-c3: #d3bbff; --cr-c3b: #38225c; --cr-c4: #f0d27a; --cr-c4b: #3f330b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.cr, .tsvg .cr-tag, .tsvg .cr-h, .tsvg .cr-sw, .tsvg .cr-cut, .cr-lg) {
+    --cr-ink: #e5edf5; --cr-mute: #a8b8c7; --cr-line: #35475a; --cr-card: #16212c; --cr-soft: #1c2a37;
+    --cr-acc: #7fd3ea; --cr-acc-ink: #06232c; --cr-ok: #84dcaa; --cr-ok-bg: #12352a; --cr-ko: #f3a2ac; --cr-ko-bg: #3d1a21; --cr-warn: #f7cd83; --cr-warn-bg: #46300c; --cr-focus: #a9c7ff;
+    --cr-c0: #a9c7ff; --cr-c0b: #1b325c; --cr-c1: #ffbf9c; --cr-c1b: #4f2413; --cr-c2: #8fe3b4; --cr-c2b: #14392a; --cr-c3: #d3bbff; --cr-c3b: #38225c; --cr-c4: #f0d27a; --cr-c4b: #3f330b;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie */
+.tsvg .cr-tag, .tsvg .cr-h, .tsvg .cr-cut { pointer-events: none; }
+.tsvg .cr-tag text { font: 700 10.5px var(--mono); text-anchor: middle; }
+.tsvg .cr-tag rect { stroke-width: 1.2; }
+.tsvg .cr-c0 rect { fill: var(--cr-c0b); stroke: var(--cr-c0); } .tsvg .cr-c0 text { fill: var(--cr-c0); }
+.tsvg .cr-c1 rect { fill: var(--cr-c1b); stroke: var(--cr-c1); } .tsvg .cr-c1 text { fill: var(--cr-c1); }
+.tsvg .cr-c2 rect { fill: var(--cr-c2b); stroke: var(--cr-c2); } .tsvg .cr-c2 text { fill: var(--cr-c2); }
+.tsvg .cr-c3 rect { fill: var(--cr-c3b); stroke: var(--cr-c3); } .tsvg .cr-c3 text { fill: var(--cr-c3); }
+.tsvg .cr-c4 rect { fill: var(--cr-c4b); stroke: var(--cr-c4); } .tsvg .cr-c4 text { fill: var(--cr-c4); }
+.tsvg .cr-bfd rect { fill: var(--cr-ok); stroke: var(--cr-ok); } .tsvg .cr-bfd text { fill: var(--cr-card); }
+.tsvg .cr-bfk rect { fill: var(--cr-ko); stroke: var(--cr-ko); } .tsvg .cr-bfk text { fill: var(--cr-card); }
+.tsvg .cr-pbr rect { fill: var(--cr-warn-bg); stroke: var(--cr-warn); } .tsvg .cr-pbr text { fill: var(--cr-warn); }
+.tsvg .cr-vasi rect { fill: var(--cr-c3b); stroke: var(--cr-c3); stroke-dasharray: 4 2; } .tsvg .cr-vasi text { fill: var(--cr-c3); }
+.tsvg .cr-cut { fill: none; stroke: var(--cr-ko); stroke-width: 4; stroke-linecap: round; }
+.tsvg .cr-h rect, .tsvg .cr-sw rect { fill: var(--cr-card); stroke: var(--cr-mute); stroke-width: 1.6; }
+.tsvg .cr-h path, .tsvg .cr-sw path { fill: none; stroke: var(--cr-mute); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tsvg .cr-h text { fill: var(--cr-ink); font: 600 12px var(--font); text-anchor: middle; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.tsvg .cr-h text.ip { fill: var(--cr-mute); font: 500 10.5px var(--mono); }
+.tsvg .cr-hr { pointer-events: auto; cursor: pointer; }
+.tsvg .cr-hr rect { stroke: var(--cr-acc); stroke-width: 2.2; }
+.tsvg .cr-hr path { stroke: var(--cr-acc); }
+.tsvg .cr-hr:focus-visible rect, .tsvg .cr-hr:hover rect, .tsvg .cr-sel rect { fill: var(--cr-c0b); }
+.cr-lg::before { background: var(--cr-ok) !important; border-color: var(--cr-ok) !important; }
+.cr-lgk::before { background: var(--cr-ko) !important; border-color: var(--cr-ko) !important; }
+.cr-lgv::before { background: var(--cr-c3) !important; border-color: var(--cr-c3) !important; }
+.cr-lgp::before { background: var(--cr-warn) !important; border-color: var(--cr-warn) !important; }
+
+/* ---------------------------------------------------------------- éléments communs */
+.cr { color: var(--cr-ink); container-type: inline-size; }
+.game.cr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.cr :focus-visible { outline: 3px solid var(--cr-focus); outline-offset: 2px; }
+.cr .btn.on, .cr .btn.on:hover, .cr .btn.on:focus { background: var(--cr-acc); border-color: var(--cr-acc); color: var(--cr-acc-ink); }
+.cr .btn code { color: inherit !important; background: none !important; }
+.cr-q { margin: 12px 0 8px; font-size: 15px; font-weight: 600; }
+.cr-row, .cr-seg, .cr-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.cr-f { margin-bottom: 12px; }
+.cr-l { display: block; margin-bottom: 5px; font-size: 13.5px; font-weight: 600; color: var(--cr-mute); }
+.cr .chip.right { background: var(--cr-ok-bg); border-color: var(--cr-ok); color: var(--cr-ok); }
+.cr .chip.cr-bad { background: var(--cr-ko-bg); border-color: var(--cr-ko); color: var(--cr-ko); }
+.cr-bench { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.cr-card { padding: 14px; border: 1px solid var(--cr-line); border-radius: 14px; background: var(--cr-soft); min-width: 0; }
+.cr-card .cr-f:last-child { margin-bottom: 0; }
+.cr h5 { margin: 0 0 10px; font-size: 14px; color: var(--cr-ink); }
+.cr-cap { margin: 8px 0 0; font-size: 14px; color: var(--cr-mute); }
+
+/* ---------------------------------------------------------------- consignes cochées et terminal de leçon */
+.cr-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cr-tasks li { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 9px 12px; border: 1px solid var(--cr-line); border-radius: 12px; background: var(--cr-card); font-size: 15px; max-width: none; }
+.cr-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--cr-mute); position: relative; }
+.cr-tasks li.y { background: var(--cr-ok-bg); border-color: var(--cr-ok); }
+.cr-tasks li.y .cr-dot { background: var(--cr-ok); border-color: var(--cr-ok); }
+.cr-tasks li.y .cr-dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border: solid var(--cr-card); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.cr-tasks li > span:last-child { min-width: 0; }
+.cr-tasks code { white-space: normal; overflow-wrap: anywhere; }
+.cr-mount { height: min(420px, 62vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term); }
+.cr-mount > * { flex: 1; min-width: 0; }
+.cr-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; }
+
+/* ---------------------------------------------------------------- lire une sortie */
+.cr-lines { padding: 10px 6px; border-radius: 14px; border: 1px solid var(--term-line); background: var(--term); overflow-x: auto; }
+.cr-lines button, .cr-nl { display: block; min-width: 100%; width: max-content; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: var(--term-ink); font: 13px/1.6 var(--mono); text-align: left; white-space: pre; cursor: pointer; }
+.cr-nl { cursor: default; }
+.cr-lines button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.cr-lines button.ok { background: #1b5a3f; color: #fff; }
+.cr-lines button.ko { background: #6b2530; color: #fff; }
+
+/* ---------------------------------------------------------------- le paquet face à la politique, tables comparées */
+.cr-pkt { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--cr-warn); background: var(--cr-warn-bg); font-size: 14.5px; }
+.cr-pkt code { background: none; padding: 0; color: var(--cr-ink); font: 600 15px var(--mono); overflow-wrap: anywhere; }
+.cr-tbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
+.cr-tabg .cr-tbs { margin-top: 0; }
+.cr-tb { padding: 10px 12px; border: 1.5px solid var(--cr-line); border-radius: 12px; background: var(--cr-card); min-width: 0; }
+.cr-tb.hot { border-color: var(--cr-acc); background: var(--cr-soft); }
+.cr-tb b { font-size: 14px; }
+.cr-tb pre { margin: 6px 0 0; color: var(--cr-ink); font: 12.5px/1.55 var(--mono); overflow-x: auto; background: none; border: 0; padding: 0; }
+
+/* ---------------------------------------------------------------- assembler une commande */
+.cr-cmd { min-height: 46px; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--term-line); background: var(--term); color: var(--term-ink); font: 14px/1.6 var(--mono); overflow-wrap: anywhere; }
+.cr-pr { opacity: .72; margin-right: 8px; }
+.cr-cmd.ok { outline: 3px solid #2f9e6b; }
+.cr-cmd.ko { outline: 3px solid #c2505e; }
+.cr-bank { margin-bottom: 12px; }
+.cr-bank code { background: none; padding: 0; color: inherit; }
+.cr-bank .chip:disabled { opacity: .35; }
+
+/* ---------------------------------------------------------------- la table et ses candidates */
+.cr-cands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
+.cr-cand, .cr-opt { display: grid; gap: 3px; padding: 12px 14px; border: 1.5px solid var(--cr-line); border-radius: 12px; background: var(--cr-card); color: var(--cr-ink); font: 14px/1.45 var(--font); text-align: left; cursor: pointer; }
+.cr-cand b { font: 600 14.5px var(--mono); }
+.cr-cand code { background: none; padding: 0; color: var(--cr-mute); font-size: 12.5px; overflow-wrap: anywhere; }
+.cr-cand:hover:not(:disabled), .cr-opt:hover:not(:disabled) { border-color: var(--cr-acc); background: var(--cr-soft); }
+.cr-cand.ok, .cr-opt.ok { border-color: var(--cr-ok); background: var(--cr-ok-bg); }
+.cr-cand.ko, .cr-opt.ko { border-color: var(--cr-ko); background: var(--cr-ko-bg); }
+.cr-cand:disabled, .cr-opt:disabled { cursor: default; opacity: 1; }
+
+/* ---------------------------------------------------------------- fuites, MTU, retour de route */
+.cr-rtl { display: grid; gap: 6px; margin: 8px 0; }
+.cr-rtl span { font-size: 12.5px; color: var(--cr-mute); }
+.cr .chip.on { background: var(--cr-acc); border-color: var(--cr-acc); color: var(--cr-acc-ink); }
+.cr .chip.on code { color: inherit; background: none; }
+.cr .chip code { background: none; padding: 0; }
+.cr-lk .cr-tb pre { min-height: 5em; padding-top: 8px; border-top: 1px solid var(--cr-line); }
+.cr-pings { display: flex; flex-wrap: wrap; gap: 8px; }
+.cr-ping { padding: 6px 12px; border-radius: 10px; border: 1px solid var(--cr-line); background: var(--cr-soft); font-size: 13.5px; }
+.cr-ping.ok { border-color: var(--cr-ok); background: var(--cr-ok-bg); color: var(--cr-ok); }
+.cr-mini { margin: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--term-line); background: var(--term); color: var(--term-ink); font: 13px/1.6 var(--mono); overflow-x: auto; }
+.cr-boomt { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cr-tb.bad { border-color: var(--cr-ko); background: var(--cr-ko-bg); }
+
+/* ---------------------------------------------------------------- rotation des clés */
+.cr-tl { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center; margin-bottom: 7px; font-size: 13.5px; }
+.cr-track { position: relative; height: 20px; border-radius: 6px; background: var(--cr-soft); border: 1px solid var(--cr-line); overflow: hidden; }
+.cr-track i { position: absolute; top: 0; bottom: 0; font: 600 11.5px/18px var(--font); text-align: center; color: var(--cr-card); }
+.cr-track .k1 { background: var(--cr-c0); } .cr-track .k2 { background: var(--cr-c3); } .cr-track .soft { opacity: .5; }
+.cr-track .ok { background: var(--cr-ok); } .cr-track .ko { background: var(--cr-ko); }
+
+/* ---------------------------------------------------------------- côté concepteur */
+.cr-docg { gap: 18px; }
+.cr-doc { margin-top: 10px; padding: 16px 18px; border: 1px solid var(--cr-line); border-radius: 12px; background: var(--cr-card); font-size: 15px; line-height: 1.6; overflow-x: auto; }
+.cr-doc > :first-child { margin-top: 0; } .cr-doc > :last-child { margin-bottom: 0; }
+.cr-doc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cr-doc th, .cr-doc td { padding: 7px 10px; border-bottom: 1px solid var(--cr-line); text-align: left; }
+.cr-doc .meta { color: var(--cr-mute); font-size: 13.5px; }
+.cr-opts { display: grid; gap: 8px; }
+
+/* ---------------------------------------------------------------- schémas des leçons */
+.cr-fig { max-width: 680px; margin: 18px 0; padding: 14px; border: 1px solid var(--cr-line); border-radius: 14px; background: var(--cr-card); }
+.cr-svg { width: 100%; height: auto; display: block; }
+.cr-svg text { fill: var(--cr-ink); font: 600 13px var(--font); text-anchor: middle; }
+.cr-svg text.s { font: 500 11.5px var(--mono); fill: var(--cr-mute); }
+.cr-svg text.h { fill: var(--cr-mute); }
+.cr-svg text.l { text-anchor: start; }
+.cr-svg rect.bx { fill: var(--cr-soft); stroke: var(--cr-mute); stroke-width: 1.5; }
+.cr-svg rect.zone { fill: none; stroke: var(--cr-line); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.cr-svg .f0 rect { fill: var(--cr-c0b); stroke: var(--cr-c0); stroke-width: 1.5; } .cr-svg .f0 text { fill: var(--cr-c0); }
+.cr-svg .f1 rect { fill: var(--cr-c1b); stroke: var(--cr-c1); stroke-width: 1.5; } .cr-svg .f1 text { fill: var(--cr-c1); }
+.cr-svg .f2 rect { fill: var(--cr-c2b); stroke: var(--cr-c2); stroke-width: 1.5; } .cr-svg .f2 text { fill: var(--cr-c2); }
+.cr-svg .f3 rect { fill: var(--cr-c3b); stroke: var(--cr-c3); stroke-width: 1.5; } .cr-svg .f3 text { fill: var(--cr-c3); }
+.cr-svg .f4 rect { fill: var(--cr-c4b); stroke: var(--cr-c4); stroke-width: 1.5; } .cr-svg .f4 text { fill: var(--cr-c4); }
+.cr-svg .w { fill: none; stroke: var(--cr-mute); stroke-width: 2.4; }
+.cr-svg .go { fill: none; stroke: var(--cr-ok); stroke-width: 3; }
+.cr-svg .no { fill: none; stroke: var(--cr-ko); stroke-width: 3; stroke-dasharray: 6 7; }
+.cr-svg .ah { fill: var(--cr-mute); }
+.cr-svg circle.beat { fill: var(--cr-ok); }
+.cr-svg circle.echo { fill: var(--cr-c3); }
+
+@container (max-width: 640px) { .cr-boomt { grid-template-columns: minmax(0, 1fr); } .cr-bench { grid-template-columns: minmax(0, 1fr); } .cr-tl { grid-template-columns: minmax(0, 1fr); gap: 3px; } }
