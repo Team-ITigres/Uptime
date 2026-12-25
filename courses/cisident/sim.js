@@ -309,7 +309,7 @@ X.contain = L => { // une saisie incomplète ou dans un mauvais ordre a des cons
 // ===================================================================== 10. raccordements : protocoles, maisons, pannes
 X.PROTO = { kerb: ['Kerberos', 'Un ticket par service, dans le domaine'], saml: ['SAML 2.0', 'Une assertion XML signée, par le navigateur'], oidc: ['OpenID Connect', 'Un jeton JSON signé, sur OAuth 2.0'], rad: ['RADIUS', 'L\'accès au réseau : Wi-Fi, VPN'], tac: ['TACACS+', 'L\'administration des équipements, commande par commande'], vault: ['Coffre de mots de passe', 'Déjà en service : emprunt nominatif d\'un compte partagé'] };
 X.HOUSE = { ad: ['Annuaire du siège seul', 'Le domaine, sans le cloud'], hyb: ['Annuaire du siège, relié au cloud', 'Une identité, deux lieux'], cloud: ['Comptes du cloud seul', 'Créés et fermés par nous'], part: ['La maison du partenaire', 'Il authentifie, nous lui faisons confiance'], dup: ['Un compte créé dans chaque application', 'Autant de mots de passe que de portes'] };
-X.APP = { fic: ['Fichiers du siège (SRV-FICHIERS01)', ['kerb']], pla: ['Placéo, billetterie en ligne', ['saml']], cur: ['Cursive, suivi des jeunes', ['oidc']], wif: ['Wi-Fi du centre', ['rad']], com: ['Commutateurs du réseau', ['tac']], por: ['Tourniquets, compte partagé', ['vault']] };
+X.APP = { fic: ['Fichiers du siège (SRV-FICHIERS01)', ['kerb']], pla: ['Placéo, billetterie en ligne', ['saml']], cur: ['Cursive, suivi des jeunes', ['oidc']], wif: ['Wi-Fi du centre', ['rad']], com: ['Commutateurs', ['tac']], por: ['Tourniquets, compte partagé', ['vault']] };
 X.PPL = { sal: ['Salariés du club', ['hyb']], ond: ['Techniciens d\'Ondalis', ['part']], med: ['Médecins vacataires', ['cloud']] };
 X.arcSig = L => JSON.stringify([L.arc.app, L.arc.ppl, L.ch.hyb, L.ch.brk, L.ch.jit, L.ch.out]);
 X.year = L => {
@@ -399,7 +399,7 @@ X.WHY = { // preuves acceptées : clé du choix → phrases
   'au.adm': ['b.poste', 'b.seule'], 'au.cpt': ['b.compta', 'b.faux'], 'au.gui': ['b.guichet'], 'au.sie': ['b.siege', 'b.faux'], 'au.ate': ['b.atelier'], rec: ['b.voix'],
   'bio.inf': ['c.pharma'], 'bio.srv': ['c.srv'], 'bio.ves': ['c.commode', 'c.ballon'], sen: ['c.cent'], gab: ['c.garde1', 'c.change'], rep: ['c.plaie', 'c.garde'],
   r5: ['e.off'], r5w: ['e.client'], 'arc.fic': ['f.fic'], 'arc.pla': ['f.pla'], 'arc.cur': ['f.cur'], 'arc.wif': ['f.wifi'], 'arc.com': ['f.sw'], 'arc.por': ['f.por'], 'arc.sal': ['f.sal'], 'arc.ond': ['f.ond'], 'arc.med': ['f.med'], hyb: ['f.vend'], brk: ['f.secours'], jit: ['f.un'],
-  c7: ['g.reste'], 'au.edu': ['h.edu'], 'au.med': ['h.med'], 'au.fam': ['h.fam'], 'bio.soin': ['h.soin'], dec: ['h.lien', 'h.reste'],
+  c7: ['g.reste'], c7n: ['g.num'], c7v: ['g.huit', 'g.six'], c7s: ['g.sess'], 'au.edu': ['h.edu'], 'au.med': ['h.med'], 'au.fam': ['h.fam'], 'bio.soin': ['h.soin'], dec: ['h.lien', 'h.reste'],
 };
 X.ABOUT = { // de quoi parle chaque phrase, et sur quoi porte chaque décision : sert à dire pourquoi une preuve ne suffit pas
   'b.signe': 'la signature des écarts', 'b.poste': 'les machines des administrateurs', 'b.seule': 'la perte d\'une clé d\'administrateur', 'b.compta': 'le matériel de la comptabilité', 'b.faux': 'la fausse page qui a trompé un salarié équipé d\'un téléphone', 'b.guichet': 'les postes partagés des guichets', 'b.file': 'la vitesse, que plusieurs méthodes atteignent', 'b.atelier': 'l\'usage de la borne de l\'atelier', 'b.septembre': 'le remplacement de la borne', 'b.voix': 'ce que le support sait d\'un appelant', 'b.siege': 'le matériel du siège', 'b.sms': 'la faiblesse du SMS',
@@ -409,11 +409,13 @@ X.ABOUT = { // de quoi parle chaque phrase, et sur quoi porte chaque décision :
   'g.huit': 'l\'ouverture de la vente', 'g.reste': 'le choix entre attendre et se hâter', 'g.num': 'la vérification d\'une alerte', 'g.cle': 'l\'échange d\'une clé', 'g.journal': 'la durée de vie du journal', 'g.six': 'le nombre de techniciens', 'g.sess': 'les sessions déjà ouvertes',
   'h.reste': 'l\'honnêteté d\'une ouverture partielle', 'h.edu': 'les tablettes des éducateurs', 'h.med': 'le matériel des médecins', 'h.fam': 'le téléphone des familles', 'h.banc': 'une tablette oubliée', 'h.merc': 'la durée d\'un mercredi', 'h.lien': 'la vérification des parents', 'h.soin': 'la salle de soins', 'h.perime': 'les pièces périmées', 'h.mai': 'la relecture des accès', 'h.off': 'les contrôles de Cursive',
 };
-X.SUBJ = { rec: 'la récupération d\'un accès', sen: 'le choix du lecteur', gab: 'la place du gabarit', rep: 'le secours quand le lecteur refuse', r5: 'la cause du remboursement', r5w: 'le responsable des contrôles', hyb: 'la vérification du mot de passe', brk: 'les comptes de secours', jit: 'la naissance d\'un compte de technicien', c7: 'le report du retour d\'Ondalis', dec: 'l\'ouverture de lundi' };
+X.SUBJ = { rec: 'la récupération d\'un accès', sen: 'le choix du lecteur', gab: 'la place du gabarit', rep: 'le secours quand le lecteur refuse', r5: 'la cause du remboursement', r5w: 'le responsable des contrôles', hyb: 'la vérification du mot de passe', brk: 'les comptes de secours', jit: 'la naissance d\'un compte de technicien', c7: 'le report du retour d\'Ondalis', c7n: 'la confirmation de l\'alerte', c7v: 'la coupure limitée à Ondalis', c7s: 'la fermeture des sessions', dec: 'l\'ouverture de lundi' };
 X.subj = k => { const [a, b] = k.split('.'); return a === 'au' ? 'l\'authentification : ' + X.POP[b].name.toLowerCase() : a === 'bio' ? 'la porte : ' + B.DOOR[b].name.toLowerCase() : a === 'arc' ? 'le raccordement : ' + (X.APP[b] || X.PPL[b])[0] : X.SUBJ[k]; };
 X.whyIn = n => { const P = X.phrases(n).map(p => p[0]); return Object.keys(X.WHY).filter(k => X.WHY[k].some(p => P.includes(p))); };
 // relecture demandée par l'apprenant : ce qui manque, ce qui ne tient pas, et pourquoi une phrase ne suffit pas
-X.whySig = L => JSON.stringify([L.why, L.pf, L.inv.lane, L.inv.pr1, L.inv.pr2, L.fed.v, L.fed.f, L.ch]);
+// la signature couvre tout le travail de la mission, sauf les rejeux et les bancs : un choix modifié périme la relecture
+X.whySig = L => JSON.stringify([L.why, L.pf, L.inv, L.ch, L.au.m, L.au.two, L.bio.sen, L.bio.cer, L.bio.d, S.sig(L), L.fed.v, L.fed.f, X.fedSig(L), L.arc.app, L.arc.ppl, L.cri]);
+X.reread = L => !!L.rvs && L.rvs === X.whySig(L);
 X.review = L => {
   const o = [], add = (t, w) => o.push({ t, w });
   X.whyIn(L.n).forEach(k => { const v = L.why[k]; if (!v) add(X.subj(k), 'Aucune phrase ne porte cette décision.'); else if (!X.WHY[k].includes(v)) add(X.subj(k), `La phrase citée parle de ${X.ABOUT[v]}. Elle ne suffit pas à imposer ce choix.`); });

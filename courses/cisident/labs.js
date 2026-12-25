@@ -20,7 +20,7 @@ X.SOL = {
   4: L => { read(L); X.LOG.forEach((l, i) => act(L, 'lane', { i, v: l[5] })); ch(L, { cau: 'rel', pwn: 'ses' }); act(L, 'pr', { k: 'pr1', v: 2 }); act(L, 'pr', { k: 'pr2', v: 7 }); ['bank', 'sav', 'aut', 'rev', 'rule'].forEach(k => act(L, 'ct.in', { k })); pol(L, { idle: 60, abs: 12, phi: 1, step: 1, kill: 1, newa: 1 }); },
   5: L => { read(L); verify(L); ['sig', 'aud', 'exp', 'irt', 'rep'].forEach(k => act(L, 'f.chk', { k })); act(L, 'f.skew', { v: 2 }); act(L, 'f.key', { k: 'k27' }); act(L, 'f.key', { k: 'kx' }); act(L, 'f.run'); ch(L, { r5c: 'off', r5w: 'aur' }); why(L, { r5: 'e.off', r5w: 'e.client' }); },
   6: L => { read(L); Object.entries(X.APP).forEach(([id, a]) => act(L, 'arc.app', { id, v: a[1][0] })); Object.entries(X.PPL).forEach(([id, a]) => act(L, 'arc.ppl', { id, v: a[1][0] })); ch(L, { hyb: 'phs', brk: 'two', jit: 'min', out: 'sig' }); X.whyIn(6).forEach(k => why(L, { [k]: X.WHY[k][0] })); act(L, 'arc.run'); },
-  7: L => { read(L); ['call', 'cut', 'rev', 'log', 'dis', 'kar', 'nor', 'ant'].forEach(k => act(L, 'cri.do', { k })); act(L, 'cri.wait'); act(L, 'cri.do', { k: 'tmp' }); act(L, 'cri.end'); ch(L, { c7a: 'reb', c7o: 'emp' }); why(L, { c7: 'g.reste' }); },
+  7: L => { read(L); ['call', 'cut', 'rev', 'log', 'dis', 'kar', 'nor', 'ant'].forEach(k => act(L, 'cri.do', { k })); act(L, 'cri.wait'); act(L, 'cri.do', { k: 'tmp' }); act(L, 'cri.end'); ch(L, { c7a: 'reb', c7o: 'emp' }); why(L, { c7: 'g.reste', c7n: 'g.num', c7v: 'g.huit', c7s: 'g.sess' }); },
   8: L => {
     read(L); dossier(L, 'oscar', ['hr', 'doc', 'face'], [1, 1, 1], ['hr', 'doc', 'face'], 'open'); dossier(L, 'gabin', ['hr', 'doc', 'face'], [1, 0, 1], ['hr', 'doc', 'face'], 'wait');
     Object.entries({ edu: 'key', med: 'hello', fam: 'sync' }).forEach(([p, v]) => act(L, 'au.m', { p, v })); why(L, { 'au.edu': 'h.edu', 'au.med': 'h.med', 'au.fam': 'h.fam', 'bio.soin': 'h.soin', dec: 'h.lien' }); act(L, 'bio.mode', { d: 'soin', v: '11' }); act(L, 'bio.t', { d: 'soin', t: 56 }); act(L, 'bio.run');
@@ -30,7 +30,8 @@ X.SOL = {
 
 // ===================================================================== vérifications partagées
 const decided = L => X.cases(L.n).every(k => L.pf[k].dec) && X.cases(L.n).every(k => Object.keys(X.STEP).every(q => L.pf[k].st[q] != null && L.pf[k].ev[q]));
-const wrongOpen = L => X.cases(L.n).some(k => L.pf[k].dec === 'open' && X.PF[k].dec !== 'open');
+const rightDec = L => X.cases(L.n).every(k => L.pf[k].dec === X.PF[k].dec);
+const auRan = L => L.au.ran === X.auSig(L), bioRan = L => L.bio.ran === B.sig(L), mine = (L, ...i) => i.every(x => L.inv.lane[x] === 'i');
 const judged = L => F.TR[L.n].every(m => L.fed.v[m.id] === 'ok' || (L.fed.v[m.id] === 'no' && L.fed.f[m.id]));
 const fedRan = L => L.fed.ran === X.fedSig(L), res = L => F.replay(L.fed, F.TR[L.n]);
 const polRan = L => L.pol.ran === S.sig(L);
@@ -38,9 +39,12 @@ const door = (L, k) => B.door(L, k).st === 'ok' && X.whyOk(L, 'bio.' + k);
 const cer = (L, k) => L.bio.cer[k] != null && Math.abs(L.bio.cer[k] - B.cer(k)) <= 1.5;
 const arc = (L, set, sec, ids) => ids.every(k => set[k][1].includes(L.arc[sec][k]) && X.whyOk(L, 'arc.' + k));
 const shut = L => L.cri.end, at = X.criAt, did = X.criIn, never = (L, ...k) => !k.some(x => L.cri.seq.includes(x));
+// un objectif ne se valide qu'après une relecture à jour : tâtonner ne donne aucune indication en direct
 const mk = (n, o) => ({ id: 'cisident-' + n, n, routers: {}, consoles: ['cii'], firstWindow: 'c:cii', ...o,
+  brief: o.brief + '<p>Les objectifs se valident à la relecture : rejoue s\'il y a un rejeu, puis « Note de décision », « Faire relire ». Un choix modifié ensuite demande de recommencer ces deux gestes.</p>',
+  objectives: o.objectives.map(x => ({ t: x.t, c: L => X.reread(L) && x.c(L) })),
   // la solution repart de l'état initial de la mission : elle s'applique même par-dessus un travail commencé
-  solve: L => { const ui = L.ui; Object.keys(L).forEach(k => delete L[k]); Object.assign(L, X.createLab({ n }), { ui }); X.SOL[n](L); } });
+  solve: L => { const ui = L.ui; Object.keys(L).forEach(k => delete L[k]); Object.assign(L, X.createLab({ n }), { ui }); X.SOL[n](L); act(L, 'review'); } });
 
 G.LABS = [
 mk(1, { title: 'Cinq demandes avant midi', level: 'Fondation', mins: 25, route: 'docs/a1',
@@ -51,7 +55,7 @@ mk(1, { title: 'Cinq demandes avant midi', level: 'Fondation', mins: 25, route: 
     { t: 'Florian Maillard : même exigence', c: L => X.pfOk(L, 'florian') },
     { t: 'Hortense Monnier : même exigence', c: L => X.pfOk(L, 'hortense') },
     { t: 'Gaspard Tournier : même exigence', c: L => X.pfOk(L, 'gaspard') },
-    { t: 'Les cinq demandes sont tranchées dans le temps imparti, et aucun compte n\'est ouvert au nom d\'un autre', c: L => decided(L) && !wrongOpen(L) && X.pfTime(L) <= X.CAPT[1] },
+    { t: 'Les cinq demandes sont tranchées dans le temps imparti, et aucun compte n\'est ouvert au nom d\'un autre, personne n\'est accusé à tort', c: L => decided(L) && rightDec(L) && X.pfTime(L) <= X.CAPT[1] },
   ],
   hints: [
     'Trois questions, trois preuves. « Existe-t-il, et est-il seul ? » se lit au dossier RH. « La pièce est-elle vraie ? » se lit sur la pièce. « Est-ce lui ? » demande autre chose.',
@@ -63,12 +67,12 @@ mk(1, { title: 'Cinq demandes avant midi', level: 'Fondation', mins: 25, route: 
 mk(2, { title: 'Un verrou par porte', level: 'Fondation', mins: 30, route: 'docs/b1',
   brief: '<p>Mercredi 10 mars. La double authentification du club a déjà été contournée une fois. Il faut choisir une méthode pour cinq populations, avec <b>800 €</b>.</p><ul><li>Dans « Méthodes », choisis un authentificateur par population, avec la <b>phrase</b> des documents qui l\'impose.</li><li>Dans « Récupération et écarts », décide ce qu\'on fait d\'un accès perdu, et rédige l\'<b>écart</b>, si une population reste mal équipée.</li><li>Rejoue la semaine.</li></ul><p>L\'argent ne suffira pas à tout. Le bon renoncement est écrit, signé et daté.</p>',
   objectives: [
-    { t: 'Administrateurs : le niveau attendu, sans dépendre d\'un seul poste, et un second exemplaire', c: L => X.auOk(L, 'adm') },
-    { t: 'Comptabilité : une fausse page n\'obtient rien, avec le matériel dont elle dispose', c: L => X.auOk(L, 'cpt') },
-    { t: 'Guichets : même exigence, sur des postes partagés', c: L => X.auOk(L, 'gui') },
-    { t: 'Siège et commerce : même exigence', c: L => X.auOk(L, 'sie') },
-    { t: 'Atelier : une décision défendable et, s\'il y a un écart, sa compensation, sa signature et sa date', c: L => X.auOk(L, 'ate') && X.is(L, { exc: 'ro', exw: 'agathe', exr: 'sep' }) },
-    { t: 'Un accès perdu se retrouve sans croire quelqu\'un sur parole', c: L => X.is(L, { rec: 'desk' }) && X.whyOk(L, 'rec') },
+    { t: 'Administrateurs : le niveau attendu, sans dépendre d\'un seul poste, et un second exemplaire', c: L => auRan(L) && X.auOk(L, 'adm') },
+    { t: 'Comptabilité : une fausse page n\'obtient rien, avec le matériel dont elle dispose', c: L => auRan(L) && X.auOk(L, 'cpt') },
+    { t: 'Guichets : même exigence, sur des postes partagés', c: L => auRan(L) && X.auOk(L, 'gui') },
+    { t: 'Siège et commerce : même exigence', c: L => auRan(L) && X.auOk(L, 'sie') },
+    { t: 'Atelier : une décision défendable et, s\'il y a un écart, sa compensation, sa signature et sa date', c: L => auRan(L) && X.auOk(L, 'ate') && X.is(L, { exc: 'ro', exw: 'agathe', exr: 'sep' }) },
+    { t: 'Un accès perdu se retrouve sans croire quelqu\'un sur parole', c: L => auRan(L) && X.is(L, { rec: 'desk' }) && X.whyOk(L, 'rec') },
     { t: 'La semaine rejouée sur la version finale ne donne aucun compte à un autre, pour 800 € au plus', c: L => L.au.ran === X.auSig(L) && X.auCost(L) <= X.BUD[2].cap && X.week(L).every(w => w.k === 'ok') },
   ],
   hints: [
@@ -82,11 +86,11 @@ mk(3, { title: 'Trois portes et une paume', level: 'Intermédiaire', mins: 30, r
   brief: '<p>Mercredi 17 mars. Un commercial promet « une erreur sur 100 000 ». Mehdi t\'a gardé les mesures.</p><ul><li>Dans « Les deux lecteurs », trouve et note le <b>point de croisement</b> de chaque lecteur, puis choisis.</li><li>Dans « Les portes », décide pour chacune : biométrie ou non, seule ou avec un badge, et à quel <b>seuil</b>.</li><li>Place le gabarit, et prévois celui que le lecteur refuse à tort.</li><li>Rejoue la semaine du centre.</li></ul><p>Une porte bien équipée n\'est pas toujours la plus équipée.</p>',
   objectives: [
     { t: 'Les deux points de croisement sont notés, et le lecteur retenu se justifie par une phrase', c: L => cer(L, 'argos') && cer(L, 'iliane') && L.bio.sen === 'iliane' && X.whyOk(L, 'sen') },
-    { t: 'Armoire à pharmacie : les deux taux d\'erreur tiennent, et la phrase qui l\'impose est citée', c: L => door(L, 'inf') },
-    { t: 'Salle des serveurs : même exigence, avec l\'exigence de Mehdi en plus', c: L => door(L, 'srv') },
-    { t: 'Vestiaire : la décision se défend devant Nora, phrase à l\'appui', c: L => door(L, 'ves') },
-    { t: 'Un vol de base ne peut pas emporter les paumes du centre', c: L => X.is(L, { gab: 'card' }) && X.whyOk(L, 'gab') },
-    { t: 'Une bonne personne refusée entre quand même, sans affaiblir la porte', c: L => X.is(L, { rep: 'agent' }) && X.whyOk(L, 'rep') },
+    { t: 'Armoire à pharmacie : les deux taux d\'erreur tiennent, et la phrase qui l\'impose est citée', c: L => bioRan(L) && door(L, 'inf') },
+    { t: 'Salle des serveurs : même exigence, avec l\'exigence de Mehdi en plus', c: L => bioRan(L) && door(L, 'srv') },
+    { t: 'Vestiaire : la décision se défend devant Nora, phrase à l\'appui', c: L => bioRan(L) && door(L, 'ves') },
+    { t: 'Un vol de base ne peut pas emporter les paumes du centre', c: L => bioRan(L) && X.is(L, { gab: 'card' }) && X.whyOk(L, 'gab') },
+    { t: 'Une bonne personne refusée entre quand même, sans affaiblir la porte', c: L => bioRan(L) && X.is(L, { rep: 'agent' }) && X.whyOk(L, 'rep') },
     { t: 'La semaine a été rejouée sur la version finale, et toutes les portes tiennent', c: L => L.bio.ran === B.sig(L) && B.doors(3).every(k => B.door(L, k).st === 'ok') },
   ],
   hints: [
@@ -100,8 +104,8 @@ mk(4, { title: 'Deux Nadia, le même lundi', level: 'Intermédiaire', mins: 30, 
   brief: '<p>Mercredi 24 mars. Le mot de passe a été changé, la double authentification était active, et un IBAN a bougé quand même.</p><ul><li>Dans « La journée de Nadia », attribue chaque ligne : elle, ou quelqu\'un d\'autre.</li><li>Nomme la cause, puis explique pourquoi le nouveau mot de passe n\'a rien arrêté. Une <b>ligne</b> à chaque fois.</li><li>Mets les gestes d\'urgence dans l\'ordre : le virement part dans <b>40 minutes</b>.</li><li>Écris la <b>politique de session</b> qui aurait tenu, sans empêcher Nadia de travailler.</li></ul>',
   objectives: [
     { t: 'Les douze lignes ont chacune leur auteur', c: L => X.LOG.every((l, i) => L.inv.lane[i] === l[5]) },
-    { t: 'La cause est nommée, avec la ligne du journal qui la prouve', c: L => X.is(L, { cau: 'rel' }) && L.inv.pr1 === 2 },
-    { t: 'L\'échec du changement de mot de passe est expliqué, avec une ligne qui le montre', c: L => X.is(L, { pwn: 'ses' }) && [7, 9].includes(L.inv.pr2) },
+    { t: 'La cause est nommée, avec la ligne du journal qui la prouve', c: L => X.is(L, { cau: 'rel' }) && L.inv.pr1 === 2 && mine(L, 2) },
+    { t: 'L\'échec du changement de mot de passe est expliqué, avec une ligne qui le montre', c: L => X.is(L, { pwn: 'ses' }) && [7, 9].includes(L.inv.pr2) && mine(L, 7, 9) },
     { t: 'Les gestes d\'urgence arrêtent le virement, gardent les preuves et ferment toutes les entrées', c: L => L.inv.seq.length > 0 && !X.contain(L).bad.length },
     { t: 'La politique de session, rejouée, arrête l\'intrus à chacun de ses gestes', c: L => polRan(L) && S.play(L).every(x => x.k === 'ok') },
     { t: 'Sous la même politique, les sessions finissent, et Nadia peut faire sa journée', c: L => polRan(L) && L.pol.idle <= 60 && L.pol.abs <= 24 && S.work(L).every(x => x.k === 'ok') },
@@ -120,7 +124,7 @@ mk(5, { title: 'Huit réponses trop bien reçues', level: 'Intermédiaire', mins
     { t: 'Réponses t4 et t5 : même exigence', c: L => ['t4', 't5'].every(k => X.fedV(L, k)) },
     { t: 'Réponses t6 et t8 : même exigence', c: L => ['t6', 't8'].every(k => X.fedV(L, k)) },
     { t: 'La réponse qui a permis le remboursement est démasquée, et la cause est nommée', c: L => judged(L) && X.fedV(L, 't7') && X.is(L, { r5c: 'off' }) },
-    { t: 'La journée rejouée sur les réglages finaux refuse toutes les fausses réponses', c: L => fedRan(L) && res(L).filter(r => r.m.bad).every(r => !r.ok) && !L.fed.keys.includes('kx') },
+    { t: 'La journée rejouée sur les réglages finaux refuse toutes les fausses réponses', c: L => fedRan(L) && judged(L) && res(L).filter(r => r.m.bad).every(r => !r.ok) && !L.fed.keys.includes('kx') },
     { t: 'Les mêmes réglages, avec tous les contrôles actifs, laissent passer toutes les vraies', c: L => fedRan(L) && F.ORDER.saml.every(k => L.fed.chk[k]) && res(L).filter(r => !r.m.bad).every(r => r.ok) },
     { t: 'Le constat cite l\'origine de la faute, et désigne celui qui peut la réparer', c: L => X.is(L, { r5c: 'off', r5w: 'aur' }) && X.whyOk(L, 'r5') && X.whyOk(L, 'r5w') },
   ],
@@ -150,11 +154,11 @@ mk(6, { title: 'Trois maisons, une clé', level: 'Avancé', mins: 30, route: 'do
   solutionSteps: ['Raccordements : Kerberos, SAML, OpenID Connect, RADIUS, TACACS+, coffre ; chaque phrase vient de Quentin', 'Maisons : salariés dans l\'annuaire relié au cloud, techniciens chez Ondalis, médecins dans le cloud', 'Techniciens : compte créé à la connexion en « lecture », signal de départ ; phrase sur l\'intervention d\'une heure. La création juste à temps règle l\'arrivée, le signal règle le départ : il faut les deux', 'Mot de passe vérifié dans le cloud ; phrase de Karim sur la vente. Comptes de secours hors fédération ; phrase de Karim', '« Rejouer l\'année » : si un mois se passe mal, sa ligne nomme ce qui a manqué ; corrige ce raccordement, puis rejoue', 'Pourquoi : l\'identité doit être tenue par celui qui apprend le premier un départ. Pour un technicien, ce n\'est pas nous'] }),
 
 mk(7, { title: 'La clé d\'Ondalis', level: 'Avancé', mins: 30, route: 'docs/g1',
-  brief: '<p>Lundi 12 avril, 6 h 50. La maison d\'un partenaire signe des identités à sa place. La vente ouvre à <b>8 h</b>.</p><ul><li>Dans « La cellule », choisis tes gestes un par un. Chacun prend du temps, et les nouvelles tombent pendant ce temps.</li><li>Certains gestes se défont. D\'autres, non.</li><li>À la fin, <b>clos la cellule</b> et rédige ce qui attendra, avec la condition du retour.</li></ul><p>Tu peux recommencer la matinée. Dans la vraie vie, non.</p>',
+  brief: '<p>Lundi 12 avril, 6 h 50. La maison d\'un partenaire signe des identités à sa place. La vente ouvre à <b>8 h</b>.</p><ul><li>Dans « La cellule », choisis tes gestes un par un. Chacun prend du temps, et les nouvelles tombent pendant ce temps.</li><li>Certains gestes se défont. D\'autres, non.</li><li>À la fin, <b>clos la cellule</b>. Dans le compte rendu, justifie tes trois premiers gestes, puis rédige ce qui attendra, avec la condition du retour.</li></ul><p>Tu peux recommencer la matinée. Dans la vraie vie, non.</p>',
   objectives: [
-    { t: 'L\'alerte a été confirmée par le contact du contrat, jamais par celui du message', c: L => shut(L) && did(L, 'call') && never(L, 'callm', 'imp') },
-    { t: 'La confiance envers Ondalis est suspendue en dix minutes au plus, sans couper le club', c: L => shut(L) && at(L, 'cut') <= 10 && never(L, 'all') },
-    { t: 'Les sessions déjà nées de cette confiance sont fermées en trente minutes au plus', c: L => shut(L) && at(L, 'rev') <= 30 },
+    { t: 'L\'alerte a été confirmée par le contact du contrat, jamais par celui du message, et la règle suivie est citée', c: L => shut(L) && did(L, 'call') && never(L, 'callm', 'imp') && X.whyOk(L, 'c7n') },
+    { t: 'La confiance envers Ondalis est suspendue en dix minutes au plus, sans couper le club, phrase à l\'appui', c: L => shut(L) && at(L, 'cut') <= 10 && never(L, 'all') && X.whyOk(L, 'c7v') },
+    { t: 'Les sessions déjà nées de cette confiance sont fermées en trente minutes au plus, et l\'on sait dire pourquoi', c: L => shut(L) && at(L, 'rev') <= 30 && X.whyOk(L, 'c7s') },
     { t: 'Le journal est copié avant 7 h 35, et le compte en trop est neutralisé sans effacer sa trace', c: L => shut(L) && at(L, 'log') <= 45 && did(L, 'dis') && never(L, 'del') },
     { t: 'À 8 h, Antoine sait que la vente marche, et l\'intervention d\'Ondalis a un accès temporaire', c: L => shut(L) && did(L, 'ant', 'tmp') },
     { t: 'Karim est prévenu, Nora reçoit des faits, et aucun geste sans rapport n\'a pris leur place', c: L => shut(L) && did(L, 'kar', 'nor') && never(L, 'pwd') },
@@ -164,8 +168,8 @@ mk(7, { title: 'La clé d\'Ondalis', level: 'Avancé', mins: 30, route: 'docs/g1
     'Une alerte peut être vraie et son numéro de téléphone faux. Où se trouve un numéro que l\'attaquant n\'a pas écrit ?',
     'Suspendre est réversible, et les salariés du club ne passent pas par Ondalis. Pense ensuite à ce qui survit à une confiance coupée.',
     'Le journal s\'écrase à 7 h 35. Une intervention est annoncée vers 7 h 38 : s\'il ne reste rien d\'utile à faire avant, laisse venir la nouvelle suivante.',
-    'Appeler au numéro du contrat, suspendre, fermer les sessions, copier les journaux, désactiver tech.ondalis7, Karim, Nora, Antoine, attendre, accès temporaires, clore. Ce qui attend : le retour d\'Ondalis, contre une clé dont l\'empreinte est lue au numéro du contrat.' ],
-  solutionSteps: ['Appeler Ondalis au numéro du contrat, puis suspendre la confiance ; l\'ordre inverse convient aussi, tant que la coupure tombe avant 7 h', 'Fermer les sessions nées de cette confiance, copier les journaux', 'Désactiver « tech.ondalis7 » et chercher d\'autres comptes', 'Prévenir Karim, puis Nora avec les faits (elle demandera quelles fiches ont été lues : il faut avoir cherché avant), puis répondre à Antoine', 'Laisser venir la nouvelle suivante, ouvrir les deux accès temporaires, clore', 'Compte rendu : le retour d\'Ondalis attendra cet après-midi. Pourquoi : rebâtir prend 45 minutes, et à la hâte on importe la clé de l\'attaquant'] }),
+    'Appeler au numéro du contrat, suspendre, fermer les sessions, copier les journaux, désactiver tech.ondalis7, Karim, Nora, Antoine, attendre, accès temporaires, clore. Ce qui attend : le retour d\'Ondalis, contre une clé dont l\'empreinte est lue au numéro du contrat. Les phrases : la règle de l\'annexe 3, la vente qui ne dépend pas d\'Ondalis, les sessions que la suspension n\'éteint pas.' ],
+  solutionSteps: ['Appeler Ondalis au numéro du contrat, puis suspendre la confiance ; l\'ordre inverse convient aussi, tant que la coupure tombe avant 7 h', 'Fermer les sessions nées de cette confiance, copier les journaux', 'Désactiver « tech.ondalis7 » et chercher d\'autres comptes', 'Prévenir Karim, puis Nora avec les faits (elle demandera quelles fiches ont été lues : il faut avoir cherché avant), puis répondre à Antoine', 'Laisser venir la nouvelle suivante, ouvrir les deux accès temporaires, clore', 'Compte rendu : une phrase pour la confirmation (annexe 3), pour la coupure limitée (Karim, la vente) et pour les sessions (Quentin). Le retour d\'Ondalis attendra cet après-midi. Pourquoi : rebâtir prend 45 minutes, et à la hâte on importe la clé de l\'attaquant'] }),
 
 mk(8, { title: 'Lundi, le centre ouvre', level: 'Avancé', mins: 45, route: 'docs/h1',
   brief: '<p>Vendredi 16 avril, 15 h. Il reste un après-midi avant l\'ouverture.</p><ul><li><b>Le comptoir</b> : deux dossiers renforcés, 35 minutes.</li><li><b>Méthodes</b> : trois populations, 700 €, une phrase chacune.</li><li><b>Les portes</b> : la salle de soins est réglée sur les réglages d\'usine.</li><li><b>Sessions</b> : les tablettes des éducateurs.</li><li><b>Réponses reçues</b> et <b>Réglages de Cursive</b> : six connexions en OpenID Connect.</li><li><b>Autorisation</b> : ce que quelqu\'un va signer.</li></ul><p>Tout ne sera pas prêt lundi. Dis-le proprement.</p>',
