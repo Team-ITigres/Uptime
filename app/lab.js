@@ -15,7 +15,7 @@ const TID = 'ccie', DES_MIN = 90, DOO_MIN = { net: 45, sdi: 40, trans: 25, serv:
 // Fichiers existants. ON : publié. DRAFT : amorce ou brouillon, visible seulement en mode développeur (U.dev).
 // Un lab complet n° 1 = des-1 et les cinq doo-<xdom>-1. Sans fichier publié, la page de la certification dit « bientôt ».
 const DRAFT = 0, ON = 1;
-const FILES = { 'des-1': DRAFT, 'doo-net-1': DRAFT };
+const FILES = { 'des-1': ON, 'doo-net-1': ON, 'doo-sdi-1': ON, 'doo-trans-1': ON, 'doo-serv-1': ON, 'doo-auto-1': ON };
 // Repères maison (l'éditeur ne publie aucun seuil) : MARK au total, MIN dans chaque module
 const LB = U.lab = { TID, MARK: .8, MIN: .65 };
 

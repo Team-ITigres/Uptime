@@ -5,8 +5,8 @@ Ce fichier suffit pour reprendre le travail sans aucun historique de conversatio
 > **État au 25/12/2026 : ENCOR terminé, parcours BTS SIO SISR terminé.** BTS : 39 cours publiés, relus (débutant et
 > référentiel) et harmonisés (`tools/bts/UNIVERS.md`) ; section `#bts` ; modules E5, E6, E7 (6 sujets, 15 cas courts) et
 > « Monter son labo chez soi » publiés. Détail et limites : section « Chantier BTS » et « Points incertains » en fin de fichier.
-> **ENARSI 300-410 terminé le 25/12** (13 cours, examen blanc de 200 questions ; section « Chantier ENARSI »). **Chantier en cours :
-> CCIE Enterprise Infrastructure** (choix de Matteo ; plan `tools/certif/CCIE.md`, section « Chantier CCIE » en fin de fichier), puis CISSP, puis OSCP. Écrire `FINI` au bout de chaque
+> **ENARSI 300-410 terminé le 25/12** (13 cours, examen blanc de 200 questions ; section « Chantier ENARSI »). **CCIE Enterprise Infrastructure terminé le 25/12**
+> (17 cours, lab blanc n° 1 ; plan `tools/certif/CCIE.md`, section « Chantier CCIE » en fin de fichier, restes listés à sa dernière entrée). **Chantier en cours : CISSP** (plan `tools/certif/CISSP.md`, section « Chantier CISSP » en fin de fichier), puis OSCP. Écrire `FINI` au bout de chaque
 > ligne du README terminée. Matteo, 24/12 : « fais-toi confiance, travaille, je verrai à la fin » : trancher seul les choix
 > réversibles, les noter, continuer. **Un seul orchestrateur lance `accept.sh` à la fois** (deux en parallèle écrasent `catalog.js`).
 > **Déploiement** : le 25/12 à 0 h, le site `uptime.nono013.ovh` ne répond pas et les déploiements GitHub restent « queued » depuis le
@@ -529,6 +529,10 @@ Dépendances : `ccisdaop` après `ccisda` ; `ccisdwpol` après `ccisdwan` ; `cci
 - 25/12, 9 h 15 UTC : `doo-trans-1` commité (`314de7f`, « Six semaines avant Lyon », 6 tâches, 15 points, moteur `ccimpls`, schéma `blind`, `LAB OK`, joué dans Chromium en clair 1280 px et sombre 390 px ; deux icônes du schéma déplacées ensuite, revalidées mais pas revues à l'écran). Couvre 3.2.a et 3.2.b ; 3.1 et 3.3 non couverts (à garder pour un lab n° 2). Incertain : 25 min estimées ; le moteur n'a pas de commande `telnet` (refus lu dans l'ACL) et applique un filtre BGP modifié sans route refresh (dit dans la solution). Reste à déclarer dans `FILES`. En cours : `doo-net-1`, `doo-sdi-1` (2 agents).
 
 - 25/12, 9 h 20 UTC : `doo-sdi-1` commité (`9369113`, « Le second stade entre dans l'overlay », 7 tâches, 25 points, moteur `ccisdwpol`, `LAB OK`, joué dans Chromium en clair 1280 px et sombre 390 px, 25/25). Couvre 2.2.c, 2.2.e, 2.2.f : tout le domaine 2 du lab est du SD-WAN, SD-Access (2.1) n'est pas couvert en DOO (seulement dans `des-1`). Incertain : aucune documentation Cisco consultée (comportements du cours `ccisdwpol`, dont le rejet des routes IPv6 par une séquence à liste IPv4 seule) ; le moteur refuse `neighbor … prefix-list` et ignore `network` sous BGP, d'où des route policies imposées ; 40 min estimées. Reste à déclarer dans `FILES`. En cours : `doo-net-1` (1 agent).
+
+- 25/12, 9 h 35 UTC : `doo-net-1` commité (`86bb633`, « Lyon, la billetterie d'abord », 8 tâches, 30 points, moteur `cciroute`, `LAB OK` sans avertissement, joué dans Chromium 30/30). Couvre 1.2.d, 1.2.f, 1.2.g, 1.2.h, 1.2.j, 1.3.b, 1.4.a, 1.5.c. Incertain : 45 min estimées ; le simulateur ne compte pas le délai SPF/RIB après la détection BFD.
+
+- 25/12, 9 h 40 UTC : **lab blanc n° 1 publié, chantier CCIE terminé** : les six fichiers passés à `ON` dans `FILES` (`app/lab.js`), six `LAB OK`. Rejoué par l'orchestrateur dans Chromium en visiteur (pas en mode développeur), clair 1280 px et sombre 390 px : `#cert-ccie` (carte « Lab blanc (4 h) »), `#lab-ccie`, lancement du lab complet, F5 au module Design, fin du temps, pause, second module, ouverture des cinq sections avec F5 (sauvegardes dans `run.st`), fin du temps, bilan, historique, cinq pages `#lab-ccie-sol-*` ; aucun débordement, aucune erreur JavaScript. Non rejoué par l'orchestrateur : un lab complet avec réponses justes de bout en bout (chaque auteur l'a fait sur sa partie seule), compte serveur. `CCIE.md` corrigé, `FINI` écrit au README. **Restes du chantier CCIE, non bloquants** : (1) moteurs à reprendre signalés plus haut (`G.CRT`, `cciserv` première règle NAT, `G.CAPI`) ; (2) couverture du lab n° 1 : 2.1 SD-Access absent du DOO, 3.1 et 3.3 absents, 4.3 à 4.7 presque absents, 5.1.b et 5.3 absents : matière d'un lab n° 2 ; (3) durées des sections estimées, jamais chronométrées ; (4) points « incertain » de chaque entrée, sans source Cisco. **Suite : CISSP** (agent « Plan CISSP » à lancer, il écrit seulement `tools/certif/CISSP.md`).
 - Vague 2 : `ccicampus`, `ccimpls`, `ccidmvpn`, `ccisec`, `cciauto`, `cciops`.
 - Vague 3 : `ccisdaop`, `ccisdwpol`, `cciserv`, `cciqos`, `cciapi`.
 - Vague 4 : lab blanc (mode lab de `mission.js`, chronomètre, sauvegarde protégée), quand un cours par domaine est publié et relu.
@@ -536,4 +540,4 @@ Dépendances : `ccisdaop` après `ccisda` ; `ccisdwpol` après `ccisdwan` ; `cci
 
 ### Cours CCIE (source de vérité : `catalog.js`)
 - [x] ccicampus - [x] cciigp - [x] cciroute - [x] ccibgp - [x] ccimcast - [x] ccisda - [x] ccisdaop - [x] ccisdwan - [x] ccisdwpol
-- [x] ccimpls - [x] ccidmvpn - [x] ccisec - [x] cciserv - [x] cciqos - [x] cciops - [x] cciauto - [x] cciapi - [ ] lab blanc
+- [x] ccimpls - [x] ccidmvpn - [x] ccisec - [x] cciserv - [x] cciqos - [x] cciops - [x] cciauto - [x] cciapi - [x] lab blanc

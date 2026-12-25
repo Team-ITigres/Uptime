@@ -255,7 +255,7 @@ plus court que l'examen », jamais une copie de l'épreuve. Une page (`#lab-ccie
 ## Dans l'application
 - `catalog.js` : `tracks` contient `ccie` ; chaque cours porte `track: 'ccie'` et `xdom` (`net`, `sdi`, `trans`, `serv` ou `auto`), sans `phase`.
 - La section « Certifications » et la page `#cert-ccie` s'affichent sans code nouveau. Ne **pas** déclarer `ccie` dans `BANKS` (`app/exam.js`).
-- En attendant le lab blanc, la page affiche « Examen blanc : bientôt » et « 480 minutes » : acceptable, à corriger avec le lab blanc.
+- La page `#cert-ccie` affiche la carte « Lab blanc (4 h) », qui mène à `#lab-ccie` (lab complet n° 1 publié le 25/12/2026 : `des-1` et cinq sections `doo-*-1`, format dans `tools/certif/LAB.md`). « 480 min » reste la durée du vrai examen.
 
 ## Règles propres à ce chantier
 - Aucune tâche réelle d'examen. Le lab est sous accord de confidentialité et les « dumps » sont interdits par Cisco : tout est original, écrit à partir du
