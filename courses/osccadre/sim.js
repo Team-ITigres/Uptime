@@ -126,7 +126,7 @@ X.http = (L, H, port, m, chemin, o = {}) => {
     else if (!lit(f)) s = 403; else { b = n.c; ty = /\.html$/.test(f) ? 'text/html' : /\.json$/.test(f) ? 'application/json' : /\.(txt|log|md)$/.test(f) ? 'text/plain' : 'application/octet-stream'; }
     if (s !== 200) b = page(s);
   }
-  if (H.fs['/var/log/nginx/access.log']) X.log(L, H, '/var/log/nginx/access.log', `198.51.100.10 - - [${X.clf(L.now)}] "${m} ${chemin} HTTP/1.1" ${s} ${X.taille(b)} "-" "${o.ua || 'curl/8.5.0'}"`);
+  if (H.fs['/var/log/nginx/access.log']) X.log(L, H, '/var/log/nginx/access.log', `${o.de || '198.51.100.10'} - - [${X.clf(L.now)}] "${m} ${chemin} HTTP/1.1" ${s} ${X.taille(b)} "-" "${o.ua || 'curl/8.5.0'}"`);
   return { s, b, ty, plus, titre: TITRE[s] || '' };
 };
 

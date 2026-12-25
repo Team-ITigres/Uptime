@@ -109,7 +109,8 @@ C.ecran = (L, term) => {
 C.capturer = (L, term) => {
   const e = E(L), s = C.ecran(L, term); if (!s.vus.length) non('rien à capturer : l\'écran est vide, ou la dernière sortie est plus haute que lui');
   const v = s.vus.map(z => ({ s: z.s, h: z.h, ip: z.ip, u: z.u, root: !!z.root, os: z.os, int: !!z.int, par: z.par, l: z.l, code: z.code, fic: z.fic || [], ici: (z.ici || []).filter(i => String(z.out).includes(i)), val: (String(z.out || '').match(/\b[0-9a-f]{32}\b/g) || []).slice(0, 4) }));
-  const c = { n: ++e.nc, t: now(L), term, vus: v, txt: s.txt }; e.caps.push(c); if (e.caps.length > 24) e.caps.shift(); return apres(L, 'capture', c);
+  const c = { n: ++e.nc, t: now(L), term, vus: v, txt: s.txt }; e.caps.push(c); if (e.caps.length > 24) { const u = new Set([...Object.values(e.preuves).map(z => z.cap), ...e.notes.flatMap(z => z.cap), c.n]), i = e.caps.findIndex(z => !u.has(z.n)); e.caps.splice(Math.max(0, i), 1); } // une capture citée ou déposée part en dernier
+  return apres(L, 'capture', c);
 };
 const capDe = (L, n) => typeof n === 'object' && n ? n : E(L).caps.find(z => z.n === +n) || non(`la capture ${n} n'existe pas`);
 const base = f => String(f).split(/[\\/]/).pop().toLowerCase();
