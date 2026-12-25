@@ -1,0 +1,153 @@
+/* Uptime — cours ENARSI « BGP : politiques et choix du chemin » : arcs des sessions entre loopbacks sur la topologie, schémas de leçon et mini-jeux propres.
+   Préfixe unique .ap ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.ap, .tsvg .ap-arc, .ap-lgs {
+  --ap-ink: #15212b;
+  --ap-mute: #4f616c;
+  --ap-line: #c9d5dd;
+  --ap-card: #ffffff;
+  --ap-soft: #f0f5f8;
+  --ap-acc: #0b5f8a;
+  --ap-acc-ink: #ffffff;
+  --ap-ok: #12643d;
+  --ap-ok-bg: #dcf2e5;
+  --ap-ko: #9b2733;
+  --ap-ko-bg: #f9e2e5;
+  --ap-focus: #6f4bc2;
+}
+:root[data-theme=dark] :is(.ap, .tsvg .ap-arc, .ap-lgs) {
+  --ap-ink: #e4edf3;
+  --ap-mute: #a6b8c4;
+  --ap-line: #34495a;
+  --ap-card: #15212b;
+  --ap-soft: #1c2b36;
+  --ap-acc: #6cc0ec;
+  --ap-acc-ink: #06202e;
+  --ap-ok: #84dcaa;
+  --ap-ok-bg: #12352a;
+  --ap-ko: #f3a2ac;
+  --ap-ko-bg: #3d1a21;
+  --ap-focus: #b796f3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.ap, .tsvg .ap-arc, .ap-lgs) {
+    --ap-ink: #e4edf3;
+    --ap-mute: #a6b8c4;
+    --ap-line: #34495a;
+    --ap-card: #15212b;
+    --ap-soft: #1c2b36;
+    --ap-acc: #6cc0ec;
+    --ap-acc-ink: #06202e;
+    --ap-ok: #84dcaa;
+    --ap-ok-bg: #12352a;
+    --ap-ko: #f3a2ac;
+    --ap-ko-bg: #3d1a21;
+    --ap-focus: #b796f3;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie : session entre loopbacks, sans lien direct */
+.tsvg .ap-arc { fill: none; stroke-width: 2.5; stroke-dasharray: 3 6; stroke-linecap: round; pointer-events: none; }
+.tsvg .ap-arc.ok { stroke: var(--ap-ok); }
+.tsvg .ap-arc.ko { stroke: var(--ap-ko); }
+.ap-lgs { color: var(--ap-ok); }
+
+/* ---------------------------------------------------------------- schémas de leçon */
+.ap-fig { margin: 14px 0; }
+.ap-fig svg { display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto; }
+.ap-fig text { fill: var(--ap-ink); font: 600 13px var(--mono); text-anchor: middle; }
+.ap-fig text.s { fill: var(--ap-mute); font: 500 12px var(--sans, system-ui, sans-serif); }
+.ap-fig text.l { text-anchor: start; }
+.ap-fig text.ok { fill: var(--ap-ok); }
+.ap-fig text.ko { fill: var(--ap-ko); }
+.ap-fig .bx { fill: var(--ap-card); stroke: var(--ap-line); stroke-width: 1.5; }
+.ap-fig .bx.a { stroke: var(--ap-acc); stroke-width: 2; }
+.ap-fig .zn { fill: var(--ap-soft); stroke: var(--ap-line); stroke-dasharray: 5 5; }
+.ap-fig .ln { fill: none; stroke: var(--ap-mute); stroke-width: 2; }
+.ap-fig .ln.ok { stroke: var(--ap-ok); stroke-width: 2.5; }
+.ap-fig .ln.ko { stroke: var(--ap-ko); stroke-width: 2.5; stroke-dasharray: 6 5; }
+.ap-fig .mv { stroke-dasharray: 7 7; animation: ap-flow 1.1s linear infinite; }
+@keyframes ap-flow { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) { .ap-fig .mv { animation: none; } }
+
+/* ---------------------------------------------------------------- éléments communs */
+.ap { color: var(--ap-ink); container-type: inline-size; }
+.game.ap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.ap h5 { margin: 0 0 8px; font-size: 14px; color: var(--ap-ink); }
+.ap :focus-visible { outline: 3px solid var(--ap-focus); outline-offset: 2px; }
+.ap .btn.on, .ap .btn.on:hover, .ap .btn.on:focus { background: var(--ap-acc); border-color: var(--ap-acc); color: var(--ap-acc-ink); }
+.ap-q { margin: 14px 0 8px; font-size: 15px; font-weight: 600; }
+.ap-scroll { overflow-x: auto; }
+.ap-tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; background: var(--ap-card); border: 1px solid var(--ap-line); border-radius: 12px; overflow: hidden; }
+.ap-tbl th, .ap-tbl td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--ap-line); white-space: nowrap; vertical-align: middle; }
+.ap-tbl th { background: var(--ap-soft); color: var(--ap-mute); font-size: 12.5px; font-weight: 600; }
+.ap-tbl tbody tr:last-child td { border-bottom: 0; }
+.ap-tbl code { background: none; padding: 0; color: var(--ap-ink); font: 13.5px var(--mono); }
+.ap .chip.right { background: var(--ap-ok-bg); border-color: var(--ap-ok); color: var(--ap-ok); }
+.ap .chip.ap-bad { background: var(--ap-ko-bg); border-color: var(--ap-ko); color: var(--ap-ko); }
+
+/* ---------------------------------------------------------------- consignes cochées (terminal de leçon, banc du MED) */
+.ap-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ap-tasks li { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border: 1px solid var(--ap-line); border-radius: 12px; background: var(--ap-card); font-size: 15px; max-width: none; }
+.ap-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--ap-mute); position: relative; }
+.ap-tasks li.y { background: var(--ap-ok-bg); border-color: var(--ap-ok); }
+.ap-tasks li.y .ap-dot { background: var(--ap-ok); border-color: var(--ap-ok); }
+.ap-tasks li.y .ap-dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border: solid var(--ap-card); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.ap-tasks li > span:last-child { min-width: 0; }
+.ap-tasks code { white-space: normal; overflow-wrap: anywhere; }
+.ap-tabs { display: flex; gap: 6px; }
+.ap-mount { height: min(400px, 60vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term); }
+.ap-mount > * { flex: 1; min-width: 0; }
+.ap-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; }
+
+/* ---------------------------------------------------------------- cartes et réglages */
+.ap-card { padding: 14px; border: 1px solid var(--ap-line); border-radius: 14px; background: var(--ap-soft); min-width: 0; }
+.ap-card .cfgx { margin: 0 0 14px; padding: 12px 14px; font-size: 12.5px; line-height: 1.55; }
+.ap-card .cfgx:last-child { margin-bottom: 0; }
+.ap-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------------------------------------------------------------- lire une sortie */
+.ap-lines { padding: 10px 6px; border-radius: 14px; border: 1px solid var(--term-line); background: var(--term); overflow-x: auto; }
+.ap-lines button, .ap-nl { display: block; min-width: 100%; width: max-content; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: var(--term-ink); font: 13px/1.6 var(--mono); text-align: left; white-space: pre; cursor: pointer; }
+.ap-nl { cursor: default; }
+.ap-lines button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.ap-lines button.ok { background: #1b5a3f; color: #fff; }
+.ap-lines button.ko { background: #6b2530; color: #fff; }
+
+
+/* ---------------------------------------------------------------- choix, étages, tableau d'état */
+.ap-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ap-chips[hidden] { display: none; }
+.ap-chips .chip { font-family: var(--mono); font-size: 13.5px; }
+.ap-net { margin: 10px 0 0; padding: 12px 14px; font-size: 12.5px; line-height: 1.55; overflow-x: auto; white-space: pre; }
+.ap-floors { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.ap-floors button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--ap-line); border-radius: 12px; background: var(--ap-card); color: var(--ap-ink); font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; }
+.ap-floors button b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--ap-soft); color: var(--ap-mute); font: 700 13px/24px var(--mono); text-align: center; }
+.ap-floors button:hover:not(:disabled) { border-color: var(--ap-acc); }
+.ap-floors button.right { border-color: var(--ap-ok); background: var(--ap-ok-bg); }
+.ap-floors button.ap-bad { border-color: var(--ap-ko); background: var(--ap-ko-bg); }
+.ap-tbl td.y { background: var(--ap-ok-bg); color: var(--ap-ok); font-weight: 600; }
+.ap-tbl td.n { background: var(--ap-ko-bg); color: var(--ap-ko); font-weight: 600; }
+
+/* ---------------------------------------------------------------- route-map pas à pas, bancs d'essai */
+.ap-two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.ap-two .ap-net { margin-top: 0; }
+.ap-route { padding: 12px 14px; border: 1.5px solid var(--ap-acc); border-radius: 12px; background: var(--ap-card); }
+.ap-route b { display: block; margin-bottom: 4px; font: 700 15px var(--mono); }
+.ap-route span { display: block; font-size: 13.5px; color: var(--ap-mute); overflow-wrap: anywhere; }
+.ap-rng { display: grid; grid-template-columns: 92px minmax(0, 1fr) 62px; gap: 10px; align-items: center; margin-bottom: 8px; }
+.ap-rng label { font: 600 13px var(--mono); color: var(--ap-mute); }
+.ap-rng output { font: 700 13.5px var(--mono); text-align: right; }
+.ap-rng input { width: 100%; accent-color: var(--ap-acc); min-height: 28px; }
+.ap-line { margin: 0 0 12px; padding: 11px 13px; border-radius: 12px; background: var(--term); color: var(--term-ink); font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ap-rx { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ap-rx label { font: 600 13px var(--mono); color: var(--ap-mute); }
+.ap-rx input { flex: 1 1 200px; min-width: 0; min-height: 42px; padding: 8px 12px; border: 1.5px solid var(--ap-line); border-radius: 10px; background: var(--ap-card); color: var(--ap-ink); font: 600 15px var(--mono); }
+.ap-tbl tr.want td:first-child { box-shadow: inset 4px 0 0 var(--ap-ok); }
+.ap-tbl tr.nope td:first-child { box-shadow: inset 4px 0 0 var(--ap-ko); }
+.ap-win td { background: var(--ap-ok-bg); }
+.ap-lose td { background: var(--ap-ko-bg); }
+.ap-inv td { color: var(--ap-mute); }
+.ap-crit { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ap-crit[hidden] { display: none; }
+
+@container (max-width: 640px) { .ap-two { grid-template-columns: minmax(0, 1fr); } }
