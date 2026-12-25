@@ -386,6 +386,16 @@ S'y ajoutent les règles suivantes, qui priment en cas de conflit.
 - **Objectifs** : ils vérifient l'état (registre, décision, preuve jointe, droit effectif, flux), jamais un clic. Toute solution qui respecte les contraintes est
   acceptée ; choisir au hasard doit échouer. Un objectif au moins par mission vérifie que rien d'autre n'a été cassé ou oublié. À part celui-là, aucun n'est vrai au départ.
   Les indices ne donnent pas la réponse avant le dernier.
+- **Leçons de la vague 1 (ajout du 25/12, porte de contrôle)** : la relecture de `cisprinc`, `cistest` et d'autres a trouvé des objectifs validés en un seul
+  clic, et des réponses incomplètes affichées « Réglé ». Donc : aucun objectif ne passe en un geste ; chaque décision demande sa preuve (pièce, ligne de
+  journal, phrase) ou son effet rejoué ; une saisie incomplète ou hors contrainte est un échec expliqué, jamais un succès. Avant de rendre, **mesure** : au moins
+  200 parties de gestes au hasard par mission, zéro réussite, chiffre donné dans ta réponse. Joue **à la main** dans Chromium au moins quatre missions de bout en
+  bout, dont la 8 ; `solve` seul ne prouve rien. Dis lesquelles tu n'as pas jouées.
+- **Quiz de fin de chapitre** : quatre propositions, comme à l'examen. Les quiz d'intuition peuvent en avoir trois.
+- **Notions hors programme** : un modèle, un sigle ou une catégorie absents du texte ISC2 se signalent comme tels à l'apprenant, à chaque fois.
+- **Personnages déjà créés par les cours `cis*`** (ne pas réemployer ces noms pour quelqu'un d'autre, les reprendre tels quels si le rôle convient) : Marion
+  Chevalier (RSSI, venue de `risk`), Coline Astier, Régis Vannier, Ophélie Sarlat, Gaël Prigent, Tanguy (`cisgouv`), Solveig Arnal, Ulysse Tanguy (`cisrisque`).
+  Lis le `story.js` du cours cité avant de reprendre l'un d'eux. Donne dans ta réponse les noms que tu crées.
 - **Console** : ta console doit avoir son geste propre, tiré de la colonne « Ce qui manque », et non être un formulaire de plus. Pars du moteur de la colonne
   « Moteur à copier » en le recopiant dans ton dossier, sans jamais modifier le cours d'origine ; renomme son espace de noms global et ses classes CSS, et
   retire ce que ton cours n'utilise pas. Au terminal, une commande réelle mais non simulée répond clairement qu'elle ne l'est pas.
