@@ -258,6 +258,7 @@
 .jx-acts li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--j-line)}
 .jx-acts li:first-child{border-top:0}
 .jx-acts li>div{min-width:0}
+.jx-acts li>:is(.jx-chip,.jx-btn){flex:none}
 .jx-acts :is(b,small){display:block}
 .jx-acts b{font-weight:600}
 .jx-acts li.done b{color:var(--j-ink2)}

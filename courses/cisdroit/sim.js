@@ -248,7 +248,7 @@ DR.DOCS = {
     `Clauses contractuelles types de 2021 : utilisables vers un pays sans adéquation, avec une évaluation du droit local.`,
     `Lire à distance depuis un pays tiers, c'est déjà transférer.`,
     `Chine : moins de 100 000 personnes par an et aucune donnée sensible, dispense de formalité.`,
-    `Chine : moins de 10 000 personnes avec des données sensibles, contrat type ou certification. Un numéro de passeport est à traiter comme sensible, à mon avis.`,
+    `Chine : moins de 10 000 personnes avec des données sensibles, contrat type ou certification. Par prudence, je traite un numéro de passeport comme sensible.`,
     `Chine : dans tous les cas, j'attends une information claire et un accord séparé des personnes.`,
     `POPIA, article 72 : l'envoi est permis si le destinataire est soumis à une loi qui protège de façon comparable.`,
     `Une donnée qui ne part pas n'a besoin d'aucune autorisation.`]),
@@ -273,8 +273,8 @@ DR.DOCS = {
     `Notre cliente BilletBis saisira le tribunal sous huit jours au sujet des 312 billets.`,
     `Nous demandons la conservation de tous les journaux de vente du 1er avril au 15 juin.`]),
   j2: D(8, 'Planning technique du jour', 'Tableau', 'ql', '2027-06-17', [
-    `10:00 Purge automatique des journaux de vente de plus de trente jours.`,
-    `Purge suspendue seulement si quelqu'un en donne l'ordre écrit.`]),
+    `10:00 Purge trimestrielle : tous les journaux de vente de plus de trente jours.`,
+    `Le gel du 18 mai a été levé lundi. La purge s'arrête seulement si quelqu'un en donne l'ordre écrit.`]),
   j3: D(8, 'Message de Shanghai', 'Courriel', 'wj', '2027-06-17', [
     `Depuis 7 h, heure de Paris, une page d'essai montre les téléphones de 3 100 acheteurs.`,
     `La page est fermée depuis 8 h 40. Des inconnus l'ont copiée, nous en sommes certains.`,
@@ -306,7 +306,8 @@ DR.DOCS = {
     `RGPD, article 48 : une demande d'une autorité étrangère se reconnaît si elle s'appuie sur un accord international, comme un traité d'entraide.`,
     `PIPL, article 57 : remédier et prévenir immédiatement. Je conseille : dans la journée.`,
     `CCPA, section 1798.192 : une clause qui fait renoncer un consommateur à ses droits est nulle.`,
-    `On corrige une déclaration en douane inexacte. On ne la défend jamais.`]),
+    `On corrige une déclaration en douane inexacte. On ne la défend jamais.`,
+    `Délégations de signature : Karim pour les logiciels, le matériel et son équipe ; Gérard pour les contrats et les déclarations de fuite ; Gérard ou moi devant un juge, la police ou une autorité étrangère.`]),
 };
 DR.text = r => { const [d, n] = String(r || '').split('.'); return DR.DOCS[d] ? DR.DOCS[d].lines[n - 1] || '' : ''; };
 DR.fromName = f => (DR.PEOPLE[f] ? DR.who(f) : f);
@@ -467,7 +468,7 @@ DR.flowRow = (L, k) => {
   if (k === 'sha>par') {
     if (f.mec === 'cut') return { k: 'ko', t: T, x: 'Sans ce fichier, 8 400 personnes restent dehors samedi. Le flux est utile : règle-le, ou allège-le.' };
     const good = f.min ? ['cnx', 'cnc'] : ['cnc'];
-    if (!good.includes(f.mec)) return { k: 'ko', t: T, x: f.mec === 'cnx' ? 'La dispense tombe à cause d\'une seule colonne du fichier, sensible, que personne n\'utilise.' : 'Pour un départ de Chine, c\'est la loi chinoise qui dit comment sortir. Tu as choisi une règle d\'un autre pays, ou un accord seul.' };
+    if (!good.includes(f.mec)) return { k: 'ko', t: T, x: f.mec === 'cnx' ? 'La dispense tombe à cause d\'une seule colonne du fichier, que l\'avocate traite comme sensible et que personne n\'utilise.' : 'Pour un départ de Chine, c\'est la loi chinoise qui dit comment sortir. Tu as choisi une règle d\'un autre pays, ou un accord seul.' };
     if (!f.info) return { k: 'warn', t: T, x: 'La formalité est bonne, mais les 8 400 personnes n\'ont rien su et rien accepté séparément.' };
     if (!pf) return { k: 'warn', t: T, x: `Le choix tient. ${DR.why(L, 'ca.' + k)}` };
     return { k: 'ok', t: T, x: f.min ? 'Le passeport ne quitte plus Shanghai. Sous le seuil, sans donnée sensible : l\'envoi est simple.' : 'Le contrat type est déposé. C\'est plus long que de retirer une colonne inutile, mais c\'est en règle.' };
@@ -515,7 +516,7 @@ DR.STEPS = [['s4', 'Entendre Rodrigue, avec les ressources humaines', 1], ['s6',
 DR.T0 = 510; DR.TEND = 1080;
 DR.NAT = [['vie', 'Vie privée'], ['ctr', 'Contrat'], ['pi', 'Propriété intellectuelle'], ['exp', 'Exportation et douane'], ['enq', 'Enquête et preuve'], ['non', 'Aucune urgence juridique']];
 DR.DAY = {
-  D1: { at: 510, end: 600, t: 'La purge de 10 heures', from: 'ql', q: 'Un procès est annoncé, et la purge efface les vieux journaux de vente tous les matins.', nat: ['enq'], who: ['gb', 'kh', 'da'], proof: ['j1.1', 'j1.2', 'j2.1', 'j2.2', 'j10.1'], opt: [
+  D1: { at: 510, end: 600, t: 'La purge de 10 heures', from: 'ql', q: 'Un procès est annoncé, et la purge trimestrielle des journaux de vente passe à 10 heures.', nat: ['enq'], who: ['gb', 'kh', 'da'], proof: ['j1.1', 'j1.2', 'j2.1', 'j2.2', 'j10.1'], opt: [
     ['Copier avant 10 heures les journaux des 312 billets, puis laisser la purge passer', 40, 'La demande portait sur tous les journaux de vente, du 1er avril au 15 juin. Le tri sera reproché à Aurora.'],
     ['Demander à Me Aubrac une note sur l\'étendue exacte des pièces à garder', 100, 'La note arrive à 10 h 10. La purge, elle, était à 10 heures.'],
     ['Suspendre par écrit toute suppression de journaux de vente, dès maintenant', 20, 'Gel ordonné (legal hold). Les journaux d\'avril sont saufs.', 1],
@@ -568,7 +569,7 @@ DR.LEX = [
 DR.SOURCES = [
   ['Programme de l\'examen CISSP, 15 avril 2024 et 15 avril 2027', 'isc2.org', 'Points 1.4 et 1.5'], ['RGPD, règlement (UE) 2016/679', 'eur-lex.europa.eu', 'Articles 3, 8, 12, 17, 27, 33, 34, 44 à 49'], ['Décisions d\'adéquation', 'commission.europa.eu', 'Liste lue le 25 décembre 2026'], ['Clauses contractuelles types, décision (UE) 2021/914', 'eur-lex.europa.eu', 'Quatre modules'],
   ['CCPA, California Civil Code, sections 1798.100 et suivantes', 'leginfo.legislature.ca.gov', 'Seuils 2027 publiés par la CPPA le 8 décembre 2026'], ['Violations de données, Civil Code 1798.82', 'leginfo.legislature.ca.gov', '30 jours depuis le 1er janvier 2026'], ['PIPL', 'npc.gov.cn', 'Lue en traduction anglaise'], ['Règles chinoises du 22 mars 2024 sur les flux', 'cac.gov.cn', 'Lues dans des résumés de cabinets'], ['POPIA, loi 4 de 2013', 'inforegulator.org.za', 'Articles 1, 3, 22, 55, 72'], ['HIPAA, 45 CFR 160 et 164', 'hhs.gov', 'Programme 2027'],
-  ['Biens à double usage, règlement (UE) 2021/821', 'eur-lex.europa.eu', 'Annexe I mise à jour en novembre 2026'], ['Export Administration Regulations, 15 CFR 734', 'ecfr.gov', 'Exportation réputée'], ['Accord ADPIC (TRIPS)', 'wto.org', 'Articles 33 et 39'], ['Convention de Berne', 'wipo.int', 'Article 7'], ['Convention de Budapest sur la cybercriminalité', 'coe.int', '2001'], ['Convention des Nations unies contre la cybercriminalité', 'unodc.org', '99 signataires et 4 parties au 25 décembre 2026 ; 40 parties nécessaires'],
+  ['Biens à double usage, règlement (UE) 2021/821', 'eur-lex.europa.eu', 'Annexe I mise à jour en novembre 2026'], ['Export Administration Regulations, 15 CFR 734', 'ecfr.gov', 'Exportation réputée'], ['Accord ADPIC (TRIPS)', 'wto.org', 'Articles 33 et 39'], ['Convention de Berne', 'wipo.int', 'Article 7'], ['Convention de Budapest sur la cybercriminalité', 'coe.int', '2001'], ['Convention des Nations unies contre la cybercriminalité', 'unodc.org', '100 signataires et 4 parties au 25 décembre 2026 ; 40 parties nécessaires'],
   ['Federal Rules of Civil Procedure, règle 37(e)', 'law.cornell.edu', 'Perte de données électroniques'], ['Cour de cassation, assemblée plénière, 22 décembre 2023, n° 20-20.648', 'courdecassation.fr', 'Preuve déloyale au civil'],
 ];
 
@@ -743,7 +744,7 @@ DR.play = {
   carte: L => { const ks = Object.keys(DR.FLOW).concat(Object.keys(L.ca.fl).filter(k => !DR.FLOW[k])); return ks.map(k => DR.flowRow(L, k)); },
   steps: L => {
     const s = L.enq.steps, i = x => s.indexOf(x), R = []; const bef = (a, b) => i(a) >= 0 && i(b) >= 0 && i(a) < i(b); const bad = DR.STEPS.find(x => !x[2] && s.includes(x[0]));
-    R.push(i('s1') < 0 ? row('ko', 'La purge du soir', 'Les journaux de mars s\'effacent à minuit, comme chaque jour.') : i('s1') === 0 ? row('ok', 'La purge du soir', 'Suspendue dès le premier geste.') : row('ko', 'La purge du soir', 'Suspendue après d\'autres gestes : une nuit de journaux est partie.'));
+    R.push(i('s1') < 0 ? row('ko', 'La purge du soir', 'Les messages professionnels du 18 avril s\'effacent à minuit : la purge avance d\'un jour chaque soir.') : i('s1') === 0 ? row('ok', 'La purge du soir', 'Suspendue dès le premier geste.') : row('ko', 'La purge du soir', 'Suspendue après d\'autres gestes : une journée de messages est partie.'));
     R.push(i('s2') < 0 ? row('ko', 'L\'intégrité des pièces', 'Aucune copie, aucune empreinte. Chacun pourra dire que le journal a été modifié.') : bef('s2', 's4') && bef('s2', 's5') ? row('ok', 'L\'intégrité des pièces', 'Les copies existent avant que quiconque puisse agir dessus.') : row('ko', 'L\'intégrité des pièces', 'Les pièces ont circulé avant d\'être copiées et marquées.'));
     R.push(bef('s3', 's4') && bef('s3', 's5') ? row('ok', 'Le cadre', 'L\'avocate et la DPO ont dit ce qui est permis, avant l\'entretien et avant la remise.') : row('ko', 'Le cadre', 'L\'avocate apprend l\'entretien, ou la remise des pièces, après coup.'));
     R.push(i('s4') < 0 || i('s5') < 0 ? row('ko', 'Chacun est entendu, et la police servie', 'Rodrigue n\'a pas pu s\'expliquer, ou la police attend toujours.') : row('ok', 'Chacun est entendu, et la police servie', 'Rodrigue a donné sa version. La remise est signée.'));
@@ -771,7 +772,7 @@ DR.play = {
   jour: L => {
     const y = L.day, R = Object.entries(DR.DAY).map(([id, d]) => { const x = y.dec[id]; if (!x) return row(y.t > d.end ? 'ko' : 'wait', d.t, y.t > d.end ? 'L\'heure limite est passée sans décision.' : d.at > y.t ? 'Message à venir.' : 'En attente.'); const o = d.opt[x.v];
       if (x.lost) return row('ko', d.t, 'Les journaux d\'avril ont été purgés à 10 heures. Il n\'y a plus rien à remettre.');
-      if (!o[3]) return row('ko', d.t, o[2]); if (x.end > d.end) return row('ko', d.t, `Bonne décision, terminée à ${hm(x.end)}. La limite était ${hm(d.end)}.`); if (!d.nat.includes(x.nat)) return row('ko', d.t, 'Bonne décision, mal classée : le dossier est parti chez la mauvaise personne.'); if (!d.who.includes(x.who)) return row('ko', d.t, `${DR.who(x.who)} n'a pas l'autorité pour cela. La décision est contestée.`);
+      if (!o[3]) return row('ko', d.t, o[2]); if (x.end > d.end) return row('ko', d.t, `Bonne décision, terminée à ${hm(x.end)}. La limite était ${hm(d.end)}.`); if (!d.nat.includes(x.nat)) return row('ko', d.t, 'Bonne décision, mal classée : le dossier est parti chez la mauvaise personne.'); if (!d.who.includes(x.who)) return row('ko', d.t, `${DR.who(x.who)} n'est pas la bonne personne pour cela, d'après les délégations de signature. La décision est contestée.`);
       return hit(L, 'day.' + id, d.proof) ? row('ok', d.t, o[2]) : row('ko', d.t, `Bonne décision, mal fondée. ${DR.why(L, 'day.' + id)}`); });
     const bad = DR.NEXT.find(n => !n[2] && y.next.includes(n[0])), n = y.next.length; R.push(bad ? row('ko', 'Les suites', bad[3]) : n < 4 ? row('wait', 'Les suites', `${n} suite${n > 1 ? 's' : ''} sur 4.`) : row('ok', 'Les suites', 'Quatre suites utiles, chacune née d\'un incident de la journée.'));
     return R;
