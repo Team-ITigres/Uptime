@@ -86,9 +86,10 @@ M.tests = (D, s, o, op, as) => {
   }
   if (rd) add('is', S.i <= O.i || S.t, S.t && S.i > O.i ? `${S.n} est un sujet de confiance : il a le droit de lire moins fiable, pour contrôler.` : `Lecture : l'objet (${I[O.i]}) est ${S.i <= O.i ? 'au moins aussi fiable que' : 'moins fiable que'} ${S.n} (${I[S.i]}).`);
   if (wr) add('istar', S.i >= O.i, `Écriture : ${S.n} (${I[S.i]}) est ${S.i >= O.i ? 'au moins aussi fiable que' : 'moins fiable que'} l'objet (${I[O.i]}).`);
-  if (R.wall && O.co) {
+  // Brewer-Nash : écrire dans un document commun après avoir lu un dossier d'entreprise le porterait aux concurrents
+  if (R.wall && (O.co || wr)) {
     const seen = D.hist[s].map(q => D.o[q]).filter(q => q.co), clash = seen.find(q => q.co === O.co && q.ds !== O.ds), leak = wr && seen.find(q => q.ds !== O.ds);
-    add('wall', !clash && !leak, clash ? `${S.n} a déjà ouvert le dossier « ${clash.ds} », concurrent de « ${O.ds} ».` : leak ? `${S.n} a lu « ${leak.ds} » : écrire dans « ${O.ds} » pourrait y porter cette information.` : 'Aucun dossier concurrent ouvert jusqu\'ici.');
+    add('wall', !clash && !leak, clash ? `${S.n} a déjà ouvert le dossier « ${clash.ds} », concurrent de « ${O.ds} ».` : leak ? `${S.n} a lu « ${leak.ds} » : écrire dans « ${O.ds || O.n} » pourrait y porter cette information.` : 'Aucun dossier concurrent ouvert jusqu\'ici.');
   }
   return T;
 };
@@ -209,7 +210,7 @@ X.DOCS = {
   d11: { n: [5], t: 'Le budget', from: 'claire', b: '<p><b>16 000 €</b> et <b>28 jours</b> de travail, tout compris. Il n\'y aura pas de rallonge.</p><p>Un conseil de financière : avant d\'acheter, regarde ce que nous avons déjà. Le chiffrement des postes et le SIEM sont payés depuis deux ans.</p>' },
   d12: { n: [5], t: 'Qui répond de quoi', from: 'gerard', b: '<p>Le système Tandem a une propriétaire : <b>Solène Astier</b>. C\'est elle qui répond des données de santé. Les vidéos tactiques appartiennent à <b>Joris Valette</b>.</p><p>L\'informatique conseille et réalise. Elle n\'accepte pas un risque à la place de celui qui le porte.</p>' },
   d21: { n: [5], t: 'Trois plaquettes', from: 'sofiane', b: '<p>J\'ai relu les plaquettes des commerciaux, sans les adjectifs.</p><p>La <b>passerelle d\'autorisation</b> sait gérer cinquante applications. Nous en avons une.</p><p>Le <b>centre de surveillance</b> est sérieux. Son contrat minimal couvre tout le club et coûte plus que l\'enveloppe.</p><p>La <b>protection des vidéos</b> demande neuf jours : il faut équiper chaque tablette du staff. Compte bien les jours, pas seulement les euros.</p>' },
-  d13: { n: [6], t: 'Deux serveurs refusent de démarrer', from: 'sofiane', b: '<p>Mardi 18 mai, 7 h 20. Les trois serveurs de Tandem ont redémarré cette nuit pour les correctifs.</p><p><code>SRV-TAN01</code> et <code>SRV-TAN02</code> s\'arrêtent et réclament la clé de secours du disque : leur <b>TPM</b> ne veut plus la rendre. <code>SRV-TAN03</code> a démarré.</p><p>Kinéris propose de « désactiver cette vérification, qui embête tout le monde ». Je peux aussi sceller de nouveau les deux, en cinq minutes. Je préfère te demander.</p>' },
+  d13: { n: [6], t: 'Deux serveurs refusent de démarrer', from: 'sofiane', b: '<p>Mardi 18 mai, 7 h 20. Les trois serveurs de Tandem ont redémarré cette nuit pour les correctifs.</p><p><code>SRV-TAN01</code> et <code>SRV-TAN02</code> s\'arrêtent et réclament la clé de secours du disque : leur <b>TPM</b> ne veut plus la rendre. <code>SRV-TAN03</code> a démarré.</p><p>Secure Boot n\'est pas encore activé sur ces machines : rien n\'y bloque un composant inconnu. Seules les mesures peuvent le révéler.</p><p>Kinéris propose de « désactiver cette vérification, qui embête tout le monde ». Je peux aussi sceller de nouveau les deux, en cinq minutes. Je préfère te demander.</p>' },
   d14: { n: [6], t: 'Relevé des changements et des visites', from: 'quentin', b: '<p>Voici ce qu\'on a d\'écrit pour la nuit du 17 au 18 mai.</p>', ph: [['v1', 'CHG-0517-02, approuvé : micrologiciel 2.15 sur SRV-TAN01, installé à 21 h par Quentin.'], ['v2', 'Aucun changement approuvé pour SRV-TAN02.'], ['v3', 'Registre de la salle : 22 h 10, « technicien », sans rendez-vous, 14 minutes, baie 3 (SRV-TAN02).'], ['v4', 'Climatisation : 21 °C toute la nuit.'], ['v5', 'SRV-TAN03 : correctifs du système seulement, sans changement au démarrage.']] },
   d15: { n: [6], t: 'La clé maîtresse', from: 'solene', b: '<p>Les dossiers sont chiffrés avec une clé maîtresse, utilisée par les trois serveurs. Si l\'un d\'eux brûle, les deux autres doivent continuer.</p><p>Et je ne veux pas qu\'une personne, même de l\'informatique, puisse repartir avec cette clé sur une clé USB.</p>' },
   d22: { n: [6], t: 'Pourquoi s\'embêter avec cela ?', from: 'kineris', b: '<p>Bonjour,</p><p>Nos autres clients coupent la vérification du démarrage et s\'en portent très bien. Vos serveurs repartiront en cinq minutes, et vos équipes vous remercieront.</p><p>Au besoin, un nouveau scellé sur les trois machines donne le même résultat. Il n\'y a aucune raison de penser qu\'une différence soit autre chose qu\'une mise à jour.</p><p>Bien cordialement</p>' },
@@ -259,6 +260,10 @@ X.FAIL = [
   ['f2', 'Alarme incendie à l\'infirmerie, courant coupé', ['La porte se verrouille dans les deux sens', 'La porte s\'ouvre dans les deux sens', 'La sortie reste libre ; l\'entrée reste fermée'], 2, ['ko|Corentin est enfermé dans la fumée. Aucun dossier ne vaut cela.', 'wa|Tout le monde sort. Les dossiers papier restent accessibles à n\'importe qui jusqu\'au matin.', 'ok|Corentin sort en poussant la porte. Personne n\'entre par le couloir, sauf les secours, qui ont leur clé.']],
   ['f3', 'Le serveur de journaux est arrêté', ['Garder la consultation, bloquer les exports', 'Tout arrêter jusqu\'à la réparation', 'Continuer comme avant'], 0, ['ok|Les soins continuent. Aucune copie massive ne peut partir sans trace.', 'ko|Le service médical attend trois heures. La règle demandait seulement de bloquer les copies massives.', 'ko|Un export de 600 dossiers part pendant la panne. Personne ne peut dire qui l\'a lancé.']],
 ];
+// la phrase des documents qui impose le comportement en panne : une réponse sans sa raison ne compte pas
+X.FWHY = { enve: 'Solène : « ouvrir une enveloppe scellée et m\'expliquer le lundi »', mass: 'Solène : « qu\'on bloque les copies massives plutôt que les consultations »', sort: 'Mehdi : « celui qui est dedans doit sortir », et la porte reste fermée de l\'extérieur', dix: 'Karim : « 10 points d\'effort, pas un de plus »', relu: 'Nora : « celle qui relit ne doit avoir ni approuvé, ni créé »', deux: 'Karim : « au moins deux barrières qui ne tombent pas ensemble »' };
+X.FOK = { f1: 'enve', f2: 'sort', f3: 'mass' };
+X.failOk = (L, id) => L.pl.fail[id] === X.FAIL.find(f => f[0] === id)[3] && L.pl.fw[id] === X.FOK[id];
 X.DUTY = [['dem', 'Demander l\'accès'], ['app', 'Approuver la demande'], ['cre', 'Créer l\'accès'], ['rel', 'Relire le journal']];
 X.PEOPLE = { solene: 'Solène Astier (médecin, propriétaire)', corentin: 'Corentin (kinésithérapeute)', sofiane: 'Sofiane Benali (administrateur)', quentin: 'Quentin Lemaire (administrateur)', nora: 'Nora Belkacem (DPO)', kineris: 'Kinéris (éditeur)' };
 
@@ -310,6 +315,10 @@ X.MEM = [
 ];
 X.CAP = { aslr: 'ASLR : adresses tirées au hasard', nx: 'NX / DEP : une donnée ne s\'exécute pas', iso: 'Isolation des processus : à chacun sa mémoire', tpm: 'TPM : mesurer le démarrage', disk: 'Chiffrement du disque', hsm: 'HSM : clés dans un boîtier' };
 X.KEYW = { tpm: 'Dans le TPM de SRV-TAN01', hsm: 'Dans le HSM du siège, sans copie exportable', file: 'Dans un fichier chiffré, sur le partage de l\'informatique', dba: 'Dans la base, à côté des dossiers' };
+// chaque emplacement se juge sur les deux demandes de Solène : survivre à la perte d'un serveur, et ne pas pouvoir être emporté
+X.KWHY = { mort: 'Écarté : disparaît avec un seul serveur', copie: 'Écarté : quelqu\'un peut l\'emporter', ok: 'Retenu : aucune des deux demandes n\'est violée' };
+X.KOK = { tpm: 'mort', hsm: 'ok', file: 'copie', dba: 'copie' };
+X.keyOk = L => L.bt.key === 'hsm' && Object.keys(X.KOK).every(k => L.bt.kw[k] === X.KOK[k]);
 X.KEY2 = { keep: 'La garder : elle n\'a pas quitté le TPM', new: 'La remplacer, et relire les accès de la nuit', del: 'Effacer le disque tout de suite, puis réinstaller' };
 
 // --- cycle de vie : les neuf étapes du point 3.10
@@ -403,7 +412,7 @@ X.dup = L => X.REQ.filter(([r]) => X.cover(L, r).length > 1).map(r => r[0]);
 X.left = L => X.REQ.filter(([r]) => !X.cover(L, r).length).map(r => r[0]);
 X.exOk = (L, r) => { const e = L.bud.ex[r] || {}; return e.who === X.exOwner[r] && !!e.comp && L.bud.on.includes(e.comp) && X.CAT[e.comp][4] === r && e.rev === 'q'; };
 X.sig = o => JSON.stringify(o);
-X.planSig = L => X.sig([L.pl.on.slice().sort(), L.pl.fail, L.pl.duty]);
+X.planSig = L => X.sig([L.pl.on.slice().sort(), L.pl.fail, L.pl.fw, L.pl.duty]);
 X.budSig = L => X.sig(L.bud.on.slice().sort());
 X.monSig = L => { const D = L.mon; return X.sig([D.r, Object.values(D.s).map(s => [s.i, !!s.t]), Object.values(D.o).map(o => [o.c, o.k, o.i])]); };
 // calendrier de la mission 7 : tâches retenues avant l'ouverture, dans l'ordre choisi
@@ -424,17 +433,17 @@ const A = {
   clear: mon((L, a, D) => { if (a.w !== 'toy' && L.n === 3) err('Le journal de l\'affaire est une preuve : on ne l\'efface pas.'); M.reset(D); }),
   replay: L => { L.rpl = X.monSig(L); return M.replay(L.mon, L.mon.log.filter(l => l.at !== 'Essai'), L.mon.r); },
   hunt: L => { L.hunt = X.monSig(L); return X.monIssues(L); },
-  line: (L, a) => { const i = L.inv.li.indexOf(+a.n); if (i >= 0) L.inv.li.splice(i, 1); else L.inv.li.push(+a.n); }, inv: (L, a) => { L.inv[a.k] = one(a.v, a.k === 'cause' ? X.CAUSE : X.ACTE); }, mot: (L, a) => { L.mot[a.id] = one(a.v, X.MOT); },
+  line: (L, a) => { const i = L.inv.li.indexOf(+a.n); if (i >= 0) L.inv.li.splice(i, 1); else L.inv.li.push(+a.n); }, inv: (L, a) => { if (a.k === 'pr') { L.inv.pr = +a.v || 0; return; } L.inv[a.k] = one(a.v, a.k === 'cause' ? X.CAUSE : X.ACTE); }, mot: (L, a) => { L.mot[a.id] = one(a.v, X.MOT); },
   // plan
   'pl.on': (L, a) => { if (!X.CTL[a.k]) err('Barrière inconnue.'); const i = L.pl.on.indexOf(a.k); if (i >= 0) { L.pl.on.splice(i, 1); return; } if (X.effort(L) + X.CTL[a.k][4] > X.PLAN[L.n].cap) err(`Il ne reste que ${X.PLAN[L.n].cap - X.effort(L)} point(s) d'effort. Retire d'abord une barrière.`); L.pl.on.push(a.k); },
-  'pl.fail': (L, a) => { L.pl.fail[a.id] = a.v === '' ? null : +a.v; }, 'pl.duty': (L, a) => { L.pl.duty[a.id] = one(a.v, X.PEOPLE); }, 'pl.run': L => { L.pl.ran = X.planSig(L); },
+  'pl.fail': (L, a) => { L.pl.fail[a.id] = a.v === '' ? null : +a.v; }, 'pl.fw': (L, a) => { L.pl.fw[a.id] = one(a.v, X.FWHY); }, 'pl.duty': (L, a) => { L.pl.duty[a.id] = one(a.v, X.PEOPLE); }, 'pl.run': L => { L.pl.ran = X.planSig(L); },
   // budget
   'bud.on': (L, a) => { if (!X.CAT[a.k]) err('Contrôle inconnu.'); const i = L.bud.on.indexOf(a.k); if (i >= 0) L.bud.on.splice(i, 1); else L.bud.on.push(a.k); }, 'bud.pr': (L, a) => { L.bud.pr[a.r] = a.v === '' ? null : +a.v; }, 'bud.ex': (L, a) => { const e = L.bud.ex[a.r] = L.bud.ex[a.r] || { who: '', comp: '', rev: '' }; e[a.k] = one(a.v, a.k === 'who' ? X.SIGN : a.k === 'rev' ? X.REV : X.CAT); }, 'bud.run': L => { L.bud.ran = X.budSig(L); },
   // démarrage
   'bt.run': (L, a) => { L.bt.srv[a.id].run = 1; return X.unseal(L, a.id); }, 'bt.ver': (L, a) => { const b = L.bt.srv[a.id]; if (!b.run) err('Redémarre d\'abord ce serveur sur le banc : il n\'y a pas encore de mesure.'); const c = X.chain(a.id).find(q => q.p === +a.p); b.ver[a.p] = c.good ? 1 : -1; return c.good; },
   'bt.seal': (L, a) => { const b = L.bt.srv[a.id]; if (!b.run) err('Aucune mesure à sceller : redémarre d\'abord ce serveur sur le banc.'); b.blind = X.chain(a.id).some(c => c.diff && b.ver[c.p] !== 1); b.sealed = X.seal(a.id); },
   'bt.reset': (L, a) => { const b = L.bt.srv[a.id]; b.sealed = X.seal(a.id, true); b.blind = false; },
-  'bt.dec': (L, a) => { L.bt.srv[a.id].dec = one(a.v, X.BDEC); }, 'bt.ev': (L, a) => { L.bt.srv[a.id].ev = a.v; }, 'bt.mem': (L, a) => { L.bt.mem[a.id] = one(a.v, X.CAP); }, 'bt.key': (L, a) => { L.bt[a.k] = one(a.v, a.k === 'key' ? X.KEYW : X.KEY2); },
+  'bt.dec': (L, a) => { L.bt.srv[a.id].dec = one(a.v, X.BDEC); }, 'bt.ev': (L, a) => { L.bt.srv[a.id].ev = a.v; }, 'bt.mem': (L, a) => { L.bt.mem[a.id] = one(a.v, X.CAP); }, 'bt.key': (L, a) => { L.bt[a.k] = one(a.v, a.k === 'key' ? X.KEYW : X.KEY2); }, 'bt.kw': (L, a) => { if (!(a.id in X.KEYW)) err('Emplacement inconnu.'); L.bt.kw[a.id] = one(a.v, X.KWHY); }, 'bt.k2e': (L, a) => { L.bt.k2e = a.v; },
   // cycle de vie
   'cy.st': (L, a) => { L.cy.st[a.id] = a.v === '' ? null : +a.v; }, 'cy.ev': (L, a) => { L.cy.ev[a.id] = L.cy.ev[a.id] === a.v ? '' : a.v; }, 'cy.in': (L, a) => { const i = L.cy.order.indexOf(a.t); if (!X.TASK[a.t]) err('Tâche inconnue.'); if (i >= 0) L.cy.order.splice(i, 1); else L.cy.order.push(a.t); },
   'cy.mv': (L, a) => { const o = L.cy.order, i = o.indexOf(a.t), j = i + a.d; if (i < 0 || j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; }, 'cy.old': (L, a) => { L.cy.old = one(a.v, X.OLD); },
@@ -446,11 +455,11 @@ X.bootOk = (L, id, dec, ev) => { const b = L.bt.srv[id]; return b.dec === dec &&
 
 X.createLab = spec => {
   const n = (spec && spec.n) || 1;
-  const L = { v: 1, n, day: X.DAYS[n], ui: { route: (spec && spec.route) || 'home' }, rd: {}, con: {}, rep: {}, toy: toy(), def: [], mon: X.WORLD[n] ? X.WORLD[n]() : null, tries: 0, rpl: '', hunt: '', inv: { li: [], cause: '', act: '' }, mot: {}, pl: { on: X.PLAN[n] ? X.PLAN[n].on.slice() : [], fail: {}, duty: {}, ran: '' }, bud: { on: [], pr: {}, ex: {}, ran: '' }, bt: { srv: {}, mem: {}, key: '', key2: '' }, cy: { st: {}, ev: {}, order: [], old: '' }, gate: { dec: '', who: '', rev: '' } };
+  const L = { v: 1, n, day: X.DAYS[n], ui: { route: (spec && spec.route) || 'home' }, rd: {}, con: {}, rep: {}, toy: toy(), def: [], mon: X.WORLD[n] ? X.WORLD[n]() : null, tries: 0, rpl: '', hunt: '', inv: { li: [], cause: '', act: '', pr: 0 }, mot: {}, pl: { on: X.PLAN[n] ? X.PLAN[n].on.slice() : [], fail: {}, fw: {}, duty: {}, ran: '' }, bud: { on: [], pr: {}, ex: {}, ran: '' }, bt: { srv: {}, mem: {}, key: '', key2: '', kw: {}, k2e: '' }, cy: { st: {}, ev: {}, order: [], old: '' }, gate: { dec: '', who: '', rev: '' } };
   Object.keys(X.SRV).filter(k => X.SRV[k].m === n).forEach(k => { L.bt.srv[k] = { run: 0, ver: {}, sealed: X.seal(k, true), blind: false, dec: '', ev: '' }; });
   return L;
 };
 X.snapshot = L => JSON.stringify(L);
-X.restore = (spec, snap) => { const L = typeof snap === 'string' ? JSON.parse(snap) : clone(snap); if (!L || L.v !== 1 || !L.toy) throw new Error('Sauvegarde illisible'); return L; };
+X.restore = (spec, snap) => { const L = typeof snap === 'string' ? JSON.parse(snap) : clone(snap); if (!L || L.v !== 1 || !L.toy) throw new Error('Sauvegarde illisible'); L.pl.fw = L.pl.fw || {}; L.bt.kw = L.bt.kw || {}; /* sauvegardes d'avant ces champs */ return L; };
 X.api = { act: X.act, M };
 })(typeof window !== 'undefined' ? window : globalThis);
