@@ -402,7 +402,7 @@ U   -> TLOC unresolved
     col('PREFERENCE', 10),
   ];
   const rRow = r => [r.vpn, NS.pstr(r), r.from, r.id, r.label, r.st, 'installed', r.sys, r.color, r.encap, r.pref || '-'];
-  const lossOf = r => (r.lost ? 'service unavailable' : r.st.includes('C') ? 'not set' : r.st === 'Inv,U' ? 'invalid' : r.why || 'preference');
+  const lossOf = r => (r.st.includes('C') ? 'not set' : r.st === 'Inv,U' ? 'invalid' : r.why || 'preference');
   const rDet = r =>
     `            RECEIVED FROM:                   \npeer            ${r.from}\npath-id         ${r.id}\nlabel           ${r.label}\nstatus          ${r.st}\nloss-reason     ${lossOf(r)}\nlost-to-peer    not set\nlost-to-path-id not set\n    Attributes:\n     originator       ${r.origin}\n     type             installed\n     tloc             ${r.sys}, ${r.color}, ${r.encap}\n     ultimate-tloc    not set\n     domain-id        not set\n     overlay-id        1\n     site-id          ${r.osite}\n     preference       ${r.pref || 'not set'}\n     tag              not set\n     origin-proto     ${r.proto}\n     origin-metric    ${r.metric || 0}\n     as-path          ${r.path && r.path.length ? `"${r.path.join(' ')}"` : 'not set'}\n     community        not set\n     unknown-attr-len not set`;
   // Arguments : [préfixe] [vpn N] [family ipv4 | ipv6] [received | advertised] [detail]

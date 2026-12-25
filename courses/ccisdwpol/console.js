@@ -629,7 +629,7 @@
       noreturn: 'Le voisin du LAN ne connaît pas la route de retour.',
       loop: 'Le paquet tourne entre deux routeurs.',
       ttl: 'Le paquet tourne en rond.',
-      strict: 'Aucun tunnel ne respecte la SLA, et la règle est « strict ».',
+      strict: 'Aucun tunnel autorisé par les politiques ne respecte la SLA, et la règle est « strict ».',
       restrict: 'Aucune des colors imposées par la data policy ne mène à la destination, et la règle est « restrict ».',
       static: "La route par défaut mène hors de l'overlay.",
       acl: "Une ACL localisée l'a jeté.",

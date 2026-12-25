@@ -1667,9 +1667,10 @@
         lim = +(leaf(P.omp, 'send-path-limit') || 4),
         backup = has(P.omp, 'send-backup-paths'),
         by = {},
-        // Remplace les prochains sauts d'une route : liste de TLOC, ou TLOC du routeur qui porte le service
+        // Remplace les prochains sauts d'une route : liste de TLOC, ou TLOC du routeur qui porte le service.
+        // Service absent d'OMP : le vSmart ne réécrit rien, la route garde son chemin normal (contournement silencieux)
         hopsOf = (a, own) =>
-          a.svc ? (h => (h.length ? h : own.map(x => ({ ...x, lost: a.svc.type }))))(svcTlocs(L, C, E, k, a.svc)) : a.tl ? a.tl.map(t => ({ ...t, svc: null })) : own;
+          a.svc ? (h => (h.length ? h : own))(svcTlocs(L, C, E, k, a.svc)) : a.tl ? a.tl.map(t => ({ ...t, svc: null })) : own;
       for (const o of E) {
         const os = siteOf(o);
         if (o === e || !C.xch[o.name].includes(k) || os === site) continue;
@@ -1700,7 +1701,7 @@
           const a = po ? ctlPolicy(P, po[0], 'route', { ...x, site: x.osite }) : {};
           if (!a) continue;
           for (const h of hopsOf(a, [x])) {
-            const y = { ...x, sys: h.sys, color: h.color, svc: h.svc, lost: h.lost, pref: a.pref ?? (a.tl ? h.pref : null) ?? x.pref };
+            const y = { ...x, sys: h.sys, color: h.color, svc: h.svc, pref: a.pref ?? (a.tl ? h.pref : null) ?? x.pref };
             if (!sent.some(z => z.sys === y.sys && z.color === y.color && z.origin === y.origin && z.svc === y.svc)) sent.push(y);
           }
         }
@@ -1725,7 +1726,7 @@
     const dia = natExit(L, e).length > 0;
     for (const r of R) {
       const s = C.bfd[e.name].filter(b => b.up && b.b.sys === r.sys && b.b.color === r.color);
-      r.res = s.length > 0 && !r.lost;
+      r.res = s.length > 0;
       r.tpref = (C.known[e.name][`${r.sys}|${r.color}`] || { pref: 0 }).pref;
       r.C = r.I = 0;
     }
@@ -1888,7 +1889,8 @@
       const D = of(all, loc.colors);
       if (rule && of(want, loc.colors).length) ((note = 'both'), (l = of(want, loc.colors)));
       else if (rule && of(good, loc.colors).length) ((note = 'datasla'), (l = of(good, loc.colors)));
-      else if (rule && !good.length && rule.strict) ((note = 'strict'), (l = []));
+      // strict : une color imposée hors SLA fait jeter le flux, même si un autre tunnel est conforme
+      else if (rule && rule.strict && (D.length || !good.length)) ((note = 'strict'), (l = []));
       else if (D.length) ((note = 'data'), (l = D));
       else if (loc.restrict) ((note = 'restrict'), (l = []));
       else if (rule) l = want.length ? ((note = 'preferred'), want) : good.length ? ((note = 'sla'), good) : lost();
