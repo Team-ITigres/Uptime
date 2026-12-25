@@ -660,3 +660,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .kc-bar > i > i { transition: none; } }
 .kc-g + .gfb { margin-top: 12px; }
+/* commandes en gras dans un bloc de configuration : couleur du terminal, lisible aussi en thème clair */
+.u-scene pre.cfgx.kc-cfg b, pre.cfgx.kc-cfg b { color: inherit; }

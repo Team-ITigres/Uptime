@@ -484,7 +484,7 @@ function buildCmds() {
     priv: [...EXEC_COMMON(),
       C_('enable', () => ''), C_('disable', S => { S.mode = 'exec'; return ''; }),
       C_('configure terminal', S => { S.mode = 'conf'; return 'Enter configuration commands, one per line.  End with CNTL/Z.'; }),
-      C_('udld reset', S => { const l = Object.values(R(S).ifs).filter(i => i.err === 'udld'); l.forEach(i => { i.err = null; }); return `${l.length} port${l.length > 1 ? 's' : ''} shutdown by UDLD ${l.length > 1 ? 'were' : 'was'} reset.`; }),
+      C_('udld reset', S => { const l = Object.values(R(S).ifs).filter(i => i.err === 'udld'); l.forEach(i => { i.err = null; }); return `${l.length} ports shutdown by UDLD were reset.`; }),
       C_('clear counters', S => { S.pending = () => { for (const k of Object.keys(S.L.st.gi)) if (k.startsWith(S.rn + '|')) delete S.L.st.gi[k]; return ''; }; return { ask: 'Clear "show interface" counters on all interfaces [confirm]' }; }, { rest: 1 }),
       C_('clear mac address-table dynamic', () => '', { rest: 1, sub: [['address', 'address keyword'], ['interface', 'interface keyword'], ['vlan', 'vlan keyword']] }),
       C_('debug spanning-tree events', S => setDbg(S, true)),
