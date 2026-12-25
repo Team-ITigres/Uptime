@@ -218,7 +218,9 @@ function osAdj(L, f = 4) {
     if (f === 4) { const pkt = s => ({ src: s.ip, dst: ip2n('224.0.0.5'), proto: 'ospf' }); if (!aclPass(r, i.acg, pkt(q.i)) || !aclPass(q.r, q.i.acg, pkt(i)) || osHello(i) !== osHello(q.i) || osDead(i) !== osDead(q.i)) continue; if (osType(i) === 'BROADCAST' && (i.mask !== q.i.mask || netOf(i.ip, i.mask) !== netOf(q.i.ip, q.i.mask))) continue; }
     if (String(o.area) !== String(u.area)) continue; const M = f === 6 ? ifMtu : ipMtu, x = M(i), y = M(q.i);
     const ra = osRid(L, r, o.p), rb = osRid(L, q.r, u.p); if (ra === rb) continue;
-    out.push({ a: r.name, ai: i.name, pid: o.p.pid, b: q.r.name, bi: q.i.name, bpid: u.p.pid, area: o.area, rid: rb, ip: f === 6 ? q.i.ll : q.i.ip, st: x === y ? 'FULL' : x < y ? 'EXSTART' : 'EXCHANGE', use: osType(i, f) === osType(q.i, f) && x === y, cost: osCost(L, r, i, f) });
+    // La MTU n'est comparée qu'à la formation (DBD) : une relation déjà FULL des deux côtés survit à son changement
+    const was = (n, k, rid) => { const z = L.st.adj[n + '|' + k + (f === 6 ? '|6' : '')]; return !!z && z.rid === rid; }, same = x === y || (was(r.name, i.name, rb) && was(q.r.name, q.i.name, ra));
+    out.push({ a: r.name, ai: i.name, pid: o.p.pid, b: q.r.name, bi: q.i.name, bpid: u.p.pid, area: o.area, rid: rb, ip: f === 6 ? q.i.ll : q.i.ip, st: same ? 'FULL' : x < y ? 'EXSTART' : 'EXCHANGE', use: osType(i, f) === osType(q.i, f) && same, cost: osCost(L, r, i, f) });
   }
   return out;
 }
@@ -294,10 +296,13 @@ function sessions(L) {
     const g = nextHop(L, r.name, t, ip), src = srcOf(L, r, t, n, ip), e = n.as !== r.bgp.as; if (!g || src == null) { s.why = 'route'; continue; } if (e && !n.mh && g.e.code !== 'C') { s.why = 'direct'; continue; }
     s.src = src; s.st = 'Active'; const w = walk(L, r.name, t, { src, dst: ip, proto: 'tcp', sp: 40001, dp: 179 }); if (!w.ok || w.end.host) { s.why = 'path'; continue; }
     const b = L.R[w.end.r], bt = w.end.vrf ? tkA(w.end.vrf, ip) : '', y = n2ip(src), m = nbOf(b, bt)[y]; if (!m || m.shut || !live(m, y, bt)) { s.why = 'peer'; continue; }
-    if (srcOf(L, b, bt, m, src) !== ip) { s.why = 'src'; continue; } if (n.as !== b.bgp.as || m.as !== r.bgp.as) { s.why = 'as'; s.st = 'Idle'; continue; } if ((n.pw || '') !== (m.pw || '')) { s.why = 'pw'; continue; }
+    // Celui qui décroche : un « update-source » écrit doit désigner l'adresse appelée ; absent, il accepte
+    if (m.src && srcOf(L, b, bt, m, src) !== ip) { s.why = 'src'; continue; } if (e && !m.mh && (nextHop(L, b.name, bt, src) || { e: {} }).e.code !== 'C') { s.why = 'direct'; continue; } if (n.as !== b.bgp.as || m.as !== r.bgp.as) { s.why = 'as'; s.st = 'Idle'; continue; } if ((n.pw || '') !== (m.pw || '')) { s.why = 'pw'; continue; }
     if (!walk(L, b.name, bt, { src: ip, dst: src, proto: 'tcp', sp: 179, dp: 40001 }).ok) { s.why = 'path'; continue; }
     Object.assign(s, { st: 'Established', b: b.name, bv: bt, m, peer: y, ebgp: e, ta: t || tkA('', ip), tb: bt || tkA('', ip), uni: uniOn(n, x, t) && uniOn(m, y, bt), vpn4: !t && !bt && n.v4.act && m.v4.act, vpn6: !t && !bt && n.v6.act && m.v6.act });
   }
+  // Un seul appel réussi suffit : la session vaut aussi pour le routeur dont l'appel échoue (« update-source » oublié d'un côté)
+  for (const s of S.filter(z => z.st === 'Established')) { const o = S.find(z => z.a === s.b && z.v === s.bv && z.ip === s.peer); if (o && o.st !== 'Established') Object.assign(o, { st: 'Established', why: null, src: ip2n(s.ip), b: s.a, bv: s.v, m: s.n, peer: s.ip, ebgp: s.ebgp, ta: s.tb, tb: s.ta, uni: s.uni, vpn4: s.vpn4, vpn6: s.vpn6 }); }
   return S;
 }
 // Meilleur chemin : renvoie [plus petit que 0 si a gagne, motif]
