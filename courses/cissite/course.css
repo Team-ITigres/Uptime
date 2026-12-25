@@ -47,8 +47,7 @@
 .ec-root.narrow .ec-body{grid-template-columns:1fr}
 .ec-root.narrow .ec-nav{position:absolute;left:0;top:0;bottom:0;width:260px;z-index:4;box-shadow:var(--c-sh2)}
 .ec-root.narrow .ec-body.navc .ec-nav{display:none}
-.ec-burger{display:none}
-.ec-root.narrow .ec-burger{display:inline-grid}
+.ec-root .ec-burger{display:inline-grid}
 .ec-root.narrow .ec-date,.ec-root.tiny .ec-brand span,.ec-root.tiny .ec-sim{display:none}
 
 /* ===================================================================== palette */
