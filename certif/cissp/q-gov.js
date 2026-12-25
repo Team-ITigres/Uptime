@@ -33,7 +33,7 @@ B.cissp.gov = [
   { id: 'gov-004', pt: '1.1', see: 'cisgouv',
     q: "Un responsable de la sécurité note trois offres pour un nouveau SIEM. À mi-parcours, il apprend que sa sœur vient d'être embauchée comme directrice commerciale chez l'un des candidats. What should he do FIRST?",
     o: [
-      { t: "Déclarer ce lien par écrit et suspendre sa notation", ok: 1, why: "Le conflit d'intérêts existe dès maintenant, même s'il reste honnête. L'organisation décide ensuite qui termine l'évaluation." },
+      { t: "Déclarer ce lien par écrit et suspendre sa propre notation", ok: 1, why: "Le conflit d'intérêts existe dès maintenant, même s'il reste honnête. L'organisation décide ensuite qui termine l'évaluation." },
       { t: "Finir la notation, puis signaler ce lien dans le rapport", why: "L'information arriverait après son influence sur les notes. Tout le classement deviendrait contestable." },
       { t: "Baisser la note de cette offre afin de compenser le lien", why: "Il fausserait l'évaluation dans l'autre sens, et l'offre serait pénalisée sans raison." },
       { t: "Demander à sa sœur de ne pas travailler sur ce dossier", why: "Cela réduit les échanges entre eux. Les autres évaluateurs ignorent toujours le conflit." },
@@ -62,7 +62,7 @@ B.cissp.gov = [
     o: [
       { t: "Publier une empreinte SHA-512, plus longue que la première", why: "L'intrus recalculerait aussi cette empreinte. Il n'a cassé aucune fonction de hachage." },
       { t: "Proposer le téléchargement uniquement à travers une liaison TLS", why: "TLS garantit que l'on parle au bon serveur. Ici, c'est ce serveur qui donne le mauvais fichier." },
-      { t: "Signer l'installateur avec une clé gardée hors du serveur", ok: 1, why: "Le client vérifie alors l'origine du fichier, pas seulement sa correspondance avec un texte. L'intrus n'a pas la clé." },
+      { t: "Signer l'installateur avec une clé privée gardée hors du serveur", ok: 1, why: "Le client vérifie alors l'origine du fichier, pas seulement sa correspondance avec un texte. L'intrus n'a pas la clé." },
       { t: "Afficher l'empreinte en plus gros à côté du lien de téléchargement", why: "Davantage de clients la compareraient, avec le même résultat trompeur." },
     ] },
   { id: 'gov-008', pt: '1.2', see: 'cisgouv',
@@ -109,16 +109,16 @@ B.cissp.gov = [
       { t: "Laisser l'auditeur interne voter les mesures qu'il évaluera", why: "Il perdrait son indépendance. Il présente ses constats, puis d'autres décident." },
     ] },
   { id: 'gov-013', pt: '1.3', see: 'cisgouv',
-    q: "Une société relit son tableau des responsabilités. Quelle ligne faut-il corriger ?",
+    q: "Une société relit son tableau des responsabilités. Le métier dirige les ventes, la DSI exploite les serveurs. Quelle ligne faut-il corriger ?",
     code: ["A = accountable   R = responsible   C = consulté   I = informé", "", "Activité                              Direction  RSSI  DSI  Métier", "Approuver la politique de sécurité        A        R     C     C", "Accepter un risque sur les ventes         I        A     C     C", "Poser les correctifs des serveurs         I        C    A,R    I", "Rédiger les standards de sécurité         I       A,R    C     C"],
     o: [
       { t: "Approuver la politique de sécurité", why: "La direction répond de la politique, et la responsable de la sécurité la prépare. La répartition est saine." },
-      { t: "Accepter un risque sur les ventes", ok: 1, why: "Le risque appartient à l'activité qui le porte. Le métier doit être accountable, et la responsable de la sécurité consultée." },
+      { t: "Accepter un risque sur les ventes", ok: 1, why: "Un risque s'accepte par celui qui porte l'activité, ou par la direction si le montant dépasse sa délégation. La fonction sécurité conseille : elle est consultée, jamais accountable à leur place." },
       { t: "Poser les correctifs des serveurs", why: "L'informatique répond de ce travail. Une seule personne ou fonction porte le A, comme il faut." },
       { t: "Rédiger les standards de sécurité", why: "La responsable de la sécurité peut en répondre. L'informatique est consultée, car elle les appliquera." },
     ] },
   { id: 'gov-014', pt: '1.3', see: 'cisgouv',
-    q: "Un éditeur européen propose un service SaaS certifié ISO/IEC 27001. Il veut le vendre à une agence fédérale américaine, qui y placera ses données. Which program should he examine FIRST?",
+    q: "Un éditeur européen propose un service SaaS certifié ISO/IEC 27001. Il veut le vendre à une agence fédérale américaine, qui y placera ses données. Which program should the vendor examine FIRST?",
     o: [
       { t: "COBIT", why: "Il aide une entreprise à gouverner son informatique. Il n'ouvre pas l'accès aux agences fédérales." },
       { t: "PCI DSS", why: "Ce standard vise les données de cartes de paiement. Rien ici ne parle d'encaissement." },
@@ -138,14 +138,14 @@ B.cissp.gov = [
     q: "Une société a perdu ses données et ses sauvegardes. Voici l'historique de son contrat d'hébergement. Which statement is MOST accurate?",
     code: ["Janvier     trois hébergeurs comparés, références et audits vérifiés", "Février     contrat signé, rapport mensuel des sauvegardes prévu", "Mars-août   six rapports reçus : « échec de sauvegarde »", "Mars-août   aucun rapport ouvert, aucune question posée", "Septembre   panne du stockage, aucune copie utilisable"],
     o: [
-      { t: "Le due care a manqué après la signature du contrat", ok: 1, why: "Le choix a été préparé avec soin. Ensuite, des alertes connues sont restées sans suite : l'action raisonnable a manqué." },
-      { t: "La due diligence a manqué avant la signature", why: "Trois offres ont été comparées et les références vérifiées. La recherche préalable a bien eu lieu." },
-      { t: "La faute revient entièrement à l'hébergeur choisi", why: "Il a peut-être manqué à son contrat, mais il avait prévenu. La société garde l'obligation de suivre ce qu'elle confie." },
-      { t: "La société est couverte par les alertes qu'elle a reçues", why: "C'est l'inverse : ces messages prouvent qu'elle pouvait connaître le problème." },
+      { t: "Le due care a manqué : des échecs signalés sont restés sans action", ok: 1, why: "Le choix a été préparé avec soin. Ensuite, personne n'a agi comme une personne prudente devant des alertes reçues. Les ouvrages ne placent pas tous le suivi du même côté, mais laisser un échec connu sans action est un manque de due care." },
+      { t: "La due diligence a manqué : l'hébergeur a été choisi sans examen", why: "Trois offres ont été comparées et les références vérifiées. La recherche préalable a bien eu lieu." },
+      { t: "La faute revient entièrement à l'hébergeur, qui gérait les copies", why: "Il a peut-être manqué à son contrat, mais il avait prévenu. La société garde l'obligation de suivre ce qu'elle confie." },
+      { t: "La société est couverte, puisque l'hébergeur l'avait bien alertée", why: "C'est l'inverse : ces messages prouvent qu'elle pouvait connaître le problème." },
     ] },
   // 1.4
   { id: 'gov-017', pt: '1.4', see: 'cisdroit',
-    q: "Une société établie dans l'Union européenne subit une fuite de données clients. Le risque pour les personnes est réel. Son contrat avec un partenaire impose de le prévenir 24 heures après un simple soupçon. Quelles échéances retenir ?",
+    q: "Une société établie dans l'Union européenne subit une fuite de données clients. Le risque pour les personnes est réel. Son contrat avec un partenaire impose de le prévenir 24 heures après un simple soupçon. Pour le GDPR, elle retient le moment où la violation est établie avec une certitude raisonnable. Quelles sont les échéances au plus tard ?",
     code: ["3 mars, 02:00    copie des données (découverte plus tard)", "5 mars, 08:00    alerte : une fuite est soupçonnée, vérification lancée", "5 mars, 16:00    fuite de données personnelles confirmée", "12 mars, 10:00   rapport final de l'enquête"],
     o: [
       { t: "Partenaire : 6 mars à 8 h ; autorité : 8 mars à 16 h", ok: 1, why: "Le contrat part du soupçon. Les 72 heures du GDPR partent de la connaissance, acquise ici avec la confirmation." },
@@ -158,7 +158,7 @@ B.cissp.gov = [
     o: [
       { t: "Effacer les fichiers, puisqu'ils appartiennent à l'entreprise", why: "Posséder les données n'autorise pas à pénétrer un système tiers. D'autres copies existent sans doute déjà." },
       { t: "Entrer sans rien effacer, afin de recueillir des preuves utiles", why: "L'accès lui-même pose problème. Une preuve obtenue ainsi peut aussi être écartée." },
-      { t: "Garder les traces et passer par les autorités compétentes", ok: 1, why: "Entrer dans ce serveur serait un accès non autorisé, et peut détruire des preuves. La coopération entre pays passe par les autorités." },
+      { t: "Conserver les traces et passer par les autorités compétentes", ok: 1, why: "Entrer dans ce serveur serait un accès non autorisé, et peut détruire des preuves. La coopération entre pays passe par les autorités." },
       { t: "Renoncer à toute plainte, car l'attaquant est hors du pays", why: "Une plainte date les faits et permet une coopération. L'argent et les complices peuvent laisser d'autres pistes." },
     ] },
   { id: 'gov-019', pt: '1.4', see: 'cisdroit', pick: 2,
@@ -191,14 +191,14 @@ B.cissp.gov = [
     q: "Un groupe présent dans neuf pays veut réunir tous ses dossiers du personnel dans une application hébergée au siège. What should be done FIRST about transborder data flow?",
     o: [
       { t: "Appliquer partout la loi du siège, où l'application est hébergée", why: "Le lieu d'hébergement n'efface pas les lois des pays d'où viennent les données." },
-      { t: "Recenser les flux prévus et les règles de chaque pays de départ", ok: 1, why: "On ne choisit un mécanisme qu'après avoir su quelles données partent, d'où et vers qui. Certains pays limitent la sortie." },
+      { t: "Recenser tous les flux prévus et les règles de chaque pays de départ", ok: 1, why: "On ne choisit un mécanisme qu'après avoir su quelles données partent, d'où et vers qui. Certains pays limitent la sortie." },
       { t: "Demander à chaque salarié d'accepter le transfert par une case à cocher", why: "Un accord donné à son employeur est souvent fragile, et toutes les lois ne s'en contentent pas." },
       { t: "Chiffrer la base au siège, ce qui met fin à la question du transfert", why: "Le chiffrement réduit un risque. Les données franchissent toujours la frontière et restent lisibles au siège." },
     ] },
   { id: 'gov-023', pt: '1.4', see: 'cisdroit',
     q: "Une petite société établie au Cap découvre que son grossiste, lui aussi sud-africain, a laissé fuir la fiche de l'entreprise : numéros, adresses, contrats. Une loi sur la vie privée peut-elle protéger la société elle-même ? Which law is the BEST fit?",
     o: [
-      { t: "POPIA, qui couvre aussi certaines personnes morales", ok: 1, why: "La loi sud-africaine étend sa protection aux personnes morales existantes. C'est son trait distinctif parmi les quatre lois du programme." },
+      { t: "POPIA, qui couvre aussi certaines personnes morales", ok: 1, why: "La loi sud-africaine étend sa protection aux personnes morales identifiables et existantes, quand c'est applicable. C'est son trait distinctif parmi les quatre lois du programme." },
       { t: "Le GDPR, qui couvre toute donnée confiée à un tiers", why: "Il protège des personnes physiques. Rien n'indique non plus une activité liée à l'Union européenne." },
       { t: "La CCPA, qui permet de refuser la vente des données", why: "Elle protège des résidents de Californie, face à des entreprises qui y font affaire." },
       { t: "La PIPL, qui demande un accord séparé avant l'envoi", why: "La loi chinoise protège des personnes physiques. Les faits ne présentent aucun lien avec la Chine." },
@@ -324,7 +324,7 @@ B.cissp.gov = [
       { t: "Écarter le candidat, car le poste touche à des paiements", why: "La sensibilité du poste justifie la vérification. Elle ne justifie pas une décision fondée sur une erreur possible." },
       { t: "Ignorer le résultat, puisque le nom est trop répandu", why: "L'information peut être vraie. Pour un poste sensible, il faut lever le doute." },
       { t: "L'embaucher avec des accès réduits pendant six mois", why: "L'accès réduit limite les dégâts. Il laisse sans réponse une question qui se règle avant l'embauche." },
-      { t: "Confirmer l'identité visée et entendre le candidat", ok: 1, why: "Un homonyme est possible. La procédure doit permettre de vérifier et de répondre avant une décision." },
+      { t: "Confirmer l'identité visée, puis entendre le candidat", ok: 1, why: "Un homonyme est possible. La procédure doit permettre de vérifier et de répondre avant une décision." },
     ] },
   { id: 'gov-038', pt: '1.8', see: 'cisgouv', pick: 2,
     q: "Une nouvelle recrue gérera des contrats sensibles. Quelles étapes doivent être terminées avant l'ouverture de son premier accès à ces contrats ?",
@@ -338,7 +338,7 @@ B.cissp.gov = [
   { id: 'gov-039', pt: '1.8', see: 'cisgouv',
     q: "Une commerciale quitte l'entreprise en bons termes pour rejoindre un concurrent. Ses accès seront coupés à l'heure prévue. What is the MOST important security purpose of the exit interview?",
     o: [
-      { t: "Rappeler ses obligations de secret et récupérer le matériel", ok: 1, why: "L'accord de confidentialité survit au départ. L'entretien est le moment de le rappeler et de faire rendre ce qui reste." },
+      { t: "Rappeler ses obligations de secret et récupérer tout le matériel", ok: 1, why: "L'accord de confidentialité survit au départ. L'entretien est le moment de le rappeler et de faire rendre ce qui reste." },
       { t: "Obtenir la liste des clients que son nouvel employeur vise déjà", why: "Elle ne le sait sans doute pas, et cette demande la pousserait à trahir un autre employeur." },
       { t: "Lui faire signer enfin l'accord de confidentialité de l'entreprise", why: "Il devait l'être avant le premier accès. Rien ne l'oblige à signer le jour de son départ." },
       { t: "Comprendre ce qui la pousse à partir, afin de réduire les départs", why: "C'est utile aux ressources humaines. Ce n'est pas l'objet principal pour la sécurité." },
@@ -453,7 +453,7 @@ B.cissp.gov = [
     o: [
       { t: "Viser le niveau maximal partout, car il réduit tous les risques", why: "L'effort serait dispersé. Certaines activités peu exposées coûteraient plus qu'elles ne protègent." },
       { t: "Garder les niveaux actuels, car une évaluation suffit pour l'année", why: "L'évaluation n'améliore rien seule. Elle sert à préparer des progrès suivis." },
-      { t: "Fixer une cible par activité, selon son risque et son coût", ok: 1, why: "Un modèle de maturité sert à choisir la prochaine marche utile. Le sommet n'est pas nécessaire partout." },
+      { t: "Fixer une cible par activité, selon son risque et selon son coût", ok: 1, why: "Un modèle de maturité sert à choisir la prochaine marche utile. Le sommet n'est pas nécessaire partout." },
       { t: "Viser la moyenne du secteur, facile à défendre devant les clients", why: "La moyenne informe. Elle ne reflète ni les risques propres au groupe, ni sa tolérance." },
     ] },
   // 1.10
