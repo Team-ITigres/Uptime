@@ -9,7 +9,7 @@ B.cissp.net = [
     code: ["Essai depuis un poste                 Résultat", "Lien Ethernet du poste                actif", "Passerelle du poste                   répond", "Serveur, demande d'écho ICMP          répond en 2 ms", "Serveur, connexion TCP au port 22     acceptée", "Serveur, connexion TCP au port 443    refusée aussitôt (RST)"],
     o: [
       { t: "L'équipe du câblage, pour contrôler le lien du poste", why: "Le lien est actif, et des réponses reviennent. Les couches 1 et 2 sont prouvées saines sur ce trajet." },
-      { t: "L'équipe réseau, pour corriger la route qui mène au serveur", why: "Le serveur répond en ICMP et sur le port 22. Le routage fonctionne donc dans les deux sens." },
+      { t: "L'équipe réseau, pour corriger la route vers le serveur", why: "Le serveur répond en ICMP et sur le port 22. Le routage fonctionne donc dans les deux sens." },
       { t: "L'équipe du serveur, pour examiner l'état du service web", ok: 1, why: "La machine est jointe, mais elle refuse la connexion : aucun service n'écoute sur 443. Les couches 1 à 3 sont écartées par les essais." },
       { t: "L'équipe des certificats, pour renouveler celui du site", why: "Un certificat expiré se voit pendant l'échange TLS. Ici, la connexion TCP échoue avant même que TLS commence." },
     ] },
@@ -43,11 +43,11 @@ B.cissp.net = [
     ] },
   // 4.1 : protocoles sûrs
   { id: 'net-005', pt: '4.1', see: 'cisreseau',
-    q: "Deux sites échangent par le réseau d'un opérateur. Exigence : l'opérateur ne doit lire ni les données, ni les adresses internes des machines. Aucune machine ne sera modifiée. Which solution is BEST?",
+    q: "Deux sites échangent par le réseau d'un opérateur. Exigence : l'opérateur ne doit lire ni les données, ni les adresses internes des machines. Ni les postes ni les serveurs ne seront modifiés. Which solution is BEST?",
     o: [
       { t: "TLS 1.3 sur chacune des applications échangées", why: "Le contenu serait caché, mais les adresses IP des machines resteraient visibles. Il faudrait aussi modifier les applications." },
       { t: "IPsec avec AH, en mode tunnel entre les passerelles", why: "AH prouve l'origine et l'intégrité, sans rien chiffrer. Les adresses internes resteraient lisibles dans le tunnel." },
-      { t: "IPsec avec ESP, en mode transport entre les machines", why: "Le contenu serait chiffré, mais l'en-tête IP d'origine resterait visible. Et chaque machine devrait être configurée." },
+      { t: "IPsec avec ESP, en mode transport entre machines", why: "Le contenu serait chiffré, mais l'en-tête IP d'origine resterait visible. Et chaque machine devrait être configurée." },
       { t: "IPsec avec ESP, en mode tunnel entre les passerelles", ok: 1, why: "Le paquet entier, adresses internes comprises, est chiffré dans un autre. L'opérateur ne voit que les deux passerelles, seules à être configurées." },
     ] },
   { id: 'net-006', pt: '4.1', see: 'cisreseau',
@@ -69,7 +69,7 @@ B.cissp.net = [
       { t: "Interdire HTTPS en sortie, sauf vers les sites d'une liste", why: "La fuite serait fermée, au prix d'un web presque inutilisable. Une règle doit arrêter l'usage visé, pas tout le service." },
     ] },
   { id: 'net-008', pt: '4.1', see: 'cisreseau',
-    q: "Depuis trois mois, le trafic entre sites voyage dans des tunnels GRE, sans chiffrement. Depuis le même jour, la sonde placée sur ce lien n'a plus émis une seule alerte. What is the MOST likely explanation?",
+    q: "Depuis trois mois, un tunnel GRE emballe tous les paquets échangés entre deux sites, sans les chiffrer. Depuis le même jour, la sonde placée sur ce lien n'a plus émis une seule alerte. What is the MOST likely explanation?",
     code: ["Relevé de la sonde      Avant           Depuis", "Volume analysé          210 Go/jour     205 Go/jour", "Protocoles reconnus     38              1 (GRE)", "Alertes                 12/jour         0"],
     o: [
       { t: "Les attaquants ont renoncé, faute de pouvoir lire le trafic", why: "GRE encapsule sans chiffrer. Et douze alertes par jour ne tombent pas à zéro par simple découragement." },
@@ -84,7 +84,7 @@ B.cissp.net = [
     o: [
       { t: "Un secret CHAP plus long, renouvelé chaque trimestre", why: "L'identité serait mieux prouvée. CHAP n'agit qu'à l'ouverture de la session : les blocs circulent ensuite en clair." },
       { t: "Un troisième chemin, par un commutateur indépendant", why: "La disponibilité y gagnerait, alors qu'elle est déjà traitée. L'exigence ouverte porte sur la confidentialité." },
-      { t: "Un VLAN propre au stockage, sans passerelle vers l'extérieur", why: "L'accès au trafic serait plus difficile, et la mesure est recommandable. Mais une copie faite dans ce VLAN resterait lisible." },
+      { t: "Un VLAN propre au stockage, sans aucune passerelle", why: "L'accès au trafic serait plus difficile, et la mesure est recommandable. Mais une copie faite dans ce VLAN resterait lisible." },
       { t: "Un chiffrement IPsec des échanges entre serveurs et baie", ok: 1, why: "La norme iSCSI confie la confidentialité à IPsec. Une copie du trafic ne montre alors que des paquets chiffrés." },
     ] },
   { id: 'net-010', pt: '4.1', see: 'cisreseau',
@@ -116,13 +116,13 @@ B.cissp.net = [
     ] },
   // 4.1 : performance
   { id: 'net-013', pt: '4.1', see: 'cisreseau',
-    q: "Les appels d'une agence sont hachés quand une sauvegarde démarre. Les téléphones rattrapent jusqu'à 40 ms de variation du délai. What does this data suggest?",
+    q: "Les appels d'une agence sont hachés quand une sauvegarde démarre. Les téléphones rattrapent jusqu'à 40 ms de variation du délai. What is the BEST response to this data?",
     code: ["Mesure pendant un appel          Valeur", "Occupation moyenne du lien       35 % de 200 Mbit/s", "Latence dans un sens             45 ms", "Gigue (jitter)                   95 ms", "Perte sur le réseau              0,1 %"],
     o: [
       { t: "Agrandir le lien, car la bande passante manque pour la voix", why: "Le lien est occupé à 35 % en moyenne. Des rafales courtes rempliraient aussi un lien plus large." },
       { t: "Rapprocher le serveur vocal, car la latence est excessive", why: "45 ms dans un sens permettent une conversation normale. Ce n'est pas la durée du trajet qui gêne, mais sa variation." },
       { t: "Donner la priorité à la voix, car la gigue dépasse le tampon", ok: 1, why: "Avec 95 ms de gigue, beaucoup de paquets arrivent trop tard pour être joués. Une file prioritaire évite qu'ils attendent derrière la sauvegarde." },
-      { t: "Remplacer le support, car les pertes rendent la voix illisible", why: "Une perte de 0,1 % s'entend à peine. Les paquets arrivent presque tous, mais trop irrégulièrement." },
+      { t: "Remplacer le support, car les pertes hachent la voix", why: "Une perte de 0,1 % s'entend à peine. Les paquets arrivent presque tous, mais trop irrégulièrement." },
     ] },
   { id: 'net-014', pt: '4.1', see: 'cisreseau',
     q: "Le débit d'un pont radio entre deux entrepôts baisse chaque semaine. Rien n'a changé dans sa configuration. What should be investigated FIRST?",
@@ -130,7 +130,7 @@ B.cissp.net = [
     o: [
       { t: "L'alignement des antennes, qui a pu bouger avec le vent", why: "Un défaut d'alignement ferait baisser le signal reçu. Il n'a perdu qu'un décibel." },
       { t: "La puissance d'émission, trop faible pour cette distance", why: "Le signal arrive presque aussi fort qu'au début. L'augmenter masquerait la cause, et la réglementation la limite." },
-      { t: "La fenêtre TCP des serveurs, mal adaptée à la durée du trajet", why: "Elle plafonnerait le débit dès la première semaine. Elle n'expliquerait pas une dégradation qui suit le bruit." },
+      { t: "La fenêtre TCP des serveurs, mal adaptée au trajet", why: "Elle plafonnerait le débit dès la première semaine. Elle n'expliquerait pas une dégradation qui suit le bruit." },
       { t: "Une source d'interférences, apparue récemment près du lien", ok: 1, why: "Le signal est stable et le bruit monte de 16 dB. Le signal-to-noise ratio passe de 30 à 13 dB : quelque chose émet de plus en plus dans cette bande." },
     ] },
   // 4.1 : traffic flows
@@ -173,21 +173,21 @@ B.cissp.net = [
     ] },
   // 4.1 : segmentation logique
   { id: 'net-019', pt: '4.1', see: 'cisliaison',
-    q: "Un hébergeur sert trois clients avec un seul pare-feu. Chacun doit écrire ses propres règles, sans voir celles des autres. Aucun achat n'est possible. Which solution is BEST?",
+    q: "Un hébergeur sert trois clients avec un seul pare-feu. Chacun doit écrire ses propres règles, sans voir celles des autres. Aucun achat de matériel n'est possible. Which solution is BEST?",
     o: [
       { t: "Un VLAN par client, avec une interface filtrée pour chacun", why: "Les réseaux seraient séparés. Un client qui administre le pare-feu verrait encore les règles des deux autres." },
       { t: "Un VRF par client, avec des routes strictement séparées", why: "Chaque client aurait sa table de routage, même avec des adresses identiques. Les règles et leurs administrateurs resteraient communs." },
-      { t: "Un pare-feu matériel par client, avec un accès réservé", why: "L'isolement serait le plus fort, mais l'énoncé interdit tout achat." },
+      { t: "Un pare-feu matériel par client, avec un accès réservé", why: "L'isolement serait le plus fort, mais l'énoncé interdit tout achat de matériel." },
       { t: "Un domaine virtuel par client, avec ses administrateurs", ok: 1, why: "Un virtual domain divise un boîtier en plusieurs pare-feu, chacun avec ses règles et ses comptes. Le matériel et sa panne restent partagés." },
     ] },
   { id: 'net-020', pt: '4.1', see: 'cisliaison',
-    q: "Un visiteur branche son ordinateur dans une salle de réunion. Il se fait passer pour un commutateur et reçoit le trafic de tous les VLAN. What is the BEST way to prevent this?",
-    code: ["Port de la salle", "Mode               négocié avec l'appareil d'en face", "VLAN autorisés     tous", "VLAN par défaut    1, partagé avec l'administration"],
+    q: "Un groupe rachète un laboratoire. Pendant un an, les deux réseaux passeront par le même routeur. Which solution meets ALL the requirements?",
+    code: ["Sujet                      Exigence", "Adresses                   10.20.0.0/16 des deux côtés, sans aucun changement", "Échanges entre les deux    aucun", "Matériel                   aucun achat"],
     o: [
-      { t: "Fixer le port en accès, dans un seul VLAN sans privilège", ok: 1, why: "Le port acceptait de devenir un lien entre commutateurs. En mode accès fixe, il n'appartient qu'à un VLAN, quoi que demande l'appareil branché." },
-      { t: "Donner des numéros imprévisibles aux VLAN les plus sensibles", why: "Le port les transporte tous, quel que soit leur numéro. L'ordinateur n'a rien à deviner." },
-      { t: "Séparer les VLAN par des règles plus strictes sur le pare-feu", why: "Le visiteur est déjà dans chaque VLAN. Il n'a plus besoin de traverser le pare-feu." },
-      { t: "Remplacer chaque VLAN par un VRF dans le routeur central", why: "Des tables de routage séparées n'agissent pas au niveau du port. Le lien livrerait encore toutes les trames." },
+      { t: "Un VLAN par société, avec un filtrage strict entre les deux", why: "Les trames seraient séparées. Mais les deux réseaux finiraient dans la même table de routage, qui ne peut pas distinguer deux plages identiques." },
+      { t: "Un VRF par société, sans route importée entre les tables", ok: 1, why: "Chaque société a sa propre table dans le même routeur : la même adresse peut exister deux fois. Sans route importée, les deux réseaux s'ignorent." },
+      { t: "Un tunnel IPsec par société, jusqu'au routeur commun", why: "Le tunnel protégerait le trajet. À la sortie, le routeur retrouverait deux plages identiques dans une seule table." },
+      { t: "Un second routeur, réservé aux machines du laboratoire", why: "Ce serait la séparation la plus nette, et le bon choix si une erreur de réglage était inacceptable. Ici, l'achat est exclu." },
     ] },
   // 4.1 : micro-segmentation
   { id: 'net-021', pt: '4.1', see: 'cisliaison',
@@ -203,7 +203,7 @@ B.cissp.net = [
     q: "Un testeur, depuis un poste de bureau, envoie des paquets VXLAN fabriqués aux hyperviseurs. Ils sont acceptés et livrés dans le segment de la paie. Which correction addresses the ROOT cause?",
     o: [
       { t: "Changer l'identifiant du segment de la paie chaque mois", why: "Un identifiant n'est pas un secret. Il se lit dans les paquets, et il se devine par essais." },
-      { t: "Ajouter un pare-feu entre le segment de la paie et Internet", why: "Les paquets n'arrivent pas d'Internet. Ils entrent par le réseau qui porte l'overlay." },
+      { t: "Ajouter un pare-feu entre la paie et Internet", why: "Les paquets n'arrivent pas d'Internet. Ils entrent par le réseau qui porte l'overlay." },
       { t: "Remplacer les VLAN des bureaux par des segments VXLAN", why: "On étendrait la même confiance à davantage de réseaux. VXLAN n'authentifie pas celui qui lui parle." },
       { t: "Fermer l'underlay aux postes et authentifier ses échanges", ok: 1, why: "VXLAN ne prévoit ni authentification ni chiffrement : qui atteint l'underlay peut fabriquer des trames. On isole ce réseau, puis on protège les échanges, par exemple avec IPsec." },
     ] },
@@ -255,12 +255,12 @@ B.cissp.net = [
     ] },
   // 4.1 : réseaux mobiles
   { id: 'net-028', pt: '4.1', see: 'cisliaison',
-    q: "Un port veut relier ses grues par radio mobile. Exigences : maîtriser les antennes, et continuer à fonctionner sur le site si l'opérateur est en panne. Which option is BEST?",
+    q: "Un exploitant de terminal maritime veut relier ses grues par radio mobile. Exigences : maîtriser les antennes, et continuer à fonctionner sur le site si l'opérateur est en panne. Which option is BEST?",
     o: [
-      { t: "Une tranche réservée sur la 5G publique (network slicing)", why: "La tranche réserve des ressources dans le réseau de l'opérateur. Elle dépend donc de ses antennes et de son cœur." },
-      { t: "Une 5G privée, avec son propre cœur de réseau sur le site", ok: 1, why: "Les antennes et le cœur sont sous le contrôle du port. Les grues restent reliées entre elles, même coupées de l'extérieur." },
+      { t: "Une tranche réservée sur la 5G publique (network slicing)", why: "La tranche est un réseau logique, taillé dans l'infrastructure de l'opérateur. Elle dépend donc de ses antennes et de son cœur." },
+      { t: "Une 5G privée, avec son propre cœur de réseau sur le site", ok: 1, why: "Les antennes et le cœur sont sur le site, sous le contrôle de l'exploitant. La norme 5G prévoit ce réseau privé autonome, qui fonctionne sans opérateur public." },
       { t: "La 5G publique, avec un VPN établi depuis chaque grue", why: "Le VPN protégerait le contenu. Une panne de l'opérateur arrêterait quand même toutes les grues." },
-      { t: "La 4G publique, avec les cartes SIM de deux opérateurs distincts", why: "Une panne unique serait mieux supportée. Le port ne maîtriserait toujours aucune antenne." },
+      { t: "La 4G publique, avec les cartes SIM de deux opérateurs distincts", why: "Une panne unique serait mieux supportée. L'exploitant ne maîtriserait toujours aucune antenne." },
     ] },
   { id: 'net-029', pt: '4.1', see: 'cisliaison',
     q: "Des techniciens envoient des rapports confidentiels par 4G, vers un serveur de l'entreprise. Which single control protects the content on every segment listed below?",
@@ -345,7 +345,7 @@ B.cissp.net = [
       { t: "D'un test de disponibilité du lien chaque minute", why: "Il détecte une panne. Pendant une fuite lente, le lien fonctionne parfaitement." },
     ] },
   { id: 'net-038', pt: '4.1', see: 'cisreseau',
-    q: "Un lien de 500 Mbit/s doit être agrandi avant que son 95e centile atteigne 80 % de sa capacité. L'opérateur livre deux mois après la commande. Si la tendance continue, quand commander au plus tard ?",
+    q: "Un lien de 500 Mbit/s doit être agrandi au plus tard le mois où son 95e centile atteint 80 % de sa capacité. L'opérateur livre deux mois après la commande. Si la tendance continue, quand commander au plus tard ?",
     code: ["Mois         95e centile (Mbit/s)", "Septembre    310", "Octobre      325", "Novembre     340", "Décembre     355"],
     o: [
       { t: "En janvier", ok: 1, why: "Le seuil est de 400. À 15 par mois, il est atteint en mars : 355 + 3 × 15. Avec deux mois de délai, la commande part en janvier." },
@@ -378,15 +378,15 @@ B.cissp.net = [
     o: [
       { t: "Du cuivre blindé en paires torsadées, d'un seul tenant", why: "Le blindage réduit le bruit, mais un lien en paires torsadées se limite à 100 mètres." },
       { t: "Une fibre optique, posée dans un conduit fermé et protégé", ok: 1, why: "La lumière ignore le bruit électrique, et la distance est modeste pour une fibre. Le conduit limite les coups et les piquages." },
-      { t: "Du cuivre non blindé, avec quatre répéteurs intermédiaires", why: "Chaque répéteur ajoute une panne possible et une alimentation près des fours. Le bruit électrique resterait." },
+      { t: "Du cuivre non blindé, avec quatre répéteurs", why: "Chaque répéteur ajoute une panne possible et une alimentation près des fours. Le bruit électrique resterait." },
       { t: "Un pont Wi-Fi, avec des antennes placées face à face", why: "Il évite le câble, mais il reste exposé aux interférences et à l'écoute. La fibre est possible et plus stable." },
     ] },
   { id: 'net-042', pt: '4.2', see: 'cisreseau',
-    q: "Une fibre relie deux sites par un sous-sol partagé avec d'autres entreprises. Aucun travail n'était prévu. What should be done FIRST?",
+    q: "Une fibre relie deux sites par un sous-sol partagé avec d'autres entreprises. Aucun travail n'était prévu. Les modules optiques et leurs connecteurs viennent d'être contrôlés, sans défaut. What should be done FIRST?",
     code: ["Relevé       Puissance reçue   Erreurs   Débit", "Lundi        -6,1 dBm          0         10 Gbit/s", "Mardi        -6,1 dBm          0         10 Gbit/s", "Mercredi     -9,4 dBm          0         10 Gbit/s", "Jeudi        -9,4 dBm          0         10 Gbit/s"],
     o: [
       { t: "Attendre les premières erreurs avant d'envoyer un technicien", why: "Le lien fonctionne, et c'est justement ce qui rend un piquage discret. Il peut durer des mois sans erreur." },
-      { t: "Remplacer le module optique, qui montre des signes d'usure", why: "Une usure est en général progressive. Une chute nette, puis stable, évoque plutôt un événement sur le trajet." },
+      { t: "Remplacer les deux modules optiques, par simple précaution", why: "Le contrôle vient de les écarter. Une usure est d'ailleurs en général progressive : une chute nette, puis stable, évoque un événement sur le trajet." },
       { t: "Augmenter la puissance d'émission, pour retrouver la marge", why: "La mesure redeviendrait normale, et l'indice disparaîtrait. Un éventuel coupleur recevrait même plus de lumière." },
       { t: "Faire inspecter le trajet de la fibre, sous-sol compris", ok: 1, why: "La moitié de la lumière environ a disparu d'un coup, sans panne : une courbure ou un coupleur sont possibles. On vérifie sur place, et on chiffre si ce n'est pas déjà fait." },
     ] },
@@ -442,7 +442,7 @@ B.cissp.net = [
     o: [
       { t: "Un VPN vers tout le réseau interne, avec deux facteurs", why: "L'identité est bien vérifiée. L'accès est trop large, et rien n'enregistre ce qui est fait sur les équipements." },
       { t: "Un bastion à deux facteurs, qui enregistre les sessions", ok: 1, why: "Un seul point de passage, une identité personnelle et une trace des actions. Les équipements n'acceptent plus l'administration que depuis ce point." },
-      { t: "Un accès SSH direct aux équipements, par clé personnelle", why: "La clé est une bonne preuve. Mais chaque équipement serait exposé à Internet, avec des traces dispersées." },
+      { t: "Un accès SSH direct à chacun, par clé personnelle", why: "La clé est une bonne preuve. Mais chaque équipement serait exposé à Internet, avec des traces dispersées." },
       { t: "Un poste du bureau laissé allumé, piloté à distance", why: "Ce poste deviendrait un bastion sans en avoir les protections. Un compte commun y rendrait les actions impossibles à attribuer." },
     ] },
   { id: 'net-049', pt: '4.3', see: 'cisliaison',
@@ -455,11 +455,11 @@ B.cissp.net = [
     ] },
   // 4.3 : data communications
   { id: 'net-050', pt: '4.3', see: 'cisliaison',
-    q: "Une mine isolée ne dispose que d'une liaison satellite de 20 Mbit/s, avec 620 ms d'aller-retour mesurés. Quel service ne fonctionnera pas, même si l'on multiplie le débit par dix ?",
+    q: "Une mine isolée ne dispose que d'une liaison satellite de 20 Mbit/s, avec un aller-retour de 620 ms. Quel service ne fonctionnera pas, même si l'on multiplie le débit par dix ?",
     code: ["Service                          Débit         Aller-retour maximal", "Relevés des capteurs             0,1 Mbit/s    30 s", "Envoi des rapports du soir       15 Mbit/s     10 s", "Sauvegarde vers le siège         60 Mbit/s     5 s", "Pilotage d'un engin à distance   4 Mbit/s      150 ms"],
     o: [
       { t: "Les relevés des capteurs", why: "Ils demandent très peu de débit et acceptent un long délai. La liaison actuelle leur suffit." },
-      { t: "L'envoi des rapports du soir", why: "Quinze mégabits par seconde tiennent déjà dans la liaison, et dix secondes sont très au-dessus du délai mesuré." },
+      { t: "L'envoi des rapports du soir", why: "Quinze mégabits par seconde tiennent déjà dans la liaison, et dix secondes sont très au-dessus du délai de la liaison." },
       { t: "La sauvegarde vers le siège", why: "Elle dépasse le débit actuel. Avec 200 Mbit/s, elle passerait : son problème est la capacité, pas le délai." },
       { t: "Le pilotage d'un engin à distance", ok: 1, why: "620 ms dépassent les 150 ms admis. Plus de débit ne raccourcit pas le trajet : il faut piloter sur place ou changer de liaison." },
     ] },
@@ -469,8 +469,8 @@ B.cissp.net = [
     code: ["Internet --- [pare-feu] --- réseau des serveurs --- [routeur opérateur]", "                                                          |", "                                                   ligne de l'opérateur"],
     o: [
       { t: "Placer ce routeur devant le pare-feu, hors du réseau interne", ok: 1, why: "Un équipement administré par un tiers se traite comme l'extérieur. Le plan crée une seconde entrée, qui débouche au milieu des serveurs sans aucun filtre." },
-      { t: "Obtenir une copie du mot de passe d'administration du routeur", why: "L'opérateur garderait son accès. Partager un secret ne ferme pas l'entrée ouverte derrière le pare-feu." },
-      { t: "Exiger de l'opérateur un rapport mensuel sur ses interventions", why: "Le rapport aide au suivi. Il décrirait après coup ce qui s'est passé dans le réseau des serveurs." },
+      { t: "Obtenir une copie du mot de passe administrateur du routeur", why: "L'opérateur garderait son accès. Partager un secret ne ferme pas l'entrée ouverte derrière le pare-feu." },
+      { t: "Exiger de l'opérateur un rapport mensuel d'intervention", why: "Le rapport aide au suivi. Il décrirait après coup ce qui s'est passé dans le réseau des serveurs." },
       { t: "Donner à l'opérateur un compte VPN pour joindre son routeur", why: "Il l'administre déjà par sa propre ligne. Ce compte ajouterait un accès au réseau interne, sans aucun besoin." },
     ] },
   { id: 'net-052', pt: '4.3', see: 'cisliaison', pick: 2,

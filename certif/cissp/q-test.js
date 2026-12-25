@@ -48,12 +48,12 @@ B.cissp.test = [
     ] },
   { id: 'test-006', pt: '6.1', see: 'cisaudit',
     q: "Une acheteuse veut savoir si les contrôles de sécurité d'un hébergeur ont fonctionné toute l'année 2026. Quel document répond le mieux à sa question ?",
-    code: ["Doc   Nature                         Date ou période", "D1    SOC 2 Type I                   au 31 décembre 2026", "D2    Test d'intrusion externe       du 9 au 13 novembre 2026", "D3    Politique de sécurité signée   version du 5 janvier 2026", "D4    SOC 2 Type II                  du 1er janvier au 31 décembre 2026"],
+    code: ["Doc   Nature                         Date ou période", "D1    SOC 2 type 1                   au 31 décembre 2026", "D2    Test d'intrusion externe       du 9 au 13 novembre 2026", "D3    Politique de sécurité signée   version du 5 janvier 2026", "D4    SOC 2 type 2                   du 1er janvier au 31 décembre 2026"],
     o: [
-      { t: "D1", why: "Un Type I juge la description et la conception des contrôles à une date. Il ne dit rien des douze mois." },
+      { t: "D1", why: "Un type 1 juge la description et la conception des contrôles à une date. Il ne dit rien des douze mois." },
       { t: "D2", why: "Il montre ce que des testeurs ont pu faire en cinq jours. Les autres semaines restent inconnues." },
       { t: "D3", why: "La politique prouve une intention. Elle ne montre aucun contrôle en fonctionnement." },
-      { t: "D4", ok: 1, why: "Un Type II ajoute des essais de fonctionnement sur une période. Celle-ci couvre l'année demandée." },
+      { t: "D4", ok: 1, why: "Un type 2 ajoute des essais de fonctionnement sur une période. Celle-ci couvre l'année demandée." },
     ] },
   { id: 'test-007', pt: '6.1', see: 'cisaudit', pick: 2,
     q: "Une clinique construit son programme annuel d'évaluation. Which factors should drive what is assessed, and how often?",
@@ -64,7 +64,7 @@ B.cissp.test = [
       { t: "Les obligations fixées par la loi, les contrats et les certificats", ok: 1, why: "Certaines évaluations et leurs dates ne se choisissent pas. Elles entrent d'abord dans le calendrier." },
       { t: "Le nombre de constats que l'audit devrait normalement produire", why: "Un audit n'a pas de quota de constats. Un résultat conforme a aussi de la valeur." },
     ] },
-  // 6.2 — vulnerability assessment
+  // 6.2 — vulnerability assessment (008), interface testing : écran, réseau, API (009)
   { id: 'test-008', pt: '6.2', see: 'cistest',
     q: "Le même outil scanne les mêmes serveurs, la même nuit, d'abord sans compte puis avec un compte de lecture. Which conclusion is BEST?",
     code: ["Scan                    Serveurs   Constats", "Sans compte             40         31", "Avec compte de lecture  40         286", "", "Contrôle manuel : 20 constats du second scan vérifiés, 19 confirmés"],
@@ -74,13 +74,14 @@ B.cissp.test = [
       { t: "Les serveurs se sont dégradés entre les deux passages", why: "Les deux scans ont eu lieu la même nuit. Rien n'indique un changement aussi massif." },
       { t: "Le premier scan suffit, car il imite un attaquant externe", why: "Un attaquant qui obtient un accès profitera des faiblesses locales. La vue externe seule les laisse dans l'ombre." },
     ] },
-  { id: 'test-009', pt: '6.2', see: 'cistest',
-    q: "Le scan de dimanche ne signalait rien sur une passerelle exposée à Internet. Lundi matin, une faille critique est publiée pour ce modèle. What should the security manager do FIRST?",
+  { id: 'test-009', pt: '6.2', see: 'cistest', pick: 2,
+    q: "Une agence de voyages teste les interfaces de son site : écran, réseau et API. Les essais emploient un compte client, sans droit de remboursement. Which two results reveal a control failure?",
     o: [
-      { t: "S'appuyer sur le rapport de dimanche, vieux d'un seul jour", why: "L'outil ne pouvait pas chercher une faille encore inconnue de lui. Son silence n'apprend rien sur elle." },
-      { t: "Commander un test d'intrusion complet de la passerelle", why: "Il prendrait des semaines à organiser. Une version et un réglage se vérifient en quelques minutes." },
-      { t: "Vérifier la version et l'exposition de cette passerelle", ok: 1, why: "Il faut d'abord savoir si l'on est touché. Le résultat décide d'une protection provisoire et du correctif." },
-      { t: "Attendre le scan de dimanche, avec une base à jour", why: "Le calendrier convient à la routine. Une faille critique exposée ne peut pas attendre six jours." },
+      { t: "Écran : le bouton « Rembourser » n'est pas affiché à ce compte", why: "C'est le résultat attendu. Il ne prouve rien de plus : masquer un bouton n'empêche pas d'appeler l'API." },
+      { t: "API : un remboursement demandé sans passer par l'écran aboutit", ok: 1, why: "Le droit n'est vérifié qu'à l'écran. La décision doit se prendre sur le serveur, à chaque appel." },
+      { t: "Écran : une date de retour antérieure au départ est refusée", why: "L'écran rejette une saisie impossible, comme prévu. Il reste à vérifier que le serveur la rejette aussi." },
+      { t: "Réseau : le serveur accepte encore une connexion en TLS 1.0", ok: 1, why: "Cette version est dépréciée. L'interface réseau devrait la refuser, même si les navigateurs récents ne la demandent plus." },
+      { t: "Réseau : le port de la base ne répond pas depuis Internet", why: "C'est ce que l'on souhaite. Une base n'a pas à être jointe directement par les visiteurs du site." },
     ] },
   // 6.2 — penetration testing
   { id: 'test-010', pt: '6.2', see: 'cistest',
@@ -116,7 +117,7 @@ B.cissp.test = [
     o: [
       { t: "Une attaque par essais répétés de mots de passe a visé ce compte", why: "Le journal ne montre aucun échec, seulement une connexion réussie. Rien ne prouve des essais répétés." },
       { t: "La sauvegarde a duré plus longtemps que d'habitude", why: "Aucune ligne ne parle de la sauvegarde ni de sa durée normale. L'arrêt du journal est le fait anormal." },
-      { t: "Un compte de service peut couper l'enregistrement de ses gestes", ok: 1, why: "Pendant 43 minutes, personne ne sait ce qu'il a fait. Ce droit dépasse sa tâche et retire sa valeur au journal." },
+      { t: "Un compte de service peut couper l'enregistrement de ses gestes", ok: 1, why: "Pendant près de 43 minutes, personne ne sait ce qu'il a fait. Ce droit dépasse sa tâche et retire sa valeur au journal." },
       { t: "Une horloge mal réglée a créé un trou dans les événements", why: "Le journal explique lui-même le trou : il a été arrêté, puis repris, par un compte nommé." },
     ] },
   { id: 'test-014', pt: '6.2', see: 'cistest',
@@ -213,7 +214,7 @@ B.cissp.test = [
     ] },
   // 6.2 — compliance checks
   { id: 'test-024', pt: '6.2', see: 'cistest',
-    q: "Un contrôle automatique compare chaque nuit 200 serveurs au socle de réglages. La conformité passe de 98 % à 81 % en une nuit. No change was announced. What should be done FIRST?",
+    q: "Un contrôle automatique compare chaque nuit 200 serveurs au socle de réglages. La conformité passe de 98 % à 81 % en une nuit. Aucun service n'est en panne. No change was announced. What should be done FIRST?",
     o: [
       { t: "Chercher ce qui a changé, sur les serveurs ou dans la règle", ok: 1, why: "Un déploiement, un geste malveillant ou une règle modifiée donnent le même chiffre. La cause décide de la suite." },
       { t: "Réappliquer aussitôt le socle de réglages sur les 200 serveurs", why: "La correction effacerait des traces et pourrait casser un service. Elle vient après l'explication." },
@@ -428,14 +429,14 @@ B.cissp.test = [
       { t: "Accepter, car il connaît mieux que personne les attentes de la norme", why: "Sa compétence est réelle. Elle ne l'empêche pas de juger ensuite ses propres procédures." },
       { t: "Accepter, si une clause de confidentialité couvre les deux missions", why: "La clause protège l'information. Elle ne supprime pas le conflit entre conseiller et certifier." },
       { t: "Accepter, si l'audit a lieu plusieurs semaines après la rédaction", why: "Quelques semaines ne changent rien : l'organisme évaluerait toujours ce qu'il vient d'écrire." },
-      { t: "Refuser, et confier la rédaction à quelqu'un d'autre que l'organisme", ok: 1, why: "Celui qui certifie ne conseille pas le même client. L'impartialité donne sa valeur au certificat." },
+      { t: "Refuser, et confier la rédaction à quelqu'un d'autre que l'organisme", ok: 1, why: "La norme des organismes de certification (ISO/IEC 17021-1) leur interdit de vendre ce conseil. L'impartialité donne sa valeur au certificat." },
     ] },
   // 6.5 — location
   { id: 'test-048', pt: '6.5', see: 'cisaudit',
     q: "Un groupe audite sa filiale dans un autre pays. Les preuves contiennent des données personnelles, et l'équipe veut les copier au siège. What should the audit lead do FIRST?",
     o: [
       { t: "Copier les preuves au siège, puisque la filiale appartient au groupe", why: "L'appartenance au même groupe ne suffit pas toujours à autoriser un transfert entre pays." },
-      { t: "Vérifier les règles de transfert, et examiner les preuves sur place", ok: 1, why: "L'audit avance pendant que la question est tranchée. Le lieu décide aussi de ce que l'on peut emporter." },
+      { t: "Faire vérifier si ce transfert est permis, avant toute copie", ok: 1, why: "Une copie partie ne se rattrape pas. En attendant la réponse, l'équipe peut lire les preuves sur place : l'audit ne s'arrête pas." },
       { t: "Écarter ces preuves, et conclure à partir des seuls entretiens", why: "Un récit sans trace est une preuve plus faible. Le lieu change la façon de lire, pas le besoin de preuve." },
       { t: "Demander à la filiale de résumer elle-même le contenu des preuves", why: "L'entité évaluée choisirait ce que l'auditeur voit. Le résumé ne remplace pas la source." },
     ] },
