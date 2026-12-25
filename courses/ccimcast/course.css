@@ -1,0 +1,211 @@
+/* Uptime — cours CCIE Multicast : hôtes, commutateur et flux sur la topologie, mini-terminal guidé et mini-jeux propres.
+   Préfixe unique .xmc- ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.xmc-term, .xmc-out, .xmc-fig, .xmc-diag, .xmc-lab, .xmc-addr, .xmc-port, .xmc-map, .xmc-des, .tsvg, .xmc-lg, .xmc-lg6 {
+  --xmc-ink: #17212b;
+  --xmc-mute: #55656f;
+  --xmc-line: #c8d3da;
+  --xmc-card: #ffffff;
+  --xmc-soft: #eff4f6;
+  --xmc-flow: #b3432b;
+  --xmc-flow6: #2458b8;
+  --xmc-acc: #7a3b12;
+  --xmc-ok: #14663f;
+  --xmc-ok-bg: #dbf1e4;
+  --xmc-ko: #9a2436;
+  --xmc-ko-bg: #f9e1e5;
+  --xmc-warn: #a86200;
+  --xmc-focus: #5b46c4;
+  --xmc-rp: #0b6b74;
+  --xmc-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.xmc-term, .xmc-out, .xmc-fig, .xmc-diag, .xmc-lab, .xmc-addr, .xmc-port, .xmc-map, .xmc-des, .tsvg, .xmc-lg, .xmc-lg6) {
+  --xmc-ink: #e6edf1;
+  --xmc-mute: #a7b7c0;
+  --xmc-line: #3a4c58;
+  --xmc-card: #17222b;
+  --xmc-soft: #1d2a34;
+  --xmc-flow: #ff9b7d;
+  --xmc-flow6: #8fb8ff;
+  --xmc-acc: #f2b48e;
+  --xmc-ok: #86dcae;
+  --xmc-ok-bg: #12362a;
+  --xmc-ko: #f4a3b0;
+  --xmc-ko-bg: #3f1a23;
+  --xmc-warn: #f3c26b;
+  --xmc-focus: #b3a4ff;
+  --xmc-rp: #5fcbd4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.xmc-term, .xmc-out, .xmc-fig, .xmc-diag, .xmc-lab, .xmc-addr, .xmc-port, .xmc-map, .xmc-des, .tsvg, .xmc-lg, .xmc-lg6) {
+    --xmc-ink: #e6edf1;
+    --xmc-mute: #a7b7c0;
+    --xmc-line: #3a4c58;
+    --xmc-card: #17222b;
+    --xmc-soft: #1d2a34;
+    --xmc-flow: #ff9b7d;
+  --xmc-flow6: #8fb8ff;
+    --xmc-acc: #f2b48e;
+    --xmc-ok: #86dcae;
+    --xmc-ok-bg: #12362a;
+    --xmc-ko: #f4a3b0;
+    --xmc-ko-bg: #3f1a23;
+    --xmc-warn: #f3c26b;
+    --xmc-focus: #b3a4ff;
+    --xmc-rp: #5fcbd4;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie */
+.xmc-flow { stroke: var(--xmc-flow); stroke-width: 3; stroke-dasharray: 3 11; stroke-linecap: round; fill: none; pointer-events: none; animation: xmc-run .9s linear infinite; }
+@keyframes xmc-run { from { stroke-dashoffset: 14; } to { stroke-dashoffset: 0; } }
+.xmc-host rect, .xmc-host path { fill: var(--xmc-card); stroke: var(--xmc-mute); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.xmc-host.on rect, .xmc-host.on path { stroke: var(--xmc-ok); }
+.xmc-host.on rect { fill: var(--xmc-ok-bg); }
+.xmc-host.on .xmc-play { fill: var(--xmc-ok); }
+.xmc-host.off rect, .xmc-host.off path, .xmc-host.part rect, .xmc-host.part path { stroke: var(--xmc-ko); }
+.xmc-host.off rect { fill: var(--xmc-ko-bg); }
+.xmc-host.src rect, .xmc-host.src path { stroke: var(--xmc-flow); }
+.xmc-host.sel rect, .xmc-sw.sel rect { stroke: var(--xmc-focus); stroke-width: 3; }
+.xmc-host .tnm { font-size: 13px; }
+.xmc-sw rect { fill: var(--xmc-card); stroke: var(--xmc-mute); stroke-width: 2; }
+.xmc-sw path { fill: none; stroke: var(--xmc-mute); stroke-width: 2; stroke-linecap: round; }
+.xmc-sw:hover rect, .xmc-host.tnode:hover rect { stroke: var(--xmc-focus); }
+.tsvg .xmc-ifn { font-size: 10.5px; opacity: .85; }
+.xmc-flow.v6 { stroke: var(--xmc-flow6); }
+.tleg .xmc-lg6::before { border-color: var(--xmc-flow6); border-top-style: dotted; }
+.tleg .xmc-lg::before { border-color: var(--xmc-flow); border-top-style: dotted; }
+
+/* ---------------------------------------------------------------- mini-terminal guidé */
+.xmc-term { display: grid; grid-template-columns: minmax(210px, 270px) minmax(0, 1fr); gap: 16px; align-items: start; color: var(--xmc-ink); container-type: inline-size; }
+.xmc-term .gfb { grid-column: 1 / -1; }
+.xmc-goals { min-width: 0; }
+.xmc-goals h5 { margin: 0 0 8px; font-size: 14px; color: var(--xmc-ink); }
+.xmc-goals ol { margin: 0 0 16px; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: g; }
+.xmc-goals li { position: relative; padding-left: 30px; font-size: 14px; line-height: 1.45; counter-increment: g; }
+.xmc-goals li::before { content: counter(g); position: absolute; left: 0; top: 0; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--xmc-soft); border: 1px solid var(--xmc-line); color: var(--xmc-mute); }
+.xmc-goals li.done { color: var(--xmc-mute); }
+.xmc-goals li.done::before { content: '✓'; background: var(--xmc-ok-bg); border-color: var(--xmc-ok); color: var(--xmc-ok); }
+.xmc-try { display: grid; gap: 6px; }
+.xmc-try button { text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--xmc-line); background: var(--xmc-card); color: var(--xmc-ink); font: 12.5px/1.4 var(--xmc-mono); cursor: pointer; overflow-wrap: anywhere; }
+.xmc-try button:hover { border-color: var(--xmc-focus); }
+.xmc-tw { min-width: 0; border-radius: 12px; overflow: hidden; background: var(--term); border: 1px solid var(--term-line); }
+.xmc-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px 6px 0; }
+.xmc-tabs button { padding: 7px 14px; border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--term-dim); font: 600 13px var(--xmc-mono); cursor: pointer; }
+.xmc-tabs button[aria-selected=true] { background: rgb(255 255 255 / .1); color: var(--term-ink); }
+.xmc-scr { height: 330px; overflow: auto; padding: 12px 14px; font: 12.5px/1.55 var(--xmc-mono); color: var(--term-ink); white-space: pre; }
+.xmc-scr .xmc-c { font-weight: 700; }
+.xmc-scr .okk { color: #4ee3a1; }
+.xmc-scr .err, .xmc-scr .chg { color: #f5c25b; }
+.xmc-scr .log, .xmc-scr .dbg { color: #ffb3a8; }
+.xmc-scr .pb { color: #cbd6ff; font-weight: 600; }
+.xmc-scr .sys { color: var(--term-dim); font-style: italic; }
+.xmc-in { display: flex; align-items: center; gap: 4px; padding: 9px 14px; border-top: 1px solid var(--term-line); font: 13px var(--xmc-mono); color: var(--term-ink); }
+.xmc-in span { white-space: pre; }
+.xmc-in input { flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; font: inherit; outline: none; padding: 4px 0; }
+.xmc-in:focus-within { box-shadow: inset 0 0 0 2px var(--xmc-focus); border-radius: 0 0 11px 11px; }
+@media (max-width: 760px) { .xmc-term { grid-template-columns: minmax(0, 1fr); } .xmc-scr { height: 280px; } }
+
+/* ---------------------------------------------------------------- lecture de sortie */
+.xmc-out { background: var(--term); color: var(--term-ink); border: 1px solid var(--term-line); border-radius: 12px; padding: 10px; overflow-x: auto; font: 12.5px/1.5 var(--xmc-mono); }
+.xmc-out > * { display: block; width: max-content; min-width: 100%; white-space: pre; padding: 3px 8px; text-align: left; border-radius: 5px; }
+.xmc-out .xmc-c { font-weight: 700; }
+.xmc-out button { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.xmc-out button:not(:disabled):hover { background: rgb(255 255 255 / .1); }
+.xmc-out button.right { background: #14573a; color: #dcffec; }
+.xmc-out button.wrong { background: #6b2030; color: #ffe3e7; }
+
+/* ---------------------------------------------------------------- schémas des jeux */
+.xmc-l { fill: none; stroke-linecap: round; transition: stroke-width .25s; }
+.xmc-l.z { stroke: var(--xmc-line); }
+.xmc-l.g { stroke: var(--xmc-ok); }
+.xmc-l.w { stroke: var(--xmc-warn); }
+.xmc-l.x { stroke: var(--xmc-ko); }
+.xmc-bx { fill: var(--xmc-card); stroke: var(--xmc-mute); stroke-width: 2; }
+.xmc-bx.on { fill: var(--xmc-ok-bg); stroke: var(--xmc-ok); }
+.xmc-bx.ko { fill: var(--xmc-ko-bg); stroke: var(--xmc-ko); }
+.xmc-bx.rp { stroke: var(--xmc-rp); stroke-width: 4; }
+.xmc-t, .xmc-s, .xmc-v { text-anchor: middle; fill: var(--xmc-ink); font: 600 13px var(--font); }
+.xmc-s { fill: var(--xmc-mute); font-size: 11.5px; font-weight: 500; }
+.xmc-v { font-size: 12.5px; }
+.xmc-s.hl, .xmc-v { paint-order: stroke; stroke: var(--xmc-card); stroke-width: 5px; stroke-linejoin: round; }
+.xmc-pk rect { fill: var(--xmc-flow); }
+.xmc-pk text { text-anchor: middle; fill: var(--xmc-card); font: 700 11.5px var(--xmc-mono); }
+.xmc-fc { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; }
+.xmc-fc label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.xmc-fc .xmc-n { min-width: 30px; font-variant-numeric: tabular-nums; }
+.xmc-fc input { width: 200px; accent-color: var(--xmc-focus); }
+.xmc-seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 3px; border-radius: 10px; background: var(--xmc-soft); border: 1px solid var(--xmc-line); }
+.xmc-seg button { min-height: 38px; white-space: nowrap; padding: 6px 14px; border: 0; border-radius: 7px; background: transparent; color: var(--xmc-mute); font: 600 14px var(--font); cursor: pointer; }
+.xmc-seg button[aria-pressed=true] { background: var(--xmc-card); color: var(--xmc-ink); box-shadow: 0 0 0 1px var(--xmc-line); }
+:is(.xmc-term, .xmc-out, .xmc-diag, .xmc-lab, .xmc-addr, .xmc-port, .xmc-map, .xmc-des) :is(button, input):focus-visible, .xmc-scr:focus-visible { outline: 3px solid var(--xmc-focus); outline-offset: 1px; }
+.xmc-in input:focus-visible { outline: none; }
+@media (prefers-reduced-motion: reduce) { .xmc-flow { animation: none; } .xmc-l { transition: none; } }
+
+/* ---------------------------------------------------------------- schémas des leçons */
+.xmc-fig { margin: 16px 0; }
+.xmc-fig svg { width: 100%; max-width: 720px; height: auto; display: block; margin-inline: auto; }
+
+/* ---------------------------------------------------------------- incidents à diagnostiquer */
+.xmc-diag, .xmc-lab, .xmc-addr, .xmc-port, .xmc-map, .xmc-des { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; color: var(--xmc-ink); container-type: inline-size; }
+.xmc-dc { display: flex; flex-wrap: wrap; gap: 8px; }
+.xmc-dc button { padding: 8px 11px; min-height: 40px; border: 1px solid var(--xmc-line); border-radius: 8px; background: var(--xmc-card); color: var(--xmc-ink); font: 12.5px var(--xmc-mono); cursor: pointer; text-align: left; }
+.xmc-dc button:hover { border-color: var(--xmc-focus); }
+.xmc-dc button.seen { background: var(--xmc-soft); }
+.xmc-dc button[aria-pressed=true] { border-color: var(--xmc-focus); box-shadow: inset 0 0 0 1px var(--xmc-focus); }
+.xmc-diag .xmc-do { margin: 0; max-height: 320px; overflow: auto; font-size: 12.5px; line-height: 1.5; }
+
+/* ---------------------------------------------------------------- laboratoire à boutons : le vrai réseau simulé, une configuration par bouton */
+.xmc-ctl { display: grid; gap: 10px; }
+.xmc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.xmc-row > span { min-width: 170px; font-size: 14px; font-weight: 600; }
+.xmc-lab > svg { width: 100%; height: auto; background: var(--xmc-card); border: 1px solid var(--xmc-line); border-radius: 14px; }
+.xmc-lab .tnode { cursor: default; }
+.xmc-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@container (max-width: 620px) { .xmc-cols { grid-template-columns: minmax(0, 1fr); } }
+.xmc-tb { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.xmc-tb caption { text-align: left; font-weight: 600; padding-bottom: 4px; color: var(--xmc-mute); }
+.xmc-tb th, .xmc-tb td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--xmc-line); font-variant-numeric: tabular-nums; vertical-align: top; }
+.xmc-tb th { font-size: 12.5px; color: var(--xmc-mute); font-weight: 600; }
+.xmc-tb code { background: none; padding: 0; color: var(--xmc-ink); font-family: var(--xmc-mono); overflow-wrap: anywhere; }
+.xmc-tb .y { color: var(--xmc-ok); font-weight: 600; }
+.xmc-tb .n { color: var(--xmc-ko); font-weight: 600; }
+.xmc-todo { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 14px; line-height: 1.45; }
+.xmc-todo li { position: relative; padding-left: 28px; }
+.xmc-todo li::before { content: ''; position: absolute; left: 0; top: 1px; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--xmc-line); background: var(--xmc-card); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.xmc-todo li.done { color: var(--xmc-mute); }
+.xmc-todo li.done::before { content: '✓'; color: var(--xmc-ok); border-color: var(--xmc-ok); background: var(--xmc-ok-bg); }
+
+/* ---------------------------------------------------------------- dissection d'une adresse de groupe IPv6 */
+.xmc-ain { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.xmc-ain input { flex: 1 1 260px; min-width: 0; padding: 10px 12px; border: 1.5px solid var(--xmc-line); border-radius: 9px; background: var(--xmc-card); color: var(--xmc-ink); font: 600 16px var(--xmc-mono); }
+.xmc-hex { display: flex; flex-wrap: wrap; gap: 4px 0; font: 600 15px var(--xmc-mono); }
+.xmc-hex i { font-style: normal; padding: 5px 1px; min-width: 11px; text-align: center; background: var(--xmc-soft); }
+.xmc-hex i:nth-child(4n) { margin-right: 6px; }
+.xmc-hex .fl { background: var(--xmc-ko-bg); color: var(--xmc-ko); }
+.xmc-hex .sc { background: var(--xmc-ok-bg); color: var(--xmc-ok); }
+.xmc-hex .rp { box-shadow: inset 0 -3px 0 var(--xmc-rp); }
+.xmc-hex .mac { box-shadow: inset 0 3px 0 var(--xmc-flow6); }
+.xmc-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; font-size: 12.5px; color: var(--xmc-mute); }
+
+/* ---------------------------------------------------------------- port d'accès, correspondances de RP */
+.xmc-in2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.xmc-in2 input { width: 128px; padding: 7px 9px; border: 1.5px solid var(--xmc-line); border-radius: 8px; background: var(--xmc-card); color: var(--xmc-ink); font: 600 13.5px var(--xmc-mono); }
+.xmc-in2 input[type=number] { width: 70px; }
+.xmc-ms { display: grid; gap: 8px; }
+.xmc-ms .opt { display: grid; grid-template-columns: minmax(110px, auto) minmax(0, 1fr); gap: 2px 14px; text-align: left; }
+.xmc-ms .opt b { font-family: var(--xmc-mono); }
+.xmc-ms .opt span { font-size: 13.5px; }
+
+/* ---------------------------------------------------------------- côté concepteur : dossier et décisions liées */
+.xmc-doc { border: 1px solid var(--xmc-line); border-radius: 12px; background: var(--xmc-card); padding: 14px 18px; font-size: 14.5px; line-height: 1.6; max-height: 330px; overflow: auto; }
+.xmc-doc h5 { margin: 0 0 8px; font-size: 15px; }
+.xmc-doc p { margin: 0 0 10px; }
+.xmc-doc mark { background: var(--xmc-ok-bg); color: inherit; padding: 1px 3px; border-radius: 3px; }
+.xmc-dn { margin: 0; font-size: 13.5px; color: var(--xmc-mute); }
+.xmc-why { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; }
+.xmc-why li { padding: 10px 14px; border-radius: 10px; background: var(--xmc-soft); }
+.xmc-why li.ok { background: var(--xmc-ok-bg); }
+.xmc-q { display: grid; gap: 14px; }
+.xmc-q .pickq { margin: 0; }
+.xmc-des .btn { justify-self: start; }
+@media (prefers-reduced-motion: reduce) { .xmc-flow { animation: none; } }
