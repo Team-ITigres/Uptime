@@ -27,7 +27,7 @@ const retested = L => { const k = ECL.wList(L).filter(w => L.wall.w[w].a && L.wa
 const owned = L => { const k = ECL.wList(L).filter(w => ECL.wNeedOwn(L, w)); return k.length > 0 && ECL.wList(L).every(w => L.wall.w[w].a) && k.every(w => L.wall.w[w].own === ECL.WALL[w].own && ['30', '90'].includes(L.wall.w[w].max)); };
 const cand = (L, ...cs) => cs.every(c => { const C = ECL.CAND[c], x = L.buy.c[c]; return x.cost === C.cost && C.dec.includes(x.dec) && !!C.by[x.req] && proved(L, 'cand|' + c); });
 const years = L => L.buy.run === ECL.buySig(L) && ECL.buyRes(L).every(r => r.ok) && ECL.buyCost(L) <= 120000;
-const table = L => ECL.iptRes(L).every(r => r.ok);
+const table = L => L.ipt.run === ECL.iptSig(L) && ECL.iptRes(L).every(r => r.ok);
 
 // ---------------------------------------------------------------- solutions
 function S1(L) {
@@ -41,7 +41,7 @@ function S2(L) {
 }
 function S3(L) {
   Object.entries(ECL.SAM).forEach(([p, S]) => { const k = S.pf[0]; act(L, 'sam.run', { k }); act(L, 'sam.lv', { p, v: S.lv }); put(L, 'sam|' + p, 'K:' + k); });
-  act(L, 'sam.cmm', { v: 'rep' }); put(L, 'sl|cmm', 'D:ORG:1'); ['tst', 'dfa', 'env'].forEach(p => act(L, 'sam.up', { p, n: 1 })); put(L, 'ren|edu', 'D:INC:4'); act(L, 'sam.play', {});
+  act(L, 'sam.cmm', { v: 'rep' }); put(L, 'sl|cmm', 'D:ORG:1'); put(L, 'sl|cmh', 'D:ORG:2'); ['tst', 'dfa', 'env'].forEach(p => act(L, 'sam.up', { p, n: 1 })); put(L, 'ren|edu', 'D:INC:4'); act(L, 'sam.play', {});
 }
 function S4(L) { ['dos', 'cut', 'imp', 'aut', 'cop', 'fix', 'rel', 'tst', 'bak', 'dep', 'ctl', 'rou', 'msg', 'mer', 'com'].forEach(a => act(L, 'cri.do', { a })); Object.keys(ECL.CRI.sl).forEach(k => put(L, 'cri|' + k, ECL.CRI.sl[k][1][0])); }
 function threads(L) { const R = ECL.reg(L); Object.entries(R.P).forEach(([p, x]) => { act(L, 'reg.link', { p, f: 'm', v: x.m }); act(L, 'reg.link', { p, f: 'tk', v: x.tk }); act(L, 'reg.q', { p, v: x.q }); put(L, 'reg|' + p, x.pf[0]); }); Object.entries(R.hyp).forEach(([h, x]) => { act(L, 'reg.hv', { h, v: x[1] }); put(L, 'hyp|' + h, x[2][0]); }); R.flt.forEach(f => act(L, 'reg.fx', { f, v: Object.keys(ECL.FIXR).find(k => ECL.FIXR[k].c === f) })); act(L, 'reg.run', {}); }
@@ -55,7 +55,7 @@ function S7(L) {
 function S8(L) {
   ['men', 'sca', 'cfg', 'sui'].forEach(c => act(L, 'lane.put', { c })); gates(L, 'mc'); act(L, 'lane.run', {}); threads(L);
   treat(L, { dess: ['fai', 'acc'], invi: ['fort', 'cor', 'ml'], expo: ['moy', 'att', 'tg'], alec: ['moy', 'cor', 'ql'] }); choose(L, { OBO: ['non', 'dur'], TIR: ['oui', 'dur'] });
-  ['en', 'op', 'ml', 'mc', 'ql', 'nb'].forEach(p => act(L, 'ipt.tog', { p })); act(L, 'rep.dec', { v: 'cond' }); [['can', 'lane'], ['liv', 'reg'], ['ris', 'wall']].forEach(([k, r]) => { act(L, 'rep.st', { k }); put(L, 'rep|' + k, 'R:' + r); }); act(L, 'rep.send', {});
+  ['en', 'op', 'ml', 'mc', 'ql', 'nb'].forEach(p => act(L, 'ipt.tog', { p })); act(L, 'ipt.run', {}); act(L, 'rep.dec', { v: 'cond' }); [['can', 'lane'], ['liv', 'reg'], ['ris', 'wall']].forEach(([k, r]) => { act(L, 'rep.st', { k }); put(L, 'rep|' + k, 'R:' + r); }); act(L, 'rep.send', {});
 }
 const lab = (n, o) => Object.assign({ id: 'cislogiciel-' + n, n, routers: {}, consoles: ['ecl'], firstWindow: 'c:ecl' }, o);
 
@@ -86,12 +86,12 @@ lab(1, { title: 'Remonter le courant', level: 'Fondation', mins: 25, tag: 'Enqu�
 lab(2, { title: 'Huit jours par version', level: 'Intermédiaire', mins: 35, tag: 'Plan à équiper : contrôles, portes et dérogation', console: { start: 'canal' },
   brief: `<p>Lundi 15 février 2027. La version 1.1 arrive. Cinq défauts critiques sont déjà en route, et personne ne le sait encore.</p><p>Karim te donne un cadre : <b>huit jours</b> de contrôle par version, une sortie toutes les deux semaines.</p><ul><li><b>Prends</b> un contrôle, <b>pose-le</b> sur sa phase. Retire ce qui gêne.</li><li>Règle les deux <b>portes</b> et la <b>dérogation</b>.</li><li><b>Envoie</b> la version. Corrige, recommence.</li><li>Relie tes choix aux pièces, y compris ce que tu <b>refuses</b>.</li></ul>`,
   objectives: [
-    { t: 'Les cinq défauts critiques sont arrêtés avant la production', c: safe(critOk) },
-    { t: 'L\'annulation chez un autre et la double demande sont arrêtées avant le code', c: safe(L => { const r = lane(L); return !!r && ['ann', 'dbl'].every(d => { const x = r.res.find(y => y.id === d); return x.i >= 0 && x.i <= 1; }); }) },
+    { t: 'Les cinq défauts critiques sont arrêtés avant la production, en huit jours de contrôle au plus', c: safe(L => critOk(L) && lane(L).days <= ECL.sc(L).max) },
+    { t: 'L\'annulation chez un autre et la double demande sont arrêtées avant le code, et une pièce dit ce que coûte un oubli trouvé plus tard', c: safe(L => { const r = lane(L); return !!r && proved(L, 'sl|tot') && ['ann', 'dbl'].every(d => { const x = r.res.find(y => y.id === d); return x.i >= 0 && x.i <= 1; }); }) },
     { t: 'La charge tient dans le cadre : huit jours de contrôle, quatre jours à refaire, deux jours d\'attente', c: safe(within) },
     { t: 'Le texte d\'Elsa part le jour même, et la règle des portes s\'appuie sur une pièce', c: safe(L => { const r = lane(L); return !!r && r.txt[0] && L.lane.gate.fus === 'crit' && L.lane.gate.pro === 'crit' && proved(L, 'sl|gate'); }) },
-    { t: 'La dérogation du vendredi est accordée par la bonne personne, pour une durée datée, règle à l\'appui', c: safe(L => waiver(L) && proved(L, 'sl|by')) },
-    { t: 'Le test d\'intrusion et le comité mensuel sont hors du canal, chacun pour une raison écrite', c: safe(L => !L.lane.c.includes('pen') && !L.lane.c.includes('dir') && proved(L, 'sl|pen') && proved(L, 'sl|dir')) },
+    { t: 'La dérogation du vendredi est accordée par la bonne personne, pour une durée datée, une règle pour chacun des deux choix', c: safe(L => waiver(L) && proved(L, 'sl|by') && proved(L, 'sl|dur')) },
+    { t: 'Le test d\'intrusion et le comité mensuel ont la place qui leur revient dans la version envoyée, chacun pour une raison écrite', c: safe(L => !!lane(L) && !L.lane.c.includes('pen') && !L.lane.c.includes('dir') && proved(L, 'sl|pen') && proved(L, 'sl|dir')) },
     { t: 'Essais fonctionnels, retour arrière et suivi des correctifs restent en place', c: safe(L => ECL.sc(L).keep.every(c => L.lane.c.includes(c))) },
   ],
   hints: [
@@ -101,7 +101,7 @@ lab(2, { title: 'Huit jours par version', level: 'Intermédiaire', mins: 35, tag
     'Retire le comité mensuel. Ajoute exigences, modélisation des menaces, recherche de secrets, contrôle des composants et comparaison de configuration. Les deux portes retiennent le critique et notent le reste. Marion accorde les dérogations, quatorze jours au plus.',
   ],
   solutionSteps: [
-    'Retire « Comité de validation mensuel ».', 'Pose : Exigences de sécurité écrites (Besoin), Modélisation des menaces (Conception), Recherche de secrets (Code), Contrôle des composants (Assemblage), Comparaison avec la configuration de référence (Livraison).', 'Portes : « Retient le critique, note le reste » aux deux.', 'Dérogation : Marion Chevalier, 14 jours.', 'Preuves : la règle des portes (« Ce que nous avons déjà essayé », ligne 1), la dérogation (« Cadre de livraison », ligne 4), le test d\'intrusion et le comité (« Devis et calendriers », lignes 1 et 2).', '« Envoyer la version ».',
+    'Retire « Comité de validation mensuel ».', 'Pose : Exigences de sécurité écrites (Besoin), Modélisation des menaces (Conception), Recherche de secrets (Code), Contrôle des composants (Assemblage), Comparaison avec la configuration de référence (Livraison).', 'Portes : « Retient le critique, note le reste » aux deux.', 'Dérogation : Marion Chevalier, 14 jours.', 'Preuves : la règle des portes (« Ce que nous avons déjà essayé », ligne 1), l\'oubli trouvé tard (même pièce, ligne 3), la personne et la durée de la dérogation (« Cadre de livraison », lignes 4 et 5), le test d\'intrusion et le comité (« Devis et calendriers », lignes 1 et 2).', '« Envoyer la version ».',
   ],
   solve: L => S2(L) }),
 
@@ -110,8 +110,8 @@ lab(3, { title: 'Le voyant est vert', level: 'Intermédiaire', mins: 35, tag: 'A
   brief: `<p>Lundi 22 mars 2027. Maëva a rempli l'auto-évaluation de l'équipe. Honnêtement, et de mémoire.</p><p>Marion te confie la suite : <b>vérifier</b>, puis choisir ce que l'on améliore cette année.</p><ul><li>Tu as <b>quatre heures</b>. Tout vérifier en prendrait presque six.</li><li>Note chaque pratique, avec un <b>fait observé</b>.</li><li>Situe aussi <b>l'organisation</b> entière.</li><li>Dépense <b>25 jours</b> au plus, et <b>rejoue</b> l'année passée.</li><li>Tu ne pourras pas tout faire. Dis ce que ton renoncement coûte.</li></ul>`,
   objectives: [
     { t: 'Formation, assemblage, défauts et essais : le niveau réel, sur un fait observé', c: safe(L => noted(L, 'edu', 'asm', 'dfa', 'tst')) },
-    { t: 'Exigences et environnement : l\'équipe valait mieux que sa note, fait à l\'appui', c: safe(L => noted(L, 'exg', 'env')) },
-    { t: 'Le niveau d\'Aurora entière est situé dans le CMM, phrase à l\'appui', c: safe(L => L.sam.cmm === 'rep' && proved(L, 'sl|cmm')) },
+    { t: 'Exigences et environnement : le niveau réel, sur un fait observé', c: safe(L => noted(L, 'exg', 'env')) },
+    { t: 'Le niveau d\'Aurora entière est situé dans le CMM : une phrase dit pourquoi pas moins, une autre pourquoi pas plus', c: safe(L => L.sam.cmm === 'rep' && proved(L, 'sl|cmm') && proved(L, 'sl|cmh')) },
     { t: 'L\'année rejouée coûte 10 000 € au plus, pour 25 jours de travail, une marche par pratique', c: safe(L => L.sam.run === ECL.samSig(L) && ECL.samCost(L) <= 25 && Object.values(L.sam.up).every(n => n === 1) && ECL.samRes(L).reduce((s, r) => s + r.cost, 0) <= 10000) },
     { t: 'Ce que tu laisses de côté est chiffré par une pièce', c: safe(L => { const r = ECL.renList(L); return r.length === 1 && Object.keys(L.sam.up).length > 0 && r.every(p => proved(L, 'ren|' + p)); }) },
     { t: 'L\'audit tient en quatre heures, et aucune déclaration ne sert de preuve', c: safe(L => ECL.samTime(L) <= 240 && !Object.entries(L.pf).some(([k, v]) => k.startsWith('sam|') && v.startsWith('D:AUT'))) },
@@ -123,20 +123,20 @@ lab(3, { title: 'Le voyant est vert', level: 'Intermédiaire', mins: 35, tag: 'A
     'Niveaux constatés : formation 1, exigences 2, assemblage 2, défauts 1, essais 0, environnement 1. Aurora est au niveau Repeatable. Fais monter d\'un cran essais, défauts et environnement. La formation attendra : son incident a coûté 6 000 €.',
   ],
   solutionSteps: [
-    'Vérifie : feuille de présence, huit demandes au hasard, douze journaux d\'assemblage, vingt défauts suivis, rapport ouvert, correctifs de cinq serveurs.', 'Notes : formation 1, exigences 2, assemblage 2, défauts 1, essais 0, environnement 1. Pose chaque résultat.', 'Aurora : Repeatable, preuve « Trois équipes, trois habitudes », ligne 1 ou 2.', 'Marches de l\'année : +1 pour essais, défauts et environnement, soit 21 jours.', 'Renoncement : formation, preuve « Incidents de l\'année passée », ligne 4. « Rejouer l\'année ».',
+    'Vérifie : feuille de présence, huit demandes au hasard, douze journaux d\'assemblage, vingt défauts suivis, rapport ouvert, correctifs de cinq serveurs.', 'Notes : formation 1, exigences 2, assemblage 2, défauts 1, essais 0, environnement 1. Pose chaque résultat.', 'Aurora : Repeatable. « Trois équipes, trois habitudes » : la ligne 1 empêche de noter plus bas, la ligne 2 de noter plus haut.', 'Marches de l\'année : +1 pour essais, défauts et environnement, soit 21 jours.', 'Renoncement : formation, preuve « Incidents de l\'année passée », ligne 4. « Rejouer l\'année ».',
   ],
   solve: L => S3(L) }),
 
 // ===================================================================== 4. cellule de crise
 lab(4, { title: 'Le siège vendu deux fois', level: 'Intermédiaire', mins: 30, tag: 'Cellule de crise : un changement urgent, un soir de match', console: { start: 'crise' },
-  brief: `<p>Vendredi 9 avril 2027, 16 h 10. Match à 20 h 45. Elsa t'appelle : deux abonnés ont le même siège.</p><p>Il faut corriger ce soir. Et on peut casser bien pire en voulant aller vite.</p><ul><li>Arrête les dégâts <b>avant 16 h 30</b>.</li><li>Fais autoriser, corriger, relire, essayer et livrer.</li><li>L'échange doit être rouvert <b>avant 18 h 15</b>.</li><li>Referme le dossier : ce qui n'est pas reporté reviendra lundi.</li><li>Justifie quatre choix.</li></ul>`,
+  brief: `<p>Vendredi 9 avril 2027, 16 h 10. Match à 20 h 45. Elsa t'appelle : deux abonnés ont le même siège.</p><p>Il faut corriger ce soir. Et on peut casser bien pire en voulant aller vite.</p><ul><li>Arrête les dégâts <b>avant 16 h 30</b>.</li><li>Fais autoriser, corriger, relire, essayer et livrer.</li><li>L'échange doit être rouvert <b>avant 18 h 15</b>.</li><li>Referme le dossier : ce qui n'est pas reporté reviendra lundi.</li><li>Relie cinq réponses aux pièces.</li></ul>`,
   objectives: [
-    { t: 'Les doubles ventes s\'arrêtent avant 16 h 30 sans fermer l\'entrée du stade, et tu montres pourquoi', c: safe(L => did(L, 'cut') <= 20 && did(L, 'all') === Infinity && proved(L, 'cri|per')) },
+    { t: 'Les doubles ventes s\'arrêtent avant 16 h 30 sans fermer l\'entrée du stade, et tu montres pourquoi', c: safe(L => did(L, 'cut') <= 20 && did(L, 'all') === Infinity && proved(L, 'cri|per') && proved(L, 'cri|cou')) },
     { t: 'Le dossier est ouvert, puis l\'accord donné sur la base de l\'impact, avant la livraison', c: safe(L => before(L, 'dos', 'aut', 'dep') && before(L, 'imp', 'aut')) },
     { t: 'Le correctif livré a été relu et rejoué en recette, retour arrière prêt', c: safe(L => before(L, 'fix', 'rel', 'dep') && before(L, 'tst', 'dep') && before(L, 'bak', 'dep')) },
     { t: 'Journaux copiés avant la livraison, contrôle fait après, échange rouvert avant 18 h 15', c: safe(L => before(L, 'cop', 'dep', 'ctl', 'rou') && did(L, 'rou') <= 125) },
-    { t: 'Correctif reporté, comité prévenu, Antoine et Elsa informés', c: safe(L => ['mer', 'com', 'msg'].every(a => did(L, a) < Infinity) && before(L, 'fix', 'mer')) },
-    { t: 'L\'accord, le refus de la bannière et le report s\'appuient sur une règle ou une note', c: safe(L => ['aut', 'ban', 'mer'].every(k => proved(L, 'cri|' + k))) },
+    { t: 'Correctif livré par la voie normale puis reporté, comité prévenu, Antoine et Elsa informés', c: safe(L => did(L, 'dep') < Infinity && did(L, 'liv') === Infinity && ['mer', 'com', 'msg'].every(a => did(L, a) < Infinity) && before(L, 'fix', 'mer')) },
+    { t: 'L\'accord, la réponse à Thomas et l\'après-lundi s\'appuient sur une règle ou une note', c: safe(L => ['aut', 'ban', 'mer'].every(k => proved(L, 'cri|' + k))) },
     { t: 'Aucun geste n\'a aggravé la soirée', c: safe(L => ECL.criBad(L).length === 0) },
   ],
   hints: [
@@ -146,7 +146,7 @@ lab(4, { title: 'Le siège vendu deux fois', level: 'Intermédiaire', mins: 30, 
     'Dossier, couper l\'échange, impact, accord, journaux, correctif, relecture, recette, retour arrière, livraison, contrôle, réouverture. Ensuite seulement : prévenir, reporter, inscrire au comité. Refuse la bannière et la correction directe.',
   ],
   solutionSteps: [
-    'Dans l\'ordre : ouvrir le dossier, couper l\'échange, analyser l\'impact, demander l\'accord de Karim.', 'Copier les journaux, écrire le correctif, le faire relire, rejouer en recette, préparer le retour arrière.', 'Livrer, contrôler, rouvrir l\'échange (18 h 06).', 'Prévenir Antoine et Elsa, reporter dans la branche principale, inscrire au comité.', 'Preuves : ne pas tout arrêter (« Note d\'exploitation », ligne 1), autoriser (« Procédure de changement », ligne 2), refuser la bannière (ligne 4), reporter (« Note d\'exploitation », ligne 4).',
+    'Dans l\'ordre : ouvrir le dossier, couper l\'échange, analyser l\'impact, demander l\'accord de Karim.', 'Copier les journaux, écrire le correctif, le faire relire, rejouer en recette, préparer le retour arrière.', 'Livrer, contrôler, rouvrir l\'échange (18 h 06).', 'Prévenir Antoine et Elsa, reporter dans la branche principale, inscrire au comité.', 'Preuves : tout arrêter (« Note d\'exploitation », ligne 1), couper l\'échange seul (ligne 2), autoriser (« Procédure de changement », ligne 2), refuser la bannière (ligne 4), reporter (« Note d\'exploitation », ligne 4).',
   ],
   solve: L => S4(L) }),
 
@@ -155,10 +155,10 @@ lab(5, { title: 'Le numéro 4418', level: 'Avancé', mins: 40, tag: 'Enquête : 
   brief: `<p>Lundi 19 avril 2027. Dans le journal du serveur de livraison, le numéro 4417 est suivi du 4419.</p><p>Marion veut savoir ce qui est arrivé, et si <b>tout ce qui tourne en production</b> a été demandé, relu et autorisé.</p><ul><li>Relie chaque <b>livraison</b> à sa <b>fusion</b> et à sa <b>demande</b>.</li><li>Dis si elle est régulière, avec la ligne qui le montre.</li><li>Juge quatre <b>affirmations</b>. On ne peut pas toutes les trancher.</li><li>Choisis une <b>règle</b> par faiblesse, puis <b>rejoue</b> le mois.</li></ul>`,
   objectives: [
     { t: 'Les six livraisons sont reliées à leur fusion et à leur demande, ou à leur absence', c: safe(L => Object.keys(ECL.reg(L).P).every(p => tied(L, p))) },
-    { t: 'Les trois livraisons irrégulières sont nommées, chacune avec la ligne qui le montre', c: safe(L => ['MEP-32', 'MEP-35', 'MEP-36'].every(p => judged(L, p))) },
-    { t: 'Les trois livraisons régulières sont reconnues, celle du vendredi soir comprise', c: safe(L => ['MEP-31', 'MEP-33', 'MEP-34'].every(p => judged(L, p))) },
+    { t: 'Chaque livraison irrégulière est nommée, avec la ligne qui le montre', c: safe(L => ['MEP-32', 'MEP-35', 'MEP-36'].every(p => judged(L, p))) },
+    { t: 'Chaque livraison régulière est reconnue comme telle, avec la ligne qui le montre', c: safe(L => ['MEP-31', 'MEP-33', 'MEP-34'].every(p => judged(L, p))) },
     { t: 'Les quatre affirmations sont jugées sur pièces, sans accuser au-delà des traces', c: safe(L => Object.entries(ECL.reg(L).hyp).every(([h, x]) => L.reg.hv[h] === x[1] && proved(L, 'hyp|' + h))) },
-    { t: 'Le mois rejoué arrête les trois écarts, signale le trou du journal et nomme la personne', c: safe(month) },
+    { t: 'Le mois rejoué arrête les écarts, signale le trou du journal et nomme la personne', c: safe(month) },
     { t: 'Aucune règle ne bloque le travail régulier ni ne vise une personne', c: safe(L => !Object.values(L.reg.fx).some(x => ['nui', 'san'].includes(x))) },
   ],
   hints: [
@@ -176,7 +176,7 @@ lab(5, { title: 'Le numéro 4418', level: 'Avancé', mins: 40, tag: 'Enquête : 
 lab(6, { title: 'Quinze jours pour huit défauts', level: 'Avancé', mins: 35, tag: 'Décision sous contrainte : corriger, atténuer, retirer, accepter', console: { start: 'mur' },
   brief: `<p>Lundi 3 mai 2027. Les abonnements ouvrent dans trois semaines. L'outil a rendu huit défauts, avec huit notes.</p><p>Tout corriger demanderait vingt-six jours, essais non compris. Tu en as <b>quinze</b>.</p><ul><li>Classe chaque défaut selon le <b>risque chez nous</b>, preuve à l'appui.</li><li>Choisis un <b>traitement</b>. Renoncer à une fonction est permis.</li><li>Fais <b>réessayer</b> ce qui est traité, par quelqu'un d'autre.</li><li>Fais <b>accepter</b> ce qui reste, avec un nom et une durée.</li><li><b>Rejoue</b> quatre-vingt-dix jours.</li></ul>`,
   objectives: [
-    { t: 'Les graphiques, la fiche lisible et l\'ancien compte : la note de l\'outil trompait, preuve à l\'appui', c: safe(L => ranked(L, 'graf', 'fich', 'pres')) },
+    { t: 'Les graphiques, la fiche lisible et l\'ancien compte sont classés selon le risque chez nous, preuve à l\'appui', c: safe(L => ranked(L, 'graf', 'fich', 'pres')) },
     { t: 'Les cinq autres défauts sont classés, preuve à l\'appui', c: safe(L => ranked(L, 'phot', 'file', 'mess', 'jour', 'paie')) },
     { t: 'Quatre-vingt-dix jours rejoués : 8 000 € de perte au plus, pour quinze jours de travail', c: safe(wallOk) },
     { t: 'Chaque défaut traité est réessayé par quelqu\'un d\'autre que son correcteur', c: safe(retested) },
@@ -201,7 +201,7 @@ lab(7, { title: 'Acheter, c\'est hériter', level: 'Avancé', mins: 45, tag: 'Do
   objectives: [
     { t: 'Carré Club et Perchoir : coût juste, décision juste, ligne qui le prouve', c: safe(L => cand(L, 'CAR', 'PER')) },
     { t: 'Ondalis et Studio Galet : coût juste, décision juste, ligne qui le prouve', c: safe(L => cand(L, 'OND', 'GAL')) },
-    { t: 'Abonéa : coût juste, retenue à condition, d\'après ce que le contrat dit vraiment', c: safe(L => cand(L, 'ABO')) },
+    { t: 'Abonéa : coût juste, décision juste, d\'après ce que le contrat dit vraiment', c: safe(L => cand(L, 'ABO')) },
     { t: 'Le contrat traverse trois ans et cinq épreuves, sans dépasser 120 000 €', c: safe(years) },
     { t: 'Les cinq tâches du service sont attribuées d\'après l\'annexe', c: safe(L => Object.entries(ECL.SHR).every(([k, x]) => L.buy.sh[k] === x[1] && proved(L, 'shr|' + k))) },
     { t: 'Un seul candidat retenu au plus, et la plaquette ne sert nulle part de preuve', c: safe(L => Object.values(L.buy.c).filter(x => ['oui', 'cond'].includes(x.dec)).length <= 1 && !Object.values(L.pf).some(v => v.startsWith('D:PLA'))) },
@@ -237,7 +237,7 @@ lab(8, { title: 'La version 2.0', level: 'Avancé', mins: 45, tag: 'Tout le cour
     'Canal : menaces, composants, configuration, suivi. Portes : critique retenu. Marion accorde les dérogations. 59 : auteur et approbateur confondus. 61 : accord venu après. Dessin accepté par Thomas, invitation corrigée, export limité, alertes corrigées. Tirelire. Elsa, Oriane, Maëva ou Tanguy, Marion, Quentin, Nora. Décision : ouvrir, avec des conditions datées.',
   ],
   solutionSteps: [
-    'Canal : ajoute modélisation des menaces, contrôle des composants, comparaison de configuration, suivi des correctifs. Deux portes sur « Retient le critique ». Dérogation : Marion, 14 jours. Envoie la version.', 'Registres : 58 et 60 régulières, 59 approuvée par son auteur, 61 livrée avant l\'accord. Règles : accord d\'une autre personne, livraison refusée sans accord daté. Rejoue le mois.', 'Défauts : dessin faible, accepté par Thomas ; invitation forte, corrigée ; export moyen, atténué, reste accepté par Oriane ; alertes moyennes, corrigées. Un autre que le correcteur réessaie. Rejoue.', 'Candidats : Obole 27 000 €, écartée, durée du suivi (ligne 3). Tirelire 24 000 €, retenue, durée du suivi (ligne 2).', 'Table : Elsa, Oriane, Maëva, Marion, Quentin, Nora.', 'Page : ouvrir avec des conditions datées ; les trois phrases sur les critiques, les livraisons et le risque restant, prouvées par tes résultats. Envoie.',
+    'Canal : ajoute modélisation des menaces, contrôle des composants, comparaison de configuration, suivi des correctifs. Deux portes sur « Retient le critique ». Dérogation : Marion, 14 jours. Envoie la version.', 'Registres : 58 et 60 régulières, 59 approuvée par son auteur, 61 livrée avant l\'accord. Règles : accord d\'une autre personne, livraison refusée sans accord daté. Rejoue le mois.', 'Défauts : dessin faible, accepté par Thomas ; invitation forte, corrigée ; export moyen, atténué, reste accepté par Oriane ; alertes moyennes, corrigées. Un autre que le correcteur réessaie. Rejoue.', 'Candidats : Obole 27 000 €, écartée, durée du suivi (ligne 3). Tirelire 24 000 €, retenue, durée du suivi (ligne 2).', 'Table : Elsa, Oriane, Maëva, Marion, Quentin, Nora. « Tenir la réunion ».', 'Page : ouvrir avec des conditions datées ; les trois phrases sur les critiques, les livraisons et le risque restant, prouvées par tes résultats. Envoie.',
   ],
   solve: L => S8(L) }),
 ];

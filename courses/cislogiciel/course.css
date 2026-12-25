@@ -47,8 +47,7 @@
 .ecl-root.narrow .ecl-body{grid-template-columns:1fr}
 .ecl-root.narrow .ecl-nav{position:absolute;left:0;top:0;bottom:0;width:260px;z-index:4;box-shadow:var(--c-sh2)}
 .ecl-root.narrow .ecl-body.navc .ecl-nav{display:none}
-.ecl-burger{display:none}
-.ecl-root.narrow .ecl-burger{display:inline-grid}
+.ecl-root .ecl-burger{display:inline-grid}
 .ecl-root.narrow .ecl-date,.ecl-root.tiny .ecl-brand span,.ecl-root.tiny .ecl-sim{display:none}
 
 /* ===================================================================== palette */
@@ -391,7 +390,7 @@
 .ecl-reach{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-right:1px dashed color-mix(in srgb,var(--w-ink) 22%,transparent)}
 .ecl-reach:last-child{border-right:0}
 .ecl-phn{display:flex;flex-direction:column;padding:9px 9px 8px;background:var(--w-stone);color:var(--c-ink);min-height:70px;line-height:1.25;width:100%}
-.ecl-phn em{font-style:normal;font-size:11.5px;color:var(--c-ink3);font-weight:650}
+.ecl-phn em{font-style:normal;font-size:11.5px;color:var(--c-ink2);font-weight:650}
 .ecl-phn b{font-size:13px;font-weight:650;overflow-wrap:anywhere}
 .ecl-phn small{font-size:11px;color:var(--c-ink2)}
 .ecl-phb{display:block;width:100%}
