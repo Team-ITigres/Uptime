@@ -372,6 +372,13 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       IPsec OSPFv3 sans MD5 ni DES depuis 17.11.1 ; `enavrf` mode asynchrone et demand mode de BFD ajoutés. Restent douteux : libellé
       `dup routerid`, `variance` (≤ ou <), `NOCRYPTOALG`, texte de `vrf upgrade-cli`, `set vrf` sans route, PBR refusé sur interface de
       VRF selon la plateforme ; écrans modifiés non regardés. En cours : relectures B et C, `enaperf`, `enaredist`, `enapolicy`.
+      25/12 : relecture C rendue et republiée (`enabgp` `2e7f2fa`, `enadhcp` `ff894f8`, `enamgmt` `629c33e`). Corrigé : `enabgp` rangeait
+      reflectors multiples, confédérations et voisins dynamiques dans 1.11.d alors que le programme les exclut (chapitres gardés comme
+      compléments ; `ENARSI.md` clarifié, à respecter dans la banque `route`), `% Subnet not in table`, route par défaut du simulateur,
+      `%TCP-6-BADAUTH` du mauvais côté ; `enadhcp` : c'est le bit broadcast qui décide de la réponse (RFC 2131) ; `enamgmt` : ligne AUX
+      de `show line`. Restent douteux : fin de la ligne `disable-connected-check`, `remove-private-as` sans `all` sur chemin mixte,
+      `Interface is in DHCP … mode`, `show snmp user` après changement d'engine ID ; écrans modifiés non capturés.
+      En cours : relecture B, `enaperf`, `enaredist`, `enapolicy`.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
