@@ -480,11 +480,12 @@ Procédure par cours : comme ENARSI. Brief : « Brief des agents créateurs d'un
 Dépendances : `ccisdaop` après `ccisda` ; `ccisdwpol` après `ccisdwan` ; `cciserv` après `cciroute`.
 - Vague 1, lancée le 25/12 à 3 h 40 UTC (6 agents ; les heures notées « 3 h 15 » à « 4 h 40 » dans la section ENARSI de cette nuit sont
   estimées et trop tardives : tout s'est passé entre 2 h 50 et 3 h 40 UTC) : `cciroute`, `cciigp`, `ccibgp`, `ccimcast`, `ccisda`, `ccisdwan`.
+- 25/12, 4 h 15 UTC : `ccibgp` publié (`8d0507b`, 12 ch, 150 écrans, 8 missions, 49 quiz, moteur `G.CBGP` repris d'`enapolicy`). Relecture lancée (à son retour : second `accept.sh`). Incertain, confié au relecteur : mises en page de `show ip bgp template`, `update-group`, `received prefix-filter` ; parts `dmzlink-bw` ; « Capability changed » sur ORF ; `soo`, `fall-over bfd`, VPNv4 non simulés.
 - Vague 2 : `ccicampus`, `ccimpls`, `ccidmvpn`, `ccisec`, `cciauto`, `cciops`.
 - Vague 3 : `ccisdaop`, `ccisdwpol`, `cciserv`, `cciqos`, `cciapi`.
 - Vague 4 : lab blanc (mode lab de `mission.js`, chronomètre, sauvegarde protégée), quand un cours par domaine est publié et relu.
 - `sh tools/check.sh` échoue dans le dépôt (`courses/*.js` introuvable) : état antérieur, non lié.
 
 ### Cours CCIE (source de vérité : `catalog.js`)
-- [ ] ccicampus - [ ] cciigp - [ ] cciroute - [ ] ccibgp - [ ] ccimcast - [ ] ccisda - [ ] ccisdaop - [ ] ccisdwan - [ ] ccisdwpol
+- [ ] ccicampus - [ ] cciigp - [ ] cciroute - [x] ccibgp - [ ] ccimcast - [ ] ccisda - [ ] ccisdaop - [ ] ccisdwan - [ ] ccisdwpol
 - [ ] ccimpls - [ ] ccidmvpn - [ ] ccisec - [ ] cciserv - [ ] cciqos - [ ] cciops - [ ] cciauto - [ ] cciapi - [ ] lab blanc
