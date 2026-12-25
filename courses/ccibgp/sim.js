@@ -251,9 +251,9 @@ function negotiate(A, vA, X, nA, o) {
   if (!okB) return no('2/2', 'peer in wrong AS', hexAs(aAs), false, `${B.name} attend l'AS ${nB.ras}, il reçoit ${aAs}`);
   if (!rid(B)) return { st: 'Active', tcp: 'rst', why: `${B.name} n'a pas de router-id` };
   if (rid(A) === rid(B)) return no('2/3', 'BGP identifier wrong', bin(rid(B)).toString(16).toUpperCase().padStart(8, '0'), true, `les deux routeurs ont le même router-id ${rid(A)}`);
-  const hA = nA.hold ?? A.bgp.hold, hB = nB.hold ?? B.bgp.hold, mA = nA.minh ?? A.bgp.minh ?? 0, mB = nB.minh ?? B.bgp.minh ?? 0, hx = h => h.toString(16).toUpperCase().padStart(4, '0');
-  if (mA && hB < mA) return no('2/6', 'unacceptable hold time', hx(hB), true, `le voisin propose un hold time de ${hB} s, ${A.name} exige au moins ${mA} s`);
-  if (mB && hA < mB) return no('2/6', 'unacceptable hold time', hx(hA), false, `${B.name} exige un hold time d'au moins ${mB} s, il reçoit ${hA} s`);
+  const hA = nA.hold ?? A.bgp.hold, hB = nB.hold ?? B.bgp.hold, mA = nA.minh ?? A.bgp.minh ?? 0, mB = nB.minh ?? B.bgp.minh ?? 0;
+  if (mA && hB < mA) return no('2/6', 'unacceptable hold time', '', true, `le voisin propose un hold time de ${hB} s, ${A.name} exige au moins ${mA} s`);
+  if (mB && hA < mB) return no('2/6', 'unacceptable hold time', '', false, `${B.name} exige un hold time d'au moins ${mB} s, il reçoit ${hA} s`);
   const fA = nbAfs(A.bgp, vA, X), fB = nbAfs(B.bgp, vB, src, o.dyn), afs = fA.filter(f => fB.includes(f));
   if (!afs.length) return no('2/8', 'no supported AFI/SAFI', '000000', true, 'aucune famille d\'adresses commune');
   const hold = Math.min(hA, hB), ka = n => hold ? Math.min(n, Math.floor(hold / 3)) : 0, mk = (r, n, my, B2, vB2, peer, mine, dyn, sent, recv) => ({ st: 'Established', B: B2.name, vB: vB2, peer, src: mine, kind: kindOf(r.bgp, n.ras), hold, ka: ka(n.ka ?? r.bgp.ka), afs, sent, recv, as4: wide, old: B2.old, dyn, hops: o.hops, real: !!n.las && my !== n.las.as });
@@ -562,7 +562,7 @@ function bgpText(r) {
   return o;
 }
 function runText(r) {
-  const o = ['!', `version ${r.old ? '12.2' : '17.9'}`, 'service timestamps debug datetime msec', 'service timestamps log datetime msec', '!', 'hostname ' + r.host, '!'];
+  const o = ['!', `version ${r.old ? '12.0' : '17.9'}`, 'service timestamps debug datetime msec', 'service timestamps log datetime msec', '!', 'hostname ' + r.host, '!'];
   for (const [n, v] of Object.entries(r.vrf)) { o.push('vrf definition ' + n); if (v.rd) o.push(' rd ' + v.rd); for (const x of v.rt || []) o.push(' route-target ' + x); for (const f of ['4', '6']) if (v['v' + f]) o.push(' !', ` address-family ipv${f}`, ' exit-address-family'); o.push('!'); }
   if (r.v6) o.push('ipv6 unicast-routing', '!');
   for (const i of Object.values(r.ifs)) o.push('interface ' + longIf(i.name), ...(i.desc ? [' description ' + i.desc] : []), ...(i.tag ? [' encapsulation dot1Q ' + i.tag] : []), ...(i.bw ? [' bandwidth ' + i.bw] : []), ...(i.vrf ? [' vrf forwarding ' + i.vrf] : []), i.ip ? ` ip address ${a4(i)} ${len2mask(+i.ip.split('/')[1])}` : ' no ip address', ...(i.acg ? [` ip access-group ${i.acg} in`] : []), ...(i.ospf ? [` ip ospf ${r.ospf ? r.ospf.pid : 1} area 0`] : []), ...(i.cost ? [' ip ospf cost ' + i.cost] : []), ...(i.shut ? [' shutdown'] : []), ...(i.ll ? [` ipv6 address ${i.ll} link-local`] : []), ...i.ip6.map(x => ' ipv6 address ' + x), ...(i.v6en && !i.ip6.length ? [' ipv6 enable'] : []), ...(i.cost6 ? [' ospfv3 cost ' + i.cost6] : []), ...(i.ospf6 ? [' ospfv3 1 ipv6 area 0'] : []), '!');
