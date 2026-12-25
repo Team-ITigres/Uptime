@@ -366,6 +366,12 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       A (`enaeigrp`, `enaospf`, `enavrf`), B (`enampls`, `enadmvpn`, `enactrl`, `enafiltre`), C (`enabgp`, `enadhcp`, `enamgmt`). Ils corrigent
       sans commiter : au retour, `accept.sh <id> "<id> : relecture (exactitude et couverture du programme)"` sur chaque cours modifié
       (`git status --short courses/`). Six agents en cours. Resteront à relire : `enaperf`, `enaredist`, `enapolicy`.
+      25/12 : relecture A rendue et republiée (`enaeigrp` `2be9691`, `enaospf` `755b319`, `enavrf` `b9a20ab`). Corrigé : `enaeigrp` bloc
+      commun 10.41.48.0/20, route IPv6 named `[90/15360]`, infini 72057594037927935 en named, EIGRP IPv6 en VRF exige le named mode ;
+      `enaospf` `%OSPF-4-INVALIDKEY`, masque non comparé en point-to-point, `nssa default-information-originate`, dernière clé périmée,
+      IPsec OSPFv3 sans MD5 ni DES depuis 17.11.1 ; `enavrf` mode asynchrone et demand mode de BFD ajoutés. Restent douteux : libellé
+      `dup routerid`, `variance` (≤ ou <), `NOCRYPTOALG`, texte de `vrf upgrade-cli`, `set vrf` sans route, PBR refusé sur interface de
+      VRF selon la plateforme ; écrans modifiés non regardés. En cours : relectures B et C, `enaperf`, `enaredist`, `enapolicy`.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
