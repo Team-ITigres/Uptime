@@ -118,3 +118,6 @@ propositions, `pick` incohérent, HTML, renvoi à une autre proposition, questio
 ou trop rarement à une position (10 à 45 % chacune), bonne réponse trop souvent la plus longue (45 % au plus). Il signale en
 avertissement les longueurs très inégales, les blocs trop longs et les points sans question.
 Il ne juge pas l'exactitude technique : relire chaque question comme un candidat, sans regarder `ok`.
+
+## CISSP
+Banque `certif/cissp/q-<xdom>.js` : 400 questions (`gov` 64, `actif` 40, `archi` 52, `net` 52, `iam` 52, `test` 48, `ops` 52, `dev` 40), au moins 3 par point. Programme et règles : `tools/certif/CISSP.md` (sections « L'entraînement final » et « Règles propres à ce chantier »). `pt` porte le numéro officiel (`4.1`), `see` un cours `cis…` ou un prérequis. Sources : NIST, ISC2, RFC, OWASP, CISA, textes de loi, à la place de Cisco ; pas de contrainte IOS XE. Questions de jugement (BEST, MOST, FIRST) avec un critère de choix explicite dans l'énoncé. Jusqu'au 14 avril 2027, aucune question sur une notion présente seulement dans le programme 2027.

@@ -25,3 +25,6 @@ qui a suivi ces cours, et son champ `see` renvoie vers le bon cours.
 - Aucun commit, aucun push, aucun `git stash`. Pas de Chromium.
 - Réponse finale (≤ 12 lignes) : la ligne `EXAMEN OK`, le nombre de questions par point du programme, les questions
   dont tu n'es pas sûr (identifiants).
+
+## CISSP
+Même brief, avec `<certif>` = `cissp` et `<PROGRAMME>` = `tools/certif/CISSP.md`. Cibles et règles propres : `tools/certif/EXAMEN.md`, section « CISSP ». Surveiller le biais de longueur : sur les questions à réponse unique, la bonne réponse est strictement la plus longue dans 25 % des cas environ, et strictement la plus courte dans 25 % environ ; donner les chiffres dans la réponse finale.

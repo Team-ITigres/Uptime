@@ -23,3 +23,6 @@ Aucun commit, aucun push, aucun `git stash`. Pas de Chromium.
 
 Réponse finale (≤ 15 lignes) : nombre de questions relues, corrigées (avec les identifiants et, en quelques mots, la
 faute), supprimées, et celles qui restent douteuses malgré la vérification.
+
+## CISSP
+Même brief pour `certif/cissp/q-<xdom>.js` : programme dans `tools/certif/CISSP.md`, sources NIST, ISC2, RFC, OWASP, CISA à la place de Cisco, pas de contrainte IOS XE. En plus : mesurer le biais de longueur (bonne réponse la plus longue, la plus courte : 25 % environ chacune) et lister les puces du programme sans question.
