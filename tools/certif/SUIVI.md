@@ -478,7 +478,8 @@ Procédure par cours : comme ENARSI. Brief : « Brief des agents créateurs d'un
 `bash tools/certif/accept.sh <id> "<id> : cours de certification CCIE (<points>)"` (+ liste `files` si découpage), puis relecture
 (`REVUE-COURS.md` appliqué à `CCIE.md`) et second `accept.sh`.
 Dépendances : `ccisdaop` après `ccisda` ; `ccisdwpol` après `ccisdwan` ; `cciserv` après `cciroute`.
-- Vague 1, lancée le 25/12 à 5 h UTC (6 agents) : `cciroute`, `cciigp`, `ccibgp`, `ccimcast`, `ccisda`, `ccisdwan`.
+- Vague 1, lancée le 25/12 à 3 h 40 UTC (6 agents ; les heures notées « 3 h 15 » à « 4 h 40 » dans la section ENARSI de cette nuit sont
+  estimées et trop tardives : tout s'est passé entre 2 h 50 et 3 h 40 UTC) : `cciroute`, `cciigp`, `ccibgp`, `ccimcast`, `ccisda`, `ccisdwan`.
 - Vague 2 : `ccicampus`, `ccimpls`, `ccidmvpn`, `ccisec`, `cciauto`, `cciops`.
 - Vague 3 : `ccisdaop`, `ccisdwpol`, `cciserv`, `cciqos`, `cciapi`.
 - Vague 4 : lab blanc (mode lab de `mission.js`, chronomètre, sauvegarde protégée), quand un cours par domaine est publié et relu.
