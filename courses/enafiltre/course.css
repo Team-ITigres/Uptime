@@ -1,0 +1,609 @@
+/* Uptime — cours ENAFILTRE : topologie, terminal guidé, lecture de sorties et mini-jeux. Préfixe .efl- ;
+   palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.efl-g, .tsvg .efl-swi, .tsvg .efl-hst, .tsvg .efl-cld, .tsvg .efl-seg {
+  --efl-ink: #142430;
+  --efl-mute: #4d6273;
+  --efl-line: #c3d2dd;
+  --efl-line2: #96acbc;
+  --efl-card: #ffffff;
+  --efl-soft: #edf3f7;
+  --efl-accent: #0f6b78;
+  --efl-accent-soft: #d9eff2;
+  --efl-lead: #8a5a00;
+  --efl-lead-bg: #fbefd2;
+  --efl-ok: #11643f;
+  --efl-ok-bg: #dcf2e5;
+  --efl-ko: #9a2b38;
+  --efl-ko-bg: #f9e2e5;
+  --efl-focus: #6d45b8;
+  --efl-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.efl-g, .tsvg .efl-swi, .tsvg .efl-hst, .tsvg .efl-cld, .tsvg .efl-seg) {
+  --efl-ink: #e2ecf4;
+  --efl-mute: #a7bac9;
+  --efl-line: #33495a;
+  --efl-line2: #4d6679;
+  --efl-card: #15212b;
+  --efl-soft: #1c2a36;
+  --efl-accent: #6fcbd6;
+  --efl-accent-soft: #12333a;
+  --efl-lead: #f3c66d;
+  --efl-lead-bg: #3a2b0f;
+  --efl-ok: #7ddba7;
+  --efl-ok-bg: #133526;
+  --efl-ko: #f2a0aa;
+  --efl-ko-bg: #3c1a20;
+  --efl-focus: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.efl-g, .tsvg .efl-swi, .tsvg .efl-hst, .tsvg .efl-cld, .tsvg .efl-seg) {
+    --efl-ink: #e2ecf4;
+    --efl-mute: #a7bac9;
+    --efl-line: #33495a;
+    --efl-line2: #4d6679;
+    --efl-card: #15212b;
+    --efl-soft: #1c2a36;
+    --efl-accent: #6fcbd6;
+    --efl-accent-soft: #12333a;
+    --efl-lead: #f3c66d;
+    --efl-lead-bg: #3a2b0f;
+    --efl-ok: #7ddba7;
+    --efl-ok-bg: #133526;
+    --efl-ko: #f2a0aa;
+    --efl-ko-bg: #3c1a20;
+    --efl-focus: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ topologie (svg 760×340 dessiné par engine.js) */
+.tsvg .efl-swi rect,
+.tsvg .efl-hst rect {
+  fill: var(--efl-soft);
+  stroke: var(--efl-line2);
+  stroke-width: 1.6;
+}
+.tsvg .efl-swi path,
+.tsvg .efl-hst path {
+  stroke: var(--efl-mute);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tsvg .efl-swi.root rect,
+.tsvg .efl-hst.root rect {
+  fill: var(--efl-lead-bg);
+  stroke: var(--efl-lead);
+  stroke-width: 2.4;
+}
+.tsvg .efl-swi.root path,
+.tsvg .efl-hst.root path {
+  stroke: var(--efl-lead);
+}
+.tsvg .efl-cld {
+  fill: var(--efl-soft);
+  stroke: var(--efl-line2);
+  stroke-width: 1.6;
+}
+.tsvg .efl-seg rect {
+  fill: var(--efl-card);
+  stroke: var(--efl-line2);
+  stroke-width: 1.4;
+}
+.tsvg .efl-seg text {
+  fill: var(--efl-mute);
+  font: 600 11px var(--efl-mono);
+  text-anchor: middle;
+}
+.tsvg .efl-tbg {
+  fill: var(--card);
+  opacity: .9;
+  pointer-events: none;
+}
+.tsvg .efl-passive {
+  cursor: default;
+}
+.tsvg .tnode.sel .efl-swi rect,
+.tsvg .tnode.sel .efl-hst rect,
+.tsvg .tnode:hover:not(.efl-passive) .efl-swi rect,
+.tsvg .tnode:hover:not(.efl-passive) .efl-hst rect {
+  stroke: var(--efl-accent);
+  stroke-width: 3;
+}
+.tsvg .tnode:focus-visible {
+  outline: none;
+}
+.tsvg .tnode:focus-visible .efl-swi rect,
+.tsvg .tnode:focus-visible .efl-hst rect {
+  stroke: var(--efl-focus);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+.tsvg .efl-hst.bad rect {
+  fill: var(--efl-ko-bg);
+  stroke: var(--efl-ko);
+}
+.tsvg .efl-hst.bad path {
+  stroke: var(--efl-ko);
+}
+.tsvg .efl-flt {
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ structure commune des mini-jeux */
+.efl-g {
+  display: grid;
+  gap: 12px;
+  color: var(--efl-ink);
+  container-type: inline-size;
+}
+.efl-g > * {
+  min-width: 0;
+}
+.efl-g p {
+  margin: 0;
+  line-height: 1.55;
+}
+.efl-mono,
+.efl-g p code,
+.efl-task code {
+  font-family: var(--efl-mono);
+  font-size: .92em;
+  background: var(--efl-soft);
+  border: 1px solid var(--efl-line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--efl-ink);
+  overflow-wrap: anywhere;
+}
+.efl-ch {
+  display: grid;
+  gap: 8px;
+}
+.efl-g .efl-opt {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.7;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--efl-line);
+  background: var(--efl-card);
+  color: var(--efl-ink);
+  border-radius: 12px;
+  transition: border-color .15s, background-color .15s;
+}
+.efl-g .efl-opt:hover:not(:disabled) {
+  border-color: var(--efl-accent);
+  background: var(--efl-accent-soft);
+}
+.efl-g :is(.efl-opt, .efl-ln, .btn, input[type=range], .efl-tabs button):focus-visible {
+  outline: 3px solid var(--efl-focus);
+  outline-offset: 2px;
+}
+.efl-g .efl-opt:disabled {
+  cursor: default;
+  opacity: .75;
+  color: var(--efl-ink);
+  background: var(--efl-card);
+  border-color: var(--efl-line);
+}
+.efl-g .efl-opt.efl-picked {
+  border-color: var(--efl-ko);
+  background: var(--efl-ko-bg);
+  opacity: 1;
+}
+.efl-g .efl-opt.efl-good {
+  border-color: var(--efl-ok);
+  background: var(--efl-ok-bg);
+  opacity: 1;
+}
+.efl-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.efl-steps {
+  color: var(--efl-mute);
+  font-size: 13px;
+}
+.efl-task {
+  min-height: 1.6em;
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------ terminal guidé */
+.efl-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.efl-tabs button {
+  font: 600 13px var(--efl-mono);
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--efl-line);
+  background: var(--efl-card);
+  color: var(--efl-mute);
+  cursor: pointer;
+}
+.efl-tabs button.on {
+  border-color: var(--efl-accent);
+  background: var(--efl-accent-soft);
+  color: var(--efl-ink);
+}
+.efl-term {
+  border: 1px solid var(--efl-line2);
+  border-radius: 10px;
+  background: #0f1820;
+  color: #d7e3ec;
+  font-family: var(--efl-mono);
+  font-size: 13px;
+  overflow: hidden;
+}
+.efl-term:focus-within {
+  outline: 3px solid var(--efl-focus);
+  outline-offset: 2px;
+}
+.efl-g .efl-scr {
+  margin: 0;
+  padding: 10px 12px 2px;
+  height: 260px;
+  overflow: auto;
+  white-space: pre;
+  font: inherit;
+  line-height: 1.45;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+}
+.efl-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 12px 10px;
+}
+.efl-pr {
+  color: #8fd3a8;
+  white-space: nowrap;
+}
+.efl-g .efl-term input.efl-in {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  outline: none;
+  background: transparent !important;
+  color: #ffffff;
+  caret-color: #8fd3a8;
+  font: inherit;
+  padding: 4px 2px;
+  appearance: none;
+}
+
+/* ------------------------------------------------------------ lecture d'une sortie */
+.efl-out {
+  background: #0f1820;
+  color: #d7e3ec;
+  border: 1px solid var(--efl-line2);
+  border-radius: 10px;
+  padding: 10px 6px;
+  overflow-x: auto;
+  font: 500 12.5px/1.5 var(--efl-mono);
+}
+.efl-cmd {
+  color: #8fd3a8;
+  padding: 0 6px 6px;
+  white-space: pre;
+}
+.efl-ln {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+}
+button.efl-ln {
+  cursor: pointer;
+}
+button.efl-ln:hover:not(:disabled) {
+  background: #24394a;
+}
+button.efl-ln:disabled {
+  cursor: default;
+}
+button.efl-ln.efl-good {
+  background: #1d5a3c;
+  color: #ffffff;
+}
+button.efl-ln.efl-picked {
+  background: #6b2530;
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------ topologie vivante */
+.efl-info {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--efl-soft);
+  border: 1px solid var(--efl-line);
+}
+
+/* ------------------------------------------------------------ liste d'accès : le paquet et le refus implicite */
+.efl-pk {
+  padding: 10px 14px;
+  border: 1.5px solid var(--efl-accent);
+  border-radius: 10px;
+  background: var(--efl-accent-soft);
+}
+button.efl-ln.efl-imp {
+  color: #f0c987;
+  font-style: italic;
+}
+button.efl-ln.efl-imp.efl-good {
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------ étapes d'un contrôle */
+.efl-chain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.efl-chain > i {
+  font-style: normal;
+  color: var(--efl-mute);
+}
+.efl-m {
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--efl-line2);
+  border-radius: 12px;
+  background: var(--efl-card);
+}
+.efl-m small {
+  color: var(--efl-mute);
+}
+.efl-m b {
+  font: 600 14px var(--efl-mono);
+}
+.efl-m span {
+  color: var(--efl-mute);
+  font-size: 13.5px;
+}
+.efl-m em {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 1.3em;
+  color: var(--efl-ok);
+}
+.efl-m.off {
+  border-style: dashed;
+  background: var(--efl-ko-bg);
+}
+.efl-m.off em {
+  color: var(--efl-ko);
+}
+
+/* ------------------------------------------------------------ plan de contrôle : jauges et champ texte */
+.efl-row .btn.efl-on {
+  border-color: var(--efl-ok);
+  background: var(--efl-ok-bg);
+  color: var(--efl-ok);
+}
+/* ------------------------------------------------------------ curseurs et jauges */
+.efl-sl {
+  display: grid;
+  grid-template-columns: minmax(130px, 220px) 1fr 74px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.efl-sl input {
+  width: 100%;
+  accent-color: var(--efl-accent);
+}
+.efl-sl output {
+  font: 600 13px var(--efl-mono);
+  text-align: right;
+}
+
+/* ------------------------------------------------------------ extraits de configuration, enquête, ports */
+.efl-g pre.efl-cfg,
+.efl-g pre.efl-pre {
+  margin: 0;
+  padding: 10px 14px;
+  overflow-x: auto;
+  white-space: pre;
+  font: 500 12.5px/1.55 var(--efl-mono);
+  background: var(--efl-soft);
+  color: var(--efl-ink);
+  border: 1px solid var(--efl-line);
+  border-radius: 10px;
+}
+.efl-g pre.efl-pre {
+  padding: 0 6px;
+  max-height: 300px;
+  overflow-y: auto;
+  background: none;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+}
+.efl-fs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.efl-fs legend {
+  padding: 0 0 4px;
+  color: var(--efl-mute);
+  font-size: 13px;
+  font-weight: 600;
+}
+.efl-g :is(.efl-fs, .efl-tests, .efl-row) .btn.efl-on {
+  border-color: var(--efl-accent);
+  background: var(--efl-accent-soft);
+  color: var(--efl-ink);
+}
+.efl-m.efl-pass {
+  border-color: var(--efl-ok);
+  background: var(--efl-ok-bg);
+}
+.efl-m.efl-fail {
+  border-color: var(--efl-ko);
+  background: var(--efl-ko-bg);
+}
+.efl-m.efl-err {
+  border-style: dashed;
+  border-color: var(--efl-lead);
+  background: var(--efl-lead-bg);
+}
+.efl-m.efl-fail em {
+  color: var(--efl-ko);
+}
+.efl-m.efl-err em {
+  color: var(--efl-lead);
+}
+.efl-tri {
+  display: grid;
+  gap: 8px;
+}
+.efl-fam {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--efl-line);
+  border-radius: 10px;
+  background: var(--efl-card);
+}
+.efl-g .efl-fam select {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--efl-line2);
+  border-radius: 8px;
+  background: var(--efl-card);
+  color: var(--efl-ink);
+  font: inherit;
+  font-size: 14px;
+}
+.efl-g .efl-fam select:focus-visible,
+.efl-g .efl-out:focus-visible {
+  outline: 3px solid var(--efl-focus);
+  outline-offset: 2px;
+}
+.efl-st {
+  font: 600 13px var(--efl-mono);
+}
+.efl-st.ok {
+  color: var(--efl-ok);
+}
+.efl-st.no {
+  color: var(--efl-ko);
+}
+
+/* ------------------------------------------------------------ voyants de service et lignes à cocher */
+.efl-svc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.efl-svc .efl-st {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1.5px solid currentColor;
+  background: var(--efl-card);
+}
+.efl-tog {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--efl-line);
+  border-radius: 10px;
+  background: var(--efl-card);
+  cursor: pointer;
+}
+.efl-tog:has(input:checked) {
+  border-color: var(--efl-accent);
+  background: var(--efl-accent-soft);
+}
+.efl-tog input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--efl-accent);
+}
+.efl-g .efl-tog code {
+  font: 500 13px var(--efl-mono);
+  overflow-wrap: anywhere;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--efl-ink);
+}
+.efl-tog span {
+  color: var(--efl-mute);
+  font-size: 13px;
+}
+.efl-tog:focus-within {
+  outline: 3px solid var(--efl-focus);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ petits écrans et mouvement réduit */
+@container (max-width: 560px) {
+  .efl-fam {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .efl-chain {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .efl-sl {
+    grid-template-columns: 1fr 74px;
+  }
+  .efl-sl span {
+    grid-column: 1 / -1;
+  }
+  .efl-out {
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .efl-g .efl-opt {
+    transition: none;
+  }
+  .tsvg .lk.stuck {
+    animation: none;
+  }
+}
+
