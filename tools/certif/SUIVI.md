@@ -543,3 +543,31 @@ Dépendances : `ccisdaop` après `ccisda` ; `ccisdwpol` après `ccisdwan` ; `cci
 ### Cours CCIE (source de vérité : `catalog.js`)
 - [x] ccicampus - [x] cciigp - [x] cciroute - [x] ccibgp - [x] ccimcast - [x] ccisda - [x] ccisdaop - [x] ccisdwan - [x] ccisdwpol
 - [x] ccimpls - [x] ccidmvpn - [x] ccisec - [x] cciserv - [x] cciqos - [x] cciops - [x] cciauto - [x] cciapi - [x] lab blanc
+
+## Chantier CISSP (lancé le 25/12/2026)
+Plan : `tools/certif/CISSP.md` (programme officiel ISC2 du 15 avril 2024 lu en entier le 25/12/2026, 62 points, tous rattachés à un cours ; un nouveau
+programme entre en vigueur le 15 avril 2027 : mêmes numéros, poids et puces modifiés, ajouts enseignés et signalés). Catalogue : track `cissp`, 20 cours
+`cis*` en `status: 'soon'`. Entraînement final : examen blanc par QCM via `BANKS` (150 questions, 180 min, banque de 400, CAT non imité).
+Procédure par cours : comme le CCIE. Brief : « Brief des agents créateurs d'un cours de certification CISSP » et « Message de lancement » du plan. Au
+retour : `bash tools/certif/accept.sh <id> "<id> : cours de certification CISSP (<points>)"` (+ liste `files` si découpage), puis relecture
+(`REVUE-COURS.md` appliqué à `CISSP.md`, plus « peut-on réussir une mission en cliquant au hasard ? ») et second `accept.sh`.
+**Porte de contrôle** : relire et jouer le premier cours sans terminal publié avant de lancer la vague 2 ; si ses missions ressemblent à des QCM, corriger
+le brief d'abord. Seule dépendance de moteur : `cisautor` attend `cisprinc`.
+À faire à l'ouverture de l'examen blanc (liste dans le plan) : `cissp: ALL` dans `BANKS`, `cissp` dans `check-exam.js`, phrase fausse d'`app/views/exam.js`
+l. 183 (« ISC2 ne publie pas le score… » : ISC2 demande 700 sur 1 000, score pondéré), note sur le CAT, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md`.
+**Question ouverte pour Matteo** (ne bloque rien) : examen passé avant ou après le 15 avril 2027 ? Après : basculer les poids et ajouter une quarantaine de questions.
+Choix pris seul, réversibles (détail en fin de plan) : programme 2024 comme base ; 20 cours ; examen fixe sans CAT, repère maison de 80 % ; entraînement
+en français, termes en anglais ; 13 cours sans terminal, 7 mixtes ; préfixe `cis`.
+
+- Vague 1 : `cisgouv`, `cisrisque`, `cisactif`, `cisprinc`, `ciscrypto`, `cistest`.
+- Vague 2 : `cisautor`, `cisdroit`, `cisarchi`, `cissite`, `cisident`, `cisreseau`.
+- Vague 3 : `cisliaison`, `cisaudit`, `cisdetect`, `cisincident`, `ciscontin`, `cislogiciel`.
+- Vague 4 : `cisexploit`, `ciscode`, relectures en retard, banques des domaines publiés. Vague 5 : fin de la banque, relecture, ouverture de l'examen blanc.
+
+### Cours CISSP (source de vérité : `catalog.js`)
+- [ ] cisgouv - [ ] cisrisque - [ ] cisdroit - [ ] cisactif - [ ] cisprinc - [ ] cisarchi - [ ] ciscrypto - [ ] cissite - [ ] cisreseau - [ ] cisliaison
+- [ ] cisident - [ ] cisautor - [ ] cistest - [ ] cisaudit - [ ] cisdetect - [ ] cisincident - [ ] cisexploit - [ ] ciscontin - [ ] cislogiciel - [ ] ciscode
+- [ ] banque de 400 questions - [ ] examen blanc ouvert
+
+### Journal CISSP
+- 25/12, 10 h 05 UTC : plan relu et commité avec le catalogue (track et 20 cours `soon`) ; `#cert-cissp` affichée dans Chromium en clair 1280 px et sombre 390 px, sans erreur ni débordement. **Vague 1 lancée** : six agents Opus 5.6 (`cisgouv`, `cisrisque`, `cisactif`, `cisprinc` sans terminal ; `ciscrypto`, `cistest` mixtes).
