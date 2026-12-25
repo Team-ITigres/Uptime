@@ -1,0 +1,192 @@
+/* Uptime — cours CCIE « GRE et DMVPN Phase 3 à deux hubs » : topologie (nuages, tunnels, secours), schémas de leçon et mini-jeux propres.
+   Préfixe unique .cd ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.cd, .tsvg .cd-net, .tsvg .cd-tun, .tsvg .cd-tip, .tsvg .cd-h {
+  --cd-ink: #15212b;
+  --cd-mute: #4f616c;
+  --cd-line: #c9d5dd;
+  --cd-card: #ffffff;
+  --cd-soft: #f0f5f8;
+  --cd-acc: #0b5f8a;
+  --cd-tun: #5b2a9d;
+  --cd-acc-ink: #ffffff;
+  --cd-ok: #12643d;
+  --cd-ok-bg: #dcf2e5;
+  --cd-ko: #9b2733;
+  --cd-ko-bg: #f9e2e5;
+  --cd-focus: #6f4bc2;
+}
+:root[data-theme=dark] :is(.cd, .tsvg .cd-net, .tsvg .cd-tun, .tsvg .cd-tip, .tsvg .cd-h) {
+  --cd-ink: #e4edf3;
+  --cd-mute: #a6b8c4;
+  --cd-line: #34495a;
+  --cd-card: #15212b;
+  --cd-soft: #1c2b36;
+  --cd-acc: #6cc0ec;
+  --cd-tun: #c3a5ff;
+  --cd-acc-ink: #06202e;
+  --cd-ok: #84dcaa;
+  --cd-ok-bg: #12352a;
+  --cd-ko: #f3a2ac;
+  --cd-ko-bg: #3d1a21;
+  --cd-focus: #b796f3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.cd, .tsvg .cd-net, .tsvg .cd-tun, .tsvg .cd-tip, .tsvg .cd-h) {
+    --cd-ink: #e4edf3;
+    --cd-mute: #a6b8c4;
+    --cd-line: #34495a;
+    --cd-card: #15212b;
+    --cd-soft: #1c2b36;
+    --cd-acc: #6cc0ec;
+  --cd-tun: #c3a5ff;
+    --cd-acc-ink: #06202e;
+    --cd-ok: #84dcaa;
+    --cd-ok-bg: #12352a;
+    --cd-ko: #f3a2ac;
+    --cd-ko-bg: #3d1a21;
+    --cd-focus: #b796f3;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie : Internet, tunnels vers les hubs, tunnels directs, GRE statique */
+.tsvg .cd-net, .tsvg .cd-tun, .tsvg .cd-h { pointer-events: none; }
+.tsvg .cd-net ellipse { fill: var(--cd-soft); stroke: var(--cd-line); stroke-width: 1.5; }
+.tsvg .cd-net text { fill: var(--cd-mute); font: 600 13px var(--font); text-anchor: middle; }
+.tsvg .cd-ul { stroke-width: 2; opacity: .5; }
+.tsvg .cd-tun { fill: none; stroke-linecap: round; stroke-width: 4; }
+.tsvg .cd-tun.hub { stroke: var(--cd-tun); opacity: .8; }
+.tsvg .cd-tun.dir { stroke: var(--cd-ok); }
+.tsvg .cd-tun.p2p { stroke: var(--cd-acc); }
+.tsvg .cd-tun.ko { stroke: var(--amber); stroke-width: 3.5; stroke-dasharray: 5 9; }
+.tsvg .cd-tun.wait { stroke: var(--cd-mute); stroke-width: 2.5; stroke-dasharray: 2 7; }
+.tsvg text.trid.cd-tip { fill: var(--cd-tun); font-weight: 600; }
+.tsvg .cd-h rect { fill: var(--cd-card); stroke: var(--cd-mute); stroke-width: 1.6; }
+.tsvg .cd-h path { stroke: var(--cd-mute); stroke-width: 2.4; stroke-linecap: round; }
+.tsvg .cd-h text { fill: var(--cd-ink); font: 600 12px var(--font); text-anchor: middle; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.tsvg .cd-h text.ip { fill: var(--cd-mute); font: 500 10.5px var(--mono); }
+
+/* ---------------------------------------------------------------- schémas de leçon */
+.cd-fig { margin: 14px 0; }
+.cd-fig svg { display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto; }
+.cd-fig text { fill: var(--cd-ink); font: 600 13px var(--mono); text-anchor: middle; }
+.cd-fig text.s { fill: var(--cd-mute); font: 500 12px var(--sans, system-ui, sans-serif); }
+.cd-fig text.l { text-anchor: start; }
+.cd-fig text.ok { fill: var(--cd-ok); }
+.cd-fig text.ko { fill: var(--cd-ko); }
+.cd-fig .bx { fill: var(--cd-card); stroke: var(--cd-line); stroke-width: 1.5; }
+.cd-fig .bx.a { stroke: var(--cd-acc); stroke-width: 2; }
+.cd-fig .zn { fill: var(--cd-soft); stroke: var(--cd-line); stroke-dasharray: 5 5; }
+.cd-fig .ln { fill: none; stroke: var(--cd-mute); stroke-width: 2; }
+.cd-fig .ln.ok { stroke: var(--cd-ok); stroke-width: 2.5; }
+.cd-fig .ln.ko { stroke: var(--cd-ko); stroke-width: 2.5; stroke-dasharray: 6 5; }
+.cd-fig .mv { stroke-dasharray: 7 7; animation: cd-flow 1.1s linear infinite; }
+@keyframes cd-flow { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) { .cd-fig .mv { animation: none; } }
+
+/* ---------------------------------------------------------------- éléments communs */
+.cd { color: var(--cd-ink); container-type: inline-size; }
+.game.cd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.cd h5 { margin: 0 0 8px; font-size: 14px; color: var(--cd-ink); }
+.cd :focus-visible { outline: 3px solid var(--cd-focus); outline-offset: 2px; }
+.cd .btn.on, .cd .btn.on:hover, .cd .btn.on:focus { background: var(--cd-acc); border-color: var(--cd-acc); color: var(--cd-acc-ink); }
+.cd-q { margin: 14px 0 8px; font-size: 15px; font-weight: 600; }
+.cd-scroll { overflow-x: auto; }
+.cd-tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; background: var(--cd-card); border: 1px solid var(--cd-line); border-radius: 12px; overflow: hidden; }
+.cd-tbl th, .cd-tbl td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--cd-line); white-space: nowrap; vertical-align: middle; }
+.cd-tbl th { background: var(--cd-soft); color: var(--cd-mute); font-size: 12.5px; font-weight: 600; }
+.cd-tbl tbody tr:last-child td { border-bottom: 0; }
+.cd-tbl code { background: none; padding: 0; color: var(--cd-ink); font: 13.5px var(--mono); }
+.cd .chip.right { background: var(--cd-ok-bg); border-color: var(--cd-ok); color: var(--cd-ok); }
+.cd .chip.cd-bad { background: var(--cd-ko-bg); border-color: var(--cd-ko); color: var(--cd-ko); }
+
+/* ---------------------------------------------------------------- consignes cochées (terminal de leçon, banc du MED) */
+.cd-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cd-tasks li { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border: 1px solid var(--cd-line); border-radius: 12px; background: var(--cd-card); font-size: 15px; max-width: none; }
+.cd-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--cd-mute); position: relative; }
+.cd-tasks li.y { background: var(--cd-ok-bg); border-color: var(--cd-ok); }
+.cd-tasks li.y .cd-dot { background: var(--cd-ok); border-color: var(--cd-ok); }
+.cd-tasks li.y .cd-dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border: solid var(--cd-card); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.cd-tasks li > span:last-child { min-width: 0; }
+.cd-tasks code { white-space: normal; overflow-wrap: anywhere; }
+.cd-tabs { display: flex; gap: 6px; }
+.cd-mount { height: min(400px, 60vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term); }
+.cd-mount > * { flex: 1; min-width: 0; }
+.cd-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; }
+
+/* ---------------------------------------------------------------- cartes et réglages */
+.cd-card { padding: 14px; border: 1px solid var(--cd-line); border-radius: 14px; background: var(--cd-soft); min-width: 0; }
+.cd-card .cfgx { margin: 0 0 14px; padding: 12px 14px; font-size: 12.5px; line-height: 1.55; }
+.cd-card .cfgx:last-child { margin-bottom: 0; }
+.cd-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------------------------------------------------------------- lire une sortie */
+.cd-lines { padding: 10px 6px; border-radius: 14px; border: 1px solid var(--term-line); background: var(--term); overflow-x: auto; }
+.cd-lines button, .cd-nl { display: block; min-width: 100%; width: max-content; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: var(--term-ink); font: 13px/1.6 var(--mono); text-align: left; white-space: pre; cursor: pointer; }
+.cd-nl { cursor: default; }
+.cd-lines button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.cd-lines button.ok { background: #1b5a3f; color: #fff; }
+.cd-lines button.ko { background: #6b2530; color: #fff; }
+
+
+/* ---------------------------------------------------------------- choix, étages, tableau d'état */
+.cd-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cd-chips[hidden] { display: none; }
+.cd-chips .chip { font-family: var(--mono); font-size: 13.5px; }
+.cd-net { margin: 10px 0 0; padding: 12px 14px; font-size: 12.5px; line-height: 1.55; overflow-x: auto; white-space: pre; }
+.cd-floors { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.cd-floors button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--cd-line); border-radius: 12px; background: var(--cd-card); color: var(--cd-ink); font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; }
+.cd-floors button b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--cd-soft); color: var(--cd-mute); font: 700 13px/24px var(--mono); text-align: center; }
+.cd-floors button:hover:not(:disabled) { border-color: var(--cd-acc); }
+.cd-floors button.right { border-color: var(--cd-ok); background: var(--cd-ok-bg); }
+.cd-floors button.cd-bad { border-color: var(--cd-ko); background: var(--cd-ko-bg); }
+.cd-tbl td.y { background: var(--cd-ok-bg); color: var(--cd-ok); font-weight: 600; }
+.cd-tbl td.n { background: var(--cd-ko-bg); color: var(--cd-ko); font-weight: 600; }
+
+/* ---------------------------------------------------------------- route-map pas à pas, bancs d'essai */
+.cd-two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.cd-two .cd-net { margin-top: 0; }
+.cd-line { margin: 0 0 12px; padding: 11px 13px; border-radius: 12px; background: var(--term); color: var(--term-ink); font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@container (max-width: 640px) { .cd-two { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------------------------------------------------------------- bancs à interrupteurs, parts de trafic */
+.cd-h { margin-top: 14px !important; }
+.cd-res { min-width: 0; }
+.cd-res .cd-q { font-weight: 500; }
+
+/* ---------------------------------------------------------------- bureau du concepteur : documents et décisions */
+.cd-desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+.cd-docs { position: sticky; top: 8px; min-width: 0; }
+.cd-docs .cd-tabs { flex-wrap: wrap; margin-bottom: 8px; }
+.cd-doc { max-height: 420px; padding: 16px 18px; overflow: auto; border: 1px solid var(--cd-line); border-radius: 12px; background: var(--cd-card); font-size: 14.5px; line-height: 1.6; }
+.cd-doc h6 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--cd-mute); }
+.cd-doc p { margin: 0 0 10px; }
+.cd-doc ul { margin: 0 0 10px; padding-left: 20px; }
+.cd-doc table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.cd-doc th, .cd-doc td { padding: 7px 8px; border-bottom: 1px solid var(--cd-line); text-align: left; vertical-align: top; }
+.cd-doc svg { display: block; width: 100%; height: auto; }
+.cd-n { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--cd-mute); }
+.cd-dec .cd-floors { grid-template-columns: minmax(0, 1fr); }
+.cd-dec .cd-floors button { font-weight: 500; line-height: 1.45; }
+.cd-dec .btn[data-next] { margin-top: 12px; }
+@container (max-width: 640px) { .cd-desk { grid-template-columns: minmax(0, 1fr); } .cd-docs { position: static; } .cd-doc { max-height: 280px; } }
+.cd-dec .pickq { margin: 0 0 12px; font-weight: 600; }
+.cd-two .pickq { margin: 0 0 10px; }
+
+/* ---------------------------------------------------------------- ligne de temps d'une bascule, pile d'en-têtes */
+.cd-tl { display: grid; gap: 8px; margin: 0; }
+.cd-tl > div { display: grid; grid-template-columns: 112px minmax(0, 1fr) 58px; gap: 10px; align-items: center; font-size: 13.5px; }
+.cd-tl i { display: block; height: 16px; border-radius: 8px; border: 1px solid var(--cd-line); background: linear-gradient(90deg, var(--cd-col, var(--cd-acc)) var(--w), var(--cd-soft) var(--w)); }
+.cd-tl b { font: 700 13.5px var(--mono); text-align: right; }
+.cd-tl .tot { --cd-col: var(--cd-ko); font-weight: 600; }
+.cd-tl .tot.good { --cd-col: var(--cd-ok); }
+.cd-pile { display: flex; min-height: 54px; border-radius: 10px; overflow: hidden; border: 1px solid var(--cd-line); }
+.cd-pile span { display: grid; place-items: center; min-width: 0; padding: 4px 2px; font: 600 11.5px/1.25 var(--mono); text-align: center; background: var(--cd-soft); color: var(--cd-ink); border-right: 1px solid var(--cd-line); overflow: hidden; }
+.cd-pile span.d { background: var(--cd-ok-bg); color: var(--cd-ok); flex: 1; }
+.cd-pile span.e { background: var(--cd-ko-bg); color: var(--cd-ko); }
+.cd-big { margin: 10px 0; font: 700 26px var(--mono); }
+.cd-big small { font: 500 13.5px var(--font); color: var(--cd-mute); }
+.cd-r { width: 100%; min-height: 28px; accent-color: var(--cd-acc); }
+.cd .chip.right { background: var(--cd-ok-bg); border-color: var(--cd-ok); color: var(--cd-ok); }
+.cd .chip.cd-bad { background: var(--cd-ko-bg); border-color: var(--cd-ko); color: var(--cd-ko); }
+.cd-chips.s .chip { font-family: var(--font); }
