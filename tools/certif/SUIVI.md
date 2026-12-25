@@ -361,7 +361,7 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
 - [ ] Banque ENARSI (cibles : route 70, vpn 40, sec 40, serv 50 ; brief `tools/certif/BANQUE.md`) : un agent par domaine, lancé quand les
-      cours du domaine sont publiés. `vpn` lancé le 25/12 à 1 h 25. `q-serv.js` a 6 questions d'amorce (`serv-004`, objet suivi d'une sonde
+      cours du domaine sont publiés. `vpn` : 40 questions publiées le 25/12 (à relire en priorité : `vpn-013` Domain ID par défaut, `vpn-025` debug NHRP, `vpn-027` `if-state nhrp`). `q-serv.js` a 6 questions d'amorce (`serv-004`, objet suivi d'une sonde
       IP SLA non planifiée : deux docs Cisco se contredisent, à trancher à la relecture). À lancer : `route` (après `enaredist`, `enabgp`,
       `enapolicy`), `sec` (après `enafiltre`), `serv` (après `enadhcp`, `enamgmt`, `enaperf`). Au retour : `node tools/certif/check-exam.js
       certif/enarsi/q-<xdom>.js` → `EXAMEN OK`, commiter `certif/enarsi/`. Quand les quatre sont là et relus : `enarsi: ALL` dans `BANKS`.
