@@ -391,10 +391,15 @@ S'y ajoutent les règles suivantes, qui priment en cas de conflit.
   journal, phrase) ou son effet rejoué ; une saisie incomplète ou hors contrainte est un échec expliqué, jamais un succès. Avant de rendre, **mesure** : au moins
   200 parties de gestes au hasard par mission, zéro réussite, chiffre donné dans ta réponse. Joue **à la main** dans Chromium au moins quatre missions de bout en
   bout, dont la 8 ; `solve` seul ne prouve rien. Dis lesquelles tu n'as pas jouées.
+- **Pas de QCM déguisé (ajout du 25/12, verdict de porte du relecteur de `cisgouv`)** : dans une mission, chaque proposition fausse est défendable, de
+  longueur comparable à la bonne, et écartée par une phrase précise d'une pièce ou une règle déjà enseignée. La bonne n'est ni la plus longue ni la seule
+  nuancée ; sa position varie. Aucune étiquette, liste de suites ou compteur ne révèle la réponse avant la décision ou le rejeu. Toute phrase qui prouve
+  honnêtement la décision est acceptée ; sinon, le retour dit pourquoi elle ne suffit pas. Vérifie dans les cours prérequis ce qu'Aurora possède déjà
+  (certificat, politique, rôles : Aurora est déjà auditée ISO 27001 dans `compliance`) avant d'en faire un besoin.
 - **Quiz de fin de chapitre** : quatre propositions, comme à l'examen. Les quiz d'intuition peuvent en avoir trois.
 - **Notions hors programme** : un modèle, un sigle ou une catégorie absents du texte ISC2 se signalent comme tels à l'apprenant, à chaque fois.
 - **Personnages déjà créés par les cours `cis*`** (ne pas réemployer ces noms pour quelqu'un d'autre, les reprendre tels quels si le rôle convient) : Marion
-  Chevalier (RSSI, venue de `risk`), Coline Astier, Régis Vannier, Ophélie Sarlat, Gaël Prigent, Tanguy (`cisgouv`), Solveig Arnal, Ulysse Tanguy (`cisrisque`).
+  Chevalier (RSSI, venue de `risk`), Coline Astier, Régis Vannier, Ophélie Sarlat, Gaël Prigent, Tanguy (`cisgouv`), Solveig Arnal, Ulysse Kervella (`cisrisque`), Solène Astier (`cisprinc`), un Vannier (`cisactif`). « Tanguy » est un prénom (développeur d'Aurora). Le DPO est Nora dans `cisgouv`, externe dans `risk`.
   Lis le `story.js` du cours cité avant de reprendre l'un d'eux. Donne dans ta réponse les noms que tu crées.
 - **Console** : ta console doit avoir son geste propre, tiré de la colonne « Ce qui manque », et non être un formulaire de plus. Pars du moteur de la colonne
   « Moteur à copier » en le recopiant dans ton dossier, sans jamais modifier le cours d'origine ; renomme son espace de noms global et ses classes CSS, et
