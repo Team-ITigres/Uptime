@@ -429,7 +429,7 @@ function chatter(L, d) {
 }
 /* packet-trace (routeurs seulement) : le plan de données raconte ce qu'il a fait des paquets retenus par la condition */
 const AC = (d, x, p) => aclEval(d, x, p) === true;
-const DROPS = { acl: s => s ? [54, 'Ipv6Acl'] : [8, 'Ipv4Acl'], noroute: s => s ? [23, 'Ipv6NoRoute'] : [19, 'Ipv4NoRoute'], null: s => s ? [23, 'Ipv6NoRoute'] : [19, 'Ipv4NoRoute'] };
+const DROPS = { acl: s => s ? [54, 'Ipv6Acl'] : [8, 'Ipv4Acl'], noroute: s => s ? [33, 'Ipv6NoRoute'] : [19, 'Ipv4NoRoute'], null: s => s ? [33, 'Ipv6NoRoute'] : [19, 'Ipv4NoRoute'] };
 // ce que l'équipement d fait du paquet qui suit le trajet w : { i, o, st, c, n, pbr } ou null s'il ne le voit pas passer
 function fate(d, w) {
   const m = w.l3.find(z => z.d === d.name), six = is6(w.p.d), dr = k => { const [c, n] = DROPS[k](six); return { st: 'DROP', c, n }; };
@@ -660,7 +660,7 @@ function access(L, from, ip, svc, u, pw) {
 // mot de passe affiché sous forme codée (type 9) et relisible par « configure replace »
 const enc9 = s => '$9$' + [...s].map(c => (c.charCodeAt(0) ^ 0x5a).toString(16).padStart(2, '0')).join('') + '.Au', dec9 = s => (s.slice(3, -3).match(/../g) || []).map(h => String.fromCharCode(parseInt(h, 16) ^ 0x5a)).join('');
 const lnTxt = l => [...(l.to[0] !== 10 || l.to[1] ? [` exec-timeout ${l.to[0]} ${l.to[1]}`] : []), ...(l.a4 ? [` access-class ${l.a4} in`] : []), ...(l.a6 ? [` ipv6 access-class ${l.a6} in`] : []), ...(l.syn ? [' logging synchronous'] : []), ...(l.auth === 'local' ? [' login local'] : [' login'])];
-const mgTop = d => { const g = d.mg, a = d.arch; return [...(g.aaa.nm ? ['aaa new-model'] : []), ...(g.aaa.login ? ['aaa authentication login default ' + g.aaa.login] : []), ...(g.aaa.exec ? ['aaa authorization exec default ' + g.aaa.exec] : []), ...(g.dom ? ['ip domain name ' + g.dom] : []), ...Object.entries(g.users).map(([n, u]) => `username ${n} privilege ${u.lv} secret 9 ${enc9(u.pw)}`),
+const mgTop = d => { const g = d.mg, a = d.arch; return [...(g.aaa.nm ? ['aaa new-model'] : []), ...(g.aaa.login ? ['aaa authentication login default ' + g.aaa.login] : []), ...(g.aaa.con ? ['aaa authorization console'] : []), ...(g.aaa.exec ? ['aaa authorization exec default ' + g.aaa.exec] : []), ...(g.dom ? ['ip domain name ' + g.dom] : []), ...Object.entries(g.users).map(([n, u]) => `username ${n} privilege ${u.lv} secret 9 ${enc9(u.pw)}`),
   ...(a ? ['archive', ...(a.log ? [' log config', ...(a.log.on ? ['  logging enable'] : []), ...(a.log.size !== 100 ? ['  logging size ' + a.log.size] : []), ...(a.log.notify ? ['  notify syslog contenttype plaintext'] : []), ...(a.log.hide ? ['  hidekeys'] : [])] : []), ...(a.path ? [' path ' + a.path] : []), ...(a.max !== 10 ? [' maximum ' + a.max] : []), ...(a.wm ? [' write-memory'] : []), ...(a.per ? [' time-period ' + a.per] : [])] : [])]; };
 const mgBot = d => {
   const g = d.mg, o = []; if (g.web[80]) o.push('ip http server'); if (g.web.a4) o.push('ip http access-class ipv4 ' + g.web.a4); if (g.web.a6) o.push('ip http access-class ipv6 ' + g.web.a6); if (g.web.auth) o.push('ip http authentication ' + g.web.auth); if (g.web[443]) o.push('ip http secure-server'); if (g.sshv) o.push('ip ssh version ' + g.sshv); if (g.scp) o.push('ip scp server enable');
