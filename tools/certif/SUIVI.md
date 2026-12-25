@@ -397,6 +397,10 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       dynamic` sur SIEGE ; mission 3 : `no ip nhrp registration no-unique` sur BOUTIQUE. Le point « À faire (`enadmvpn`) » est clos.
       Incertain : forme des lignes `no …` dans `show run`, holdtime (un résumé du guide 17.x cite 7200 s), `network-id` 0 sans clé ; une
       mission 2 ou 3 déjà commencée garde l'ancien état.
+      25/12, 3 h 35 UTC : `enaperf` publié (`d4258a1`, 12 ch, 143 écrans, 8 missions). Incertain : renvoi immédiat du template NetFlow après
+      modification d'un exporter, libellés d'Assurance (« Excessive time lag », seuil de 3 minutes, « Certificate is not yet valid »), texte
+      de `debug ip sla`, seuils de santé simplifiés ; bonne réponse la plus longue dans 11 quiz sur 40. Lancés : relecture d'`enaperf`,
+      banque `serv` (cible 50, tranche `serv-004`). En cours aussi : `enapolicy`, relecture d'`enaredist`.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
