@@ -425,6 +425,9 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       **À corriger dans la banque : `serv-047` donne 75 % (30/40), la bonne valeur est 60 % (30/50)** ; à contrôler au retour du relecteur
       de `q-serv.js`. Relecteurs de banque lancés à 4 h : `vpn` + `sec` (défauts NHRP 17.x à faire respecter) et `serv`. Au retour :
       `check-exam.js`, commiter `certif/enarsi/`. En cours aussi : banque `route` (puis sa relecture).
+      25/12 : banque `route` publiée (70 questions, rien sur les exclusions de 1.11.d). Les quatre banques existent (200 questions).
+      À relire en priorité : `route-046` (ancienne syntaxe OSPFv3 face à `router ospfv3`), `route-050`, `route-057` ; cours lus par
+      extraits par l'auteur. Relecteur de `q-route.js` lancé. Quand les trois relectures de banque sont rendues : `enarsi: ALL`.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
