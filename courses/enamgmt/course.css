@@ -1,0 +1,555 @@
+/* Uptime — cours ENAMGMT : topologie, terminal guidé, lecture de sorties et mini-jeux. Préfixe .emg- ;
+   palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.emg-g, .tsvg .emg-swi, .tsvg .emg-hst, .tsvg .emg-seg {
+  --emg-ink: #142430;
+  --emg-mute: #4d6273;
+  --emg-line: #c3d2dd;
+  --emg-line2: #96acbc;
+  --emg-card: #ffffff;
+  --emg-soft: #edf3f7;
+  --emg-accent: #0f6b78;
+  --emg-accent-soft: #d9eff2;
+  --emg-lead: #8a5a00;
+  --emg-lead-bg: #fbefd2;
+  --emg-ok: #11643f;
+  --emg-ok-bg: #dcf2e5;
+  --emg-ko: #9a2b38;
+  --emg-ko-bg: #f9e2e5;
+  --emg-focus: #6d45b8;
+  --emg-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.emg-g, .tsvg .emg-swi, .tsvg .emg-hst, .tsvg .emg-seg) {
+  --emg-ink: #e2ecf4;
+  --emg-mute: #a7bac9;
+  --emg-line: #33495a;
+  --emg-line2: #4d6679;
+  --emg-card: #15212b;
+  --emg-soft: #1c2a36;
+  --emg-accent: #6fcbd6;
+  --emg-accent-soft: #12333a;
+  --emg-lead: #f3c66d;
+  --emg-lead-bg: #3a2b0f;
+  --emg-ok: #7ddba7;
+  --emg-ok-bg: #133526;
+  --emg-ko: #f2a0aa;
+  --emg-ko-bg: #3c1a20;
+  --emg-focus: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.emg-g, .tsvg .emg-swi, .tsvg .emg-hst, .tsvg .emg-seg) {
+    --emg-ink: #e2ecf4;
+    --emg-mute: #a7bac9;
+    --emg-line: #33495a;
+    --emg-line2: #4d6679;
+    --emg-card: #15212b;
+    --emg-soft: #1c2a36;
+    --emg-accent: #6fcbd6;
+    --emg-accent-soft: #12333a;
+    --emg-lead: #f3c66d;
+    --emg-lead-bg: #3a2b0f;
+    --emg-ok: #7ddba7;
+    --emg-ok-bg: #133526;
+    --emg-ko: #f2a0aa;
+    --emg-ko-bg: #3c1a20;
+    --emg-focus: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ topologie (svg 760×340 dessiné par engine.js) */
+.tsvg .emg-swi rect,
+.tsvg .emg-hst rect {
+  fill: var(--emg-soft);
+  stroke: var(--emg-line2);
+  stroke-width: 1.6;
+}
+.tsvg .emg-swi path,
+.tsvg .emg-hst path {
+  stroke: var(--emg-mute);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tsvg .emg-swi.root rect,
+.tsvg .emg-hst.root rect {
+  fill: var(--emg-lead-bg);
+  stroke: var(--emg-lead);
+  stroke-width: 2.4;
+}
+.tsvg .emg-swi.root path,
+.tsvg .emg-hst.root path {
+  stroke: var(--emg-lead);
+}
+.tsvg .emg-seg rect {
+  fill: var(--emg-card);
+  stroke: var(--emg-line2);
+  stroke-width: 1.4;
+}
+.tsvg .emg-seg text {
+  fill: var(--emg-mute);
+  font: 600 11px var(--emg-mono);
+  text-anchor: middle;
+}
+.tsvg .emg-tbg {
+  fill: var(--card);
+  opacity: .9;
+  pointer-events: none;
+}
+.tsvg .emg-passive {
+  cursor: default;
+}
+.tsvg .tnode.sel .emg-swi rect,
+.tsvg .tnode.sel .emg-hst rect,
+.tsvg .tnode:hover:not(.emg-passive) .emg-swi rect,
+.tsvg .tnode:hover:not(.emg-passive) .emg-hst rect {
+  stroke: var(--emg-accent);
+  stroke-width: 3;
+}
+.tsvg .tnode:focus-visible {
+  outline: none;
+}
+.tsvg .tnode:focus-visible .emg-swi rect,
+.tsvg .tnode:focus-visible .emg-hst rect {
+  stroke: var(--emg-focus);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+.tsvg .emg-hst.bad rect {
+  fill: var(--emg-ko-bg);
+  stroke: var(--emg-ko);
+}
+.tsvg .emg-hst.bad path {
+  stroke: var(--emg-ko);
+}
+.tsvg .emg-flt {
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ structure commune des mini-jeux */
+.emg-g {
+  display: grid;
+  gap: 12px;
+  color: var(--emg-ink);
+  container-type: inline-size;
+}
+.emg-g > * {
+  min-width: 0;
+}
+.emg-g p {
+  margin: 0;
+  line-height: 1.55;
+}
+.emg-mono,
+.emg-g p code,
+.emg-task code {
+  font-family: var(--emg-mono);
+  font-size: .92em;
+  background: var(--emg-soft);
+  border: 1px solid var(--emg-line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--emg-ink);
+  overflow-wrap: anywhere;
+}
+.emg-ch {
+  display: grid;
+  gap: 8px;
+}
+.emg-g .emg-opt {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.7;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--emg-line);
+  background: var(--emg-card);
+  color: var(--emg-ink);
+  border-radius: 12px;
+  transition: border-color .15s, background-color .15s;
+}
+.emg-g .emg-opt:hover:not(:disabled) {
+  border-color: var(--emg-accent);
+  background: var(--emg-accent-soft);
+}
+.emg-g :is(.emg-opt, .emg-ln, .btn, input[type=range], .emg-tabs button):focus-visible {
+  outline: 3px solid var(--emg-focus);
+  outline-offset: 2px;
+}
+.emg-g .emg-opt:disabled {
+  cursor: default;
+  opacity: .75;
+  color: var(--emg-ink);
+  background: var(--emg-card);
+  border-color: var(--emg-line);
+}
+.emg-g .emg-opt.emg-picked {
+  border-color: var(--emg-ko);
+  background: var(--emg-ko-bg);
+  opacity: 1;
+}
+.emg-g .emg-opt.emg-good {
+  border-color: var(--emg-ok);
+  background: var(--emg-ok-bg);
+  opacity: 1;
+}
+.emg-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.emg-steps {
+  color: var(--emg-mute);
+  font-size: 13px;
+}
+.emg-task {
+  min-height: 1.6em;
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------ terminal guidé */
+.emg-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.emg-tabs button {
+  font: 600 13px var(--emg-mono);
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--emg-line);
+  background: var(--emg-card);
+  color: var(--emg-mute);
+  cursor: pointer;
+}
+.emg-tabs button.on {
+  border-color: var(--emg-accent);
+  background: var(--emg-accent-soft);
+  color: var(--emg-ink);
+}
+.emg-term {
+  border: 1px solid var(--emg-line2);
+  border-radius: 10px;
+  background: #0f1820;
+  color: #d7e3ec;
+  font-family: var(--emg-mono);
+  font-size: 13px;
+  overflow: hidden;
+}
+.emg-term:focus-within {
+  outline: 3px solid var(--emg-focus);
+  outline-offset: 2px;
+}
+.emg-g .emg-scr {
+  margin: 0;
+  padding: 10px 12px 2px;
+  height: 260px;
+  overflow: auto;
+  white-space: pre;
+  font: inherit;
+  line-height: 1.45;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+}
+.emg-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 12px 10px;
+}
+.emg-pr {
+  color: #8fd3a8;
+  white-space: nowrap;
+}
+.emg-g .emg-term input.emg-in {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  outline: none;
+  background: transparent !important;
+  color: #ffffff;
+  caret-color: #8fd3a8;
+  font: inherit;
+  padding: 4px 2px;
+  appearance: none;
+}
+
+/* ------------------------------------------------------------ lecture d'une sortie */
+.emg-out {
+  background: #0f1820;
+  color: #d7e3ec;
+  border: 1px solid var(--emg-line2);
+  border-radius: 10px;
+  padding: 10px 6px;
+  overflow-x: auto;
+  font: 500 12.5px/1.5 var(--emg-mono);
+}
+.emg-cmd {
+  color: #8fd3a8;
+  padding: 0 6px 6px;
+  white-space: pre;
+}
+.emg-ln {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+}
+button.emg-ln {
+  cursor: pointer;
+}
+button.emg-ln:hover:not(:disabled) {
+  background: #24394a;
+}
+button.emg-ln:disabled {
+  cursor: default;
+}
+button.emg-ln.emg-good {
+  background: #1d5a3c;
+  color: #ffffff;
+}
+button.emg-ln.emg-picked {
+  background: #6b2530;
+  color: #ffffff;
+}
+
+.emg-info {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--emg-soft);
+  border: 1px solid var(--emg-line);
+}
+
+/* ------------------------------------------------------------ liste d'accès : le paquet et le refus implicite */
+.emg-pk {
+  padding: 10px 14px;
+  border: 1.5px solid var(--emg-accent);
+  border-radius: 10px;
+  background: var(--emg-accent-soft);
+}
+button.emg-ln.emg-imp {
+  color: #f0c987;
+  font-style: italic;
+}
+button.emg-ln.emg-imp.emg-good {
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------ chaîne de méthodes AAA */
+.emg-chain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.emg-chain > i {
+  font-style: normal;
+  color: var(--emg-mute);
+}
+.emg-m {
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--emg-line2);
+  border-radius: 12px;
+  background: var(--emg-card);
+}
+.emg-m small {
+  color: var(--emg-mute);
+}
+.emg-m b {
+  font: 600 14px var(--emg-mono);
+}
+.emg-m span {
+  color: var(--emg-mute);
+  font-size: 13.5px;
+}
+.emg-m em {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 1.3em;
+  color: var(--emg-ok);
+}
+.emg-m.off {
+  border-style: dashed;
+  background: var(--emg-ko-bg);
+}
+.emg-m.off em {
+  color: var(--emg-ko);
+}
+
+/* ------------------------------------------------------------ plan de contrôle : jauges et champ texte */
+.emg-row .btn.emg-on {
+  border-color: var(--emg-ok);
+  background: var(--emg-ok-bg);
+  color: var(--emg-ok);
+}
+/* ------------------------------------------------------------ curseurs et jauges */
+.emg-sl {
+  display: grid;
+  grid-template-columns: minmax(130px, 220px) 1fr 74px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.emg-sl input {
+  width: 100%;
+  accent-color: var(--emg-accent);
+}
+.emg-sl output {
+  font: 600 13px var(--emg-mono);
+  text-align: right;
+}
+
+/* ------------------------------------------------------------ extraits de configuration, chaîne AAA, enquête, tri */
+.emg-g pre.emg-cfg,
+.emg-g pre.emg-pre {
+  margin: 0;
+  padding: 10px 14px;
+  overflow-x: auto;
+  white-space: pre;
+  font: 500 12.5px/1.55 var(--emg-mono);
+  background: var(--emg-soft);
+  color: var(--emg-ink);
+  border: 1px solid var(--emg-line);
+  border-radius: 10px;
+}
+.emg-g pre.emg-pre {
+  padding: 0 6px;
+  max-height: 300px;
+  overflow-y: auto;
+  background: none;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+}
+.emg-fs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.emg-fs legend {
+  padding: 0 0 4px;
+  color: var(--emg-mute);
+  font-size: 13px;
+  font-weight: 600;
+}
+.emg-g :is(.emg-fs, .emg-tests, .emg-row) .btn.emg-on {
+  border-color: var(--emg-accent);
+  background: var(--emg-accent-soft);
+  color: var(--emg-ink);
+}
+.emg-m.emg-pass {
+  border-color: var(--emg-ok);
+  background: var(--emg-ok-bg);
+}
+.emg-m.emg-fail {
+  border-color: var(--emg-ko);
+  background: var(--emg-ko-bg);
+}
+.emg-m.emg-err {
+  border-style: dashed;
+  border-color: var(--emg-lead);
+  background: var(--emg-lead-bg);
+}
+.emg-m.emg-fail em {
+  color: var(--emg-ko);
+}
+.emg-m.emg-err em {
+  color: var(--emg-lead);
+}
+.emg-g .emg-out:focus-visible {
+  outline: 3px solid var(--emg-focus);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ ateliers à réglages, écran de console, montres */
+.emg-res {
+  display: grid;
+  gap: 12px;
+}
+.emg-g pre.emg-ecran {
+  margin: 0;
+  min-height: 118px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  white-space: pre;
+  font: 500 13px/1.5 var(--emg-mono);
+  background: #0f1820;
+  color: #8fd3a8;
+  border: 1px solid var(--emg-line2);
+  border-radius: 10px;
+}
+.emg-mt small {
+  display: block;
+  margin-top: 2px;
+  color: var(--emg-mute);
+  font-weight: 400;
+  font-size: 12.5px;
+}
+.emg-g .emg-mt {
+  grid-template-columns: minmax(150px, 240px) 1fr 104px;
+}
+.emg-tl div.emg-ln.emg-good {
+  color: #9be3b9;
+}
+.emg-tl div.emg-ln.emg-ecart {
+  color: #f3c66d;
+}
+.emg-g pre.emg-cfg {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------ petits écrans et mouvement réduit */
+@container (max-width: 560px) {
+  .emg-chain {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .emg-sl {
+    grid-template-columns: 1fr 74px;
+  }
+  .emg-sl span {
+    grid-column: 1 / -1;
+  }
+  .emg-g .emg-mt {
+    grid-template-columns: 1fr 104px;
+  }
+  .emg-out {
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .emg-g .emg-opt {
+    transition: none;
+  }
+  .tsvg .lk.stuck {
+    animation: none;
+  }
+}
+
