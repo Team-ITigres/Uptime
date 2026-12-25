@@ -1,0 +1,145 @@
+/* Uptime — cours ENARSI « DMVPN : mGRE, NHRP et IPsec » : topologie du nuage et mini-jeux propres.
+   Préfixe unique .dm ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+
+.dm, .tsvg :is(.dm-net, .dm-tun, .dm-tip, .dm-h) {
+  --dm-ink: #16202b;
+  --dm-mute: #51616f;
+  --dm-line: #cad4de;
+  --dm-card: #ffffff;
+  --dm-soft: #f1f5f9;
+  --dm-acc: #2b4fa3;
+  --dm-acc-ink: #ffffff;
+  --dm-ok: #12643d;
+  --dm-ok-bg: #dcf2e5;
+  --dm-ko: #9b2733;
+  --dm-ko-bg: #f9e2e5;
+  --dm-warn: #855000;
+  --dm-warn-bg: #fdeccb;
+  --dm-focus: #0b7285;
+  --dm-c0: #1d4f9e; --dm-c0b: #dfe9fb;
+  --dm-c1: #9a3412; --dm-c1b: #fde6d8;
+  --dm-c2: #12643d; --dm-c2b: #d9f2e4;
+  --dm-c3: #5b2a9d; --dm-c3b: #ece2fb;
+  --dm-c4: #9b2733; --dm-c4b: #f9e2e5;
+  --dm-tun: #5b2a9d;
+}
+:root[data-theme=dark] :is(.dm, .tsvg .dm-net, .tsvg .dm-tun, .tsvg .dm-tip, .tsvg .dm-h) {
+  --dm-ink: #e5edf5; --dm-mute: #a8b8c7; --dm-line: #35475a; --dm-card: #16212c; --dm-soft: #1c2a37;
+  --dm-acc: #8fb3ff; --dm-acc-ink: #0a1830; --dm-ok: #84dcaa; --dm-ok-bg: #12352a; --dm-ko: #f3a2ac; --dm-ko-bg: #3d1a21;
+  --dm-warn: #f7cd83; --dm-warn-bg: #46300c; --dm-focus: #66d9e8;
+  --dm-c0: #a9c7ff; --dm-c0b: #1b325c; --dm-c1: #ffbf9c; --dm-c1b: #4f2413; --dm-c2: #8fe3b4; --dm-c2b: #14392a; --dm-c3: #d3bbff; --dm-c3b: #38225c; --dm-c4: #f3a2ac; --dm-c4b: #3d1a21; --dm-tun: #c3a5ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.dm, .tsvg .dm-net, .tsvg .dm-tun, .tsvg .dm-tip, .tsvg .dm-h) {
+    --dm-ink: #e5edf5; --dm-mute: #a8b8c7; --dm-line: #35475a; --dm-card: #16212c; --dm-soft: #1c2a37;
+    --dm-acc: #8fb3ff; --dm-acc-ink: #0a1830; --dm-ok: #84dcaa; --dm-ok-bg: #12352a; --dm-ko: #f3a2ac; --dm-ko-bg: #3d1a21;
+    --dm-warn: #f7cd83; --dm-warn-bg: #46300c; --dm-focus: #66d9e8;
+    --dm-c0: #a9c7ff; --dm-c0b: #1b325c; --dm-c1: #ffbf9c; --dm-c1b: #4f2413; --dm-c2: #8fe3b4; --dm-c2b: #14392a; --dm-c3: #d3bbff; --dm-c3b: #38225c; --dm-c4: #f3a2ac; --dm-c4b: #3d1a21; --dm-tun: #c3a5ff;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie : nuage, tunnels vers le hub, tunnels directs */
+.tsvg .dm-net, .tsvg .dm-tun, .tsvg .dm-h { pointer-events: none; }
+.tsvg .dm-net ellipse { fill: var(--dm-soft); stroke: var(--dm-line); stroke-width: 1.5; }
+.tsvg .dm-net text { fill: var(--dm-mute); font: 600 13px var(--font); text-anchor: middle; }
+.tsvg .dm-ul { stroke-width: 2; opacity: .55; }
+.tsvg .dm-tun { fill: none; stroke-linecap: round; }
+.tsvg .dm-tun.hub { stroke: var(--dm-tun); stroke-width: 4.5; opacity: .8; }
+.tsvg .dm-tun.dir { stroke: var(--dm-ok); stroke-width: 4.5; }
+.tsvg .dm-tun.ko { stroke: var(--amber); stroke-width: 3.5; stroke-dasharray: 5 9; }
+.tsvg text.trid.dm-tip { fill: var(--dm-tun); font-weight: 600; }
+.tsvg .dm-h rect { fill: var(--dm-card); stroke: var(--dm-mute); stroke-width: 1.6; }
+.tsvg .dm-h path { stroke: var(--dm-mute); stroke-width: 2.4; stroke-linecap: round; }
+.tsvg .dm-h text { fill: var(--dm-ink); font: 600 12px var(--font); text-anchor: middle; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.tsvg .dm-h text.ip { fill: var(--dm-mute); font: 500 10.5px var(--mono); }
+
+/* ---------------------------------------------------------------- éléments communs */
+.dm { color: var(--dm-ink); container-type: inline-size; }
+.game.dm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.dm :focus-visible { outline: 3px solid var(--dm-focus); outline-offset: 2px; }
+.dm .btn.on, .dm .btn.on:hover, .dm .btn.on:focus { background: var(--dm-acc); border-color: var(--dm-acc); color: var(--dm-acc-ink); }
+.dm-q { margin: 12px 0 8px; font-size: 15px; font-weight: 600; }
+.dm-row, .dm-seg, .dm-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.dm-f { margin-bottom: 14px; }
+.dm-l { display: block; margin-bottom: 5px; font-size: 13.5px; font-weight: 600; color: var(--dm-mute); }
+.dm .chip.right { background: var(--dm-ok-bg); border-color: var(--dm-ok); color: var(--dm-ok); }
+.dm .chip.dm-bad { background: var(--dm-ko-bg); border-color: var(--dm-ko); color: var(--dm-ko); }
+.dm .cfgx { margin: 0; padding: 12px 14px; font-size: 13px; }
+.dm-bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+
+/* ---------------------------------------------------------------- consignes cochées et terminal de leçon */
+.dm-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dm-tasks li { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 9px 12px; border: 1px solid var(--dm-line); border-radius: 12px; background: var(--dm-card); font-size: 15px; max-width: none; }
+.dm-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--dm-mute); position: relative; }
+.dm-tasks li.y { background: var(--dm-ok-bg); border-color: var(--dm-ok); }
+.dm-tasks li.y .dm-dot { background: var(--dm-ok); border-color: var(--dm-ok); }
+.dm-tasks li.y .dm-dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border: solid var(--dm-card); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.dm-tasks li > span:last-child { min-width: 0; }
+.dm-tasks code { white-space: normal; overflow-wrap: anywhere; }
+.dm-mount { height: min(400px, 60vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term); }
+.dm-mount > * { flex: 1; min-width: 0; }
+.dm-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; }
+
+/* ---------------------------------------------------------------- lire une sortie */
+.dm-lines { padding: 10px 6px; border-radius: 14px; border: 1px solid var(--term-line); background: var(--term); overflow-x: auto; }
+.dm-lines button, .dm-nl { display: block; min-width: 100%; width: max-content; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: var(--term-ink); font: 13px/1.6 var(--mono); text-align: left; white-space: pre; cursor: pointer; }
+.dm-nl { cursor: default; }
+.dm-lines button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.dm-lines button.ok { background: #1b5a3f; color: #fff; }
+.dm-lines button.ko { background: #6b2530; color: #fff; }
+
+/* ---------------------------------------------------------------- schémas des leçons */
+.dm-svg { width: 100%; height: auto; display: block; }
+.dm-svg text { fill: var(--dm-ink); font: 600 13px var(--font); text-anchor: middle; }
+.dm-svg text.h { text-anchor: start; fill: var(--dm-mute); }
+.dm-svg text.s { font: 500 11.5px var(--mono); fill: var(--dm-mute); }
+.dm-svg text.e { text-anchor: end; }
+.dm-svg rect.host { fill: var(--dm-soft); stroke: var(--dm-line); stroke-width: 1.5; }
+.dm-svg rect.vs, .dm-svg rect.ps { fill: var(--dm-card); stroke: var(--dm-mute); stroke-width: 1.5; }
+.dm-svg line.w { stroke: var(--dm-mute); stroke-width: 2.5; }
+.dm-svg line.cut { stroke: var(--dm-ko); stroke-width: 2.5; stroke-dasharray: 3 8; }
+.dm-svg .dm-v10 rect { fill: var(--dm-c0b); stroke: var(--dm-c0); stroke-width: 1.5; }
+.dm-svg .dm-v10 text { fill: var(--dm-c0); }
+.dm-svg .dm-v20 rect { fill: var(--dm-c1b); stroke: var(--dm-c1); stroke-width: 1.5; }
+.dm-svg .dm-v20 text { fill: var(--dm-c1); }
+
+.dm-svg line.good { stroke: var(--dm-ok); stroke-width: 4; }
+.dm h5 { margin: 0 0 8px; font-size: 14px; color: var(--dm-ink); }
+.dm .cfgx + h5, .dm-row + h5, .dm-steps + h5 { margin-top: 16px; }
+.dm-fig { max-width: 640px; margin: 18px 0; padding: 14px; border: 1px solid var(--dm-line); border-radius: 14px; background: var(--dm-card); }
+
+/* ---------------------------------------------------------------- échelle des états */
+.dm-card { padding: 14px; border: 1px solid var(--dm-line); border-radius: 14px; background: var(--dm-soft); min-width: 0; }
+.dm-card .dm-f:last-child { margin-bottom: 0; }
+.dm-steps { list-style: none; display: grid; gap: 6px; margin: 14px 0; padding: 0; }
+.dm-steps li { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 9px 12px; border: 1.5px solid var(--dm-line); border-radius: 10px; background: var(--dm-card); font-size: 14.5px; max-width: none; }
+.dm-steps li span { color: var(--dm-mute); }
+.dm-steps li.ok { background: var(--dm-ok-bg); border-color: var(--dm-ok); }
+.dm-steps li.ko { background: var(--dm-ko-bg); border-color: var(--dm-ko); }
+.dm-steps li.past { background: var(--dm-soft); }
+.dm-steps li.past b { color: var(--dm-mute); }
+
+/* ---------------------------------------------------------------- le facteur */
+.dm-pkt { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--dm-warn); background: var(--dm-warn-bg); font-size: 14.5px; }
+.dm-pkt code { background: none; padding: 0; color: var(--dm-ink); font: 600 15px var(--mono); }
+.dm-tbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
+.dm-tb { padding: 10px 12px; border: 1px solid var(--dm-line); border-radius: 12px; background: var(--dm-card); min-width: 0; }
+.dm-tb b { font-size: 14px; }
+.dm-tb pre { margin: 6px 0 0; color: var(--dm-ink); font: 12.5px/1.55 var(--mono); overflow-x: auto; background: none; border: 0; padding: 0; }
+
+/* ---------------------------------------------------------------- bancs : compter, régler le hub */
+.dm-countg input[type=range] { width: 100%; accent-color: var(--dm-acc); }
+.dm-svg .nd { fill: var(--dm-mute); }
+.dm-svg .hb { fill: var(--dm-acc); }
+.dm-dl { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; margin: 0; font-size: 15px; }
+.dm-dl dt { color: var(--dm-mute); }
+.dm-dl dd { margin: 0; font: 600 14.5px var(--mono); text-align: right; }
+.dm-way { margin: 8px 0 0; font-size: 16px; }
+.dm-way .mid { color: var(--dm-warn); }
+.dm-way .no { color: var(--dm-ko); }
+.dm-tb + .dm-tb, .cfgx + .dm-tb { margin-top: 12px; }
+.dm-tbs .dm-tb { margin-top: 0; }
+.dm-out, .dm-nb { overflow-x: auto; }
+
+@container (max-width: 640px) { .dm-bench { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .dm * { transition: none; } }
