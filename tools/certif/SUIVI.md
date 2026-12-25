@@ -416,6 +416,8 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       `Idle (PfxCt)` avec une durée, filtre `^$` et `as-set`, trois quiz repérables à la longueur. Confirmé : ordre des filtres (FAQ 5816),
       règles de `continue`. Douteux : prefix-list inexistante (rien d'officiel), quatre libellés de `best-path-reason`, « Advertisements
       suppressed by an aggregate » ; simulateur : `send-community` et `next-hop-self` agissent sans `clear` (non corrigé).
+      25/12 : banque `serv` publiée (50 questions ; `serv-004` remplacé par un cas non ambigu : sonde qui emprunte la route qu'elle
+      contrôle). À relire en priorité : `serv-040`, `serv-042`, `serv-047`, `serv-023`, `serv-027` (documentation Cisco non lue).
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
