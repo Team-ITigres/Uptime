@@ -223,7 +223,7 @@ CQ.AUD = {
   K4: { t: 'Remise en service du serveur d\'accès', d: 'Une copie du serveur est restaurée après une panne.', nat: 'tec', fun: 'cor', ok: true, k: 0.7, pf: ['P:K4t'] },
   K5: { t: 'Règle de minimisation des données', d: 'Une règle écrite limite les données demandées aux abonnés. C\'est une mesure de vie privée.', nat: 'adm', fun: 'prev', ok: false, k: 0.8, pf: ['P:K5t'], own: ['ar', 'ql', 'sb', 'kh'] },
   K6: { t: 'Panneaux « site sous vidéosurveillance »', d: 'Six panneaux visibles font renoncer une partie des voleurs.', nat: 'phy', fun: 'dis', ok: true, k: 0.95, pf: ['P:K6e'] },
-  K7: { t: 'Revue des accès à l\'usine logicielle', d: 'Chaque mois, Vesperal compare les comptes de l\'outil qui fabrique l\'application à la liste de ses salariés, et signale ceux en trop.', nat: 'adm', fun: 'det', ok: false, k: 0.6, pf: ['P:K7t'], own: ['ql', 'kh', 'sb'] },
+  K7: { t: 'Revue des accès à l\'usine logicielle', d: 'Chaque mois, Vesperal retire les accès inutiles à l\'outil qui fabrique l\'application.', nat: 'adm', fun: 'det', ok: false, k: 0.6, pf: ['P:K7t'], own: ['ql', 'kh', 'sb'] },
 };
 CQ.METH = { e: ['Examiner', 'examine'], i: ['Interroger', 'interview'], t: ['Tester', 'test'] };
 CQ.PROC = {
@@ -240,7 +240,7 @@ CQ.PROC = {
   K5t: { h: 2, t: 'Lister les champs réellement enregistrés', r: 'La base contient aussi la date de naissance et une photo, gardées trois ans.' },
   K6e: { h: 1, t: 'Faire le tour des entrées', r: 'Six panneaux en place, lisibles, photographiés aujourd\'hui.' },
   K7e: { h: 1, t: 'Lire le compte rendu envoyé par Vesperal', r: 'Le document affirme : « revue effectuée ». Il est daté du mois dernier et ne liste aucun compte.' },
-  K7i: { h: 1, t: 'Appeler Ulysse Kervella, chez Vesperal', r: '« C\'est automatique, on n\'y touche pas. »' },
+  K7i: { h: 1, t: 'Appeler Ulysse Tanguy, chez Vesperal', r: '« C\'est automatique, on n\'y touche pas. »' },
   K7t: { h: 2, t: 'Comparer la liste des comptes à celle des salariés', r: 'Deux comptes actifs appartiennent à des personnes parties en janvier et en mars.' },
 };
 
@@ -299,7 +299,6 @@ CQ.TREE = {
   def: {
     X1: { t: 'Clé dans un module matériel', add: { a2: 400 } }, X2: { t: 'Second facteur pour les développeurs', add: { b1: 25, a1: 4 } },
     X3: { t: 'Clé plus longue', add: { C: 9000 } }, X4: { t: 'Accord d\'une seconde personne pour signer un lot', add: { b2: 30 } },
-    X5: { t: 'Journal des signatures relu chaque mois', add: {} }, X6: { t: 'Fichier de la clé renommé et mieux caché', add: { a2: 2 } },
   },
 };
 
@@ -507,7 +506,7 @@ CQ.progress = L => {
     add('lot', 'Origines établies avec une preuve', cnt(['cf', 'imp'].map(k => L.lot.orig[k] && L.pf['orig|' + k])), 2); add('lot', 'Décisions prises sur le lot', Math.min(L.lot.acts.length, 4), 4);
   }
   if (P.includes('regle')) {
-    add('regle', 'Rythmes de contrôle fixés', cnt(['crit', 'imp', 'cour'].map(t => L.pol.rev[t])), 3); add('regle', 'Délais justifiés par une pièce', cnt(['notif', 'gtr'].map(r => L.pf['pol|' + r])), 2);
+    add('regle', 'Rythmes de contrôle fixés', cnt(['crit', 'imp'].map(t => L.pol.rev[t])), 2); add('regle', 'Délais justifiés par une pièce', cnt(['notif', 'gtr'].map(r => L.pf['pol|' + r])), 2);
     add('regle', 'Règle essayée dans sa version actuelle', L.pol.replay && L.pol.replay === CQ.polSig(L) ? 1 : 0, 1);
   }
   if (P.includes('nomen')) add('nomen', 'Produits qualifiés avec une preuve', cnt(sc.prod.map(p => L.st[p] && L.pf['st|' + p])), sc.prod.length);
