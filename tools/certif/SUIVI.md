@@ -428,6 +428,9 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       25/12 : banque `route` publiée (70 questions, rien sur les exclusions de 1.11.d). Les quatre banques existent (200 questions).
       À relire en priorité : `route-046` (ancienne syntaxe OSPFv3 face à `router ospfv3`), `route-050`, `route-057` ; cours lus par
       extraits par l'auteur. Relecteur de `q-route.js` lancé. Quand les trois relectures de banque sont rendues : `enarsi: ALL`.
+      25/12, 4 h 10 UTC : agent « Plan CCIE Enterprise Infrastructure » lancé en avance (écrit seulement `tools/certif/CCIE.md` sur le modèle
+      d'`ENARSI.md`, rend les lignes de `catalog.js` sans y toucher). Au retour : relire le plan, ajouter le catalogue, commiter ; ne lancer
+      les cours `cci*` qu'une fois ENARSI clos (`FINI` au README).
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
