@@ -412,6 +412,10 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       `external 1 & 2` dans `show ip protocols`, symptôme faux du jeu « Sens inversé » (c8), filtre `in` OSPF sur une jonction ; ajoutés :
       IS-IS 115, ODR 160, `nssa-external` vers BGP, `include-connected`. Douteux : effet de `no discard-route` (forums seulement),
       suffixe `, Not Advertise`, ligne d'offset-list EIGRP.
+      25/12 : `enapolicy` relu et republié. Corrigé : une route-map sortante s'applique seule après environ 1 min (pas besoin de `clear`),
+      `Idle (PfxCt)` avec une durée, filtre `^$` et `as-set`, trois quiz repérables à la longueur. Confirmé : ordre des filtres (FAQ 5816),
+      règles de `continue`. Douteux : prefix-list inexistante (rien d'officiel), quatre libellés de `best-path-reason`, « Advertisements
+      suppressed by an aggregate » ; simulateur : `send-community` et `next-hop-self` agissent sans `clear` (non corrigé).
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
