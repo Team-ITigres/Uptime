@@ -111,11 +111,12 @@ X.DOCS = {
   // ---- mission 4
   textes: { t: 'Rappel des textes et recommandations (France)', k: 'Note', from: 'Nora Belkacem', d: '1er avril 2027', lines: [
     '#cc|Pièces comptables : dix ans à compter de la clôture de l\'exercice (code de commerce, article L123-22). Au-delà d\'un an ou deux, elles n\'ont plus à rester dans l\'outil courant.',
-    '#ct|Double des bulletins de paie : cinq ans (code du travail, article L3243-4).',
-    '#cnilrh|Candidature non retenue : deux ans au plus après le dernier contact, sauf accord contraire de la personne (recommandation de la CNIL).',
-    '#csi|Images des caméras : un mois au plus, hors procédure (code de la sécurité intérieure).',
+    '#ct|Double des bulletins de paie gardé par l\'employeur : cinq ans à compter de leur remise (code du travail, article L3243-4). Un bulletin électronique doit en plus rester disponible pour le salarié bien plus longtemps (article D3243-8) : c\'est un autre jeu de données.',
+    '#cnilrh|Vivier de candidats non retenus : deux ans au plus après le dernier contact, si la personne ne s\'y oppose pas (recommandation de la CNIL).',
+    '#csi|Images des caméras : un mois au plus, hors procédure (code de la sécurité intérieure, article L252-5).',
     '#log|Journaux de connexion : entre six mois et un an dans le cas courant (CNIL, délibération 2021-122).',
-    '#presc|Contrats commerciaux : une action reste possible pendant cinq ans (code de commerce, article L110-4). On compte à partir de la fin du contrat.',
+    '#presc|Contrats commerciaux : une action reste en général possible pendant cinq ans (code de commerce, article L110-4). Par prudence, Aurora compte à partir de la fin du contrat.',
+    '#discri|Hors de ce calendrier : l\'avocat garde à part de quoi répondre à une action en discrimination, cinq ans après que le poste a été pourvu (code du travail, article L1134-5).',
     '#min|Aucun texte ne justifie « on ne sait jamais ».'] },
   metier: { t: 'Ce que disent les services', k: 'Note', from: 'L\'administrateur', d: '2 avril 2027', lines: [
     'Marc, comptabilité : « Je rouvre une facture pendant deux ans, trois au grand maximum. »',
@@ -140,7 +141,7 @@ X.DOCS = {
     '#noms|Les 1 140 fichiers s\'appellent scan_0001.pdf, scan_0002.pdf… Aucun tableur, aucun courriel.',
     '#date|Le plus récent est daté du 19 février 2027.',
     '#chiffre|Je l\'ai simplement branché : rien n\'était chiffré.',
-    'Je ne l\'ai montré à personne et je peux vous le rendre.'] },
+    '#rendre|Je ne l\'ai montré à personne et je peux vous le rendre.'] },
   recycleur: { t: 'Bordereau Écobloc', k: 'Certificat', from: 'Écobloc Recyclage', d: '2 février 2027', lines: [
     '#enlev|Enlèvement le 28 janvier 2027 : 14 disques de 3,5 pouces, 1 à 4 To.',
     '#serie|14 numéros de série relevés, 14 disques fondus, attestation jointe.',
@@ -160,7 +161,7 @@ X.DOCS = {
     '#non|Aucun réemploi prévu : détruire.',
     '#bas|Niveau bas ou modéré : effacer (clear) si le support reste chez nous, purger (purge) s\'il sort.',
     '#haut|Niveau élevé : purger si le support reste, détruire (destroy) s\'il sort.',
-    '#broy|Le broyage d\'un disque ou d\'un SSD est réservé au niveau bas. Au-dessus : fusion ou incinération.',
+    '#broy|Le broyage d\'un disque ou d\'un SSD est réservé au niveau bas. Au-dessus : fusion ou incinération. Notre démagnétiseur de 2009 n\'est pas un matériel évalué : il ne remplace aucune des deux.',
     '#deux|Deux signatures : celui qui vérifie que l\'outil a fini, celui qui valide que le résultat suffit.'] },
   // ---- mission 6
   parc6: { t: 'Dates de fin annoncées par les fournisseurs', k: 'Tableau', from: 'Sofiane Benali', d: '3 mai 2027', lines: [
@@ -291,6 +292,7 @@ X.ACTS = [
 X.CASES = [
   { id: 'k1', l: 0, a: 'envo', lo: 0, hi: 0, t: 'Emma envoie l\'affiche du match à la mairie.', weak: '', strong: 'La mairie attend un lien, un code, un accord écrit. L\'affiche arrive après le match.' },
   { id: 'k2', l: 0, a: 'papi', lo: 0, hi: 1, t: 'La boutique imprime 300 affiches.', strong: 'Sonia numérote trois cents affiches destinées à la rue.' },
+  { id: 'k17', l: 0, a: 'stoc', lo: 1, hi: 1, t: 'L\'imprimeur demande l\'affiche officielle, prix compris.', weak: 'L\'original traînait dans un dossier personnel partagé. Quelqu\'un a changé le prix : trois cents affiches fausses. Public ne veut pas dire « sans importance ».', strong: 'L\'affiche est enfermée dans l\'espace chiffré d\'un seul service. La boutique ne la trouve pas et en refait une, avec l\'ancien prix.' },
   { id: 'k3', l: 1, a: 'envo', lo: 1, hi: 1, t: 'Hugo envoie la procédure de badge à un technicien d\'Ondalis.', weak: 'La procédure part depuis une adresse personnelle. Personne ne sait plus où elle est.', strong: 'Le technicien attend deux jours un document que tout le personnel peut lire.' },
   { id: 'k4', l: 1, a: 'stoc', lo: 1, hi: 1, t: 'Un vendeur cherche l\'annuaire depuis la boutique.', weak: 'La seule copie à jour est sur le compte personnel d\'un ancien stagiaire.', strong: 'L\'annuaire est au coffre : le vendeur appelle l\'accueil, qui appelle l\'informatique.' },
   { id: 'k5', l: 2, a: 'marq', lo: 2, hi: 2, t: 'L\'outil de messagerie doit reconnaître le contrat Brasserie du Lac.', weak: 'La mention est une image en bas de page. L\'outil ne la lit pas et laisse passer le fichier.', strong: 'Un filigrane nominatif sur chaque version de travail : le contrat devient illisible.' },
@@ -308,7 +310,7 @@ X.CASES = [
 ];
 X.playMat = L => X.CASES.map(c => { const v = L.mat[c.l][c.a]; return { id: c.id, k: v < c.lo ? 'leak' : v > c.hi ? 'over' : 'ok', c, v, x: v < c.lo ? c.weak : v > c.hi ? c.strong : 'La règle tient, et le travail se fait.' }; });
 X.matMono = L => X.ACTS.every(([a]) => [1, 2, 3].every(l => L.mat[l][a] >= L.mat[l - 1][a]));
-X.MAT0 = () => [{ marq: 0, stoc: 1, envo: 2, papi: 1, tran: 1, detr: 1 }, { marq: 1, stoc: 2, envo: 2, papi: 1, tran: 1, detr: 1 }, { marq: 1, stoc: 1, envo: 1, papi: 1, tran: 1, detr: 1 }, { marq: 1, stoc: 2, envo: 2, papi: 1, tran: 0, detr: 2 }];
+X.MAT0 = () => [{ marq: 0, stoc: 2, envo: 2, papi: 1, tran: 1, detr: 1 }, { marq: 1, stoc: 2, envo: 2, papi: 1, tran: 1, detr: 1 }, { marq: 1, stoc: 1, envo: 1, papi: 1, tran: 1, detr: 1 }, { marq: 1, stoc: 2, envo: 2, papi: 1, tran: 0, detr: 2 }];
 
 // ===================================================================== 3. inventaire et rôles (2.3, 2.4)
 X.PEOPLE = ['Antoine Renaud', 'Amandine Brun', 'Sonia Pereira', 'Gérard Blanc', 'Loïc Marchand', 'Karim Haddad', 'Sofiane Benali', 'Quentin Lemaire', 'Ondalis', 'Nora Belkacem', 'Emma Fontaine', 'Claire Dubois'];
@@ -366,10 +368,10 @@ X.SETS = {
     starts: [['rem', 'Remise du bulletin', 0], ['dep', 'Départ du salarié', 48], ['ouv', 'Dernière ouverture du fichier', 60]],
     need: 'Mars 2032. L\'inspection du travail demande un double de 2027.', needOk: 'Nadia le sort de l\'archive.', needKo: 'Le double a disparu avant la fin des cinq ans.',
     risk: 'Janvier 2036. Un compte RH est compromis.', riskOk: 'Les bulletins périmés n\'existent plus.', riskKo: 'Des salariés partis depuis huit ans apprennent que leur salaire circule.' },
-  cand: { n: 'Candidatures non retenues', own: 'Amandine Brun', lo: 6, hi: 24, alo: 1, ahi: 24, start: 'cont', ends: ['sup', 'ano'], cites: ['textes:cnilrh'],
+  cand: { n: 'Vivier de candidats non retenus', own: 'Amandine Brun', lo: 6, hi: 24, alo: 1, ahi: 24, start: 'cont', ends: ['sup', 'ano'], cites: ['textes:cnilrh'],
     starts: [['cont', 'Dernier contact avec la personne', 0], ['ouv', 'Dernière ouverture du fichier par Julie', 48], ['rec', 'Fin de l\'année en cours', 6]],
     need: 'Octobre 2027. Julie veut rappeler une candidate reçue en avril.', needOk: 'Le dossier est encore là.', needKo: 'Le dossier est parti trop vite, la candidate aussi.',
-    risk: 'Mai 2029. Un candidat de 2027 demande ce qu\'Aurora garde sur lui.', riskOk: 'Plus rien, et c\'est écrit au registre.', riskKo: 'Son CV est toujours là. « Le compteur repart à chaque ouverture », explique Julie.' },
+    risk: 'Mai 2029. Un candidat de 2027 demande ce qu\'Aurora garde sur lui.', riskOk: 'Plus rien dans le vivier, et c\'est écrit au registre.', riskKo: 'Son CV est toujours là. « Le compteur repart à chaque ouverture », explique Julie.' },
   video: { n: 'Images des caméras', own: 'Mehdi Bouzid', lo: .25, hi: 1, alo: .25, ahi: 1, start: 'enr', ends: ['sup'], cites: ['textes:csi'],
     starts: [['enr', 'Enregistrement', 0], ['sig', 'Signalement d\'un incident', 1], ['ouv', 'Dernière consultation', 6]],
     need: '15 avril 2027. Un vol est signalé cinq jours après les faits.', needOk: 'Les images sont encore là.', needKo: 'Elles sont déjà effacées.',
@@ -422,7 +424,7 @@ X.TECH = [
   ['ow7', 'Réécriture, sept passes', 'La même chose, sept fois.'],
   ['san', 'Commande sanitize du contrôleur', 'Demande au support de tout effacer lui-même, zones de réserve comprises.'],
   ['ce', 'Effacement cryptographique', 'Détruit la clé qui déchiffre les données (cryptographic erase).'],
-  ['deg', 'Démagnétisation', 'Champ magnétique puissant (degaussing). Démagnétiseur d\'Aurora : modèle de 2009.'],
+  ['deg', 'Démagnétisation', 'Champ magnétique puissant (degaussing). Démagnétiseur d\'Aurora : modèle de 2009, non évalué.'],
   ['shr', 'Broyage', 'Réduit le support en morceaux de quelques millimètres.'],
   ['inc', 'Fusion ou incinération', 'Le support n\'existe plus. Opérateur spécialisé, sous témoin.'],
 ];
@@ -455,8 +457,10 @@ X.sanitize = (id, t, runs) => { const m = X.MEDIA[id], R = (meth, vis, hid, use,
   if (t === 'shr') { if (!phys) return R(0, 96, 12, true, 'Aucun support physique entre tes mains.'); if (m.type === 'papier') return R(3, 0, 0, false, 'Coupe croisée, confettis de quelques millimètres.'); if (m.lvl === 0) return R(3, 0, 0, false, 'Broyé. Suffisant pour ce niveau.'); return R(1, 0, 6, false, 'Des fragments de quelques millimètres portent encore des millions de bits. À ce niveau, le guide déconseille le broyage.'); }
   if (t === 'inc') { if (!phys) return R(0, 96, 12, true, 'Aucun support physique entre tes mains.'); return R(3, 0, 0, false, 'Le support est réduit à l\'état de lingot ou de cendre.'); }
   return R(0, 96, 12, true, ''); };
-const medNew = () => ({ tech: '', runs: 0, res: null, ver: false, tried: '', dec: '', by: '' });
-X.medOk = (L, id) => { const s = L.med[id], m = X.MEDIA[id]; return !!(s && s.res && s.ver && s.dec === 'ok' && s.res.meth >= X.needMeth(m)); };
+const medNew = () => ({ tech: '', runs: 0, res: null, ver: false, tried: '', dec: '', by: '', need: 0 });
+X.medOk = (L, id) => { const s = L.med[id], m = X.MEDIA[id]; return !!(s && s.res && s.ver && s.dec === 'ok' && s.tried === 'lab' && s.need === X.needMeth(m) && s.res.meth >= X.needMeth(m)); };
+// ce que la validation a produit, six mois plus tard : la suite se lit sur le certificat
+X.medAfter = (L, id) => { const s = L.med[id], m = X.MEDIA[id], n = X.needMeth(m), left = s.res.vis + s.res.hid; if (s.res.meth < n) return { k: 'err', x: left ? `Six mois plus tard, un inconnu relit ${plur(left, 'bloc')} de ce support${m.leave ? '' : ', oublié dans un tiroir'}. Le certificat porte la signature de ${s.by}.` : 'Six mois plus tard, un auditeur compare la règle et le certificat. La méthode atteinte ne suffit pas pour ce support : tout le lot est à reprendre.' }; if (s.need !== n) return { k: 'warn', x: 'Six mois plus tard, un auditeur relit la fiche : niveau, avenir, trajet. La méthode exigée, telle que tu l\'as notée, n\'est pas celle de la règle. Le résultat tient peut-être, mais par chance.' }; return X.medWaste(L, id) ? { k: 'warn', x: 'Six mois plus tard, rien ne se relit. Mais on rachète un support qui aurait pu resservir.' } : { k: 'ok', x: 'Six mois plus tard, un auditeur relit la fiche, la règle et le certificat. Les trois disent la même chose.' }; };
 X.medWaste = (L, id) => { const s = L.med[id], m = X.MEDIA[id]; return !!(s && s.res && m.reuse && X.needMeth(m) < 3 && !s.res.use); };
 
 // ===================================================================== 6. enquête : le disque revenu
@@ -470,7 +474,7 @@ X.PATHS = {
 X.CHRONO = [['e1', 'Écobloc enlève et fond 14 disques'], ['e2', 'Dernière numérisation enregistrée sur le disque'], ['e3', 'Le transporteur d\'Imprex reprend le copieur'], ['e4', 'Hugo clôt le registre des sorties, sans ligne « copieur »'], ['e5', 'L\'acheteur écrit à Aurora']];
 X.CONCL = {
   cause: { t: 'Cause première (root cause)', o: [['inv', 'Le copieur n\'a jamais été inscrit comme support de données, donc personne ne l\'a traité'], ['eco', 'Le recycleur a revendu un disque au lieu de le fondre'], ['imp', 'Imprex a commis une faute en revendant son propre matériel'], ['hugo', 'Hugo a oublié une ligne dans le registre']], a: 'inv', cites: ['registre:rien'] },
-  first: { t: 'À faire d\'abord (FIRST)', o: [['recup', 'Récupérer le disque contre reçu, le sceller et prévenir Nora le jour même'], ['plainte', 'Porter plainte contre l\'acheteur, qui a lu les fichiers'], ['form', 'Former tout le personnel aux risques des copieurs'], ['effa', 'Demander à l\'acheteur d\'effacer le disque et de le garder']], a: 'recup' },
+  first: { t: 'À faire d\'abord (FIRST)', o: [['recup', 'Récupérer le disque contre reçu, le sceller et prévenir Nora le jour même'], ['plainte', 'Porter plainte contre l\'acheteur, qui a lu les fichiers'], ['form', 'Former tout le personnel aux risques des copieurs'], ['effa', 'Demander à l\'acheteur d\'effacer le disque et de le garder']], a: 'recup', cites: ['annonce:rendre', 'annonce:chiffre'] },
   durab: { t: 'Correction durable', o: [['clause', 'Inscrire tout appareil à mémoire, et prévoir le sort du disque dès le contrat de location'], ['achat', 'Ne plus louer de matériel, tout acheter'], ['pc', 'Rappeler à Hugo de mieux tenir son registre'], ['sonde', 'Surveiller les sites de vente d\'occasion chaque semaine']], a: 'clause', cites: ['copieur:option', 'copieur:garder'] },
 };
 
@@ -594,10 +598,10 @@ const OPS = {
   'hold.set': (L, a) => { if (!has(L.holds, a.id)) return 'Dossier inconnu.'; L.holds[a.id] = !!a.v; return true; },
   'bk.set': (L, a) => { if (L.bk == null) return 'Sans objet ici.'; L.bk = a.v || ''; return true; },
   play: (L, a) => { if (!X.PLAY[a.m] || !partOf(L, a.m)) return 'Rien à rejouer ici.'; const r = X.PLAY[a.m](L); L.rep[a.m] = { sig: sig(partOf(L, a.m)), bad: r.filter(x => !['ok', 'resid'].includes(x.k)).length, n: r.length }; return true; },
-  'med.run': (L, a) => { const s = L.med[a.id]; if (!s) return 'Support inconnu.'; if (!X.TECH.some(t => t[0] === a.t)) return 'Choisis une technique.'; if (s.res && !s.res.use) return 'Ce support est physiquement hors d\'usage. Pour essayer autre chose, reprends un support identique.'; if (s.dec === 'ok') return 'Ce support est validé et sorti de l\'atelier.'; s.runs = s.tech === a.t ? s.runs + 1 : 1; s.tech = a.t; s.res = X.sanitize(a.id, a.t, s.runs); s.ver = false; s.tried = ''; s.dec = ''; s.by = ''; return true; },
+  'med.run': (L, a) => { const s = L.med[a.id]; if (!s) return 'Support inconnu.'; if (!X.TECH.some(t => t[0] === a.t)) return 'Choisis une technique.'; if (s.res && !s.res.use) return 'Ce support est physiquement hors d\'usage. Pour essayer autre chose, reprends un support identique.'; if (s.dec === 'ok') return 'Ce support est validé et sorti de l\'atelier.'; s.runs = s.tech === a.t ? s.runs + 1 : 1; s.tech = a.t; s.res = X.sanitize(a.id, a.t, s.runs); s.ver = false; s.tried = ''; s.dec = ''; s.by = ''; s.need = 0; return true; },
   'med.ver': (L, a) => { const s = L.med[a.id]; if (!s || !s.res) return 'Lance d\'abord une technique.'; s.ver = true; return true; },
   'med.try': (L, a) => { const s = L.med[a.id]; if (!s) return 'Support inconnu.'; s.tried = a.v === 'lab' ? 'lab' : 'sys'; if (s.res && s.tried === 'lab') { const T = (L.tries = L.tries || {}), k = T[a.id] = (T[a.id] || []).slice(-7); k.push([s.tech, clone(s.res)]); } return true; },
-  'med.dec': (L, a) => { const s = L.med[a.id]; if (!s || !s.res) return 'Rien à valider : aucune technique n\'a été lancée.'; if (!s.ver) return 'Vérifie d\'abord que l\'outil a terminé son travail. La validation vient après.'; if (!a.by) return 'Choisis qui valide.'; if (a.by === 'Hugo Bernard') return 'Hugo a lancé l\'outil et vérifié le résultat. La règle demande une deuxième personne pour valider.'; s.dec = a.v === 'ok' ? 'ok' : 'ko'; s.by = a.by; if (s.dec === 'ko') { s.res = s.res.use ? null : s.res; s.ver = false; } return true; },
+  'med.dec': (L, a) => { const s = L.med[a.id]; if (!s || !s.res) return 'Rien à valider : aucune technique n\'a été lancée.'; if (!s.ver) return 'Vérifie d\'abord que l\'outil a terminé son travail. La validation vient après.'; if (!a.by) return 'Choisis qui valide.'; if (a.by === 'Hugo Bernard') return 'Hugo a lancé l\'outil et vérifié le résultat. La règle demande une deuxième personne pour valider.'; if (a.v === 'ok' && s.tried !== 'lab') return 'Personne n\'a encore essayé de relire ce support comme un laboratoire. Tente la récupération avant de valider.'; if (a.v === 'ok' && !(+a.need >= 1 && +a.need <= 3)) return 'Indique la méthode que la règle exige pour ce support. On ne valide pas un résultat sans savoir à quoi le comparer.'; s.need = +a.need || 0; s.dec = a.v === 'ok' ? 'ok' : 'ko'; s.by = a.by; if (s.dec === 'ko') { s.res = s.res.use ? null : s.res; s.ver = false; } return true; },
   'med.new': (L, a) => { if (!has(L.med, a.id)) return 'Support inconnu.'; L.med[a.id] = medNew(); return true; },
   'path.set': (L, a) => { if (!has(L.path, a.id)) return 'Piste inconnue.'; L.path[a.id] = a.v || ''; return true; },
   'chrono.up': (L, a) => { const i = L.chrono.indexOf(a.id); if (i < 1) return 'Déjà en tête.'; L.chrono.splice(i, 1); L.chrono.splice(i - 1, 0, a.id); return true; },

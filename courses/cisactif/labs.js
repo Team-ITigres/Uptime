@@ -9,7 +9,7 @@ const clsOk = (L, ids) => ids.every(i => !X.clsGaps(L, i).length);
 const setCls = (L, id) => { const t = X.ITEMS[id]; go(L, 'cls.set', { id, k: 'lvl', v: t.lvl }); go(L, 'cls.set', { id, k: 'why', v: t.why[0] }); if (t.until) go(L, 'cls.set', { id, k: 'until', v: t.until }); cite(L, 'cls:' + id, t.cites[0]); };
 const setPar = (L, id) => { go(L, 'par.set', { id, v: X.PARTIES[id].truth }); cite(L, 'par:' + id, X.PARTIES[id].cites[0]); };
 const setRet = (L, id, act, n) => { const T = X.SETS[id]; if (T.fate) { go(L, 'ret.set', { id, k: 'fate', v: T.fate }); if (T.fate === 'garder') go(L, 'ret.set', { id, k: 'n', v: String(T.lo) }); } else { go(L, 'ret.set', { id, k: 'start', v: T.start }); go(L, 'ret.set', { id, k: 'act', v: String(act) }); go(L, 'ret.set', { id, k: 'n', v: String(n) }); go(L, 'ret.set', { id, k: 'end', v: T.ends[0] }); } cite(L, 'ret:' + id, T.cites[0]); };
-const treat = (L, id, t, n = 1) => { for (let i = 0; i < n; i++) go(L, 'med.run', { id, t }); go(L, 'med.ver', { id }); go(L, 'med.try', { id, v: 'lab' }); go(L, 'med.dec', { id, v: 'ok', by: 'Quentin Lemaire' }); };
+const treat = (L, id, t, n = 1) => { for (let i = 0; i < n; i++) go(L, 'med.run', { id, t }); go(L, 'med.ver', { id }); go(L, 'med.try', { id, v: 'lab' }); go(L, 'med.dec', { id, v: 'ok', by: 'Quentin Lemaire', need: X.needMeth(X.MEDIA[id]) }); };
 const flows = (L, ids, k) => ids.every(id => X.judge(L.prot, X.FLOWS[id]).k === k);
 const protGood = L => { [['mail', 'etiq', 1], ['web', 'etiq', 2], ['usb', 'etiq', 2], ['prn', 'etiq', 1]].forEach(([k, c, a]) => { go(L, 'prot.set', { k: k + '.on', v: true }); go(L, 'prot.set', { k: k + '.c', v: c }); go(L, 'prot.set', { k: k + '.a', v: a }); }); [['seuil', 2], ['auto', true], ['api', true], ['proxy', true], ['shadow', true], ['drm', 3], ['off', true]].forEach(([k, v]) => go(L, 'prot.set', { k, v })); };
 const PV = (L, id) => L.path[id] === X.PATHS[id].truth && X.PATHS[id].cites.includes(L.cite['path:' + id]);
@@ -50,7 +50,7 @@ G.LABS = [
 { id: 'cisactif-2', n: 2, title: 'Une règle que l\'on peut suivre', level: 'Fondation', mins: 25, tag: 'Construire une politique · 2.2', routers: {}, consoles: ['pa'], firstWindow: 'c:pa', mods: ['mat'], start: { pa: 'mat' },
   data: { now: 'Lundi 8 mars 2027', docs: ['politique', 'plaintes2'], mat: true },
   brief: `<p>Les étiquettes existent. Que change une étiquette dans la journée de quelqu'un ? Aujourd'hui, une matrice recopiée d'un modèle : elle gêne la communication et laisse sortir les fiches des enfants.</p>
-  <ul><li>Dans <b>Manipulation</b>, règle les <b>24 cases</b> : quatre niveaux, six gestes.</li><li><b>Rejoue</b> ensuite les seize situations de la semaine.</li><li>Corrige jusqu'à ce que rien ne fuie <b>et</b> que chacun puisse travailler.</li></ul>
+  <ul><li>Dans <b>Manipulation</b>, règle les <b>24 cases</b> : quatre niveaux, six gestes.</li><li><b>Rejoue</b> ensuite les dix-sept situations de la semaine.</li><li>Corrige jusqu'à ce que rien ne fuie <b>et</b> que chacun puisse travailler.</li></ul>
   <div class="tip">Plusieurs matrices sont bonnes. Tout mettre au plus strict n'en est pas une.</div>`,
   objectives: [
     { t: 'Rien ne fuit : les situations à risque sont arrêtées par la règle', c: L => X.playMat(L).every(r => r.k !== 'leak') },
@@ -62,17 +62,17 @@ G.LABS = [
   ],
   hints: [
     'Rejoue la semaine tout de suite, avant de rien changer. Chaque ligne rouge ou orange te dit quelle case est en cause, et dans quel sens.',
-    'Orange : la règle est trop forte pour ce niveau, descends d\'un cran. Rouge : elle est trop faible, monte. Commence par la ligne Public, puis remonte niveau par niveau.',
+    'Orange : la règle est trop forte pour ce niveau, descends d\'un cran. Rouge : elle est trop faible, monte. Commence par la ligne Public, puis remonte niveau par niveau. Une information publique n\'a rien de secret, mais on peut encore la falsifier.',
     'Compare chaque case avec celle du niveau juste en dessous : elle doit être égale ou plus stricte. Pense au marquage : un outil ne lit pas un pied de page.',
-    'Une matrice qui marche, dans l\'ordre marquer, ranger, envoyer, imprimer, transporter, détruire. Public : 1er choix partout. Interne : 2e choix partout. Confidentiel : 3e choix partout. Restreint : 4e choix partout.',
+    'Une matrice qui marche, dans l\'ordre marquer, ranger, envoyer, imprimer, transporter, détruire. Public : 1er choix partout, sauf Ranger (2e choix : l\'original ne doit pas pouvoir être modifié). Interne : 2e choix partout. Confidentiel : 3e choix partout. Restreint : 4e choix partout.',
   ],
   solutionSteps: [
-    '<b>Manipulation</b>, ligne Public : laisse le premier choix de chaque liste (rien à marquer, envoi et impression libres).',
+    '<b>Manipulation</b>, ligne Public : premier choix (rien à marquer, envoi et impression libres), sauf pour Ranger : « Espaces d\'Aurora », pour que personne ne retouche l\'original.',
     'Ligne Interne : deuxième choix partout. Mention en pied de page, espaces d\'Aurora, messagerie d\'Aurora, impression au badge, support fourni, suppression simple.',
     'Ligne Confidentiel : troisième choix partout. Étiquette lisible par les outils, espace chiffré du service, lien nominatif, armoire fermée, support chiffré, effacement tracé.',
     'Ligne Restreint : quatrième choix partout, jusqu\'à la purge ou la destruction avec certificat.',
-    '« Rejouer la semaine » : seize lignes vertes.' ],
-  solve: L => { [0, 1, 2, 3].forEach(l => X.ACTS.forEach(([a]) => go(L, 'mat.set', { l, a, v: l }))); go(L, 'play', { m: 'mat' }); } },
+    '« Rejouer la semaine » : dix-sept lignes vertes.' ],
+  solve: L => { [0, 1, 2, 3].forEach(l => X.ACTS.forEach(([a]) => go(L, 'mat.set', { l, a, v: l || (a === 'stoc' ? 1 : 0) }))); go(L, 'play', { m: 'mat' }); } },
 
 // ======================================================================= 3 — dossier à instruire
 { id: 'cisactif-3', n: 3, title: '« Propriétaire : l\'informatique »', level: 'Intermédiaire', mins: 30, tag: 'Dossier à instruire · 2.3, 2.4', routers: {}, consoles: ['pa'], firstWindow: 'c:pa', mods: ['inv', 'found', 'par'], start: { pa: 'inv' },
@@ -124,7 +124,7 @@ G.LABS = [
     'Un délai sans point de départ ne veut rien dire. Lis la note de Nora : chaque texte donne une durée <b>et</b> le jour où elle commence.',
     'Écarte les départs qui bougent tout seuls, comme « dernière ouverture du fichier ». Pour l\'accès courant, écoute les services : pendant combien de temps s\'en servent-ils vraiment ?',
     'Trois des cinq dossiers signalés sont dans une procédure. Les deux autres arrangent quelqu\'un. Pour les sauvegardes, relis la politique de Sofiane : elles sont verrouillées.',
-    'Factures : clôture, 1 à 3 ans, 10 ans. Paie : remise du bulletin, 1 an, 5 ans. Candidatures : dernier contact, 6 mois, 2 ans. Caméras : enregistrement, 15 jours, 1 mois. Journaux : écriture, 6 mois, 1 an. Fiches : fin du stage, 1 mois, 3 mois (phrase de Loïc). Contrats : fin du contrat, 1 an, 5 ans. Sort final : supprimer. Gels : Vannier, caméra 7, Autocars Delta. Sauvegardes : expirer et rejouer.',
+    'Factures : clôture, 1 à 3 ans, 10 ans. Paie : remise du bulletin, 1 an, 5 ans. Vivier de candidats : dernier contact, 6 mois, 2 ans. Caméras : enregistrement, 15 jours, 1 mois. Journaux : écriture, 6 mois, 1 an. Fiches : fin du stage, 1 mois, 3 mois (phrase de Loïc). Contrats : fin du contrat, 1 an, 5 ans. Sort final : supprimer. Gels : Vannier, caméra 7, Autocars Delta. Sauvegardes : expirer et rejouer.',
   ],
   solutionSteps: [
     '<b>Conservation</b> : factures, clôture de l\'exercice, accès 3 ans, total 10 ans, supprimer. Bulletins : remise du bulletin, 1 an, 5 ans, supprimer. Cite les deux phrases de Nora.',
@@ -138,7 +138,7 @@ G.LABS = [
 { id: 'cisactif-5', n: 5, title: 'Le disque revenu', level: 'Intermédiaire', mins: 40, tag: 'Enquête et atelier · 2.4', routers: {}, consoles: ['pa', 'at'], firstWindow: 'c:pa', mods: ['path', 'concl', 'map'], start: { pa: 'path' },
   data: { now: 'Lundi 26 avril 2027', docs: ['annonce', 'recycleur', 'copieur', 'registre', 'regle88'], path: ['eco', 'cle', 'port', 'copi', 'band'], chrono: ['e3', 'e1', 'e5', 'e2', 'e4'], concl: true, med: ['imprex', 'accueil', 'don', 'mort', 'revente', 'bandes'], map: 'abonnes' },
   brief: `<p>Un inconnu a acheté un disque d'occasion. Il y a trouvé 1 140 fichiers d'Aurora. Tout le monde accuse déjà le recycleur.</p>
-  <ul><li><b>Pistes</b> : cinq supports ont pu quitter la maison. Écarte ou retiens chacun, <b>phrase à l'appui</b>.</li><li><b>Chronologie et conclusion</b> : remets les faits dans l'ordre, puis nomme la cause, le premier geste et la correction durable.</li><li>Fenêtre <b>Atelier des supports</b> : six supports attendent. Traite-les selon la règle d'Aurora, vérifie, tente une récupération, fais valider.</li></ul>
+  <ul><li><b>Pistes</b> : cinq supports ont pu quitter la maison. Écarte ou retiens chacun, <b>phrase à l'appui</b>.</li><li><b>Chronologie et conclusion</b> : remets les faits dans l'ordre, puis nomme la cause, le premier geste et la correction durable.</li><li>Fenêtre <b>Atelier des supports</b> : six supports attendent. Traite-les selon la règle d'Aurora, vérifie, tente une récupération, note la <b>méthode exigée</b>, puis fais valider.</li></ul>
   <div class="tip">À l'atelier, une erreur se voit : le banc essaie de relire ce que tu crois avoir effacé. Tu peux reprendre un support identique.</div>`,
   objectives: [
     { t: 'La bonne piste est retenue, avec un fait qui la relie au disque', c: L => PV(L, 'copi') },
@@ -154,14 +154,14 @@ G.LABS = [
     'Commence par le message de l\'acheteur. Il décrit un objet : taille, marque, noms des fichiers, dernière date. Compare avec chaque support sorti.',
     'Une date suffit à innocenter le recycleur. Pour la conclusion, distingue la faute d\'un autre et le trou dans <b>votre</b> façon de faire : qu\'est-ce qui, au registre, n\'existait même pas ?',
     'À l\'atelier, lis la règle d\'Aurora : réemploi, niveau, sortie. Puis la fiche du support. Un effacement cryptographique ne vaut que si rien n\'a jamais été écrit en clair. Et relis toujours l\'état rendu par l\'outil.',
-    'Retenir : le copieur. Ordre : Écobloc, dernière numérisation, reprise par Imprex, clôture du registre, message. Cause : jamais inscrit (« aucune ligne »). D\'abord : récupérer, sceller, prévenir Nora. Durable : inscrire et prévoir au contrat (« Option non souscrite »). Atelier : disque du copieur, disque en panne et bandes à la fusion ; SSD de l\'accueil réécrit une passe ; SSD du commerce par effacement cryptographique ; SSD de Claire par sanitize, <b>deux fois</b>. Valideur : Quentin.',
+    'Retenir : le copieur. Ordre : Écobloc, dernière numérisation, reprise par Imprex, clôture du registre, message. Cause : jamais inscrit (« aucune ligne »). D\'abord : récupérer, sceller, prévenir Nora (« je peux vous le rendre »). Durable : inscrire et prévoir au contrat (« Option non souscrite »). Atelier : disque du copieur, disque en panne et bandes à la fusion ; SSD de l\'accueil réécrit une passe ; SSD du commerce par effacement cryptographique ; SSD de Claire par sanitize, <b>deux fois</b>. Méthode exigée : détruire pour le copieur, le disque en panne et les bandes ; purger pour les deux SSD qui sortent ; effacer pour l\'accueil. Valideur : Quentin.',
   ],
   solutionSteps: [
     '<b>Pistes</b> : Écobloc écarté par « Le plus récent est daté du 19 février » ; clé par « disque mécanique de 320 Go » ; portable par sa ligne au registre ; bandes par la leur. Copieur retenu par « disque interne de 320 Go ».',
-    '<b>Conclusion</b> : ordre des faits du 28 janvier au 23 avril. Cause : jamais inscrit comme support, preuve « Copieurs et imprimantes : aucune ligne ». Premier geste : récupérer, sceller, prévenir Nora. Correction : clause au contrat, preuve « Option non souscrite ».',
+    '<b>Conclusion</b> : ordre des faits du 28 janvier au 23 avril. Cause : jamais inscrit comme support, preuve « Copieurs et imprimantes : aucune ligne ». Premier geste : récupérer, sceller, prévenir Nora, preuve « je peux vous le rendre ». Correction : clause au contrat, preuve « Option non souscrite ».',
     '<b>Atelier</b> : disque du copieur, disque en panne, bandes : « Fusion ou incinération ».',
     'SSD de l\'accueil : « Réécriture complète, une passe ». SSD du commerce : « Effacement cryptographique ». SSD de Claire : « Commande sanitize », vérifie, constate l\'interruption, relance.',
-    'Pour chacun : « Vérifier le résultat », « Tenter la récupération », valideur Quentin Lemaire, « Valider ».' ],
+    'Pour chacun : « Vérifier le résultat », « Tenter la récupération », méthode exigée par la règle (détruire, purger ou effacer), valideur Quentin Lemaire, « Valider ».' ],
   solve: L => { Object.keys(X.PATHS).forEach(id => { go(L, 'path.set', { id, v: X.PATHS[id].truth }); cite(L, 'path:' + id, X.PATHS[id].cites[0]); }); X.CHRONO.forEach(([id], i) => { while (L.chrono.indexOf(id) > i) go(L, 'chrono.up', { id }); }); Object.keys(X.CONCL).forEach(k => { go(L, 'concl.set', { k, v: X.CONCL[k].a }); if (X.CONCL[k].cites) cite(L, 'concl:' + k, X.CONCL[k].cites[0]); }); treat(L, 'imprex', 'inc'); treat(L, 'mort', 'inc'); treat(L, 'bandes', 'inc'); treat(L, 'accueil', 'ow1'); treat(L, 'don', 'ce'); treat(L, 'revente', 'san', 2); } },
 
 // ======================================================================= 6 — décision sous contrainte
@@ -241,14 +241,14 @@ G.LABS = [
     'Lis le contrat de cession article par article, avec un crayon : ce qui part (4), ce qui reste (6), ce qui disparaît (7), et le service rendu jusqu\'en décembre (8).',
     'Aurora joue deux rôles à la fois. Demande-toi, donnée par donnée, qui fixe le but après le 30 juin. Pour les photos, demande-toi à quoi les parents ont dit oui.',
     'Une copie ne s\'efface pas toujours. Une sauvegarde verrouillée expire. Un stockage loué se purge par sa clé. Un téléphone personnel ne t\'appartient pas. À l\'atelier, tout réemploi n\'autorise pas la destruction.',
-    'Classes : inscriptions Restreint, marges Confidentiel, communiqué Confidentiel jusqu\'au 1er juillet 2027, affiche Public. Rôles : controller, controller, processor. Sorts : été transféré, Pâques détruit, factures gardées 10 ans, photos détruites. Copies : application transférée, export et test effacés, sauvegardes à expiration, téléphones hors de portée, photos par la clé. Atelier : tablette et espace en ligne par effacement cryptographique, clé USB fondue, SSD de test réécrit. Protection : comme en mission 7.',
+    'Classes : inscriptions Restreint, marges Confidentiel, communiqué Confidentiel jusqu\'au 1er juillet 2027, affiche Public. Rôles : controller, controller, processor. Sorts : été transféré, Pâques détruit, factures gardées 10 ans, photos détruites. Copies : application transférée, export et test effacés, sauvegardes à expiration, téléphones hors de portée, photos par la clé. Atelier : tablette et espace en ligne par effacement cryptographique, clé USB fondue, SSD de test réécrit ; méthodes exigées : purger, purger, détruire, effacer. Protection : comme en mission 7.',
   ],
   solutionSteps: [
     '<b>Classification</b> : inscriptions, Restreint (allergies) ; marges, Confidentiel (accord signé) ; communiqué, Confidentiel jusqu\'au 1er juillet 2027 (deux animateurs, ou diffusion libre) ; affiche, Public (affichée).',
     '<b>Rôles</b> : Cap Vallée <i>controller</i> (article 5), Aurora <i>controller</i> de ses factures (article 6), Aurora <i>processor</i> quand elle héberge (article 8).',
     '<b>Conservation</b> : été transféré (article 4) ; Pâques détruit (« ne servent plus à personne ») ; factures gardées 10 ans (article 6) ; photos détruites (accord donné pour le site d\'Aurora).',
     '<b>Carte des copies</b> : application, transférer (article 4) ; export et test, effacer (article 7) ; sauvegardes, laisser expirer ; téléphones, hors de portée ; photos en ligne, détruire la clé.',
-    '<b>Atelier</b> : tablette et espace en ligne, effacement cryptographique ; clé USB, fusion ; SSD de test, réécriture. Vérifier, tenter, valider avec Quentin.',
+    '<b>Atelier</b> : tablette et espace en ligne, effacement cryptographique ; clé USB, fusion ; SSD de test, réécriture. Vérifier, tenter, noter la méthode exigée (purger, purger, détruire, effacer), valider avec Quentin.',
     '<b>Protection</b> : critère étiquette, seuil Confidentiel ; messagerie « Avertir », web et clés « Bloquer » ; analyse par API ; DRM à partir de Restreint. « Rejouer la journée ».' ],
   solve: L => { Object.keys(L.cls).forEach(id => setCls(L, id)); Object.keys(L.par).forEach(id => setPar(L, id)); Object.keys(L.ret).forEach(id => setRet(L, id)); X.MAPS.stages.nodes.forEach(n => { go(L, 'map.fate', { id: n[0], v: n[6] }); cite(L, 'map:' + n[0], n[7][0]); }); treat(L, 'tab8', 'ce'); treat(L, 'nuage8', 'ce'); treat(L, 'cle8', 'inc'); treat(L, 'test8', 'ow1'); protGood(L); go(L, 'play', { m: 'prot' }); } },
 ];

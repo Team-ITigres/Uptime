@@ -139,11 +139,11 @@ button.pi-kpi { cursor: pointer; } button.pi-kpi:hover { border-color: var(--pi-
 .pi-seg button { min-height: 34px; padding: 5px 12px; border: 1px solid var(--pi-line); border-radius: 8px; background: var(--pi-panel); color: var(--pi-fg); font: 550 13.2px/1.35 system-ui, sans-serif; cursor: pointer; }
 .pi-seg button:hover { border-color: var(--pi-acc); }
 .pi-seg button.on { background: var(--pi-acc-soft); border-color: var(--pi-acc); color: var(--pi-acc); font-weight: 650; }
-.pi-opts { display: grid; gap: 6px; }
-.pi-opts button { display: flex; justify-content: space-between; gap: 14px; padding: 8px 12px; border: 1px solid var(--pi-line); border-radius: 8px; background: var(--pi-panel); text-align: left; cursor: pointer; font-size: 13.4px; }
+.pi-opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.pi-opts button { display: flex; justify-content: space-between; gap: 14px; padding: 8px 12px; border: 1px solid var(--pi-line); border-radius: 8px; background: var(--pi-panel); text-align: left; cursor: pointer; font-size: 13.4px; } .pi-opts button span { min-width: 0; }
 .pi-opts button:hover { border-color: var(--pi-acc); }
 .pi-opts button.on { border-color: var(--pi-acc); background: var(--pi-acc-soft); font-weight: 600; }
-.pi-opts em { font-style: normal; color: var(--pi-mute); white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 500; }
+.pi-opts em { font-style: normal; color: var(--pi-mute); white-space: nowrap; flex: 0 0 auto; font-variant-numeric: tabular-nums; font-weight: 500; }
 .pi-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .pi-tab { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--pi-line); border-radius: 8px; background: var(--pi-panel); font-size: 12.8px; cursor: pointer; }
 .pi-tab .pi-ico { color: var(--pi-ok); }
@@ -301,6 +301,8 @@ button.pi-kpi { cursor: pointer; } button.pi-kpi:hover { border-color: var(--pi-
 /* ============================================================ vue scindée, petits écrans, mouvement réduit */
 @container piapp (max-width: 1080px) { .pi-org, .pi-acct-t { display: none; } .pi-atel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .pi-rack { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } .pi-scale { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container piapp (max-width: 900px) { .pi-app { grid-template-columns: 184px minmax(0, 1fr); } .pi-split { grid-template-columns: minmax(0, 1fr); } .pi-pane { position: static; max-height: none; } .pi-lib { grid-template-columns: minmax(0, 1fr); } }
-@container piapp (max-width: 720px) { .pi-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 46px auto minmax(0, 1fr); grid-template-areas: "h" "s" "b"; } .pi-side { display: flex; gap: 5px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--pi-line); padding: 6px 8px; } .pi-nav-g { display: flex; gap: 4px; margin: 0; padding: 0; border: 0; } .pi-nav-t { display: none; } .pi-nav { width: auto; white-space: nowrap; } .pi-main { padding: 14px; } .pi-clock { display: none; } .pi-atel { grid-template-columns: minmax(0, 1fr); } .pi-score { grid-template-columns: auto 1fr; } .pi-score .pi-meter { grid-column: 1 / -1; } .pi-reps li { grid-template-columns: minmax(0, 1fr); } .pi-memo { padding: 16px; } }
+@container piapp (max-width: 720px) { .pi-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 46px auto minmax(0, 1fr); grid-template-areas: "h" "s" "b"; } .pi-side { display: flex; gap: 5px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--pi-line); padding: 6px 8px; } .pi-nav-g { display: flex; gap: 4px; margin: 0; padding: 0; border: 0; } .pi-nav-t { display: none; } .pi-nav-g, .pi-nav { flex: 0 0 auto; } .pi-nav { width: auto; white-space: nowrap; } .pi-nav span { flex: 0 0 auto; } .pi-link { min-height: 28px; } .pi-rack .pi-badge { white-space: normal; } .pi-main { padding: 14px; } .pi-clock { display: none; } .pi-atel { grid-template-columns: minmax(0, 1fr); } .pi-score { grid-template-columns: auto 1fr; } .pi-score .pi-meter { grid-column: 1 / -1; } .pi-reps li { grid-template-columns: minmax(0, 1fr); } .pi-memo { padding: 16px; } }
 @media (max-width: 640px) { .pi-g-two, .pi-g-bars > div { grid-template-columns: minmax(0, 1fr); } .pi-g-docs { grid-template-columns: repeat(20, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .pi-root *, .pi-g * { transition: none !important; animation: none !important; } .pi-btn:active:not(:disabled) { transform: none; } }
+/* fiches de vocabulaire : un mot en gras au milieu d'une phrase reste dans la phrase */
+.idgrid span b { display: inline; font: inherit; font-weight: 600; letter-spacing: 0; margin: 0; }
