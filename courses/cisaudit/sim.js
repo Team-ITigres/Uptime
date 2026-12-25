@@ -230,7 +230,7 @@ ADT.DOCS = {
     'Maëlys Castaing repart à 17 h. Chaque heure passée ailleurs manquera ici.']),
   h4: D(8, 'Règle des changements', 'Note', 'mc', '2027-01-11', [
     'Un changement normal est approuvé avant sa mise en production, par une autre personne que celle qui le réalise.',
-    'Un changement urgent est approuvé au plus tard 24 heures après, par une autre personne que celle qui le réalise.',
+    'Un changement urgent est approuvé avant sa mise en production, même de vive voix, par une autre personne que celle qui le réalise ; cet accord est écrit au plus tard 24 heures après.',
     'Le journal de déploiement enregistre toute mise en production, même sans ticket.',
     'Un ticket n\'existe que si quelqu\'un l\'a créé.',
     'Majeur : la billetterie ou les paiements sont touchés, et rien d\'autre ne rattrape l\'erreur. Mineur : un autre contrôle la rattrape.',
