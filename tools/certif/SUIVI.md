@@ -357,6 +357,11 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       `enaeigrp` et `enaospf` ; `enapolicy` après `enabgp`.
       25/12, 0 h 45 : `enafiltre` lancé (7 agents). `enadhcp` lancé à 0 h 50. `enamgmt` lancé à 0 h 55. `enaperf` lancé à 1 h. Reste à lancer : `enaredist` (dès qu'`enaeigrp` est publié ; `enaospf` l'est), `enapolicy` (après `enabgp`).
       Publiés : `enactrl` (`7394984`), `enadmvpn` (`8096eea`), `enampls` (`7722483`), `enaospf` (`58079ba`), `enavrf` (`2f724b2`), `enaeigrp` (`c31286a`), `enafiltre` (`ea47ccc`). 25/12, 1 h 15 : en cours `enabgp`, `enafiltre`, `enadhcp`, `enamgmt`, `enaperf`, `enaredist`, plus l'agent « examen blanc (moteur) » (rend `app/exam.js` et `check-exam.js` génériques, cibles de la banque ENARSI : route 70, vpn 40, sec 40, serv 50 ; il ne touche pas à `catalog.js` ; au retour : relire, rejouer `#exam-encor` et `#exam-enarsi`, commiter `app/`, `tools/certif/`, `certif/enarsi/`, puis lancer les rédacteurs de la banque). Reste à lancer : `enapolicy` (après `enabgp`).
+      25/12, 2 h 50 UTC, reprise par la tâche horaire : tous les agents s'étaient arrêtés vers 1 h 31 UTC (limite d'usage probable, rapports
+      finals non reçus). `enabgp` (`01dc019`), `enadhcp` (`c483a17`), `enamgmt` (`f18c195`) étaient complets (`level.sh` vert) : publiés, points
+      incertains inconnus, à relire en entier. Trois agents lancés à 2 h 55 : `enaperf` et `enaredist` en reprise (`story.js` manquait),
+      `enapolicy` (neuf, après `enabgp`). Au retour : `accept.sh`, puis banques `serv` (après `enaperf`) et `route` (après `enaredist`,
+      `enapolicy`), puis relectures croisées.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
