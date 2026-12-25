@@ -38,7 +38,10 @@ const split = k => { const i = k.search(/[:|]/); return [k.slice(0, i), k.slice(
 // ================================================================ fabrique de l'état
 const mkTun = () => ({ src: null, dst: null, mode: 'gre', key: null, vrf: '', prot: null });
 // NHRP d'une interface. short vaut true par défaut : IOS XE 17 active « ip nhrp shortcut » sans l'afficher
-const mkNh = () => ({ id: null, auth: null, maps: [], mc: [], nhs: [], hold: null, redir: false, short: true, nouniq: false });
+// Réglages NHRP d'origine (IOS XE depuis 16.3, « NHRP smart defaults ») : network-id tiré de la clé ou du numéro du tunnel (id = 'auto',
+// en mGRE seulement ; null après un « no »), multicast dynamic, holdtime 600 (hold = null), registration no-unique, shortcut.
+const mkNh = () => ({ id: 'auto', auth: null, maps: [], mc: ['dynamic'], nhs: [], hold: null, redir: false, short: true, nouniq: true });
+const nhDef = i => i.tun.key ?? +i.name.replace(/\D/g, ''), nhId = i => i.nh.id !== 'auto' ? i.nh.id : i.tun.mode === 'mgre' ? nhDef(i) : null;
 function mkIf(name) { return { name, ip: null, mask: null, dhcp: false, shut: false, pd: false, desc: '', vrf: '', acg: null, acgOut: null, mtu: null, mss: null, bw: null, dly: null, ifst: false, tun: isTu(name) ? mkTun() : null, nh: isTu(name) ? mkNh() : null, egs: {}, os: { pid: null, area: null, cost: null, net: null, hello: null, dead: null, prio: null, mtuIgn: false } }; }
 const mkOspf = (pid, vrf) => ({ pid, vrf, rid: null, nets: [], pass: [], passDef: false, act: [] });
 const mkEig = (name, as) => ({ name, as, rid: null, nets: [], pass: [], stub: null, afi: {} });
@@ -144,7 +147,7 @@ function walk(L, rn, v, p, inIf = null, depth = 0, trg = null) {
     let nx;
     if (i.tun) {
       if (depth > 2) return bad('.');
-      if (trg && inIf === i.name && i.nh.redir && i.nh.id != null && prev) trg.push({ k: 'red', rn: cur, ifn: i.name, to: prev, src: p.src, dst: p.dst });
+      if (trg && inIf === i.name && i.nh.redir && nhId(i) != null && prev) trg.push({ k: 'red', rn: cur, ifn: i.name, to: prev, src: p.src, dst: p.dst });
       nx = tx(L, cur, i, g.gw, p, depth, trg); if (!nx.r) return bad('.');
     } else { nx = peerIf(L, cur, g.ifn); if (!nx || !ifUp(L, nx.r, nx.i) || nx.i.ip !== g.gw) return bad('.'); }
     prev = { rn: cur, ifn: i.name }; cur = nx.r.name; inIf = nx.i.name; v = nx.i.vrf; hops.push({ r: cur, ip: nx.i.ip, vrf: v });
@@ -192,9 +195,9 @@ function tx(L, rn, i, gw, p, depth, trg) {
 const HOLD = 600, holdOf = i => i.nh.hold ?? HOLD;
 function regOne(L, r, i, h) {
   const nb = nhsNb(i, h), no = (why, x = {}) => ({ ip: h.ip, nb, why, ...x }), s = tunSrc(r, i);
-  if (i.nh.id == null) return no('cfg'); if (i.ip == null || !(L.c.base[r.name + '|' + i.name] || {}).up || !s) return no('intf'); if (nb == null) return no('map');
+  if (nhId(i) == null) return no('cfg'); if (i.ip == null || !(L.c.base[r.name + '|' + i.name] || {}).up || !s) return no('intf'); if (nb == null) return no('map');
   const l = linked(L, r.name, i, nb); if (!l.r) return no(l.why, { n: l.n }); const to = { hub: l.r.name, hif: l.i.name };
-  if (l.i.nh.id == null) return no('hub', to); if ((i.nh.auth || '') !== (l.i.nh.auth || '')) return no('auth', to); if (l.i.ip !== h.ip) return no('nhs', to);
+  if (nhId(l.i) == null) return no('hub', to); if ((i.nh.auth || '') !== (l.i.nh.auth || '')) return no('auth', to); if (l.i.ip !== h.ip) return no('nhs', to);
   const e = cacheOf(L, l.r.name + '|' + l.i.name)[i.ip + '/32']; if (e && e.reg && e.nbma !== s.ip && e.uniq && alive(e)) return no('uniq', { ...to, old: e.nbma });
   return { ip: h.ip, nb, ok: true, src: s.ip, ...to };
 }
@@ -211,7 +214,7 @@ function register(L) {
 const spokeOf = (L, k) => { const [rn, ifn] = split(k); return { r: L.R[rn], i: (L.R[rn] || { ifs: {} }).ifs[ifn] }; };
 // A demande au NHS qui porte « ip » : un prochain saut (net = false, phase 2) ou un réseau derrière un site (net = true, phase 3)
 function resolve(L, k, ip, net) {
-  const { r, i } = spokeOf(L, k), g = regOk(L, k); if (!r || !i || !g || i.nh.id == null || i.tun.mode !== 'mgre') return false; if (net && !i.nh.short) return false;
+  const { r, i } = spokeOf(L, k), g = regOk(L, k); if (!r || !i || !g || nhId(i) == null || i.tun.mode !== 'mgre') return false; if (net && !i.nh.short) return false;
   const H = L.R[g.hub], hi = H.ifs[g.hif], me = tunSrc(r, i).ip, pk_ = k + '|' + (net ? 'n' : 'h') + ip, fail = (why, x = {}) => { const o = L.st.pend[pk_]; L.st.pend[pk_] = { ip, net, why, t0: o ? o.t0 : now(), hub: g.nb, ...x }; if (!o || o.why !== why) dbgRes(L, r, i, ip, g, null, why); return false; };
   let via = ip; if (net) { const n = nextHop(L, H.name, hi.vrf, ip); if (!n || n.ifn !== hi.name) return false; via = n.gw; } if (via === i.ip) return false;
   const e = cacheOf(L, H.name + '|' + hi.name)[via + '/32']; if (!e || !e.reg) return fail('nohop');
@@ -240,7 +243,7 @@ function purge(L) {
   let ch = false; const own = {};
   for (const r of Object.values(L.R)) for (const i of Object.values(r.ifs)) if (i.tun && i.ip != null) own[i.ip] = { r, i };
   for (const [k, c] of Object.entries(L.st.nh)) {
-    const { r, i } = spokeOf(L, k); if (!r || !i || !i.tun || i.shut || i.nh.id == null) { if (Object.keys(c).length) ch = true; delete L.st.nh[k]; continue; }
+    const { r, i } = spokeOf(L, k); if (!r || !i || !i.tun || i.shut || nhId(i) == null) { if (Object.keys(c).length) ch = true; delete L.st.nh[k]; continue; }
     for (const [x, e] of Object.entries(c)) {
       let ko = !alive(e) || (e.reg && i.tun.mode !== 'mgre'); if (!ko && e.reg) ko = !!i.tun.prot && !sess(L, r.name, i, e.nbma).ok;
       else if (!ko && !e.loc) { const o = own[e.via], s = o && tunSrc(o.r, o.i); ko = i.tun.mode !== 'mgre' || !s || s.ip !== e.nbma || !linked(L, r.name, i, e.nbma).r || (e.rib && (!i.nh.short || !regOk(L, k))) || (e.rib && e.m !== FULL && !ribOf(L, o.r.name, '').some(z => z.p === e.p && z.m === e.m && z.code === 'C')); }
@@ -313,7 +316,7 @@ function negoV1(r, b, t, u, me, nb, E) {
 
 // ================================================================ voisins de routage : qui entend les Hello de qui ?
 // Un Hello part en multicast. Sur mGRE, il n'est copié que vers les pairs inscrits par « ip nhrp map multicast ».
-function mcTo(L, r, i, nb) { if (i.tun.mode !== 'mgre') return true; const n = i.nh; if (n.id == null) return false; return n.mc.includes(nb) || n.nhs.some(h => h.mc && h.nbma === nb) || (n.mc.includes('dynamic') && Object.values(cacheOf(L, r.name + '|' + i.name)).some(e => e.reg && e.nbma === nb)); }
+function mcTo(L, r, i, nb) { if (i.tun.mode !== 'mgre') return true; const n = i.nh; if (nhId(i) == null) return false; return n.mc.includes(nb) || n.nhs.some(h => h.mc && h.nbma === nb) || (n.mc.includes('dynamic') && Object.values(cacheOf(L, r.name + '|' + i.name)).some(e => e.reg && e.nbma === nb)); }
 function hearing(L) { // liste orientée : a peut parler à b ; mc = ses Hello arrivent
   const out = [], T = []; for (const r of Object.values(L.R)) for (const i of Object.values(r.ifs)) if (i.ip != null && i.vrf === '' && !isLo(i.name) && ifUp(L, r, i)) T.push([r, i]);
   for (const [r, i] of T) if (!i.tun) { const q = peerIf(L, r.name, i.name); if (q && ifUp(L, q.r, q.i)) out.push({ a: r.name, ai: i.name, b: q.r.name, bi: q.i.name, mc: true }); }
@@ -541,11 +544,12 @@ const srcTxt = s => typeof s === 'number' ? n2ip(s) : longIf(s);
 const tsetTxt = t => { const m = /^(aes|gcm)-(\d+)$/.exec(t.enc); return m[1] === 'gcm' ? `esp-gcm ${m[2] === '128' ? '' : m[2]}`.trim() : `esp-aes ${m[2] === '128' ? '' : m[2] + ' '}${t.int ? 'esp-' + t.int + '-hmac' : ''}`.trim(); };
 const egLines = (z, as) => as == null ? [...(z.hello ? ['   hello-interval ' + z.hello] : []), ...(z.hold ? ['   hold-time ' + z.hold] : []), ...(z.pass ? ['   passive-interface'] : []), ...(z.sums || []).map(s => `   summary-address ${n2ip(s.p)} ${n2ip(s.m)}`), ...(z.nonhs ? ['   no next-hop-self'] : []), ...(z.nosh ? ['   no split-horizon'] : [])]
   : [...(z.hello ? [` ip hello-interval eigrp ${as} ${z.hello}`] : []), ...(z.hold ? [` ip hold-time eigrp ${as} ${z.hold}`] : []), ...(z.nonhs ? [` no ip next-hop-self eigrp ${as}`] : []), ...(z.nosh ? [` no ip split-horizon eigrp ${as}`] : []), ...(z.sums || []).map(s => ` ip summary-address eigrp ${as} ${n2ip(s.p)} ${n2ip(s.m)}`)];
+// Une valeur par défaut ne s'écrit qu'avec « all » ; un « no » explicite s'écrit toujours
 function ifText(r, i, all) {
-  const o = ['interface ' + longIf(i.name)], t = i.tun, n = i.nh, add = (c, x) => { if (c) o.push(' ' + x); };
+  const o = ['interface ' + longIf(i.name)], t = i.tun, n = i.nh, add = (c, x) => { if (c) o.push(' ' + x); }, mg = !!t && t.mode === 'mgre', am = all && mg;
   add(i.desc, 'description ' + i.desc); add(i.bw, 'bandwidth ' + i.bw); add(i.vrf, 'vrf forwarding ' + i.vrf); o.push(i.dhcp ? ' ip address dhcp' : i.ip != null ? ` ip address ${n2ip(i.ip)} ${n2ip(i.mask)}` : ' no ip address'); add(t, 'no ip redirects');
   add(i.acg, `ip access-group ${i.acg} in`); add(i.acgOut, `ip access-group ${i.acgOut} out`); add(i.mtu, 'ip mtu ' + i.mtu); for (const [as, z] of Object.entries(i.egs)) o.push(...egLines(z, as));
-  if (n) { add(n.auth, 'ip nhrp authentication ' + n.auth); n.maps.forEach(m => o.push(` ip nhrp map ${n2ip(m.ip)} ${n2ip(m.nbma)}`)); n.mc.forEach(m => o.push(' ip nhrp map multicast ' + (m === 'dynamic' ? m : n2ip(m)))); add(n.id != null, 'ip nhrp network-id ' + n.id); add(n.hold, 'ip nhrp holdtime ' + n.hold); n.nhs.forEach(h => o.push(` ip nhrp nhs ${n2ip(h.ip)}${h.nbma != null ? ' nbma ' + n2ip(h.nbma) : ''}${h.mc ? ' multicast' : ''}`)); add(n.nouniq, 'ip nhrp registration no-unique'); add(!n.short, 'no ip nhrp shortcut'); add(all && n.short && t.mode === 'mgre', 'ip nhrp shortcut'); add(n.redir, 'ip nhrp redirect'); }
+  if (n) { add(n.auth, 'ip nhrp authentication ' + n.auth); n.maps.forEach(m => o.push(` ip nhrp map ${n2ip(m.ip)} ${n2ip(m.nbma)}`)); n.mc.forEach(m => { if (m !== 'dynamic') o.push(' ip nhrp map multicast ' + n2ip(m)); }); if (!n.mc.includes('dynamic')) add(mg, 'no ip nhrp map multicast dynamic'); else add(am, 'ip nhrp map multicast dynamic'); if (n.id == null) add(mg, 'no ip nhrp network-id'); else add(am || (n.id !== 'auto' && !(mg && n.id === nhDef(i))), 'ip nhrp network-id ' + (nhId(i) ?? n.id)); add(am || holdOf(i) !== HOLD, 'ip nhrp holdtime ' + holdOf(i)); n.nhs.forEach(h => o.push(` ip nhrp nhs ${n2ip(h.ip)}${h.nbma != null ? ' nbma ' + n2ip(h.nbma) : ''}${h.mc ? ' multicast' : ''}`)); add(!n.nouniq, 'no ip nhrp registration no-unique'); add(am && n.nouniq, 'ip nhrp registration no-unique'); add(!n.short, 'no ip nhrp shortcut'); add(am && n.short, 'ip nhrp shortcut'); add(n.redir, 'ip nhrp redirect'); }
   add(i.mss, 'ip tcp adjust-mss ' + i.mss); const s = i.os; add(s.net, 'ip ospf network ' + { p2p: 'point-to-point', p2mp: 'point-to-multipoint', bcast: 'broadcast', nbma: 'non-broadcast' }[s.net]); add(s.hello, 'ip ospf hello-interval ' + s.hello); add(s.dead, 'ip ospf dead-interval ' + s.dead); add(s.prio != null, 'ip ospf priority ' + s.prio); add(s.mtuIgn, 'ip ospf mtu-ignore'); add(s.pid != null, `ip ospf ${s.pid} area ${s.area}`); add(s.cost, 'ip ospf cost ' + s.cost);
   add(i.dly, 'delay ' + i.dly); add(i.ifst, 'if-state nhrp'); if (t) { add(t.src != null, 'tunnel source ' + srcTxt(t.src)); add(t.mode === 'mgre', 'tunnel mode gre multipoint'); add(t.mode === 'ipsec', 'tunnel mode ipsec ipv4'); add(t.dst != null && t.mode !== 'mgre', 'tunnel destination ' + n2ip(t.dst || 0)); add(t.key != null, 'tunnel key ' + t.key); add(t.vrf, 'tunnel vrf ' + t.vrf); add(t.prot, 'tunnel protection ipsec profile ' + t.prot); }
   add(i.shut, 'shutdown'); return o;
@@ -587,5 +591,5 @@ const api = {
   ping: (L, rn, dst, src, x) => ping(L, rn, '', ip2n(dst), src ? ip2n(src) : null, x) === '!', host: (L, a, b, x) => hostPing(L, a, b, x), path: (L, a, b) => hostPath(L, a, b, false).join(), direct: (L, a, b) => hostPath(L, a, b, true).join(),
   clean: (L, ...rs) => rs.every(r => L.R[r].startup === runText(L.R[r])), saved: (L, ...rs) => rs.every(r => saved(L.R[r])), mtu: (L, rn, ifn = 'Tu0') => ipMtu(L.R[rn], L.R[rn].ifs[ifn]), statics: (L, rn) => L.R[rn].routes.filter(s => s.m !== 0).length,
 };
-Object.assign(NS, { ip2n, n2ip, bits, validMask, len2mask, netOf, pk, pad, lpad, hash, hms, normIf, longIf, isTu, isLo, ifOrder, clone, FULL, HOLD, now, mkIf, mkOspf, mkEig, mkBgp, mkNb, createLab, snapshot, restore, emit, lineUp, ifUp, peerIf, hostsOn, aclEnt, aclText, lpm, ribOf, nextHop, vrfs, espRoom, tunMtu, ipMtu, walk, tunSrc, tunMate, linked, sess, nhsNb, nhFind, cacheOf, regOk, holdOf, alive, resolve, react, peersOf, nhDue, RID, DEFPROP, DHN, BW, DLY, egI, egOn, egPass, egMet, egWide, osIf, osPass, osCost, osType, osDR, osPrio, osHello, osDead, osRid, bgRid, nbCfg, compute, dbgReg, ikeKo, isaKo, isaOf, ping, flow, hostPing, hostPath, srcFor, back, ifText, runText, tsetTxt, srcTxt, saved, api });
+Object.assign(NS, { ip2n, n2ip, bits, validMask, len2mask, netOf, pk, pad, lpad, hash, hms, normIf, longIf, isTu, isLo, ifOrder, clone, FULL, HOLD, now, mkIf, mkOspf, mkEig, mkBgp, mkNb, createLab, snapshot, restore, emit, lineUp, ifUp, peerIf, hostsOn, aclEnt, aclText, lpm, ribOf, nextHop, vrfs, espRoom, tunMtu, ipMtu, walk, tunSrc, tunMate, linked, sess, nhsNb, nhFind, cacheOf, regOk, holdOf, nhId, alive, resolve, react, peersOf, nhDue, RID, DEFPROP, DHN, BW, DLY, egI, egOn, egPass, egMet, egWide, osIf, osPass, osCost, osType, osDR, osPrio, osHello, osDead, osRid, bgRid, nbCfg, compute, dbgReg, ikeKo, isaKo, isaOf, ping, flow, hostPing, hostPath, srcFor, back, ifText, runText, tsetTxt, srcTxt, saved, api });
 })(typeof window !== 'undefined' ? window : globalThis);

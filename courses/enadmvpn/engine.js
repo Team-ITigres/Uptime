@@ -361,7 +361,7 @@ const tuns = (S, a) => { const p = a && a.length ? pIf(a) : null; return sorted(
 const regsOf = (S, i) => S.L.c.reg[S.rn + '|' + i.name] || [];
 // Entrées NHRP d'une interface : statiques (map, nhs … nbma), apprises, et résolutions en attente
 function entries(S, i) {
-  const L = S.L, k = S.rn + '|' + i.name, up0 = L.st.t['if' + k] || now(), o = []; if (i.nh.id == null) return o; const add = (ip, nb) => { if (!o.some(e => e.via === ip)) o.push({ p: ip, m: FULL, via: ip, nbma: nb, st: true, t0: up0 }); };
+  const L = S.L, k = S.rn + '|' + i.name, up0 = L.st.t['if' + k] || now(), o = []; if (NS.nhId(i) == null) return o; const add = (ip, nb) => { if (!o.some(e => e.via === ip)) o.push({ p: ip, m: FULL, via: ip, nbma: nb, st: true, t0: up0 }); };
   i.nh.maps.forEach(m => add(m.ip, m.nbma)); i.nh.nhs.forEach(h => { if (h.nbma != null) add(h.ip, h.nbma); }); o.push(...Object.values(L.st.nh[k] || {})); for (const [q, e] of Object.entries(L.st.pend)) if (q.startsWith(k + '|')) o.push({ p: e.ip, m: FULL, via: e.ip, pend: e, nbma: e.nb ? e.hub : null, t0: e.t0, hold: 180, last: e.t0 }); return o.sort((x, y) => x.p - y.p || y.m - x.m);
 }
 const left = e => { const s = (now() - e.last) / 1000; return hms(Math.max(1, e.hold - (e.reg ? s % (e.hold / 3) : s))); };
@@ -376,7 +376,7 @@ const nhsRow = g => `${pad(n2ip(g.ip), 11)} ${g.ok ? 'RE' : ' E'} ${g.nb != null
 function showDmvpn(S, a) {
   const det = kw(a[0], 'detail'), w = kw(a[0], 'interface') ? a.slice(1) : null, L = S.L, r = R_(S), o = [LEG]; if (a.length && !det && !w) return INV; if (w && !pIf(w)) return w.length ? INV : INC;
   for (const i of tuns(S, w)) {
-    const G_ = dmRows(S, i), sp = i.nh.nhs.length ? 'Spoke' : G_.some(x => x.some(y => y.e.reg)) ? 'Hub' : 'Unknown'; if (i.nh.id == null || (!G_.length && !det)) continue; const s = tunSrc(r, i);
+    const G_ = dmRows(S, i), sp = i.nh.nhs.length ? 'Spoke' : G_.some(x => x.some(y => y.e.reg)) ? 'Hub' : 'Unknown'; if (NS.nhId(i) == null || (!G_.length && !det)) continue; const s = tunSrc(r, i);
     if (!det) { o.push(`Interface: ${longIf(i.name)}, IPv4 NHRP Details `, `Type:${sp}, NHRP Peers:${G_.length}, `, '', ' # Ent  Peer NBMA Addr Peer Tunnel Add State  UpDn Tm Attrb', ' ----- --------------- --------------- ----- -------- -----', ...G_.flatMap(l => l.map((x, k) => dmRow(x, k ? null : l.length, k ? null : nbT(x.e)))), ''); continue; }
     o.push(`Interface ${longIf(i.name)} is ${stTxt(i)}/${lineUp(L, r, i) ? 'up' : 'down'}, Addr. is ${i.ip != null ? n2ip(i.ip) : '0.0.0.0'}, VRF "${i.vrf}" `, `   Tunnel Src./Dest. addr: ${s ? n2ip(s.ip) : 'UNKNOWN'}/${i.tun.mode === 'mgre' ? 'Multipoint' : n2ip(i.tun.dst || 0)}, Tunnel VRF "${i.tun.vrf}"`, `   Protocol/Transport: "${i.tun.mode === 'mgre' ? 'multi-GRE/IP' : 'GRE/IP'}", Protect "${i.tun.prot || ''}" `, `   Interface State Control: ${i.ifst ? 'Enabled' : 'Disabled'}`, '   nhrp event-publisher : Disabled', ''); const R = regsOf(S, i);
     if (R.length) o.push('IPv4 NHS:', ...R.map(nhsRow)); o.push(`Type:${sp}, Total NBMA Peers (v4/v6): ${G_.length}`, '', '# Ent  Peer NBMA Addr Peer Tunnel Add State  UpDn Tm Attrb    Target Network', '----- --------------- --------------- ----- -------- ----- -----------------', ...G_.flatMap(l => l.map((x, k) => dmRow(x, k ? null : l.length, k ? null : nbT(x.e)).slice(1) + ' ' + lpad(pk(x.e.p, x.e.m), 18))), '', '');
@@ -396,7 +396,7 @@ function showNhs(S, a) {
 // Compteurs NHRP : déduits de l'âge de l'état (une demande par tiers de holdtime si tout va bien, une par minute sinon)
 function cntReg(S, i, g) { const s = since(S, 'reg' + S.rn + '|' + i.name + '|' + g.ip), n = g.ok ? 1 + Math.floor(s / (NS.holdOf(i) / 3)) : ['cfg', 'intf', 'map'].includes(g.why) ? 0 : 4 + Math.floor(s / 64); return { q: n, a: g.ok || g.why === 'uniq' ? n : 0, e: g.why === 'auth' ? n : 0 }; }
 function showNhTraffic(S) {
-  const L = S.L; return tuns(S).filter(i => i.nh.id != null).map(i => {
+  const L = S.L; return tuns(S).filter(i => NS.nhId(i) != null).map(i => {
     const k = S.rn + '|' + i.name, me = regsOf(S, i).reduce((z, g) => { const c = cntReg(S, i, g); return { q: z.q + c.q, a: z.a + c.a, e: z.e + c.e }; }, { q: 0, a: 0, e: 0 }), hu = Object.entries(L.c.reg).flatMap(([q, l]) => l.filter(g => g.hub === S.rn && g.hif === i.name).map(g => cntReg({ L, rn: q.split('|')[0] }, NS.api.ifc(L, ...q.split('|')), g))).reduce((z, c) => ({ q: z.q + c.q, a: z.a + c.a, e: z.e + c.e }), { q: 0, a: 0, e: 0 }), rs = Object.values(L.st.nh[k] || {}), res = rs.filter(e => e.nhop && !e.impl && !e.reg).length + Object.keys(L.st.pend).filter(q => q.startsWith(k + '|')).length, loc = rs.filter(e => e.loc).length, ti = L.st.ti[k] || 0, ot = Object.entries(L.st.ti).filter(([q]) => q !== k).reduce((z, [, v]) => z + v, 0);
     const b = (h, v) => [`   ${h}: Total ${v.reduce((x, y) => x + y, 0)}`, `         ${v[0]} Resolution Request  ${v[1]} Resolution Reply  ${v[2]} Registration Request`, `         ${v[3]} Registration Reply  0 Purge Request  0 Purge Reply`, `         ${v[4]} Error Indication  ${v[5]} Traffic Indication  0 Redirect Suppress`]; return [`${longIf(i.name)}: Max-send limit:10000Pkts/10Sec, Usage:0%`, ...b('Sent', [res, loc, me.q, hu.a, hu.e, ti]), ...b('Rcvd', [loc, res, hu.q, me.a, me.e, me.q && res ? ot && res : 0])].join('\n');
   }).join('\n');
