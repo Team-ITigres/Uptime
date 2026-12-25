@@ -483,11 +483,12 @@ Dépendances : `ccisdaop` après `ccisda` ; `ccisdwpol` après `ccisdwan` ; `cci
 - 25/12, 4 h 15 UTC : `ccibgp` publié (`8d0507b`, 12 ch, 150 écrans, 8 missions, 49 quiz, moteur `G.CBGP` repris d'`enapolicy`). Relecture lancée (à son retour : second `accept.sh`). Incertain, confié au relecteur : mises en page de `show ip bgp template`, `update-group`, `received prefix-filter` ; parts `dmzlink-bw` ; « Capability changed » sur ORF ; `soo`, `fall-over bfd`, VPNv4 non simulés.
 - 25/12, 4 h 25 UTC : `ccisdwan` publié (`a4edbf7`, 12 ch, 149 écrans, 8 missions, 39 quiz, moteur `G.CCSW` à reprendre par `ccisdwpol` : restent data policies, service insertion, ACL et route policies localisées). Relecture lancée. Incertain, confié au relecteur : TLOC preference dans le choix du vSmart, AS d'overlay reçu en BGP, priorité du CLI Add-On, Cloud OnRamp Azure et Google, syntaxe OMP cEdge. `ccisdwpol` débloqué : à lancer à la prochaine place libre (6 agents au plus).
 - 25/12, 4 h 30 UTC : `ccibgp` relu et republié (`c7310da`). Corrigé : `alternate-as` (5 AS au plus), `maximum-paths eibgp` hors VRF, NOTIFICATION 2/6 `0 bytes`, `soft in` avec `soft-reconfiguration inbound`, `dmzlink-bw` sans débit (parts égales non affirmées), `remove-private-as` sur chemin mixte. Reste douteux : mise en page de `peer-policy`, `update-group`, `received prefix-filter` ; refus IOS ; `match ip address` face à IPv6 ; `multipath-relax` en iBGP. Lancé : `ccicampus` (vague 2, 1er).
+- 25/12, 4 h 30 UTC : `cciigp` publié (`7442d69`, 12 ch, 143 écrans, 8 missions, 41 quiz, moteur `G.CIG` : RIB commune OSPFv2, OSPFv3, EIGRP, sans VRF ni redistribution ; `engine.js` 171 Ko, à découper si étendu). Relecture lancée. Incertain, confié au relecteur : debug GTSM, `FULL to INIT, 1-Way`, mots-clés OSPFv3 de `max-metric`, place de `leak-map`, défauts de throttling.
 - Vague 2 : `ccicampus`, `ccimpls`, `ccidmvpn`, `ccisec`, `cciauto`, `cciops`.
 - Vague 3 : `ccisdaop`, `ccisdwpol`, `cciserv`, `cciqos`, `cciapi`.
 - Vague 4 : lab blanc (mode lab de `mission.js`, chronomètre, sauvegarde protégée), quand un cours par domaine est publié et relu.
 - `sh tools/check.sh` échoue dans le dépôt (`courses/*.js` introuvable) : état antérieur, non lié.
 
 ### Cours CCIE (source de vérité : `catalog.js`)
-- [ ] ccicampus - [ ] cciigp - [ ] cciroute - [x] ccibgp - [ ] ccimcast - [ ] ccisda - [ ] ccisdaop - [x] ccisdwan - [ ] ccisdwpol
+- [ ] ccicampus - [x] cciigp - [ ] cciroute - [x] ccibgp - [ ] ccimcast - [ ] ccisda - [ ] ccisdaop - [x] ccisdwan - [ ] ccisdwpol
 - [ ] ccimpls - [ ] ccidmvpn - [ ] ccisec - [ ] cciserv - [ ] cciqos - [ ] cciops - [ ] cciauto - [ ] cciapi - [ ] lab blanc
