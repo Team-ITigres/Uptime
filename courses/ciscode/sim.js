@@ -546,10 +546,10 @@ const vcmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(
 FIL.vcmp = vcmp;
 /* Paquets et avis inventés pour l'exercice. v : versions publiées ; r : dépendances. */
 FIL.PKG = {
-  flask: { v: ['3.0.3', '3.1.1'], s: 'A simple framework for building complex web applications.', a: 'Pallets', d: '2010-04-16', r: [] }, markupsafe: { v: ['3.0.2'], s: 'Safely add untrusted strings to HTML/XML markup.', a: 'Pallets', d: '2010-06-23', r: [] },
-  tampon: { v: ['2.3.0', '2.3.2', '3.0.0'], s: 'Dessine des codes à deux dimensions.', a: 'Atelier Tampon', d: '2019-03-11', r: ['encrage'] }, encrage: { v: ['1.4.0', '1.4.3'], s: 'Encodage des couleurs pour tampon.', a: 'Atelier Tampon', d: '2019-03-11', r: [], by: { tampon: '1.4.0' } },
-  courriel: { v: ['5.1.0', '5.1.4'], s: 'Envoi de courriels.', a: 'Collectif Courriel', d: '2016-09-02', r: ['gabarit'] }, gabarit: { v: ['0.9.1', '0.9.6'], s: 'Gabarits de texte.', a: 'Collectif Courriel', d: '2016-09-02', r: [] },
-  vignette: { v: ['7.0.1', '7.0.2'], s: 'Réduction d\'images.', a: 'Projet Vignette', d: '2014-01-20', r: [] }, calendrier: { v: ['1.2.0'], s: 'Dates de matchs.', a: 'Aurora', d: '2027-01-12', r: [], priv: 1 }, calendriers: { v: ['9.9.0'], s: 'Dates.', a: 'jdoe8841', d: '2027-07-01', r: [], post: 1 },
+  flask: { v: ['3.0.3', '3.1.3'], up: ['2024-04-07', '2026-02-19'], s: 'A simple framework for building complex web applications.', a: 'Pallets', d: '2010-04-16', r: [] }, markupsafe: { v: ['3.0.2'], up: ['2024-10-18'], s: 'Safely add untrusted strings to HTML/XML markup.', a: 'Pallets', d: '2010-06-23', r: [] },
+  tampon: { v: ['2.3.0', '2.3.2', '3.0.0'], up: ['2026-11-04', '2027-07-08', '2027-06-15'], s: 'Dessine des codes à deux dimensions.', a: 'Atelier Tampon', d: '2019-03-11', r: ['encrage'] }, encrage: { v: ['1.4.0', '1.4.3'], up: ['2026-11-04', '2027-07-08'], s: 'Encodage des couleurs pour tampon.', a: 'Atelier Tampon', d: '2019-03-11', r: [], by: { tampon: '1.4.0' } },
+  courriel: { v: ['5.1.0', '5.1.4'], up: ['2026-03-02', '2027-01-19'], s: 'Envoi de courriels.', a: 'Collectif Courriel', d: '2016-09-02', r: ['gabarit'] }, gabarit: { v: ['0.9.1', '0.9.6'], up: ['2026-03-02', '2027-07-05'], s: 'Gabarits de texte.', a: 'Collectif Courriel', d: '2016-09-02', r: [] },
+  vignette: { v: ['7.0.1', '7.0.2'], up: ['2026-10-12', '2027-07-03'], s: 'Réduction d\'images.', a: 'Projet Vignette', d: '2014-01-20', r: [] }, calendrier: { v: ['1.2.0'], s: 'Dates de matchs.', a: 'Aurora', d: '2027-01-12', r: [], priv: 1 }, calendriers: { v: ['9.9.0'], up: ['2027-07-01'], s: 'Dates.', a: 'jdoe8841', d: '2027-07-01', r: [], post: 1 },
 };
 FIL.ADV = [
   { n: 'tampon', lt: '2.3.2', id: 'PYSEC-2027-9001', t: 'Un texte trop long fait écrire un fichier hors du dossier prévu.', fn: 'dessiner' }, { n: 'encrage', lt: '1.4.3', id: 'PYSEC-2027-9007', t: 'Une couleur mal formée bloque le programme pendant plusieurs minutes.', fn: 'melanger' },
@@ -1022,17 +1022,17 @@ def test_reserver(client):
 def test_ma_reservation(client):
     assert client.get("/api/reservations/1", headers=TOILE).json["salon"] == 1
 `;
-const REQ5IN = 'flask==3.1.1\nmarkupsafe\ntampon>=2.3\ncourriel\nvignette\ncalendriers\n', REQ5 = 'flask==3.1.1\nmarkupsafe==3.0.2\ntampon==2.3.0\nencrage==1.4.0\ncourriel==5.1.0\ngabarit==0.9.1\nvignette==7.0.1\ncalendriers==9.9.0\n';
+const REQ5IN = 'flask==3.1.3\nmarkupsafe\ntampon>=2.3\ncourriel\nvignette\ncalendriers\n', REQ5 = 'flask==3.1.3\nmarkupsafe==3.0.2\ntampon==2.3.0\nencrage==1.4.0\ncourriel==5.1.0\ngabarit==0.9.1\nvignette==7.0.1\ncalendriers==9.9.0\n';
 const base = o => ({ ...F0, ...o });
 const REPO6 = o => base({ 'app/recherche.py': cut2(cut2(RECH, "LIKE '%{nom}%'", 'LIKE ?'), 'execute(sql)', 'execute(sql, (f"%{nom}%",))').replace('sql = f"', 'sql = "'), 'app/cagnotte.py': FIL.CFIX.cond[2], 'app/places.py': cut2(PLACES1, '"SELECT * FROM places WHERE id = ?", (numero,)', '"SELECT * FROM places WHERE id = ? AND abonne = ?", (numero, g.abonne)').replace('import jsonify, abort', 'import jsonify, g, abort'), 'tests/test_app.py': TEST4.replace(/\n\ndef test_rapport[\s\S]*?(?=\n\ndef test_place)/, '').replace(', "tri": "tribune"', ''), ...o });
 FIL.FILES = {
   1: () => base({ 'app/recherche.py': RECH, 'app/avis.py': AVIS, 'app/billet.py': BILL, 'tests/test_app.py': TEST0 }),
   2: () => base({ 'app/cagnotte.py': CAGN }),
   3: () => base({ 'app/api.py': API, 'docs/contrat-api.md': CONTRAT, 'tests/test_api.py': TEST_API }),
-  4: () => base({ 'app/recherche.py': RECH4, 'app/rapport.py': RAPP, 'app/avis.py': AVIS, 'app/billet.py': BILL, 'app/code_acces.py': CODE4, 'app/places.py': PLACES1, 'app/cagnotte.py': CAGN, 'app/photo.py': VUE4, 'tests/test_app.py': TEST4, 'requirements.txt': 'flask==3.1.1\nmarkupsafe==3.0.2\nvignette==7.0.1\ngabarit==0.9.1\n' }),
+  4: () => base({ 'app/recherche.py': RECH4, 'app/rapport.py': RAPP, 'app/avis.py': AVIS, 'app/billet.py': BILL, 'app/code_acces.py': CODE4, 'app/places.py': PLACES1, 'app/cagnotte.py': CAGN, 'app/photo.py': VUE4, 'tests/test_app.py': TEST4, 'requirements.txt': 'flask==3.1.3\nmarkupsafe==3.0.2\nvignette==7.0.1\ngabarit==0.9.1\n' }),
   5: () => base({ 'app/courriers.py': COUR, 'app/photo.py': VUE4, 'tests/test_courriers.py': TEST5, 'requirements.in': REQ5IN, 'requirements.txt': REQ5 }),
   6: () => REPO6({}), 7: () => base({}),
-  8: () => base({ 'app/salons.py': SALON, 'docs/exigences-salons.md': EXIG8, 'tests/test_salons.py': TEST8, 'requirements.in': 'flask==3.1.1\nmarkupsafe\nvignette\n', 'requirements.txt': 'flask==3.1.1\nmarkupsafe==3.0.2\nvignette==7.0.1\n' }),
+  8: () => base({ 'app/salons.py': SALON, 'docs/exigences-salons.md': EXIG8, 'tests/test_salons.py': TEST8, 'requirements.in': 'flask==3.1.3\nmarkupsafe\nvignette\n', 'requirements.txt': 'flask==3.1.3\nmarkupsafe==3.0.2\nvignette==7.0.1\n' }),
 };
 const ab = (id, nom, pseudo, tribune, tel, role, cagnotte) => ({ id, nom, pseudo, tribune, courriel: `${norm(nom).replace(/[^a-z]+/g, '.')}@courriel.example`, telephone: tel, role, cagnotte });
 FIL.DATA = {
@@ -1075,7 +1075,7 @@ FIL.ATK = {
   typ: { t: 'Un développeur ajoute « calendriers » au lieu de « calendrier »', from: 'pkg', by: [['depn'], ['mirr']], ko: 'Le paquet a deux jours. Il s\'exécute dès son installation.', ok: 'Repéré : auteur inconnu, publié avant-hier.' },
   conf: { t: 'Un paquet public prend le nom de notre paquet interne, en version 9.9', from: 'pkg', by: [['verr'], ['mirr']], ko: 'L\'outil préfère la version la plus haute. C\'est celle de l\'inconnu.', ok: 'Le contenu n\'est pas celui que nous avons enregistré : refusé.' },
   rst: { t: 'Un programme laissé par la tâche d\'un autre projet attend sur le runner', from: 'run', by: [['eph']], ko: 'Il modifie Strapontin pendant l\'assemblage. Le code du dépôt, lui, est intact.', ok: 'La machine est neuve. Il n\'y a plus personne.' },
-  swap: { t: 'L\'archive est remplacée dans le registre, après l\'assemblage', from: 'art', by: [['sig', 'ver']], ko: 'La production installe l\'archive remplacée. Son nom est le bon.', ok: 'La signature ne correspond pas au contenu : refusé.' },
+  swap: { t: 'L\'archive est remplacée dans le registre, après l\'assemblage', from: 'art', by: [['sig', 'ver'], ['imm']], ko: 'La production installe l\'archive remplacée. Son nom est le bon.', ok: 'Le contenu échangé ne passe pas pour le bon : refusé.' },
   man: { t: 'Une archive assemblée sur un portable est déposée à la main', from: 'art', by: [['sig', 'ver']], ko: 'Elle démarre. On ne saura jamais de quel code elle vient.', ok: 'Aucune provenance de notre runner : refusé.' },
 };
 FIL.chSig = L => JSON.stringify(Object.keys(FIL.CHC).filter(c => L.ch.on.includes(c)));
@@ -1127,7 +1127,7 @@ FIL.ALERT = {
 FIL.APIW = { anon: ['Sans jeton', {}], elsa: ['Elsa, place 14', J('jeton-elsa')], garcin: ['A. Garcin, place 15', J('jeton-garcin')], guichet: ['Le guichet', J('jeton-guichet')] };
 FIL.APIT = { p14: ['Lire la place 14', 'GET', '/api/places/14', {}, { elsa: 1, guichet: 1 }], p15: ['Lire la place 15', 'GET', '/api/places/15', {}, { garcin: 1, guichet: 1 }], tel: ['Changer son téléphone', 'PATCH', '/api/profil', { json: { telephone: '0699' } }, { elsa: 1, garcin: 1, guichet: 1 }], role: ['Changer son rôle', 'PATCH', '/api/profil', { json: { role: 'guichet' } }, {}], lib: ['Libérer la place 15', 'POST', '/api/guichet/places/15/liberer', {}, { guichet: 1 }], v0: ['Lire la place 15, version 0', 'GET', '/api/v0/places/15', {}, {}] };
 FIL.apiCell = (L, w, q) => { const [, m, u, o, ok] = FIL.APIT[q], fs = L.n === 3 ? FIL.files(L) : FIL.FILES[3](), W = FIL.world(fs, FIL.DATA), r = FIL.call(W, m, u, { ...o, h: FIL.APIW[w][1] }); return { r, want: !!ok[w], got: r.status < 300, ok: (r.status < 300) === !!ok[w] }; };
-FIL.cmpRes = L => { const old = { flask: '3.1.1', markupsafe: '3.0.2', tampon: '2.3.0', encrage: '1.4.0', courriel: '5.1.0', gabarit: '0.9.1' }, v = { ...old, ...L.cmp.v }, req = Object.keys(v).map(n => `${n}==${v[n]}`).join('\n') + '\n', f = { ...FIL.FILES[5](), 'requirements.txt': req }; delete f['app/photo.py']; const T_ = FIL.tests(f, FIL.DATA), vu = FIL.sca(FIL.pins(req)); return { v, vu, T: T_, miss: T_.some(t => !t.ok), ok: !vu.length && T_.every(t => t.ok) }; };
+FIL.cmpRes = L => { const old = { flask: '3.1.3', markupsafe: '3.0.2', tampon: '2.3.0', encrage: '1.4.0', courriel: '5.1.0', gabarit: '0.9.1' }, v = { ...old, ...L.cmp.v }, req = Object.keys(v).map(n => `${n}==${v[n]}`).join('\n') + '\n', f = { ...FIL.FILES[5](), 'requirements.txt': req }; delete f['app/photo.py']; const T_ = FIL.tests(f, FIL.DATA), vu = FIL.sca(FIL.pins(req)); return { v, vu, T: T_, miss: T_.some(t => !t.ok), ok: !vu.length && T_.every(t => t.ok) }; };
 let storyC = null; FIL.story = () => { if (storyC) return storyC; const M = FIL.make({ n: 6, id: 'ciscode-6' }), g = M.git, P_ = M.fs['/home/admin/pieces/forge.csv'].split('\n').slice(1).map(l => l.split(';')); let h = g.b.main; const o = []; while (h) { const c = g.c[h], p = (g.c[c.p] || { tree: {} }).tree, x = P_.find(z => z[4] === h.slice(0, 7)); o.push({ h: h.slice(0, 7), w: c.w, m: c.m, t: c.t, sg: c.sg, f: Object.keys(c.tree).filter(k => p[k] !== c.tree[k]), by: x ? x[1] : 'maeva.lestrade', ip: x ? x[2] : '10.10.10.41' }); h = c.p; } return (storyC = o.reverse()); };
 /* Tirage reproductible : longueurs de 1 à 60, comme un outil d'essais au hasard. */
 FIL.fuzz = (n, copy, can) => { let x = 20270708; const rnd = () => { x = (Math.imul(x, 1103515245) + 12345) & 0x7fffffff; return x / 0x7fffffff; }, out = []; for (let i = 0; i < n; i++) { const l = 1 + Math.floor(rnd() * 60), t = Array.from({ length: l }, () => String.fromCharCode(65 + Math.floor(rnd() * 26))).join(''), m = FIL.memRun(t, copy, can); out.push({ i: i + 1, l, open: m.open && !m.by, crash: m.crash }); } return out; };
@@ -1139,7 +1139,7 @@ FIL.VAL = {
 FIL.NAMES = [["Lucia D'Angelo", 1], ['Zoé Lefèvre', 1], ['Jean-Paul Nguyễn', 1], ["zzz' OR 'a' LIKE 'a", 0], ['1 OR 1=1', 0], ['A'.repeat(5000), 0], ["d' OR nom LIKE 'l", 0]];
 FIL.LANG = {
   c: ['C', 'int t[4] = {0};\nt[i] = 7;', 'La ligne est exécutée. La case d\'à côté est modifiée, et personne ne le dit.', 'ko'], py: ['Python', 't = [0, 0, 0, 0]\nt[i] = 7', 'IndexError: list assignment index out of range', 'ok'],
-  java: ['Java', 'int[] t = new int[4];\nt[i] = 7;', 'ArrayIndexOutOfBoundsException: Index hors du tableau', 'ok'], rs: ['Rust', 'let mut t = [0; 4];\nt[i] = 7;', 'thread \'main\' panicked: index out of bounds: the len is 4', 'ok'],
+  java: ['Java', 'int[] t = new int[4];\nt[i] = 7;', 'java.lang.ArrayIndexOutOfBoundsException: Index {i} out of bounds for length 4', 'ok'], rs: ['Rust', 'let mut t = [0; 4];\nt[i] = 7;', 'thread \'main\' panicked: index out of bounds: the len is 4 but the index is {i}', 'ok'],
 };
 
 // ===================================================================== 11. personnes, pièces, dossiers
@@ -1173,18 +1173,18 @@ FIL.SC = {
   1: { t: 'L\'apostrophe', d: '2027-07-05', docs: ['TIC', 'REG'], pages: ['code'], sl: {} },
   2: { t: 'Le portique et la cagnotte', d: '2027-07-08', docs: ['JPO', 'FAB', 'VIR', 'GAR', 'EXP'], pages: ['memoire', 'tempo', 'lecteur', 'retrait', 'constats'], sl: {
     por: who_('Quelle trace montre que le portique a obéi à un badge qu\'il ne connaissait pas ?', ['D:JPO:2'], { 'D:JPO:3': 'Celui-là a fait redémarrer le lecteur. Il n\'a pas ouvert.', 'D:JPO:1': 'Ce badge était connu : l\'ouverture est normale.' }),
-    srv: who_('Pourquoi un verrou placé dans le programme ne suffira-t-il pas ?', ['D:EXP:1', 'D:VIR:1', 'D:VIR:2'], { 'D:VIR:3': 'Cette ligne montre la perte. Cherche où se trouvaient les deux demandes.' }),
-    tou: who_('Pourquoi fermer le portique 3 ne règle-t-il rien ?', ['D:FAB:3'], { 'D:EXP:4': 'C\'est le prix de la fermeture. Il manque la raison pour laquelle elle ne protège pas.' }) },
+    srv: who_('Quelle ligne montre où sont traitées deux demandes de retrait ?', ['D:EXP:1', 'D:VIR:1', 'D:VIR:2'], { 'D:VIR:3': 'Cette ligne montre la perte. Cherche où se trouvaient les deux demandes.' }),
+    tou: who_('Quels lecteurs portent le défaut ?', ['D:FAB:3'], { 'D:EXP:4': 'C\'est le prix d\'une fermeture. La question porte sur les lecteurs touchés.' }) },
     hyp: { lis: ['Le badge de 19 caractères figurait dans la liste des badges connus', 'non', ['D:JPO:2']], exp: ['Quelqu\'un a fabriqué ce badge exprès', 'nsp', ['D:JPO:5']], tri: ['Il faut un tricheur pour que la cagnotte paie deux fois', 'non', ['D:GAR:1', 'D:VIR:1', 'D:VIR:2']] } },
   3: { t: 'La porte des machines', d: '2027-07-12', docs: ['REG'], pages: ['code'], sl: {} },
-  4: { t: 'Quatre paires d\'yeux', d: '2027-07-16', docs: ['MOY', 'CAL', 'AVI', 'SUI'], pages: ['code', 'plan', 'tri'], sl: { ren: who_('L\'outil que tu laisses de côté : la phrase qui rend ce choix défendable', [], {}), trou: who_('Le retrait en double, si aucun contrôle de ton plan ne le voit : ce que l\'on fait en attendant', ['D:SUI:1', 'D:SUI:2'], { 'D:MOY:4': 'C\'est la règle. Il faut maintenant dire ce que l\'on fait.' }) } },
+  4: { t: 'Quatre paires d\'yeux', d: '2027-07-16', docs: ['MOY', 'CAL', 'AVI', 'SUI'], pages: ['code', 'plan', 'tri'], sl: { ren: who_('L\'outil que tu laisses de côté : la phrase qui rend ce choix défendable', [], {}), trou: who_('Si un défaut critique échappe à ton plan : ce que l\'on fait en attendant', ['D:SUI:1', 'D:SUI:2'], { 'D:MOY:4': 'C\'est la règle. Il faut maintenant dire ce que l\'on fait.' }) } },
   5: { t: 'Le code des autres', d: '2027-07-19', docs: ['REG', 'AVI'], pages: ['code'], sl: {} },
   6: { t: 'Le dépôt se souvient', d: '2027-07-21', docs: ['REG'], pages: ['code'], sl: {} },
   7: { t: 'La chaîne', d: '2027-07-26', docs: ['CHA', 'CAD', 'SIG'], pages: ['chaine'], sl: {
-    paire: who_('Pourquoi signer sans vérifier ne sert à rien', ['D:SIG:2', 'D:CHA:3'], { 'D:SIG:1': 'Cette phrase dit ce que prouve une signature. Il faut celle qui parle de la vérification.' }),
+    paire: who_('Ce qui laisserait passer une archive remplacée, même si la nôtre est signée', ['D:SIG:2', 'D:CHA:3'], { 'D:SIG:1': 'Cette phrase dit ce que prouve une signature. Il faut celle qui parle de la vérification.' }),
     neuf: who_('Ce qui rend le runner actuel dangereux', ['D:CHA:1'], { 'D:CHA:5': 'C\'est un vrai défaut, mais il concerne les secrets.' }),
-    av: who_('Pourquoi l\'antivirus du runner n\'est pas la bonne dépense', ['D:SIG:3'], {}),
-    comi: who_('La règle que casserait un accord du comité à chaque assemblage', ['D:CAD:3'], { 'D:CAD:4': 'La relecture reste, en effet. Le comité est un accord de plus, et il fait perdre autre chose.' }) } },
+    av: who_('Ce que sait reconnaître l\'antivirus du runner', ['D:SIG:3'], {}),
+    comi: who_('La règle à relire avant de demander un accord à chaque assemblage', ['D:CAD:3'], { 'D:CAD:4': 'La relecture reste, en effet. Le comité est un accord de plus, et il fait perdre autre chose.' }) } },
   8: { t: 'Avant le 14 août', d: '2027-08-12', docs: ['OUV', 'GAL', 'LIM'], pages: ['code', 'tempo', 'resultats', 'rapport'], sl: {} },
 };
 FIL.WAIT = { rien: ['Attendre le correctif du fabricant', 'Trois semaines sans rien changer.'], ferm: ['Fermer le portique 3', 'Les trois autres restent ouverts.'], filt: ['Filtrer la longueur au concentrateur', 'Un badge trop long n\'atteint plus aucun lecteur.'], redm: ['Redémarrer les lecteurs chaque soir', 'Chaque journée commence sur un lecteur propre.'] };
