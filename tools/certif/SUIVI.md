@@ -348,8 +348,15 @@ Deuxième année : - [x] btsconcevoir - [x] btsroutage - [x] btsparefeu - [x] bt
 ## Chantier ENARSI 300-410 (lancé le 25/12/2026)
 Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Services »). Même méthode que ENCOR (`tools/certif/ENCOR.md`,
 `BANQUE.md`, `RELECTURE.md`, `REVUE-COURS.md`, `EXAMEN.md`). Étapes :
-- [ ] Plan `tools/certif/ENARSI.md` (programme officiel lu sur le web, découpage en cours `ena*`, brief) et catalogue (`tracks` : `enarsi`,
-      cours en `status: 'soon'`) : agent lancé le 25/12. Au retour : relire, commiter, vérifier `#certs` et `#cert-enarsi` dans Chromium.
-- [ ] Cours `ena*` : un agent Opus 5.6 par cours, 6 à 8 à la fois (la limite d'usage de 5 heures a sauté avec 19 agents), `accept.sh`.
-- [ ] Banque de questions `certif/enarsi/q-<xdom>.js` et examen blanc (`app/exam.js` est générique par `tracks`).
-- [ ] Relecture croisée des cours et de la banque.
+- [x] Plan `tools/certif/ENARSI.md` et catalogue publiés (`981db68`) : programme officiel v1.1 (édition 2025, 90 minutes ; Layer 3 35 %,
+      VPN 20 %, Infrastructure Security 20 %, Infrastructure Services 25 %), 13 cours `ena*`.
+- [ ] Cours, procédure : `bash tools/certif/accept.sh <id> "<id> : cours de certification ENARSI (<points>)"`. Brief : celui des agents lancés
+      (lire `tools/certif/ENARSI.md` en entier, `tools/CREATION.md`, `tools/PEDAGO.md` ; écrire seulement dans `courses/<id>/`).
+      Lancés le 25/12 à 0 h 15 UTC (7 agents) : `enaeigrp`, `enaospf`, `enabgp`, `enavrf`, `enampls`, `enadmvpn`, `enactrl`.
+      À lancer ensuite, au fil des retours (rester à 7 agents) : `enafiltre`, `enadhcp`, `enamgmt`, `enaperf` ; `enaredist` après
+      `enaeigrp` et `enaospf` ; `enapolicy` après `enabgp`.
+      Publiés : (aucun).
+- [ ] Banque de questions `certif/enarsi/q-<xdom>.js` (xdom : `route`, `vpn`, `sec`, `serv`) et examen blanc : `tools/certif/check-exam.js` est
+      écrit en dur pour ENCOR (ne lit pas 1.10 ni 1.11) et `app/exam.js` doit recevoir `enarsi` dans `DIR` : à adapter d'abord.
+- [ ] Relecture croisée des cours (`tools/certif/REVUE-COURS.md`) et de la banque (`tools/certif/RELECTURE.md`).
+- Incertain (plan) : nombre de questions et seuil de réussite non trouvés chez Cisco ; date d'effet de l'édition 2025 ; labs en IOS XE 17.12.
