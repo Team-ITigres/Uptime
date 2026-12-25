@@ -55,6 +55,8 @@ des exemples vécus, un peu d'humour quand il sert, jamais de mur de texte.
   `page.addInitScript(() => { localStorage.setItem('uptime-v2', JSON.stringify({ v: 2, onboarded: true, name: 'Test' })); localStorage.setItem('uptime-dev', '1'); })`) :
   joue chaque écran que tu as ajouté ou modifié (clique, réponds, manipule le mini-jeu jusqu'à sa réussite), en clair et
   en sombre, regarde les captures, corrige ce qui déborde ou se lit mal ; aucune erreur JavaScript.
+  Attention : `addInitScript` réécrit `uptime-v2` à chaque chargement, donc efface la progression à chaque F5. Pour
+  tester un rechargement (état d'une mission restauré), écris le profil une seule fois par `page.evaluate`, puis recharge.
 - **Joue TOUS les mini-jeux et quiz du cours jusqu'à leur réussite**, pas seulement ceux que tu as touchés (écris un
   script qui parcourt chaque chapitre). Un jeu impossible à réussir est un bogue bloquant à corriger. Cas déjà rencontré :
   l'application applique une typographie française aux textes affichés (espace insécable avant « : », « ; », « ? »,
