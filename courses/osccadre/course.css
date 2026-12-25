@@ -1,0 +1,83 @@
+/* Uptime — « Le mandat, le carnet et la preuve » (préfixe .oca-) : mini-jeux et vues propres. Le carnet lui-même est dans osc-carnet.css. */
+.oca-jeu{--a-fond:#fbfaf3;--a-page:#fff;--a-creux:#f0eee0;--a-trait:#d8d4bf;--a-trait2:#b5b095;--a-encre:#24261b;--a-pale:#626451;--a-acc:#56680f;--a-acc2:#eaf0cd;--a-vert:#226c3f;--a-vert2:#e2f1e4;--a-rouge:#a92d25;--a-rouge2:#fae6e1;color:var(--a-encre);display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--a-trait);border-radius:12px;background:var(--a-fond);font-size:16px;line-height:1.5}
+:root[data-theme=dark] .oca-jeu{--a-fond:#171a11;--a-page:#1f2317;--a-creux:#2a2f1f;--a-trait:#383e29;--a-trait2:#5a6142;--a-encre:#ebeddc;--a-pale:#a7ab91;--a-acc:#c1d564;--a-acc2:#303818;--a-vert:#7fd39b;--a-vert2:#1b3223;--a-rouge:#f49a8e;--a-rouge2:#3c1f1b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .oca-jeu{--a-fond:#171a11;--a-page:#1f2317;--a-creux:#2a2f1f;--a-trait:#383e29;--a-trait2:#5a6142;--a-encre:#ebeddc;--a-pale:#a7ab91;--a-acc:#c1d564;--a-acc2:#303818;--a-vert:#7fd39b;--a-vert2:#1b3223;--a-rouge:#f49a8e;--a-rouge2:#3c1f1b}}
+.oca-jeu p{margin:0}
+.oca-jeu :focus-visible{outline:2px solid var(--a-acc);outline-offset:2px}
+.oca-b{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:38px;padding:6px 14px;border:1px solid var(--a-trait2);border-radius:8px;background:var(--a-page);color:var(--a-encre);font:550 15px/1.35 var(--font,sans-serif);cursor:pointer;align-self:flex-start}
+.oca-b:hover:not(:disabled){border-color:var(--a-acc);background:var(--a-acc2)}
+.oca-b:disabled{opacity:.5;cursor:default}
+.oca-nu{border-color:transparent;background:none}
+.oca-gf{padding:11px 14px;border-radius:9px;background:var(--a-creux)}
+.oca-gf.oca-ok{background:var(--a-vert2);color:var(--a-vert)}.oca-gf.oca-ko{background:var(--a-rouge2);color:var(--a-rouge)}
+.oca-gf code{font-family:var(--mono,monospace);font-size:.9em}
+.oca-etapes{margin:0;padding:0;list-style:none;counter-reset:e;display:flex;flex-direction:column;gap:6px}
+.oca-etapes li{counter-increment:e;display:flex;align-items:center;gap:12px;padding:7px 11px;border-radius:8px;color:var(--a-pale)}
+.oca-etapes li::before{content:counter(e);flex:none;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:var(--a-creux);font-weight:650;font-size:14px}
+.oca-etapes li>span{flex:1}
+.oca-etapes .oca-ici{background:var(--a-page);color:var(--a-encre);box-shadow:0 0 0 1px var(--a-trait2)}
+.oca-etapes .oca-ici::before{background:var(--a-acc);color:var(--a-page)}
+.oca-etapes .oca-fini::before{content:"✓";background:var(--a-vert2);color:var(--a-vert)}
+.oca-etapes code{font-family:var(--mono,monospace);font-size:.88em;overflow-wrap:anywhere}
+.oca-t{border-radius:10px;background:#12150d;color:#dfe5cd;font:13.5px/1.5 var(--mono,monospace);overflow:hidden}
+.oca-to{height:250px;overflow:auto;padding:13px 15px;white-space:pre}
+.oca-tc{color:#fff;font-weight:600}.oca-tx{color:#ffc27d}.oca-tm{color:#a9dcff;white-space:pre-wrap}
+.oca-t form{display:flex;align-items:center;gap:8px;padding:9px 15px;border-top:1px solid #343a26;flex-wrap:wrap}
+.oca-t label{color:#c4d96a;white-space:pre}
+.oca-t input{flex:1 1 200px;border:0;background:none;color:#fff;font:inherit;padding:5px 0;outline:0}
+.oca-jeu .oca-t input:focus,.oca-jeu .oca-t input:focus-visible{outline:0;box-shadow:none;border:0}
+.oca-t form:focus-within{box-shadow:inset 0 0 0 2px #c4d96a}
+.oca-cadre{margin:0;padding:13px 15px;border-radius:10px;background:#12150d;color:#70775c;font:13px/1.55 var(--mono,monospace);overflow:auto;white-space:pre}
+.oca-cadre .oca-vu{color:#f3f7e2;background:#2b321b}
+.oca-cadre span{display:inline-block;min-width:100%;padding:0 6px}
+.oca-clair{color:#dfe5cd}
+.oca-regl{display:flex;flex-direction:column;gap:5px}
+.oca-regl input{width:100%;accent-color:var(--a-acc);min-height:28px}
+.oca-crit,.oca-hyp{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:7px}
+.oca-crit li,.oca-hyp li{padding:6px 12px;border-radius:7px;background:var(--a-creux);color:var(--a-pale)}
+.oca-crit .y,.oca-hyp .y{background:var(--a-vert2);color:var(--a-vert);font-weight:600}
+.oca-hyp{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.oca-hyp .mort{text-decoration:line-through;opacity:.65}
+.oca-choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:9px}
+.oca-choix .oca-b{justify-content:space-between;text-align:left;align-self:stretch}.oca-choix .oca-b{width:100%}.oca-choix .oca-b span{flex:1;min-width:0}.oca-choix b{flex:none;white-space:nowrap;color:var(--a-acc)}
+.oca-frise{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
+.oca-frise i{height:13px;border-radius:4px;background:var(--a-creux);border:1px solid var(--a-trait)}.oca-frise .u{background:var(--a-acc);border-color:var(--a-acc)}
+.oca-pistes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:11px}
+.oca-pistes article{display:flex;flex-direction:column;gap:9px;padding:14px;border:1px solid var(--a-trait);border-radius:10px;background:var(--a-page)}
+.oca-pistes .on{border-color:var(--a-acc)}.oca-pistes p{flex:1;color:var(--a-pale);min-height:4.5em}
+.oca-chemin{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.oca-chemin li{padding:8px 12px;border-radius:8px;background:var(--a-page);border:1px solid var(--a-trait)}
+.oca-chemin label{display:flex;gap:11px;align-items:center;cursor:pointer}
+.oca-chemin input{width:18px;height:18px;flex:none;accent-color:var(--a-acc)}
+.oca-chemin code{font:13.5px/1.5 var(--mono,monospace);overflow-wrap:anywhere}
+.oca-chemin small{display:block;margin:4px 0 0 29px;color:var(--a-rouge)}
+.oca-chemin .y{border-color:var(--a-vert)}.oca-chemin .n{border-color:var(--a-rouge);background:var(--a-rouge2)}.oca-chemin .off code{opacity:.55;text-decoration:line-through}
+/* schémas des leçons */
+.oca-schw{overflow-x:auto}.oca-schw .oca-sch{min-width:540px}
+.oca-sch{display:block;width:100%;height:auto;margin:18px 0;color:var(--ink)}
+.oca-sch text{font:600 13px var(--font,sans-serif);fill:currentColor}.oca-sch .p{font-weight:400;fill:var(--mute)}
+.oca-sch rect,.oca-sch path,.oca-sch circle{fill:var(--card2,none);stroke:var(--line2);stroke-width:1.5}
+.oca-sch .a{stroke:var(--dom,currentColor);stroke-width:2}.oca-sch .f{fill:none;stroke:var(--mute)}
+/* vues ajoutées au carnet : elles emploient ses variables */
+.oca-rel{display:grid;grid-template-columns:172px minmax(0,1fr);gap:16px;align-items:start}
+.oca-rel nav{display:flex;flex-direction:column;gap:5px}
+.oca-rel nav button{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--n-trait);border-radius:7px;background:var(--n-page);text-align:left}
+.oca-rel nav .on{border-color:var(--n-acc);background:var(--n-acc2)}
+.oca-rel nav span{flex:1}.oca-rel nav small{display:block;color:var(--n-pale)}
+.oca-rel nav i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--n-trait2)}.oca-rel nav .y{background:var(--n-vert);border-color:var(--n-vert)}.oca-rel nav .n{background:var(--n-rouge);border-color:var(--n-rouge)}
+.oca-rel>div{display:flex;flex-direction:column;gap:14px}
+.oca-val{letter-spacing:.02em;font-weight:600}
+.oca-outils{list-style:none;margin:0;padding:0}
+.oca-outils li{display:flex;gap:8px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--n-trait)}
+.oca-outils li:last-child{border:0}.oca-outils li>span:first-child{flex:1 1 260px}
+.oca-jrn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.oca-jrn button{width:100%;padding:7px 10px;border:1px solid transparent;border-radius:6px;background:var(--n-creux);text-align:left}
+.oca-jrn code{overflow-wrap:anywhere}.oca-jrn button:hover{border-color:var(--n-trait2)}.oca-jrn [aria-pressed=true]{border-color:var(--n-rouge);background:var(--n-rouge2)}
+.oca-bilan{padding:10px 14px;border-radius:8px;background:var(--n-acc2)}
+.oca-def{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.oca-def ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.oca-def button{display:grid;grid-template-columns:44px 1fr auto;gap:9px;align-items:center;width:100%;padding:8px 10px;border:1px solid var(--n-trait);border-radius:7px;background:var(--n-page);text-align:left}
+.oca-def button code{overflow-wrap:anywhere}.oca-def [aria-pressed=true]{border-color:var(--n-acc);background:var(--n-acc2)}
+.oca-ligne{padding:10px 13px;border-left:3px solid var(--n-violet);background:var(--n-page);margin-bottom:8px!important}.oca-ligne b{display:block;font-size:13.5px;color:var(--n-violet)}.oca-ligne code{overflow-wrap:anywhere}
+@container (max-width:760px){.oca-rel,.oca-def{grid-template-columns:minmax(0,1fr)}.oca-rel nav{flex-direction:row;overflow:auto}.oca-rel nav button{flex:none}}
+@media (max-width:560px){.oca-jeu{padding:14px}.oca-etapes li{flex-wrap:wrap}}
