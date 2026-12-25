@@ -566,8 +566,9 @@ en français, termes en anglais ; 13 cours sans terminal, 7 mixtes ; préfixe `c
 
 ### Cours CISSP (source de vérité : `catalog.js`)
 - [ ] cisgouv - [ ] cisrisque - [ ] cisdroit - [ ] cisactif - [ ] cisprinc - [ ] cisarchi - [ ] ciscrypto - [ ] cissite - [ ] cisreseau - [ ] cisliaison
-- [ ] cisident - [ ] cisautor - [ ] cistest - [ ] cisaudit - [ ] cisdetect - [ ] cisincident - [ ] cisexploit - [ ] ciscontin - [ ] cislogiciel - [ ] ciscode
+- [ ] cisident - [ ] cisautor - [x] cistest - [ ] cisaudit - [ ] cisdetect - [ ] cisincident - [ ] cisexploit - [ ] ciscontin - [ ] cislogiciel - [ ] ciscode
 - [ ] banque de 400 questions - [ ] examen blanc ouvert
 
 ### Journal CISSP
 - 25/12, 10 h 05 UTC : plan relu et commité avec le catalogue (track et 20 cours `soon`) ; `#cert-cissp` affichée dans Chromium en clair 1280 px et sombre 390 px, sans erreur ni débordement. **Vague 1 lancée** : six agents Opus 5.6 (`cisgouv`, `cisrisque`, `cisactif`, `cisprinc` sans terminal ; `ciscrypto`, `cistest` mixtes).
+- 25/12, 10 h 16 UTC : `cistest` publié (`f0135cd`, 12 ch, 140 écrans, 8 missions dont 4 au terminal, 43 quiz, 7 fichiers standard, `sim.js` 73 Ko). Incertain, confié au relecteur : mission 8 non jouée à la main, chapitre 10 aux dates incohérentes (juin 2027 « avant la finale de mai »), « purple team », « misuse case » et « synthetic transaction » sans définition NIST, ISO 29147 et 30111 citées sans lecture, sorties d'`openssl` et d'`auditctl` et décompte de `coverage` de mémoire. Mission 3 : 0 plan valable sur 200 000 tirages au hasard. Relecture lancée (au retour : second `accept.sh`). En cours : `cisgouv`, `cisrisque`, `cisactif`, `cisprinc`, `ciscrypto`, relecture de `cistest` (6 agents). Vague 2 : attendre la porte de contrôle (premier cours sans terminal publié, relu et joué).
