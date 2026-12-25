@@ -166,7 +166,7 @@ const LABS = [
   pos: { STADE: [160, 150], METRO: [300, 150], SIEGE: [440, 150], HEBERG: [590, 150] }, hpos: { CAISSE: [60, 60], API: [700, 60] },
   objectives: [
     { t: 'Voisinages OSPFv2 et OSPFv3 FULL entre SIEGE et STADE', c: (L, A) => ['ospf', 'o3'].every(p => A.adj(L, 'STADE', 'Gi0/0/0', p)?.st === 'FULL') },
-    { t: 'Ils sont authentifiés des deux côtés, et chacun émet avec la clé 2', c: (L, A) => ['SIEGE', 'STADE'].every(r => { const i = L.R[r].ifs['Gi0/0/0']; return [i.os, i.o3].every(s => s.auth === 'kc' && G.CRT.kcSend(L, L.R[r], s.kc)?.id === 2); }) && A.adj(L, 'STADE', 'Gi0/0/0', 'o3')?.st === 'FULL' },
+    { t: 'Ils sont authentifiés des deux côtés, et chacun émet avec la clé 2', c: (L, A) => ['SIEGE', 'STADE'].every(r => { const i = L.R[r].ifs['Gi0/0/0']; return [[i.os, 'ospf'], [i.o3, 'o3']].every(([s, p]) => s.auth === 'kc' && G.CRT.kcSend(L, L.R[r], s.kc, p)?.id === 2); }) && A.adj(L, 'STADE', 'Gi0/0/0', 'o3')?.st === 'FULL' },
     { t: 'Sessions eBGP avec HEBERG établies et protégées par mot de passe, dans les deux familles', c: (L, A) => [4, 6].every(f => L.c.adj.some(j => j.pr === 'bgp' && j.a === 'SIEGE' && j.f === f)) && Object.values(L.R.HEBERG.bgp.afs).every(o => Object.values(o.nb).every(n => n.pw)) },
     { t: 'CAISSE joint API en IPv4 et en IPv6', c: (L, A) => A.both(L, 'CAISSE', 'API') },
     { t: 'Un gros fichier passe d\'API vers CAISSE, en IPv4 et en IPv6', c: (L, A) => [4, 6].every(f => A.bulk(L, 'API', 'CAISSE', { f }) && A.bulk(L, 'CAISSE', 'API', { f })) },

@@ -154,9 +154,14 @@ const listOk = (r, d, x) => d.kind === 'acl' ? aclRoute(r, d.name, x) : d.kind =
 const dlOk = (r, o, dir, ifn, proto, x) => o.dl.every(d => d.dir !== dir || (d.proto || null) !== (proto || null) || (d.ifn && d.ifn !== ifn) || listOk(r, d, x));
 
 // ================================================================ chaînes de clés
-// Émission : la première clé valide, par numéro croissant. Réception : le numéro reçu doit exister, être acceptable maintenant, et porter le même secret.
+// Émission : EIGRP prend la clé valide de plus petit numéro ; OSPF (pr : 'ospf' ou 'o3'), celle qui expire le plus tard, puis le plus grand numéro.
+// Sans clé valide, OSPFv2 garde la dernière clé expirée. Réception : le numéro reçu doit exister, être acceptable maintenant, et porter le même secret.
 const inLife = (w, t) => !w || (t >= w[0] && (w[1] == null || t < w[1]));
-const kcSend = (L, r, name) => { const c = r.kc[name]; if (!c) return null; const t = now(L), id = seqs(c).find(k => c[k].str != null && inLife(c[k].snd, t)); return id == null ? null : { id, str: c[id].str, alg: c[id].alg || null }; };
+const kcSend = (L, r, name, pr) => {
+  const c = r.kc[name]; if (!c) return null; const t = now(L), l = seqs(c).filter(k => c[k].str != null), ok = l.filter(k => inLife(c[k].snd, t)), end = k => c[k].snd && c[k].snd[1] != null ? c[k].snd[1] : Infinity;
+  const last = x => x.sort((a, b) => end(a) === end(b) ? b - a : end(b) - end(a))[0], id = !pr ? ok[0] : last(ok) ?? (pr === 'ospf' ? last(l.filter(k => end(k) <= t)) : null);
+  return id == null ? null : { id, str: c[id].str, alg: c[id].alg || null, old: !ok.length };
+};
 const kcAcc = (L, r, name, k) => { const c = r.kc[name], e = c && k && c[k.id]; return !!e && e.str === k.str && (e.alg || null) === k.alg && inLife(e.acc, now(L)); };
 const kcOk = (L, r, a, q, b) => { const x = kcSend(L, r, a), y = kcSend(L, q, b); return !!x && !!y && kcAcc(L, q, b, x) && kcAcc(L, r, a, y); };
 
