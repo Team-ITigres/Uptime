@@ -1,0 +1,64 @@
+/* Uptime — « Tester les contrôles » : mini-jeux propres au cours.
+   ctTerm : terminal guidé, sur le vrai moteur · ctCouverture : colorier du code par ses entrées · ctSeuil : faux positifs contre faux négatifs
+   ctNuits : ce que coûte l'ignorance du testeur · ctDate : choisir une date de divulgation · ctLecteur : écrire pour quelqu'un. */
+(function (G) {
+'use strict';
+const X = G.CTEST, E = G.ENGINE, K = G.GAMEKIT, esc = K.esc;
+const $ = (e, s) => e.querySelector(s), dire = (e, ok, h) => { const f = $(e, '.ct-gf'); f.className = 'ct-gf ' + (ok === null ? '' : ok ? 'ct-ok' : 'ct-ko'); f.innerHTML = h; };
+
+// 1. Terminal guidé : opts { lab, steps: [{ t, c(L, X, ligne), sol }], fin }
+G.GAMES.ctTerm = (el, o = {}, solve = () => {}) => {
+  const L = E.createLab(X.LABS.find(l => l.id === (o.lab || 'cistest-2'))), S = E.session(L, 'poste-test'), H = []; let k = 0, hp = 0; if (o.avant) o.avant.forEach(l => E.exec(S, l));
+  el.innerHTML = `<div class="ct-game"><ol class="ct-etapes"></ol><div class="ct-jt"><div class="ct-jt-o" role="log" tabindex="0" aria-label="Sortie du terminal"></div><form><label></label><input autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Commande"></form></div><div class="ct-gf" aria-live="polite">Tape la commande, puis Entrée. Tab complète, la flèche du haut rappelle.</div></div>`;
+  const out = $(el, '.ct-jt-o'), inp = $(el, 'input'), lab = $(el, 'form label');
+  const etapes = () => { $(el, '.ct-etapes').innerHTML = o.steps.map((s, i) => `<li class="${i < k ? 'ct-fini' : i === k ? 'ct-ici' : ''}"><span>${s.t}</span>${i === k ? '<button type="button" class="ct-btn ct-ghost" data-m>Montre-moi</button>' : ''}</li>`).join(''); lab.textContent = E.prompt(S); };
+  const joue = l => {
+    out.insertAdjacentHTML('beforeend', `<div class="ct-jc">${esc(E.prompt(S) + l)}</div>`); const r = E.exec(S, l); if (r.clear) out.innerHTML = ''; if (r.out) out.insertAdjacentHTML('beforeend', `<div class="${S.code ? 'ct-jx' : ''}">${esc(r.out)}</div>`); out.scrollTop = out.scrollHeight; if (l.trim()) { H.push(l); hp = H.length; }
+    const s = o.steps[k]; if (s && s.c(L, X, l, S, r.out || '')) { k++; if (k === o.steps.length) { dire(el, true, o.fin || '<b>C\'est fait.</b>'); solve(); } else dire(el, true, s.ok || 'Oui. Étape suivante.'); } else if (s && l.trim()) dire(el, null, S.code ? 'Lis le message : il dit souvent ce qui manque.' : 'La commande marche, mais ce n\'est pas encore l\'étape demandée.'); etapes();
+  };
+  $(el, 'form').addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); const v = inp.value; inp.value = ''; joue(v); });
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Tab') { const c = E.complete(S, inp.value); if (c) { e.preventDefault(); inp.value = c; } } if (e.key === 'ArrowUp' && hp > 0) { e.preventDefault(); inp.value = H[--hp]; } if (e.key === 'ArrowDown') { e.preventDefault(); inp.value = H[++hp] || ''; hp = Math.min(hp, H.length); } });
+  el.addEventListener('click', e => { if (e.target.closest('[data-m]')) { inp.value = o.steps[k].sol; inp.focus(); dire(el, null, 'Voilà une façon de l\'écrire. Relis-la, puis Entrée.'); } });
+  etapes();
+};
+
+// 2. Couverture : chaque entrée choisie allume les lignes qu'elle traverse
+G.GAMES.ctCouverture = (el, o = {}, solve = () => {}) => {
+  const src = ['def remise(age, abonne):', '    if age < 0:', '        return "erreur"', '    if age < 12:', '        return 50', '    if abonne:', '        return 20', '    return 0'], vus = new Set(), cas = []; let age = 30, ab = false;
+  const run = (a, b) => { const l = [0, 1]; if (a < 0) return [l.concat(2), 'erreur']; l.push(3); if (a < 12) return [l.concat(4), 50]; l.push(5); if (b) return [l.concat(6), 20]; return [l.concat(7), 0]; };
+  const des = () => {
+    const t = Math.round(vus.size / src.length * 100); el.innerHTML = `<div class="ct-game"><div class="ct-jd"><div class="ct-src">${src.map((l, i) => `<div class="${vus.has(i) ? 'ct-vue' : cas.length ? 'ct-manq' : ''}"><i>${i + 1}</i><code>${esc(l)}</code></div>`).join('')}</div><div class="ct-game"><label class="ct-regl"><span>Âge : <b>${age} ans</b></span><input type="range" min="-5" max="80" value="${age}"></label><label class="ct-opt ${ab ? 'ct-on' : ''}"><input type="checkbox" ${ab ? 'checked' : ''}><span>Abonné</span></label><button type="button" class="ct-btn ct-primary">Jouer ce cas</button><p><b>${t} %</b> des lignes, avec ${cas.length} cas.</p><p>${cas.map(c => `<span class="ct-tag ct-neutral">${esc(c)}</span>`).join(' ')}</p></div></div><div class="ct-gf" aria-live="polite"></div></div>`;
+    const m = 'Le tarif du club dit aussi : <b>gratuit au-dessus de 75 ans</b>. Cherche-le dans le code.'; dire(el, t === 100 ? true : null, t === 100 ? `<b>100 %. Et pourtant.</b> ${m} Il n'y est pas : aucune ligne rouge ne pouvait te le dire. La couverture voit le code oublié par les essais, jamais l'exigence oubliée par le code.` : cas.length ? 'Une ligne rouge n\'a jamais tourné. Quelle entrée y mène ?' : 'Choisis un âge et un statut, puis joue le cas.'); if (t === 100) solve();
+    $(el, 'input[type=range]').addEventListener('input', e => { age = +e.target.value; $(el, '.ct-regl b').textContent = age + ' ans'; }); $(el, 'input[type=checkbox]').addEventListener('change', e => { ab = e.target.checked; e.target.closest('label').classList.toggle('ct-on', ab); });
+    $(el, 'button').addEventListener('click', () => { const [l, r] = run(age, ab); l.forEach(i => vus.add(i)); const n = `${age} ans${ab ? ', abonné' : ''} : ${r}`; if (!cas.includes(n)) cas.push(n); des(); });
+  }; des();
+};
+
+// 3. Seuil d'un scanner : trop sensible, trop sourd
+G.GAMES.ctSeuil = (el, o = {}, solve = () => {}) => {
+  const P = [[12, 0], [18, 0], [22, 0], [25, 1], [31, 0], [36, 0], [41, 1], [44, 0], [48, 0], [52, 1], [57, 0], [61, 1], [66, 1], [71, 0], [76, 1], [83, 1], [90, 1], [95, 1]]; let s = 80; const seen = { bas: 0, haut: 0 };
+  el.innerHTML = `<div class="ct-game"><p>Dix-huit réponses d'un scanner, rangées par certitude. Un vrai défaut porte un point d'exclamation. Règle le seuil d'alerte.</p><div class="ct-pts"></div><label class="ct-regl"><span>Alerter à partir de <b></b></span><input type="range" min="10" max="96" value="80"></label><p class="ct-res"></p><div class="ct-gf" aria-live="polite"></div></div>`;
+  const des = () => { const a = P.map(([v, r]) => v >= s ? r ? 'vp' : 'fp' : r ? 'fn' : 'vn'), n = k => a.filter(z => z === k).length; $(el, '.ct-pts').innerHTML = P.map(([, r], i) => `<i class="ct-${a[i]}">${r ? '!' : ''}</i>`).join(''); $(el, '.ct-regl b').textContent = s + ' %'; $(el, '.ct-res').innerHTML = `Vrais défauts signalés : <b>${n('vp')}</b> sur 9. <span class="ct-tag ct-amber">Faux positifs : ${n('fp')}</span> <span class="ct-tag ct-red">Faux négatifs : ${n('fn')}</span>`; if (!n('fn')) seen.bas = 1; if (!n('fp')) seen.haut = 1;
+    if (seen.bas && seen.haut) { dire(el, true, `<b>Tu as vu les deux bords.</b> Aucun réglage ne donne zéro et zéro. Un <b>faux positif</b> coûte du temps ; un <b>faux négatif</b> coûte un incident. On accepte donc quelques fausses alertes, et on les vérifie à la main avant d'écrire le rapport.`); solve(); } else dire(el, null, !seen.bas && !seen.haut ? 'Cherche d\'abord un seuil sans aucun faux négatif, puis un seuil sans aucun faux positif.' : seen.bas ? 'Plus aucun défaut raté, mais combien d\'alertes pour rien ? Cherche maintenant zéro faux positif.' : 'Plus aucune fausse alerte, mais combien de défauts passés sous silence ? Cherche maintenant zéro faux négatif.'); };
+  $(el, 'input').addEventListener('input', e => { s = +e.target.value; des(); }); des();
+};
+
+// 4. Connaissance du testeur : où passent les nuits
+G.GAMES.ctNuits = (el, o = {}, solve = () => {}) => {
+  const N = [['Nulle', 'zero knowledge', 'Un nom d\'entreprise', 2, 4, 'Imite un inconnu. Beaucoup de temps à chercher les portes.'], ['Partielle', 'partial knowledge', 'Plan du réseau, comptes d\'essai', .6, 9, 'Imite un salarié ou un prestataire. Souvent le meilleur rapport.'], ['Complète', 'full knowledge', 'Plans, comptes, code source', .2, 12, 'N\'imite personne : cherche le plus de défauts possible.']]; let i = 0; const vu = new Set([0]);
+  const des = () => { const n = N[i], r = n[3] / 3 * 100; el.innerHTML = `<div class="ct-game"><div class="ct-seg" role="group" aria-label="Connaissance du testeur">${N.map((z, k) => `<button type="button" class="ct-segbtn ${k === i ? 'ct-on' : ''}" aria-pressed="${k === i}" data-i="${k}">${z[0]}</button>`).join('')}</div><p><i lang="en">${n[1]}</i> : ${n[2]}. ${n[5]}</p><svg class="ct-graph" viewBox="0 0 600 74" role="img" aria-label="${n[3]} nuit de reconnaissance sur 3"><rect x="4" y="10" width="${r * 5.92}" height="30" rx="4" style="fill:var(--ct-amber)"/><rect x="${6 + r * 5.92}" y="10" width="${(100 - r) * 5.92 - 4}" height="30" rx="4"/><text x="4" y="62" style="text-anchor:start">Se repérer : ${String(n[3]).replace('.', ',')} nuit</text><text x="596" y="62" style="text-anchor:end">Chercher des défauts : ${String(+(3 - n[3]).toFixed(1)).replace('.', ',')} nuits</text></svg><p>Défauts trouvés en trois nuits, dans cet exemple : <b>${n[4]}</b></p><div class="ct-gf" aria-live="polite"></div></div>`; dire(el, vu.size === 3 ? true : null, vu.size === 3 ? '<b>Rien n\'est « meilleur ».</b> Aucune connaissance répond à « que voit un inconnu ? ». La connaissance complète répond à « que reste-t-il à corriger ? ». Pose la question avant de choisir.' : 'Essaie les trois niveaux et regarde où passe le temps.'); if (vu.size === 3) solve(); el.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { i = +b.dataset.i; vu.add(i); des(); })); }; des();
+};
+
+// 5. Date de divulgation : deux risques qui se croisent
+G.GAMES.ctDate = (el, o = {}, solve = () => {}) => {
+  let j = 0, bouge = 0; const cor = 52, sans = d => d < cor ? Math.round(90 - d * .9) : 0, cache = d => Math.round(Math.min(95, d * d / 330)); el.innerHTML = `<div class="ct-game"><p>L'éditeur pense livrer son correctif vers le <b>jour ${cor}</b>. Choisis la date de publication.</p><svg class="ct-graph" viewBox="0 0 600 190" role="img" aria-label="Deux risques selon la date"></svg><label class="ct-regl"><span>Publier au <b></b></span><input type="range" min="0" max="180" value="0"></label><p class="ct-res"></p><div class="ct-gf" aria-live="polite"></div></div>`;
+  const x = d => 30 + d * 3.05, y = v => 160 - v * 1.45, des = () => { const pts = f => Array.from({ length: 61 }, (_, k) => `${x(k * 3)},${y(f(k * 3))}`).join(' '); $(el, 'svg').innerHTML = `<polyline points="${pts(sans)}" fill="none" stroke="var(--ct-red)" stroke-width="3"/><polyline points="${pts(cache)}" fill="none" stroke="var(--ct-amber)" stroke-width="3"/><line x1="${x(j)}" x2="${x(j)}" y1="8" y2="164" stroke-width="2"/><line x1="26" x2="586" y1="160" y2="160"/><text x="${x(0)}" y="180">J</text><text x="${x(45)}" y="180">45</text><text x="${x(90)}" y="180">90</text><text x="${x(180)}" y="180">180</text><text x="120" y="24" style="fill:var(--ct-red)">Clients sans correctif le jour J</text><text x="470" y="30" style="fill:var(--ct-amber)">Défaut trouvé par d'autres, en silence</text>`; $(el, '.ct-regl b').textContent = j ? `jour ${j}` : 'jour même'; $(el, '.ct-res').innerHTML = `Clients exposés à la publication : <b>${sans(j)} %</b>. Risque que d'autres l'aient trouvé avant : <b>${cache(j)} %</b>.`; const ok = j >= cor && j <= 90; dire(el, bouge ? ok : null, !bouge ? 'Déplace la date.' : ok ? '<b>Une date tenable.</b> Le correctif existe, et le silence n\'a pas trop duré. Le CERT/CC vise en général 45 jours, d\'autres 90 : ce sont des repères, pas des lois. Une exploitation constatée avancerait tout.' : j < cor ? 'Trop tôt : tu publies un problème sans solution.' : 'Trop tard : tous les clients ignorent un risque que d\'autres connaissent peut-être déjà.'); if (bouge && ok) solve(); };
+  $(el, 'input').addEventListener('input', e => { j = +e.target.value; bouge = 1; des(); }); des();
+};
+
+// 6. Une phrase, un lecteur : opts.rounds [{ q, f, o: [phrases], a, w }]
+G.GAMES.ctLecteur = (el, o = {}, solve = () => {}) => K.rounds(el, o.rounds, (b, r, fin) => {
+  b.classList.add('ct-game'); b.innerHTML = `<p><b>${esc(X.nom(r.q))}</b>, ${esc((X.GENS[r.q] || [, ''])[1])}. ${r.f}</p><div class="ct-phr">${r.o.map((t, i) => `<button type="button" data-i="${i}">${t}</button>`).join('')}</div>`;
+  b.addEventListener('click', e => { const t = e.target.closest('[data-i]'); if (!t || b.dataset.lock) return; b.dataset.lock = 1; b.querySelectorAll('[data-i]').forEach((z, i) => { z.disabled = true; if (i === r.a) z.classList.add('ct-juste'); else if (z === t) z.classList.add('ct-faux'); }); fin(+t.dataset.i === r.a, r.w); });
+}, solve, 'Choisis la phrase qui le fait agir.');
+})(typeof window !== 'undefined' ? window : globalThis);
