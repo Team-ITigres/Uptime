@@ -1,0 +1,180 @@
+/* Uptime — cours CCIE « BGP expert : politiques, multihoming et échelle » : arcs des sessions entre loopbacks sur la topologie, schémas de leçon et mini-jeux propres.
+   Préfixe unique .cb ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.cb, .tsvg .cb-arc, .cb-lgs {
+  --cb-ink: #15212b;
+  --cb-mute: #4f616c;
+  --cb-line: #c9d5dd;
+  --cb-card: #ffffff;
+  --cb-soft: #f0f5f8;
+  --cb-acc: #0b5f8a;
+  --cb-acc-ink: #ffffff;
+  --cb-ok: #12643d;
+  --cb-ok-bg: #dcf2e5;
+  --cb-ko: #9b2733;
+  --cb-ko-bg: #f9e2e5;
+  --cb-focus: #6f4bc2;
+}
+:root[data-theme=dark] :is(.cb, .tsvg .cb-arc, .cb-lgs) {
+  --cb-ink: #e4edf3;
+  --cb-mute: #a6b8c4;
+  --cb-line: #34495a;
+  --cb-card: #15212b;
+  --cb-soft: #1c2b36;
+  --cb-acc: #6cc0ec;
+  --cb-acc-ink: #06202e;
+  --cb-ok: #84dcaa;
+  --cb-ok-bg: #12352a;
+  --cb-ko: #f3a2ac;
+  --cb-ko-bg: #3d1a21;
+  --cb-focus: #b796f3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.cb, .tsvg .cb-arc, .cb-lgs) {
+    --cb-ink: #e4edf3;
+    --cb-mute: #a6b8c4;
+    --cb-line: #34495a;
+    --cb-card: #15212b;
+    --cb-soft: #1c2b36;
+    --cb-acc: #6cc0ec;
+    --cb-acc-ink: #06202e;
+    --cb-ok: #84dcaa;
+    --cb-ok-bg: #12352a;
+    --cb-ko: #f3a2ac;
+    --cb-ko-bg: #3d1a21;
+    --cb-focus: #b796f3;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie : session entre loopbacks, sans lien direct */
+.tsvg .cb-arc { fill: none; stroke-width: 2.5; stroke-dasharray: 3 6; stroke-linecap: round; pointer-events: none; }
+.tsvg .cb-arc.ok { stroke: var(--cb-ok); }
+.tsvg .cb-arc.ko { stroke: var(--cb-ko); }
+.cb-lgs { color: var(--cb-ok); }
+
+/* ---------------------------------------------------------------- schémas de leçon */
+.cb-fig { margin: 14px 0; }
+.cb-fig svg { display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto; }
+.cb-fig text { fill: var(--cb-ink); font: 600 13px var(--mono); text-anchor: middle; }
+.cb-fig text.s { fill: var(--cb-mute); font: 500 12px var(--sans, system-ui, sans-serif); }
+.cb-fig text.l { text-anchor: start; }
+.cb-fig text.ok { fill: var(--cb-ok); }
+.cb-fig text.ko { fill: var(--cb-ko); }
+.cb-fig .bx { fill: var(--cb-card); stroke: var(--cb-line); stroke-width: 1.5; }
+.cb-fig .bx.a { stroke: var(--cb-acc); stroke-width: 2; }
+.cb-fig .zn { fill: var(--cb-soft); stroke: var(--cb-line); stroke-dasharray: 5 5; }
+.cb-fig .ln { fill: none; stroke: var(--cb-mute); stroke-width: 2; }
+.cb-fig .ln.ok { stroke: var(--cb-ok); stroke-width: 2.5; }
+.cb-fig .ln.ko { stroke: var(--cb-ko); stroke-width: 2.5; stroke-dasharray: 6 5; }
+.cb-fig .mv { stroke-dasharray: 7 7; animation: cb-flow 1.1s linear infinite; }
+@keyframes cb-flow { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) { .cb-fig .mv { animation: none; } }
+
+/* ---------------------------------------------------------------- éléments communs */
+.cb { color: var(--cb-ink); container-type: inline-size; }
+.game.cb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.cb h5 { margin: 0 0 8px; font-size: 14px; color: var(--cb-ink); }
+.cb :focus-visible { outline: 3px solid var(--cb-focus); outline-offset: 2px; }
+.cb .btn.on, .cb .btn.on:hover, .cb .btn.on:focus { background: var(--cb-acc); border-color: var(--cb-acc); color: var(--cb-acc-ink); }
+.cb-q { margin: 14px 0 8px; font-size: 15px; font-weight: 600; }
+.cb-scroll { overflow-x: auto; }
+.cb-tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; background: var(--cb-card); border: 1px solid var(--cb-line); border-radius: 12px; overflow: hidden; }
+.cb-tbl th, .cb-tbl td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--cb-line); white-space: nowrap; vertical-align: middle; }
+.cb-tbl th { background: var(--cb-soft); color: var(--cb-mute); font-size: 12.5px; font-weight: 600; }
+.cb-tbl tbody tr:last-child td { border-bottom: 0; }
+.cb-tbl code { background: none; padding: 0; color: var(--cb-ink); font: 13.5px var(--mono); }
+.cb .chip.right { background: var(--cb-ok-bg); border-color: var(--cb-ok); color: var(--cb-ok); }
+.cb .chip.cb-bad { background: var(--cb-ko-bg); border-color: var(--cb-ko); color: var(--cb-ko); }
+
+/* ---------------------------------------------------------------- consignes cochées (terminal de leçon, banc du MED) */
+.cb-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cb-tasks li { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border: 1px solid var(--cb-line); border-radius: 12px; background: var(--cb-card); font-size: 15px; max-width: none; }
+.cb-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--cb-mute); position: relative; }
+.cb-tasks li.y { background: var(--cb-ok-bg); border-color: var(--cb-ok); }
+.cb-tasks li.y .cb-dot { background: var(--cb-ok); border-color: var(--cb-ok); }
+.cb-tasks li.y .cb-dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border: solid var(--cb-card); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.cb-tasks li > span:last-child { min-width: 0; }
+.cb-tasks code { white-space: normal; overflow-wrap: anywhere; }
+.cb-tabs { display: flex; gap: 6px; }
+.cb-mount { height: min(400px, 60vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term); }
+.cb-mount > * { flex: 1; min-width: 0; }
+.cb-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; }
+
+/* ---------------------------------------------------------------- cartes et réglages */
+.cb-card { padding: 14px; border: 1px solid var(--cb-line); border-radius: 14px; background: var(--cb-soft); min-width: 0; }
+.cb-card .cfgx { margin: 0 0 14px; padding: 12px 14px; font-size: 12.5px; line-height: 1.55; }
+.cb-card .cfgx:last-child { margin-bottom: 0; }
+.cb-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------------------------------------------------------------- lire une sortie */
+.cb-lines { padding: 10px 6px; border-radius: 14px; border: 1px solid var(--term-line); background: var(--term); overflow-x: auto; }
+.cb-lines button, .cb-nl { display: block; min-width: 100%; width: max-content; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: var(--term-ink); font: 13px/1.6 var(--mono); text-align: left; white-space: pre; cursor: pointer; }
+.cb-nl { cursor: default; }
+.cb-lines button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.cb-lines button.ok { background: #1b5a3f; color: #fff; }
+.cb-lines button.ko { background: #6b2530; color: #fff; }
+
+
+/* ---------------------------------------------------------------- choix, étages, tableau d'état */
+.cb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cb-chips[hidden] { display: none; }
+.cb-chips .chip { font-family: var(--mono); font-size: 13.5px; }
+.cb-net { margin: 10px 0 0; padding: 12px 14px; font-size: 12.5px; line-height: 1.55; overflow-x: auto; white-space: pre; }
+.cb-floors { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.cb-floors button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--cb-line); border-radius: 12px; background: var(--cb-card); color: var(--cb-ink); font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; }
+.cb-floors button b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--cb-soft); color: var(--cb-mute); font: 700 13px/24px var(--mono); text-align: center; }
+.cb-floors button:hover:not(:disabled) { border-color: var(--cb-acc); }
+.cb-floors button.right { border-color: var(--cb-ok); background: var(--cb-ok-bg); }
+.cb-floors button.cb-bad { border-color: var(--cb-ko); background: var(--cb-ko-bg); }
+.cb-tbl td.y { background: var(--cb-ok-bg); color: var(--cb-ok); font-weight: 600; }
+.cb-tbl td.n { background: var(--cb-ko-bg); color: var(--cb-ko); font-weight: 600; }
+
+/* ---------------------------------------------------------------- route-map pas à pas, bancs d'essai */
+.cb-two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.cb-two .cb-net { margin-top: 0; }
+.cb-route { padding: 12px 14px; border: 1.5px solid var(--cb-acc); border-radius: 12px; background: var(--cb-card); }
+.cb-route b { display: block; margin-bottom: 4px; font: 700 15px var(--mono); }
+.cb-route span { display: block; font-size: 13.5px; color: var(--cb-mute); overflow-wrap: anywhere; }
+.cb-rng { display: grid; grid-template-columns: 92px minmax(0, 1fr) 62px; gap: 10px; align-items: center; margin-bottom: 8px; }
+.cb-rng label { font: 600 13px var(--mono); color: var(--cb-mute); }
+.cb-rng output { font: 700 13.5px var(--mono); text-align: right; }
+.cb-rng input { width: 100%; accent-color: var(--cb-acc); min-height: 28px; }
+.cb-line { margin: 0 0 12px; padding: 11px 13px; border-radius: 12px; background: var(--term); color: var(--term-ink); font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cb-rx { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cb-rx label { font: 600 13px var(--mono); color: var(--cb-mute); }
+.cb-rx input { flex: 1 1 200px; min-width: 0; min-height: 42px; padding: 8px 12px; border: 1.5px solid var(--cb-line); border-radius: 10px; background: var(--cb-card); color: var(--cb-ink); font: 600 15px var(--mono); }
+.cb-tbl tr.want td:first-child { box-shadow: inset 4px 0 0 var(--cb-ok); }
+.cb-tbl tr.nope td:first-child { box-shadow: inset 4px 0 0 var(--cb-ko); }
+.cb-win td { background: var(--cb-ok-bg); }
+.cb-lose td { background: var(--cb-ko-bg); }
+.cb-inv td { color: var(--cb-mute); }
+.cb-crit { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cb-crit[hidden] { display: none; }
+
+@container (max-width: 640px) { .cb-two { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------------------------------------------------------------- bancs à interrupteurs, parts de trafic */
+.cb-h { margin-top: 14px !important; }
+.cb-res { min-width: 0; }
+.cb-res .cb-q { font-weight: 500; }
+.cb-bar { display: grid; grid-template-columns: 34px minmax(0, 1fr) 28px; gap: 10px; align-items: center; margin: 0 0 8px; font: 600 13.5px var(--mono); }
+.cb-bar i { display: block; height: 18px; border-radius: 9px; background: linear-gradient(90deg, var(--cb-acc) var(--w), var(--cb-soft) var(--w)); border: 1px solid var(--cb-line); }
+.cb-bar b { text-align: right; }
+
+/* ---------------------------------------------------------------- bureau du concepteur : documents et décisions */
+.cb-desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+.cb-docs { position: sticky; top: 8px; min-width: 0; }
+.cb-docs .cb-tabs { flex-wrap: wrap; margin-bottom: 8px; }
+.cb-doc { max-height: 420px; padding: 16px 18px; overflow: auto; border: 1px solid var(--cb-line); border-radius: 12px; background: var(--cb-card); font-size: 14.5px; line-height: 1.6; }
+.cb-doc h6 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--cb-mute); }
+.cb-doc p { margin: 0 0 10px; }
+.cb-doc ul { margin: 0 0 10px; padding-left: 20px; }
+.cb-doc table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.cb-doc th, .cb-doc td { padding: 7px 8px; border-bottom: 1px solid var(--cb-line); text-align: left; vertical-align: top; }
+.cb-doc svg { display: block; width: 100%; height: auto; }
+.cb-n { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--cb-mute); }
+.cb-dec .cb-floors { grid-template-columns: minmax(0, 1fr); }
+.cb-dec .cb-floors button { font-weight: 500; line-height: 1.45; }
+.cb-dec .btn[data-next] { margin-top: 12px; }
+@container (max-width: 640px) { .cb-desk { grid-template-columns: minmax(0, 1fr); } .cb-docs { position: static; } .cb-doc { max-height: 280px; } }
+.cb-dec .pickq { margin: 0 0 12px; font-weight: 600; }
+.cb-two .pickq { margin: 0 0 10px; }
