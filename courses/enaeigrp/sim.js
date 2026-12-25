@@ -293,9 +293,9 @@ function topology(L, C, list) {
 }
 // ---------------------------------------------------------------- debug eigrp fsm : le raisonnement de DUAL à chaque changement
 function fsmTrace(L, old) {
-  const INF = 4294967295, C = L.c;
+  const C = L.c;
   for (const X of Object.values(C.inst)) {
-    if (!X.r.dbg.fsm) continue; const af = X.o.af, A = old.top[X.id] || {}, B = C.top[X.id] || {}, say = t => X.r.out.push(stamp() + 'DUAL: ' + t);
+    if (!X.r.dbg.fsm) continue; const af = X.o.af, INF = wideOf(X.o) ? '72057594037927935' : '4294967295', A = old.top[X.id] || {}, B = C.top[X.id] || {}, say = t => X.r.out.push(stamp() + 'DUAL: ' + t);
     const peers = (C.by[X.id] || []).flatMap(x => x.nb), stubs = peers.filter(y => y.o.stub).length;
     for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) {
       const a = A[k], b = B[k]; if ((a || b).conn || (a || b).red || (a && a.sum) || (b && b.sum)) continue;
