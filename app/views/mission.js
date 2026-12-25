@@ -11,15 +11,19 @@ U.views.mission = (main, r) => U.ui.withCourse(main, r.cid, reg => {
   const lk = U.model.labLock(r.cid, lab.id); if (lk && !(U.store.labPeek(r.cid, lab.id) || {}).done) { U.ui.lockPage(main, r.cid, 'La mission « ' + lab.title + ' »', lk); return; }
   mission(main, r.cid, reg, lab);
 });
+// Lab blanc (app/views/lab.js) : la même mission, hors de la progression du cours. X = {
+//   rec    enregistrement tenu par l'appelant (au lieu de P.labs), exam : mode lab (ni coches, ni indices, ni solution, rien n'est évalué),
+//   back, backLabel, kicker, head (HTML ajouté à l'en-tête), reset() }. Jamais d'XP, de succès ni de félicitations.
+U.missionLab = (main, cid, reg, lab, X) => mission(main, cid, reg, lab, X);
 
-function mission(main, cid, reg, lab) {
+function mission(main, cid, reg, lab, X) {
   const S = U.store, P = S.P, E = reg.engine, c = M.course(cid), hue = M.hue(cid), CO = reg.course || {};
-  const rec = S.labRec(cid, lab.id); rec.got ||= []; rec.j ||= []; rec.xo ||= []; rec.hints ||= 0;
+  const exam = !!(X && X.exam), rec = X ? X.rec : S.labRec(cid, lab.id); rec.got ||= []; rec.j ||= []; rec.xo ||= []; rec.hints ||= 0;
   const rns = Object.keys(lab.routers || {});
-  const ret = P.ret && P.ret.h && P.ret.h.startsWith(`p-${cid}-`) ? P.ret : null;
-  const backHref = ret ? '#' + ret.h : '#c-' + cid;
+  const ret = !X && P.ret && P.ret.h && P.ret.h.startsWith(`p-${cid}-`) ? P.ret : null;
+  const backHref = X ? X.back : ret ? '#' + ret.h : '#c-' + cid;
   const chap = reg.chapters.find(ch => ch.scenes.some(s => s.k === 'mission' && s.lab === lab.id));
-  P.last = { kind: 'm', cid, lid: lab.id, t: Date.now() }; rec.t0 = rec.t0 || Date.now(); S.save();
+  if (!X) P.last = { kind: 'm', cid, lid: lab.id, t: Date.now() }; rec.t0 = rec.t0 || Date.now(); S.save();
   const sessionT0 = Date.now(); let sessionXP = 0;
 
   // ---------------------------------------------------------- état du lab (snapshot ou journal rejoué)
@@ -30,32 +34,33 @@ function mission(main, cid, reg, lab) {
     if (!L) L = E.createLab(lab);
   };
   build();
+  const L0 = exam ? E.createLab(lab) : null; // mode lab : le schéma montre l'état de départ, sinon ses couleurs vaudraient des coches en direct
 
-  main.innerHTML = `<div class="u-mission u-h" style="--h:${hue}">
+  main.innerHTML = `<div class="u-mission u-h${exam ? ' lb-exam' : ''}" style="--h:${hue}">
     <header class="u-mhd">
-      <a class="u-iconbtn" href="${backHref}" aria-label="${ret ? 'Revenir au chapitre' : 'Revenir au cours'}">${U.icon('back')}</a>
-      <div class="u-mhd-t"><small>${esc(c.title)} · Mission ${lab.n} · ${esc(lab.level)}</small><b>${esc(lab.title)}</b></div>
+      <a class="u-iconbtn" href="${backHref}" aria-label="${X ? X.backLabel : ret ? 'Revenir au chapitre' : 'Revenir au cours'}">${U.icon('back')}</a>
+      <div class="u-mhd-t"><small>${X ? esc(X.kicker) : `${esc(c.title)} · Mission ${lab.n} · ${esc(lab.level)}`}</small><b>${esc(lab.title)}</b></div>
       <button type="button" class="u-mobj" aria-label="Objectifs"><span class="u-mobj-t"></span><span class="u-mobj-bar"></span></button>
-      <span class="u-mhd-sp"></span>
+      <span class="u-mhd-sp"></span>${X ? X.head : ''}
       <button type="button" class="btn ghost sm u-mzen" aria-label="Grand écran" title="La fenêtre de travail occupe tout l'écran ; les objectifs restent affichés dans une colonne à droite">${U.icon('expand')}<span>Grand écran</span></button>
-      <button type="button" class="btn ghost sm u-mbrief" aria-label="Brief et indices">${U.icon('list')}<span>Brief</span></button>
+      <button type="button" class="btn ghost sm u-mbrief" aria-label="${exam ? 'Brief et tâches' : 'Brief et indices'}">${U.icon('list')}<span>Brief</span></button>
       <button type="button" class="btn ghost sm u-mreset" aria-label="Réinitialiser la mission">${U.icon('reset')}<span>Réinitialiser</span></button>
     </header>
     <div class="u-mbody">
       <aside class="u-mside" aria-label="Brief de mission">
         <button type="button" class="u-iconbtn u-mside-x" aria-label="Fermer le brief">${U.icon('close')}</button>
         <section class="u-ms-sec"><h3>Briefing</h3><div class="u-brief prose">${lab.brief || ''}</div></section>
-        <section class="u-ms-sec"><h3>Objectifs <span class="u-ocount"></span></h3><ul class="u-obj"></ul><button type="button" class="btn go u-mside-go">${U.icon('play')}<span>Aller à l'espace de travail</span></button></section>
+        <section class="u-ms-sec"><h3>${exam ? 'Tâches' : 'Objectifs'} <span class="u-ocount"></span></h3><ul class="u-obj"></ul><button type="button" class="btn go u-mside-go">${U.icon('play')}<span>Aller à l'espace de travail</span></button></section>
         <section class="u-ms-sec u-hintsec"><h3>Indices</h3><div class="u-hints"></div></section>
         <section class="u-ms-sec u-solsec"></section>
-        <p class="u-ms-foot mut">${restored === 'snap' ? 'État restauré depuis ta dernière session.' : rec.j.length ? `${U.plural(rec.j.length, 'commande rejouée', 'commandes rejouées')} depuis ta dernière session.` : 'Tout se passe dans le simulateur : rien ne touche un vrai équipement.'}</p>
+        <p class="u-ms-foot mut">${exam ? 'Rien n\'est évalué avant la remise. Ton travail est sauvegardé à chaque commande.' : restored === 'snap' ? 'État restauré depuis ta dernière session.' : rec.j.length ? `${U.plural(rec.j.length, 'commande rejouée', 'commandes rejouées')} depuis ta dernière session.` : 'Tout se passe dans le simulateur : rien ne touche un vrai équipement.'}</p>
       </aside>
       <div class="u-mwork"></div>
       <div class="u-zhud" hidden role="region" aria-label="Objectifs de la mission">
-        <div class="u-zh-bar"><button type="button" class="u-zh-t" aria-expanded="true" aria-controls="u-zh-p" title="Replier ou déplier les objectifs">${U.icon('target')}<span class="u-zh-l">Objectifs</span><b class="u-num"></b><span class="u-zh-mini" aria-hidden="true"></span><i class="u-zh-car">${U.icon('chevron')}</i></button>
-          <button type="button" class="u-iconbtn u-zh-b" data-zh="brief" title="Brief et indices" aria-label="Brief et indices">${U.icon('list')}</button>
+        <div class="u-zh-bar"><button type="button" class="u-zh-t" aria-expanded="true" aria-controls="u-zh-p" title="Replier ou déplier les objectifs">${U.icon('target')}<span class="u-zh-l">${exam ? 'Tâches' : 'Objectifs'}</span><b class="u-num"${exam ? ' data-lb-time' : ''}></b><span class="u-zh-mini" aria-hidden="true"></span><i class="u-zh-car">${U.icon('chevron')}</i></button>
+          <button type="button" class="u-iconbtn u-zh-b" data-zh="brief" title="${exam ? 'Brief' : 'Brief et indices'}" aria-label="${exam ? 'Brief' : 'Brief et indices'}">${U.icon('list')}</button>
           <button type="button" class="u-iconbtn u-zh-b" data-zh="exit" title="Quitter le grand écran (Échap)" aria-label="Quitter le grand écran">${U.icon('shrink')}</button></div>
-        <div class="u-zh-p" id="u-zh-p"><p class="u-zh-m">${esc(lab.title)}</p><ul class="u-zh-obj"></ul><button type="button" class="btn ghost sm u-zh-more" data-zh="brief">${U.icon('bulb')}<span>Brief et indices</span></button></div>
+        <div class="u-zh-p" id="u-zh-p"><p class="u-zh-m">${esc(lab.title)}</p><ul class="u-zh-obj"></ul><button type="button" class="btn ghost sm u-zh-more" data-zh="brief">${U.icon(exam ? 'list' : 'bulb')}<span>${exam ? 'Brief' : 'Brief et indices'}</span></button></div>
       </div>
     </div>
     <div class="u-mscrim" hidden></div>
@@ -85,19 +90,19 @@ function mission(main, cid, reg, lab) {
   rns.forEach(r => wins.push({ id: 't:' + r, label: r, icon: 'terminal',
     mount(el) { el.classList.add('u-twin'); el.appendChild(terms[r].el); },
     show() { terms[r].show(); selR = r; drawTopo(); }, hide() { terms[r].hide(); }, focus() { if (matchMedia('(pointer:fine)').matches) terms[r].focus(); },
-    info() { let ti = null; try { ti = E.tabInfo ? E.tabInfo(L, r) : null; } catch (e) { ti = null; } return { dot: ti ? !!ti.ok : null, sub: ti ? ti.label : '', unread: terms[r].unread }; } }));
+    info() { let ti = null; if (!exam) try { ti = E.tabInfo ? E.tabInfo(L, r) : null; } catch (e) { ti = null; } return { dot: ti ? !!ti.ok : null, sub: ti ? ti.label : '', unread: terms[r].unread }; } }));
   let defs = []; try { defs = E.consoles ? (E.consoles(L) || []) : []; } catch (e) { console.error(e); }
   defs.forEach(d => wins.push({ id: 'c:' + d.id, label: d.label || 'Console', icon: 'browser',
     mount(el) { el.classList.add('u-cwin'); const bf = U.wm.browser(el, d, { L, api: E.api, onChange: () => { snap(); after(); }, onMax: on => zen(on) }); consoles.push(bf); this.bf = bf; },
     destroy() { this.bf && this.bf.destroy(); } }));
   const otherPane = () => 1;
-  function drawTopo() { if (!svg || !svg.isConnected) return; try { E.drawTopo(svg, lab, L, selR, U.BASE.rt, esc); } catch (e) { console.warn('[uptime] drawTopo', e); } topoHint(); }
+  function drawTopo() { if (!svg || !svg.isConnected) return; try { E.drawTopo(svg, lab, L0 || L, selR, U.BASE.rt, esc); } catch (e) { console.warn('[uptime] drawTopo', e); } topoHint(); }
   // Aide sous le schéma : nomme les équipements réellement cliquables (routeur, poste, serveur…) ; rien si aucun ne l'est
   function topoHint() {
     const p = svg.closest('.u-topo').querySelector('.u-topo-h'), nodes = U.$$('[data-r]', svg).filter(g => terms[g.dataset.r]), names = [...new Set(nodes.map(g => g.dataset.r))];
     const named = names.length <= 3 && names.every(n => nodes.some(g => g.dataset.r === n && g.textContent.includes(n))); // le nom est écrit sur le schéma
     const what = !named ? 'un équipement du schéma' : names.length > 1 ? names.slice(0, -1).join(', ') + ' ou ' + names[names.length - 1] : names[0];
-    const text = names.length ? `Clique sur ${what} pour ouvrir son terminal.` : '';
+    const text = names.length ? `Clique sur ${what} pour ouvrir son terminal.${exam ? ' Ce schéma montre l\'état de départ : il ne suit pas tes changements.' : ''}` : '';
     p.hidden = !text; if (p.textContent !== text) p.textContent = text;
   }
 
@@ -115,7 +120,14 @@ function mission(main, cid, reg, lab) {
 
   // ---------------------------------------------------------- objectifs
   let wasAll = !!rec.done && false;
+  // Mode lab : la liste des tâches et leurs points, une fois pour toutes ; l'état n'est évalué qu'à la remise (U.lab.check)
+  function tasks() {
+    const li = lab.objectives.map(o => `<li><b class="lb-pts u-num">${o.pts} pt${o.pts > 1 ? 's' : ''}</b><span>${esc(o.t)}${o.keep ? '<small>Compte seulement si une autre tâche est réussie.</small>' : ''}</span></li>`).join(''), tot = lab.objectives.reduce((a, o) => a + o.pts, 0);
+    $('.u-obj').innerHTML = $('.u-zh-obj').innerHTML = li; $('.u-ocount').textContent = `${tot} points`; $('.u-mobj').setAttribute('aria-label', 'Tâches');
+    $('.u-mobj-t').innerHTML = `${U.icon('target')}<span>Tâches</span>`; U.typo($('.u-obj')); U.typo($('.u-zh-obj'));
+  }
   function check(quiet) {
+    if (exam) return;
     const res = lab.objectives.map(o => { try { return !!o.c(L, E.api); } catch (e) { return false; } });
     const prev = U.$$('.u-obj li', main).map(li => li.classList.contains('y'));
     U.$('.u-obj', main).innerHTML = lab.objectives.map((o, k) => `<li class="${res[k] ? 'y' : ''} ${res[k] && prev.length && !prev[k] ? 'pop' : ''}"><i>${U.icon('check')}</i><span>${esc(o.t)}</span></li>`).join('');
@@ -125,13 +137,14 @@ function mission(main, cid, reg, lab) {
     $('.u-mobj-t').innerHTML = `${U.icon('target')}<b class="u-num">${n}</b>/${tot}`;
     $('.u-mobj-bar').innerHTML = res.map(v => `<i class="${v ? 'y' : ''}"></i>`).join('');
     let newly = false;
-    res.forEach((v, k) => { if (v && !rec.xo[k]) { rec.xo[k] = 1; rec.got[k] = true; newly = true; if (!quiet) { sessionXP += XP_OBJ; S.addXP(XP_OBJ, U.$$('.u-obj li', main)[k], 'objectif'); } } else if (v) rec.got[k] = true; });
+    res.forEach((v, k) => { if (v && !rec.xo[k]) { rec.xo[k] = 1; rec.got[k] = true; newly = true; if (!quiet && !X) { sessionXP += XP_OBJ; S.addXP(XP_OBJ, U.$$('.u-obj li', main)[k], 'objectif'); } } else if (v) rec.got[k] = true; });
     if (newly && !quiet) { U.sfx.obj(); const hd = $('.u-zhud'); if (hd && !hd.hidden) { hd.classList.remove('ping'); void hd.offsetWidth; hd.classList.add('ping'); } }
     if (n === tot && tot && !wasAll) { wasAll = true; if (!quiet || !rec.done) complete(quiet); }
     if (n < tot) wasAll = false;
     S.save();
   }
   function complete(quiet) {
+    if (X) return;
     const first = !rec.xp; rec.done = true;
     if (first) { rec.xp = true; sessionXP += XP_DONE; S.addXP(XP_DONE, $('.u-mobj'), 'mission'); }
     S.unlock('mission1');
@@ -165,13 +178,13 @@ function mission(main, cid, reg, lab) {
 
   // ---------------------------------------------------------- indices et solution
   function hints() {
-    const H = lab.hints || [];
+    const H = exam ? [] : lab.hints || [];
     $('.u-hintsec').hidden = !H.length;
     $('.u-hints').innerHTML = H.slice(0, rec.hints).map((h, k) => `<div class="u-hint"><small>Indice ${k + 1}</small><div>${h}</div></div>`).join('') + (rec.hints < H.length ? `<button type="button" class="btn ghost sm u-hintb">${U.icon('bulb')}${rec.hints ? 'Indice suivant' : 'Afficher un indice'}<span class="mut">${rec.hints + 1}/${H.length}</span></button>` : ''); U.typo($('.u-hints'));
   }
   function solution() {
     const sec = $('.u-solsec'); const hasT = lab.solution && Object.keys(lab.solution).length, hasS = (lab.solutionSteps || []).length;
-    if (!hasT && !hasS) { sec.hidden = true; return; }
+    if (exam || (!hasT && !hasS)) { sec.hidden = true; return; }
     const order = lab.solOrder || (hasT ? Object.keys(lab.solution) : []);
     sec.innerHTML = `<details class="u-sol" ${rec.solOpen ? 'open' : ''}><summary>${U.icon('key')}<span>Solution complète</span></summary>
       ${hasS ? `<ol class="u-solsteps">${lab.solutionSteps.map(s => `<li>${s}</li>`).join('')}</ol>${lab.solve ? `<button type="button" class="btn sm u-apply">${U.icon('check')}Appliquer la solution</button>` : ''}` : ''}
@@ -206,8 +219,9 @@ function mission(main, cid, reg, lab) {
   $('.u-mscrim').addEventListener('click', () => openSide(false));
   side.addEventListener('click', e => { if (e.target.closest('.u-mside-x,.u-mside-go')) { openSide(false); const w = wm.W[wm.current()]; if (w && w.focus) setTimeout(() => w.focus(), 250); } });
   $('.u-mreset').addEventListener('click', async () => {
-    const ok = await U.dialog({ title: 'Réinitialiser la mission ?', body: 'Les équipements reviennent à leur état de départ et ton journal de commandes est effacé. Tes XP et la réussite déjà obtenue sont conservés.', ok: 'Réinitialiser', danger: true });
+    const ok = await U.dialog({ title: X ? 'Réinitialiser la section ?' : 'Réinitialiser la mission ?', body: 'Les équipements reviennent à leur état de départ et ton journal de commandes est effacé.' + (exam ? ' Le chronomètre continue.' : X ? '' : ' Tes XP et la réussite déjà obtenue sont conservés.'), ok: 'Réinitialiser', danger: true });
     if (!ok) return;
+    if (X) { X.reset(); U.route(); return; }
     const keep = { got: [], xo: rec.xo, done: rec.done, xp: rec.xp, hints: 0, j: [], snap: null, t0: Date.now() };
     P.labs[cid + ':' + lab.id] = keep; S.save(true); U.route();
   });
@@ -238,10 +252,10 @@ function mission(main, cid, reg, lab) {
   U.listen(document, 'keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && mroot.classList.contains('zen') && !e.target.closest('input,textarea,select,.u-term')) zen(false); });
   U.onLeave(() => { if (zenFs && U.fs.el()) U.fs.exit(); });
 
-  hints(); solution();
+  hints(); solution(); if (exam) tasks();
   if (innerWidth < 1000 && !rec.seen) { rec.seen = 1; S.save(); setTimeout(() => openSide(true), 250); }
   wasAll = false; check(true);
-  if (rec.done) wasAll = lab.objectives.every(o => { try { return !!o.c(L, E.api); } catch (er) { return false; } });
+  if (rec.done && !X) wasAll = lab.objectives.every(o => { try { return !!o.c(L, E.api); } catch (er) { return false; } });
   U.every(4000, () => { if (!main.isConnected) return; Object.values(terms).forEach(t => t.flush()); drawTopo(); wm.tabs(); check(); });
   // Hook optionnel ENGINE.tick(L, ms) : le temps simulé avance ; puis réévaluation des objectifs (et sauvegarde si l'état a changé)
   if (typeof E.tick === 'function') {

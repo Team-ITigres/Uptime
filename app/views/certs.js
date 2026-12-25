@@ -10,8 +10,15 @@ const stText = (cid, st) => st === 'run' ? `En cours · ${U.pct(M.courseFrac(cid
 const facts = t => `<div class="u-xfacts"><span class="u-chip">${U.icon('cert')}Examen ${esc(t.exam)}</span><span class="u-chip">Version ${esc(t.version)}</span><span class="u-chip">${U.icon('clock')}${t.minutes} min</span></div>`;
 const prep = (t, size, sw) => { const f = M.trackFrac(t); return U.ring(f, size, sw, '', `<b class="u-num">${Math.round(f * 100)}%</b>`); };
 
+// Accès au lab blanc du CCIE (app/lab.js), qui remplace l'examen blanc : un lab de 4 h, pas un QCM
+const labCard = () => {
+  if (!U.lab.open()) return `<div class="u-milestone u-xexam"><span class="u-ms-ic">${U.icon('clock')}</span><div><b>Lab blanc : bientôt</b><span>Un entraînement de 4 heures au format Uptime, deux fois plus court que l'examen : un module Design, puis un module au clavier.</span></div></div>`;
+  const run = U.lab.run(), h = U.lab.hist()[0];
+  return `<a class="u-milestone u-xexam" href="#lab-ccie"><span class="u-ms-ic">${U.icon('clock')}</span><div><b>${run ? 'Lab blanc en cours' : 'Lab blanc (4 h)'}</b><span>${run ? (run.ph === 'pause' ? 'Le module Deploy, Operate and Optimize t\'attend.' : run.ph === 'end' ? 'Ton bilan t\'attend.' : 'Le chronomètre tourne : reprends où tu en étais.') : 'Format Uptime, deux fois plus court que l\'examen : un module Design, puis un module au clavier. Chaque partie se lance aussi seule.'}${h && !run ? ` Dernière note : ${U.pct(U.lab.note(h))}.` : ''}</span></div>${U.icon('arrow')}</a>`;
+};
 // Accès à l'examen blanc (app/exam.js), s'il existe pour cette certification
 const examCard = t => {
+  if (t.id === U.lab.TID) return labCard();
   if (!U.exam.has(t.id)) return `<div class="u-milestone u-xexam"><span class="u-ms-ic">${U.icon('clock')}</span><div><b>Examen blanc : bientôt</b><span>Un entraînement de ${t.minutes} minutes, réparti entre les domaines comme l'examen.</span></div></div>`;
   const run = U.exam.running(t.id), h = U.exam.rec(t.id).hist[0];
   return `<a class="u-milestone u-xexam" href="#exam-${t.id}"><span class="u-ms-ic">${U.icon('clock')}</span><div><b>${run ? 'Examen blanc en cours' : 'Examen blanc'}</b><span>${run ? 'Le chronomètre tourne : reprends où tu en étais.' : 'Des questions réparties entre les domaines comme l\'examen, chronométrées, ou un entraînement par domaine.'}${h && !run ? ` Dernière note : ${U.pct(h.ok / h.n)}.` : ''}</span></div>${U.icon('arrow')}</a>`;

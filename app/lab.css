@@ -1,0 +1,101 @@
+/* Uptime — lab blanc CCIE (app/views/lab.js). Reprend les styles de l'examen blanc (.u-ex*) et des missions (.u-mission). */
+/* accueil */
+.lb-home .u-ex-start{margin-top:28px}
+.lb-one{grid-template-columns:minmax(0,1fr)}
+.lb-plan{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:16px;font-size:14px;color:var(--ink2)}
+.lb-plan>li>b{display:block;color:var(--ink);font:600 15px/1.35 var(--font-d)}
+.u-ex-split .lb-plan>li{display:block}
+.u-ex-split .lb-plan ul{margin-top:10px;gap:6px}
+.lb-home button.u-lab{width:100%;text-align:left;font:inherit;cursor:pointer}
+.lb-home button.u-lab:disabled{opacity:.55;cursor:not-allowed}
+.lb-home .u-lab .u-chip{flex:none}
+.u-ex-hist.lb-hist li{display:block;padding:0}
+.lb-hist a{display:grid;grid-template-columns:minmax(0,1fr) auto 76px;align-items:center;gap:6px 20px;padding:14px 0;color:inherit;text-decoration:none}
+.lb-hist a:hover .u-ex-hd b{text-decoration:underline}
+.lb-hm{display:flex;gap:16px}
+.lb-hm small{font-size:13px;color:var(--mute)}
+.lb-hm b{color:var(--ink)}
+
+/* module Design : documents à gauche, question à droite */
+.lb-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.lb-seg{display:none}
+.lb-docs{position:sticky;top:64px;align-self:start;height:calc(100dvh - 146px);display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--bg2)}
+.lb-dt{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:14px clamp(12px,2vw,24px);border-bottom:1px solid var(--line)}
+.lb-dt button,.lb-seg button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:4px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--card);font:500 14px/1.3 var(--font);color:var(--ink2);cursor:pointer;text-align:left}
+.lb-dt button:hover,.lb-seg button:hover{border-color:var(--ink)}
+.lb-dt [aria-pressed=true],.lb-seg [aria-pressed=true]{background:var(--mist);border-color:var(--signal);color:var(--ink)}
+.lb-dt i,.lb-seg i{font:600 12px/1 var(--font);color:var(--amber);background:var(--amber-bg);border-radius:6px;padding:4px 6px}
+.lb-docs .lb-doc{flex:1;min-height:0;overflow:auto;padding:20px clamp(12px,2vw,24px) 32px}
+.lb-docs .lb-doc:focus-visible{outline-offset:-3px}
+.lb-doc{font-size:15px;line-height:1.6;color:var(--ink2)}
+.lb-doc h3{font-size:20px;color:var(--ink);margin-bottom:12px}
+.lb-doc ul{margin:.65em 0;padding-left:20px}
+.lb-meta{margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--line);font-size:14px}
+.lb-meta div{display:flex;gap:10px}
+.lb-meta dt{flex:0 0 58px;color:var(--mute)}
+.lb-meta dd{margin:0;color:var(--ink)}
+.lb-tw{overflow-x:auto;margin:14px 0}
+.lb-tw table{border-collapse:collapse;min-width:100%;font-size:14px}
+.lb-tw th,.lb-tw td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}
+.lb-tw th{font-weight:600;color:var(--mute)}
+.lb-fig{margin:14px 0}
+.lb-fig svg{display:block;width:100%;height:auto;color:var(--ink)}
+.lb-fig svg .n{fill:var(--card);stroke:var(--line2);stroke-width:1.5}
+.lb-fig svg .l{stroke:var(--mute);stroke-width:1.5;fill:none}
+.lb-fig svg text{fill:currentColor;font:500 13px var(--font)}
+.lb-fig svg text.s{fill:var(--mute);font-size:12px}
+.lb-fig figcaption{margin-top:10px;font-size:14px;color:var(--mute)}
+.lb-match{display:grid;gap:10px}
+.lb-match label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px 16px;padding:12px 14px;border:1.5px solid var(--line2);border-radius:16px;background:var(--card);font-size:15.5px;line-height:1.45}
+.lb-match select{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink);font:inherit}
+
+/* sections au clavier */
+.lb-secs{list-style:none;grid-template-columns:minmax(0,1fr);margin:22px 0 0;padding:0}
+.lb-secs .u-lab>.u-ic{flex:none;color:var(--dom)}
+.lb-exam .u-ex-time{white-space:nowrap}
+.lb-exam .u-obj li small,.lb-exam .u-zh-obj li small{display:block;margin-top:4px;font-size:13px;color:var(--mute)}
+.lb-pts{flex:none;min-width:46px;font:600 13px/1.6 var(--font-d);color:var(--ink)}
+.lb-exam .u-zhud.min .u-zh-t b{font-size:11px;letter-spacing:-.02em}
+
+/* bilan */
+.lb-mods{list-style:none;margin:16px 0;padding:0;display:grid;gap:8px;max-width:560px}
+.lb-mods li{display:grid;grid-template-columns:minmax(0,1fr) auto 96px;align-items:baseline;gap:4px 14px;font-size:15px}
+.lb-mods b{font-size:18px;color:var(--down)}
+.lb-mods .y b{color:var(--signal-2)}
+.lb-mods small{color:var(--mute);font-size:13px;text-align:right}
+.lb-ref{padding-left:12px;border-left:2px solid var(--line2);color:var(--mute)}
+.u-ex-rev .lb-ref{margin-top:8px;font-size:14px;color:var(--mute)}
+.lb-ref q{quotes:'« ' ' »'}
+.lb-ref cite{display:block;font-style:normal;font-size:13px}
+.lb-q.right summary .u-ex-mk{background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
+.lb-q.wrong summary .u-ex-mk{background:var(--down);border-color:var(--down);color:#fff}
+.lb-q summary>.u-ex-mk .u-ic{color:inherit;transform:none}
+.lb-sec{padding:20px 22px}
+.lb-sec+.lb-sec{margin-top:14px}
+.lb-sec>header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.lb-sec>header small{font-size:13px;color:var(--mute)}
+.lb-sec>header h3{font-size:19px}
+.lb-sec>header>b{flex:none;font-size:18px}
+.lb-sec .u-sol{margin:16px 0}
+
+@media (min-width:1000px){.lb-des .u-stage{padding-inline:clamp(24px,3vw,48px)}}
+@media (max-width:999px){
+  .lb-body{grid-template-columns:minmax(0,1fr);align-content:start}
+  .lb-seg button{white-space:nowrap}
+  .lb-seg{display:grid;grid-template-columns:auto minmax(96px,1fr);gap:6px;padding:10px 16px;border-bottom:1px solid var(--line)}
+  .lb-docs{position:static;height:auto;border-right:0}
+  .lb-docs .lb-doc{overflow:visible}
+  .lb-body[data-side=q] .lb-docs,.lb-body[data-side=d] .u-stage{display:none}
+}
+@media (max-width:640px){
+  .lb-match label{grid-template-columns:minmax(0,1fr)}
+  .lb-hist a{grid-template-columns:minmax(0,1fr) auto}
+  .lb-hm{order:3;grid-column:1/-1}
+  .lb-mods li{grid-template-columns:minmax(0,1fr) auto}
+  .lb-mods small{grid-column:1/-1;text-align:left}
+  .lb-secs .u-lab{flex-wrap:wrap}.lb-secs .u-lab-t{flex-basis:calc(100% - 60px)}.lb-secs .u-lab-s{margin-left:54px}.lb-secs .u-lab>.u-ic{margin-left:auto}
+  .lb-sec{padding:16px}
+  .lb-exam .u-mzen,.lb-exam .u-mhd-t,.lb-exam .u-mobj{display:none}
+  .lb-hand{width:40px;padding:0}.lb-hand span{display:none}
+  .lb-exam .u-ex-time{margin-left:0;margin-right:auto}
+}

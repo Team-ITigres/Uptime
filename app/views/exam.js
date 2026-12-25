@@ -21,6 +21,9 @@ const reviewHTML = (q, ans, ord) => `<ul class="u-opts u-ex-rev">${ord.map(k => 
   const tag = o.ok ? (mine ? 'Bonne réponse, choisie' : 'Bonne réponse') : mine ? 'Ta réponse' : '';
   return `<li class="u-opt ${o.ok ? 'right' : mine ? 'wrong' : ''}"><i class="u-ex-mk">${o.ok ? U.icon('check') : mine ? U.icon('close') : ''}</i><div>${tag ? `<small>${tag}</small>` : ''}<b>${fmt(o.t)}</b><p>${fmt(o.why)}</p></div></li>`; }).join('')}</ul>`;
 
+// Repris par le lab blanc (app/views/lab.js)
+U.examUI = { fmt, codeBox, pickChip, clock, spent, typing, seeHTML, reviewHTML, optsHTML: (...a) => optsHTML(...a), toggle: (...a) => toggle(...a), paintOpts: (...a) => paintOpts(...a), hint: (...a) => hint(...a), full: q => full(q) };
+
 U.views.exam = (main, r) => {
   const t = M.track(r.tid);
   if (!t || !EX.has(r.tid)) { main.innerHTML = '<div class="u-page"><div class="u-empty"><h3>Cet examen blanc n\'existe pas.</h3><a class="btn" href="#certs">Voir les certifications</a></div></div>'; return; }

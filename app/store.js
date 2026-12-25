@@ -9,7 +9,7 @@ const fresh = () => ({
   streak: { last: null, n: 0, best: 0 }, days: {}, courses: {}, labs: {}, cards: {}, ach: {}, chest: {},
   set: { snd: true, anim: true }, stats: { rev: 0, quizOk: 0, quizN: 0, cmds: 0, explore: 0 },
   last: null, meta: {}, ret: null,
-  exams: {}, // examens blancs, par certification (app/exam.js) : examen en cours, dernier bilan, 10 dernières notes
+  exams: {}, // examens blancs, par certification (app/exam.js) : examen en cours, dernier bilan, 10 dernières notes ; lab blanc : exams.ccie (app/lab.js)
   bts: {}, // avancement des modules BTS (app/bts-mod.js) : identifiants d'étapes cochées, jamais de texte personnel
   goal: 15, // objectif de rythme (minutes par jour) : 15, 30 ou 45 ; sert au plan du jour et à l'anneau d'XP
 });
