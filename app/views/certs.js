@@ -7,7 +7,7 @@ const U = G.Uptime, M = U.model, esc = U.esc;
 
 const STATE = { soon: ['', 'lock', 'Bientôt'], ready: ['', '', 'À faire'], run: ['p', '', 'En cours'], done: ['y', 'check', 'Terminé'] };
 const stText = (cid, st) => st === 'run' ? `En cours · ${U.pct(M.courseFrac(cid))}` : STATE[st][2];
-const facts = t => `<div class="u-xfacts"><span class="u-chip">${U.icon('cert')}Examen ${esc(t.exam)}</span><span class="u-chip">Version ${esc(t.version)}</span><span class="u-chip">${U.icon('clock')}${t.minutes} min</span></div>`;
+const facts = t => `<div class="u-xfacts"><span class="u-chip">${U.icon('cert')}Examen ${esc(t.exam)}</span><span class="u-chip">Version ${esc(t.version)}</span><span class="u-chip">${U.icon('clock')}${t.minutes > 300 ? `${Math.floor(t.minutes / 60)} h${t.minutes % 60 ? ' ' + String(t.minutes % 60).padStart(2, '0') : ''}` : `${t.minutes} min`}</span></div>`;
 const prep = (t, size, sw) => { const f = M.trackFrac(t); return U.ring(f, size, sw, '', `<b class="u-num">${Math.round(f * 100)}%</b>`); };
 
 // Accès au lab blanc du CCIE (app/lab.js), qui remplace l'examen blanc : un lab de 4 h, pas un QCM
@@ -19,6 +19,7 @@ const labCard = () => {
 // Accès à l'examen blanc (app/exam.js), s'il existe pour cette certification
 const examCard = t => {
   if (t.id === U.lab.TID) return labCard();
+  if (t.id === 'oscp') return `<div class="u-milestone u-xexam"><span class="u-ms-ic">${U.icon('clock')}</span><div><b>Examen blanc pratique : bientôt</b><span>Un entraînement au format Uptime, bien plus court que l'examen : 4 heures d'attaque sur des machines simulées, puis 1 h 30 pour rendre un rapport que l'on peut rejouer.</span></div></div>`;
   if (!U.exam.has(t.id)) return `<div class="u-milestone u-xexam"><span class="u-ms-ic">${U.icon('clock')}</span><div><b>Examen blanc : bientôt</b><span>Un entraînement de ${t.minutes} minutes, réparti entre les domaines comme l'examen.</span></div></div>`;
   const run = U.exam.running(t.id), h = U.exam.rec(t.id).hist[0];
   return `<a class="u-milestone u-xexam" href="#exam-${t.id}"><span class="u-ms-ic">${U.icon('clock')}</span><div><b>${run ? 'Examen blanc en cours' : 'Examen blanc'}</b><span>${run ? 'Le chronomètre tourne : reprends où tu en étais.' : 'Des questions réparties entre les domaines comme l\'examen, chronométrées, ou un entraînement par domaine.'}${h && !run ? ` Dernière note : ${U.pct(h.ok / h.n)}.` : ''}</span></div>${U.icon('arrow')}</a>`;
