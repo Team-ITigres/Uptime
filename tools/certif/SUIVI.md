@@ -379,6 +379,14 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       de `show line`. Restent douteux : fin de la ligne `disable-connected-check`, `remove-private-as` sans `all` sur chemin mixte,
       `Interface is in DHCP … mode`, `show snmp user` après changement d'engine ID ; écrans modifiés non capturés.
       En cours : relecture B, `enaperf`, `enaredist`, `enapolicy`.
+      25/12 : relecture B rendue et republiée (`enampls`, `enadmvpn`, `enafiltre` ; `enactrl` sans erreur, inchangé). Corrigé : `enampls`
+      `redistribute … subnets` plus nécessaire en IOS XE récent, loopback en /32 « par défaut » ; `enadmvpn` : `ip nhrp map multicast
+      dynamic`, `network-id`, `registration no-unique` et holdtime 600 s sont des défauts en 17.x, jeu du ch. 3 appuyé sur `show ip nhrp
+      multicast`, échec transport contre tunnel plus affirmé ; `enafiltre` : `%SISF-4-IP_THEFT` suppose `device-tracking logging theft`.
+      **À faire (`enadmvpn`)** : le simulateur garde les anciens défauts NHRP (missions 2 et 3 reposent dessus, le cours le signale) :
+      choix de l'orchestrateur, laissé tel quel pour l'instant, à aligner par un agent après la publication des trois derniers cours.
+      Restent douteux : `[No Label]`, `debug mpls packets`, textes NHRP et `%DMVPN-5-NHRP_NHS_*`, MTU 9976 ou 9972, textes SISF.
+      Les dix premiers cours sont relus. En cours : `enaperf`, `enaredist`, `enapolicy`.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
