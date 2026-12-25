@@ -355,8 +355,12 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       Lancés le 25/12 à 0 h 15 UTC (7 agents) : `enaeigrp`, `enaospf`, `enabgp`, `enavrf`, `enampls`, `enadmvpn`, `enactrl`.
       À lancer ensuite, au fil des retours (rester à 7 agents) : `enafiltre`, `enadhcp`, `enamgmt`, `enaperf` ; `enaredist` après
       `enaeigrp` et `enaospf` ; `enapolicy` après `enabgp`.
-      Publiés : (aucun).
+      25/12, 0 h 45 : `enafiltre` lancé (7 agents). Reste à lancer : `enadhcp`, `enamgmt`, `enaperf`, `enaredist`, `enapolicy`.
+      Publiés : `enactrl` (`7394984`).
 - [ ] Banque de questions `certif/enarsi/q-<xdom>.js` (xdom : `route`, `vpn`, `sec`, `serv`) et examen blanc : `tools/certif/check-exam.js` est
       écrit en dur pour ENCOR (ne lit pas 1.10 ni 1.11) et `app/exam.js` doit recevoir `enarsi` dans `DIR` : à adapter d'abord.
 - [ ] Relecture croisée des cours (`tools/certif/REVUE-COURS.md`) et de la banque (`tools/certif/RELECTURE.md`).
 - Incertain (plan) : nombre de questions et seuil de réussite non trouvés chez Cisco ; date d'effet de l'édition 2025 ; labs en IOS XE 17.12.
+
+### Points incertains par cours ENARSI publié
+- `enactrl` : exemption de verrouillage local au niveau 15 et refus total sur une liste nommée absente écrits de mémoire ; format de `show aaa local user lockout`, libellés `USER_LOCKED` et `RADIUS_ALIVE`, ligne `TAC+: … Connection refused` non comparés à une sortie 17.12 ; un voisin tombe dès 60 % de pertes sans délai (simplification) ; VRF pour AAA et ARP sous CoPP expliqués, pas simulés.
