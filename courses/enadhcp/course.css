@@ -1,0 +1,150 @@
+/* Uptime — cours ENARSI « DMVPN : mGRE, NHRP et IPsec » : topologie du nuage et mini-jeux propres.
+   Préfixe unique .dh ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+
+.dh, .tsvg :is(.dh-hst, .dh-lan, .dh-tbg, .dh-badt) {
+  --dh-ink: #16202b;
+  --dh-mute: #51616f;
+  --dh-line: #cad4de;
+  --dh-card: #ffffff;
+  --dh-soft: #f1f5f9;
+  --dh-acc: #2b4fa3;
+  --dh-acc-ink: #ffffff;
+  --dh-ok: #12643d;
+  --dh-ok-bg: #dcf2e5;
+  --dh-ko: #9b2733;
+  --dh-ko-bg: #f9e2e5;
+  --dh-warn: #855000;
+  --dh-warn-bg: #fdeccb;
+  --dh-focus: #0b7285;
+  --dh-c0: #1d4f9e; --dh-c0b: #dfe9fb;
+  --dh-c1: #9a3412; --dh-c1b: #fde6d8;
+  --dh-c2: #12643d; --dh-c2b: #d9f2e4;
+  --dh-c3: #5b2a9d; --dh-c3b: #ece2fb;
+  --dh-c4: #9b2733; --dh-c4b: #f9e2e5;
+}
+:root[data-theme=dark] :is(.dh, .tsvg .dh-hst, .tsvg .dh-lan, .tsvg .dh-tbg, .tsvg .dh-badt) {
+  --dh-ink: #e5edf5; --dh-mute: #a8b8c7; --dh-line: #35475a; --dh-card: #16212c; --dh-soft: #1c2a37;
+  --dh-acc: #8fb3ff; --dh-acc-ink: #0a1830; --dh-ok: #84dcaa; --dh-ok-bg: #12352a; --dh-ko: #f3a2ac; --dh-ko-bg: #3d1a21;
+  --dh-warn: #f7cd83; --dh-warn-bg: #46300c; --dh-focus: #66d9e8;
+  --dh-c0: #a9c7ff; --dh-c0b: #1b325c; --dh-c1: #ffbf9c; --dh-c1b: #4f2413; --dh-c2: #8fe3b4; --dh-c2b: #14392a; --dh-c3: #d3bbff; --dh-c3b: #38225c; --dh-c4: #f3a2ac; --dh-c4b: #3d1a21;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.dh, .tsvg .dh-hst, .tsvg .dh-lan, .tsvg .dh-tbg, .tsvg .dh-badt) {
+    --dh-ink: #e5edf5; --dh-mute: #a8b8c7; --dh-line: #35475a; --dh-card: #16212c; --dh-soft: #1c2a37;
+    --dh-acc: #8fb3ff; --dh-acc-ink: #0a1830; --dh-ok: #84dcaa; --dh-ok-bg: #12352a; --dh-ko: #f3a2ac; --dh-ko-bg: #3d1a21;
+    --dh-warn: #f7cd83; --dh-warn-bg: #46300c; --dh-focus: #66d9e8;
+    --dh-c0: #a9c7ff; --dh-c0b: #1b325c; --dh-c1: #ffbf9c; --dh-c1b: #4f2413; --dh-c2: #8fe3b4; --dh-c2b: #14392a; --dh-c3: #d3bbff; --dh-c3b: #38225c; --dh-c4: #f3a2ac; --dh-c4b: #3d1a21;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie : postes, téléphones, bornes, segments */
+.tsvg .dh-hst rect, .tsvg .dh-hst circle { fill: var(--dh-card); stroke: var(--dh-mute); stroke-width: 1.8; }
+.tsvg .dh-hst path { fill: none; stroke: var(--dh-mute); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tsvg .dh-hst.bad rect, .tsvg .dh-hst.bad circle { fill: var(--dh-ko-bg); stroke: var(--dh-ko); }
+.tsvg .dh-hst.bad path { stroke: var(--dh-ko); }
+.tsvg text.trid.dh-badt { fill: var(--dh-ko); font-weight: 600; }
+.tsvg .dh-tbg { fill: var(--card); opacity: .88; }
+.tsvg .dh-lan rect { fill: var(--dh-soft); stroke: var(--dh-line); stroke-width: 1.5; }
+.tsvg .dh-lan text { fill: var(--dh-ink); font: 600 12px var(--font); text-anchor: middle; }
+.tsvg .dh-passive { cursor: default; }
+.tsvg .tnode.sel .dh-hst rect, .tsvg .tnode:hover:not(.dh-passive) .dh-hst rect, .tsvg .tnode:focus-visible .dh-hst rect { stroke: var(--dh-acc); stroke-width: 2.6; }
+
+/* ---------------------------------------------------------------- éléments communs */
+.dh { color: var(--dh-ink); container-type: inline-size; }
+.game.dh { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.dh :focus-visible { outline: 3px solid var(--dh-focus); outline-offset: 2px; }
+.dh .btn.on, .dh .btn.on:hover, .dh .btn.on:focus { background: var(--dh-acc); border-color: var(--dh-acc); color: var(--dh-acc-ink); }
+.dh-q { margin: 12px 0 8px; font-size: 15px; font-weight: 600; }
+.dh-row, .dh-seg, .dh-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.dh-f { margin-bottom: 14px; }
+.dh-l { display: block; margin-bottom: 5px; font-size: 13.5px; font-weight: 600; color: var(--dh-mute); }
+.dh .chip.right { background: var(--dh-ok-bg); border-color: var(--dh-ok); color: var(--dh-ok); }
+.dh .chip.dh-bad { background: var(--dh-ko-bg); border-color: var(--dh-ko); color: var(--dh-ko); }
+.dh .cfgx { margin: 0; padding: 12px 14px; font-size: 13px; }
+.dh-bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+
+/* ---------------------------------------------------------------- consignes cochées et terminal de leçon */
+.dh-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dh-tasks li { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 9px 12px; border: 1px solid var(--dh-line); border-radius: 12px; background: var(--dh-card); font-size: 15px; max-width: none; }
+.dh-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--dh-mute); position: relative; }
+.dh-tasks li.y { background: var(--dh-ok-bg); border-color: var(--dh-ok); }
+.dh-tasks li.y .dh-dot { background: var(--dh-ok); border-color: var(--dh-ok); }
+.dh-tasks li.y .dh-dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border: solid var(--dh-card); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.dh-tasks li > span:last-child { min-width: 0; }
+.dh-tasks code { white-space: normal; overflow-wrap: anywhere; }
+.dh-mount { height: min(400px, 60vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term); }
+.dh-mount > * { flex: 1; min-width: 0; }
+.dh-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; }
+
+/* ---------------------------------------------------------------- lire une sortie */
+.dh-lines { padding: 10px 6px; border-radius: 14px; border: 1px solid var(--term-line); background: var(--term); overflow-x: auto; }
+.dh-lines button, .dh-nl { display: block; min-width: 100%; width: max-content; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: var(--term-ink); font: 13px/1.6 var(--mono); text-align: left; white-space: pre; cursor: pointer; }
+.dh-nl { cursor: default; }
+.dh-lines button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.dh-lines button.ok { background: #1b5a3f; color: #fff; }
+.dh-lines button.ko { background: #6b2530; color: #fff; }
+
+/* ---------------------------------------------------------------- schémas des leçons */
+.dh-svg { width: 100%; height: auto; display: block; }
+.dh-svg text { fill: var(--dh-ink); font: 600 13px var(--font); text-anchor: middle; }
+.dh-svg text.h { text-anchor: start; fill: var(--dh-mute); }
+.dh-svg text.s { font: 500 11.5px var(--mono); fill: var(--dh-mute); }
+.dh-svg text.e { text-anchor: end; }
+.dh-svg rect.host { fill: var(--dh-soft); stroke: var(--dh-line); stroke-width: 1.5; }
+.dh-svg rect.vs, .dh-svg rect.ps { fill: var(--dh-card); stroke: var(--dh-mute); stroke-width: 1.5; }
+.dh-svg line.w { stroke: var(--dh-mute); stroke-width: 2.5; }
+.dh-svg line.cut { stroke: var(--dh-ko); stroke-width: 2.5; stroke-dasharray: 3 8; }
+.dh-svg .dh-v10 rect { fill: var(--dh-c0b); stroke: var(--dh-c0); stroke-width: 1.5; }
+.dh-svg .dh-v10 text { fill: var(--dh-c0); }
+.dh-svg .dh-v20 rect { fill: var(--dh-c1b); stroke: var(--dh-c1); stroke-width: 1.5; }
+.dh-svg .dh-v20 text { fill: var(--dh-c1); }
+
+.dh-svg line.good { stroke: var(--dh-ok); stroke-width: 4; }
+.dh h5 { margin: 0 0 8px; font-size: 14px; color: var(--dh-ink); }
+.dh .cfgx + h5, .dh-row + h5, .dh-steps + h5 { margin-top: 16px; }
+.dh-fig { max-width: 640px; margin: 18px 0; padding: 14px; border: 1px solid var(--dh-line); border-radius: 14px; background: var(--dh-card); }
+
+/* ---------------------------------------------------------------- bancs : réglages à gauche, résultat à droite */
+.dh-card { padding: 14px; border: 1px solid var(--dh-line); border-radius: 14px; background: var(--dh-soft); min-width: 0; }
+.dh-card .dh-f:last-child { margin-bottom: 0; }
+.dh-bench input[type=range], .dh-rng { width: 100%; accent-color: var(--dh-acc); }
+.dh-bench input[type=text] { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1.5px solid var(--dh-line); border-radius: 10px; background: var(--dh-card); color: var(--dh-ink); font: 600 15px var(--mono); }
+.dh-dl { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; margin: 0; font-size: 15px; }
+.dh-dl dt { color: var(--dh-mute); }
+.dh-dl dd { margin: 0; font: 600 14.5px var(--mono); text-align: right; overflow-wrap: anywhere; }
+.dh-dl dd.ko { color: var(--dh-ko); }
+.dh-dl dd.ok { color: var(--dh-ok); }
+
+/* ---------------------------------------------------------------- jauge du pool */
+.dh-days { display: flex; align-items: flex-end; gap: 4px; height: 150px; padding: 8px 6px 0; border-bottom: 2px solid var(--dh-mute); position: relative; }
+.dh-days i { flex: 1; min-width: 0; border-radius: 4px 4px 0 0; background: var(--dh-acc); }
+.dh-days i.full { background: var(--dh-ko); }
+.dh-days span { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--dh-ko); color: var(--dh-ko); font: 600 12px var(--font); text-align: right; }
+.dh-cap { margin: 6px 0 0; font-size: 13px; color: var(--dh-mute); }
+
+/* ---------------------------------------------------------------- le trajet d'une demande */
+.dh-way { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; }
+.dh-way li { margin: 0; max-width: none; }
+.dh-way button { width: 100%; height: 100%; min-height: 84px; padding: 10px; border: 1.5px solid var(--dh-line); border-radius: 12px; background: var(--dh-card); color: var(--dh-ink); font: 500 13.5px/1.35 var(--font); text-align: left; cursor: pointer; }
+.dh-way button b { display: block; margin-bottom: 4px; font-size: 14px; }
+.dh-way button:hover:not(:disabled) { border-color: var(--dh-acc); }
+.dh-way button.ok { background: var(--dh-ok-bg); border-color: var(--dh-ok); }
+.dh-way button.ko { background: var(--dh-ko-bg); border-color: var(--dh-ko); }
+.dh-tbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 10px; }
+.dh-log { margin: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--term-line); background: var(--term); color: var(--term-ink); font: 12.5px/1.55 var(--mono); overflow-x: auto; min-width: 0; }
+.dh-log b { display: block; margin-bottom: 4px; font: 600 13px var(--font); color: var(--term-ink); }
+
+/* ---------------------------------------------------------------- octets et groupes */
+.dh-hex { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dh-hex li { margin: 0; padding: 6px 9px; border-radius: 9px; background: var(--dh-c0b); color: var(--dh-c0); font: 600 15px var(--mono); max-width: none; }
+.dh-hex li.t { background: var(--dh-c3b); color: var(--dh-c3); }
+.dh-hex li.l { background: var(--dh-c1b); color: var(--dh-c1); }
+.dh-hex li.s { background: var(--dh-c2b); color: var(--dh-c2); }
+.dh-hex li small { display: block; font: 500 11px var(--font); }
+
+.dh-svg rect.dh-p1 { fill: var(--dh-warn-bg); stroke: var(--dh-warn); stroke-width: 1.5; }
+.dh-svg rect.dh-p2 { fill: var(--dh-ko-bg); stroke: var(--dh-ko); stroke-width: 1.5; }
+.dh-svg .dh-ar { fill: var(--dh-mute); }
+
+@container (max-width: 640px) { .dh-bench { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .dh * { transition: none; } }
