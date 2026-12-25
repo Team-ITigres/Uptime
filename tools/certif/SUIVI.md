@@ -363,7 +363,7 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
 - [ ] Banque ENARSI (cibles : route 70, vpn 40, sec 40, serv 50 ; brief `tools/certif/BANQUE.md`) : un agent par domaine, lancé quand les
       cours du domaine sont publiés. `vpn` : 40 questions publiées le 25/12 (à relire en priorité : `vpn-013` Domain ID par défaut, `vpn-025` debug NHRP, `vpn-027` `if-state nhrp`). `q-serv.js` a 6 questions d'amorce (`serv-004`, objet suivi d'une sonde
       IP SLA non planifiée : deux docs Cisco se contredisent, à trancher à la relecture). À lancer : `route` (après `enaredist`, `enabgp`,
-      `enapolicy`), `sec` lancé le 25/12 à 1 h 35 ; `serv` (après `enadhcp`, `enamgmt`, `enaperf`). Au retour : `node tools/certif/check-exam.js
+      `enapolicy`), `sec` : 40 questions publiées le 25/12 (à relire en priorité : `sec-005` nom absent de la base locale, `sec-024` uRPF loose et route par défaut) ; `serv` (après `enadhcp`, `enamgmt`, `enaperf`). Au retour : `node tools/certif/check-exam.js
       certif/enarsi/q-<xdom>.js` → `EXAMEN OK`, commiter `certif/enarsi/`. Quand les quatre sont là et relus : `enarsi: ALL` dans `BANKS`.
 - [ ] Relecture croisée des cours (`tools/certif/REVUE-COURS.md`) et de la banque (`tools/certif/RELECTURE.md`).
 - Incertain (plan) : nombre de questions et seuil de réussite non trouvés chez Cisco ; date d'effet de l'édition 2025 ; labs en IOS XE 17.12.
