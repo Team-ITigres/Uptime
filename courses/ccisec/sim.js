@@ -643,7 +643,8 @@ const pktOf = f => ({ pr: f.pr, s: addr(f.s), d: addr(f.dst), sp: f.sp || 0, dp:
 // ================================================================ interfaces de gestion (Management Plane Protection)
 // dès qu'une interface est déclarée, les protocoles de gestion ne sont plus reçus que par elle, et seulement ceux qui sont listés
 const MGT = { 'tcp/22': 'ssh', 'tcp/23': 'telnet', 'tcp/80': 'http', 'tcp/443': 'https', 'udp/161': 'snmp' };
-const mppOk = (L, d, ifn, p) => { const m = MGT[p.pr + '/' + p.dp]; if (!m || !Object.keys(d.mpp).length) return true; const a = d.mpp[ifn]; return !!a && a.includes(m); };
+// (IPv4 seulement : en IPv6, MPP ne bloque rien, d'après le guide IOS XE 17)
+const mppOk = (L, d, ifn, p) => { if (isV6(p.d)) return true; const m = MGT[p.pr + '/' + p.dp]; if (!m || !Object.keys(d.mpp).length) return true; const a = d.mpp[ifn]; return !!a && a.includes(m); };
 // le port est-il ouvert ? true, ou 'closed' (refus immédiat)
 function service(L, at, pr, dp, src, n) {
   const d = L.D[at]; if (d.kind === 'host') return d.svc.includes(pr + '/' + dp) && (!d.down || dp === 22) ? true : 'closed'; if (pr === 'udp') return dp === 161 ? (d.snmp.length ? true : 'closed') : dp === 123 ? true : 'closed'; if (dp === 80) return d.http ? true : 'closed'; if (dp === 443) return d.https ? true : 'closed'; if (dp !== 22 && dp !== 23) return 'closed';
