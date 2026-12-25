@@ -1,7 +1,7 @@
 /* Uptime · Segmenter, relier et communiquer sans fuite (certification CISSP) — les 8 missions (window.LABS), toutes dans la console.
    X.SOL[n](L) applique une solution par les mêmes opérations que l'écran. Chaque objectif relit l'état : rejeu à jour, preuve citée,
    dossier envoyé dans sa version finale. Plusieurs solutions valables sont acceptées ; une saisie incomplète échoue.
-   Formes : plan à équiper, enquête, décision sous contrainte, audit, cellule de crise, enquête, politique à construire, dossier complet. */
+   */
 (function (G) {
 'use strict';
 const X = G.LIA, { K, M, B, R, C, V, T, Z } = X, act = X.act, keys = Object.keys;
@@ -64,7 +64,7 @@ mk(2, { title: 'La borne qui se disait caisse', level: 'Intermédiaire', mins: 3
     { t: 'Les quatre lignes de la chaîne sont dans l’ordre, et chacune rend la suivante possible', c: L => sent(L) && L.ms.ch.join() === M.CHAIN.join() },
     { t: 'La cause est nommée, avec la ligne qui la montre, et Quentin est mis hors de cause par une autre', c: L => sent(L) && L.ms.cause === 'droit' && L.ms.cl === 'g' && ['a', 'f'].includes(L.ms.inn) },
     { t: 'Les trois premiers gestes retirent la main à l’intrus et gardent la preuve, avant de réparer', c: L => sent(L) && X.REM[2](L)[4][1] },
-    { t: 'Rejeu à jour : les cinq attaques échouent', c: L => { const e = ms(L); return !!e && ok(e.atk); } },
+    { t: 'Cause trouvée, rejeu à jour : les cinq attaques échouent', c: L => { const e = ms(L); return !!e && ok(e.atk) && sent(L) && L.ms.cause === 'droit'; } },
     { t: 'Les sept besoins sont servis par cette même politique', c: L => { const e = ms(L); return !!e && ok(e.atk) && ok(e.need); } },
     { t: 'Rien de superflu ne reste : trois règles retirées, un jeton réduit à deux droits, une étiquette validée à deux', c: L => { const m = L.ms, e = ms(L); return !!e && ok(e.need) && keys(M.R).filter(k => m.off[k]).sort().join() === 'r4,r6,r8' && keys(M.S).filter(k => m.sc[k]).sort().join() === 'rm,wc' && m.lab === 'deux' && m.def === 'refuser'; } },
   ],
@@ -78,10 +78,10 @@ mk(2, { title: 'La borne qui se disait caisse', level: 'Intermédiaire', mins: 3
 mk(3, { title: 'Quarante mille écrans à 21 heures', level: 'Intermédiaire', mins: 30,
   brief: '<p>Lundi 14 juin. Samedi 26, quarante mille personnes suivront le match en ligne et achèteront des billets. La billetterie tient sur <b>deux serveurs</b>. Karim a 16 000 €.</p><ul><li>Dans « Réglages du bord », décide ce qui entre, ce qui sort, et ce que les relais gardent.</li><li>Dans « Facture », regarde le prix. Tout ne tiendra pas : écris à quoi on renonce, avec qui, et grâce à quelle phrase.</li><li>Dans « La soirée », rejoue dix moments, de 19 h à 22 h.</li></ul><p>Attention : une copie gardée au mauvais endroit peut être pire qu’une panne.</p>',
   objectives: [
-    { t: 'Ventes, pages personnelles, porte d’entrée et fausses adresses : les quatre premiers moments se passent bien', c: L => at(bo(L), [0, 1, 2, 3]) },
-    { t: 'L’attaque par volume est absorbée, et quarante mille personnes voient le match', c: L => at(bo(L), [4, 5]) },
-    { t: 'Rien ne sort sans raison, aucune fausse route n’est crue, et le diffuseur reçoit le signal', c: L => at(bo(L), [6, 7, 8, 9]) },
-    { t: 'La soirée entière tient dans 16 000 €', c: L => at(bo(L), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) && B.cost(L.bo).eur <= B.EUR },
+    { t: 'Ventes, pages personnelles, porte d’entrée et fausses adresses : quatre moments réussis, dans l’enveloppe', c: L => at(bo(L), [0, 1, 2, 3]) && B.paid(L) },
+    { t: 'Mêmes réglages : l’attaque est absorbée, tout le monde voit le match', c: L => at(bo(L), [0, 1, 2, 3, 4, 5]) },
+    { t: 'Mêmes réglages : aucune sortie inutile ni fausse route, signal reçu', c: L => at(bo(L), [0, 1, 2, 3, 6, 7, 8, 9]) },
+    { t: 'La soirée entière tient dans 16 000 €', c: L => at(bo(L), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) && B.paid(L) },
     { t: 'Le renoncement est écrit : quoi, avec qui, et la phrase qui le permet', c: L => sent(L) && L.bo.ren.quoi === 'k4' && L.bo.q !== 2160 && L.bo.ren.qui === 'emma' && L.bo.ren.ph === 'h3b' },
   ],
   hints: [
@@ -113,10 +113,10 @@ mk(5, { title: 'La pelleteuse de la rue des Tribunes', level: 'Avancé', mins: 3
   objectives: [
     { t: 'Le téléphone d’urgence marche à l’ouverture des portes, et l’essai a été fait sur le lien employé à 20 h', c: L => !!cr(L) && !!L.cr.urg && L.cr.urg <= C.GATE && !!L.cr.test && L.cr.test === L.cr.fl.urg },
     { t: 'À 20 h, les quatre services indispensables tiennent, malgré la foule', c: L => { const e = cr(L); return !!e && ok(e.ess); } },
-    { t: 'Aucun service en marche ne passe en clair sur le réseau d’un tiers', c: L => { const e = cr(L); return !!e && !e.clear.length && e.ess[3][1]; } },
+    { t: 'Paiements et résultats partent, rien ne passe en clair chez un tiers', c: L => { const e = cr(L); return !!e && !e.clear.length && e.ess[2][1] && e.ess[3][1]; } },
     { t: 'Les quatre autres services sont servis, ou suspendus avec la phrase qui le permet', c: L => { const e = cr(L); return !!e && ok(e.off); } },
-    { t: 'Le faux support est refusé, et le véritable opérateur rappelé au numéro du contrat', c: L => !!cr(L) && L.cr.call === 'refus' && !!L.cr.cb },
-    { t: 'Mehdi est prévenu avant 19 h, et les billets se contrôlent quand même à 20 h', c: L => { const e = cr(L); return !!e && !!L.cr.told && L.cr.told <= 1140 && e.ess[1][1]; } },
+    { t: 'Faux support refusé, véritable opérateur rappelé, et portes ouvertes à l’heure', c: L => !!cr(L) && C.calm(L.cr) },
+    { t: 'Mehdi est prévenu avant 19 h, et à 20 h les billets se contrôlent, téléphone en marche', c: L => { const e = cr(L); return !!e && !!L.cr.told && L.cr.told <= 1140 && ok(e.ess.slice(0, 2)); } },
   ],
   hints: [
     'Commence par ce qui ouvre les portes. Puis lance tout de suite ce qui met longtemps à être prêt.',
@@ -129,10 +129,10 @@ mk(6, { title: 'Une nuit très bavarde', level: 'Avancé', mins: 35,
   brief: '<p>Lundi 21 juin. Deux ennuis le même jour : une <b>facture de téléphone</b> qui a explosé pendant la nuit, et un chiffre confidentiel dans la presse, annoncé en <b>réunion</b> le 18.</p><ul><li>Dans « Journal des appels », construis le filtre qui isole toute la fraude, et elle seule.</li><li>Dans « Enquête », trouve l’entrée de l’intrus, les deux réglages en cause, et la personne de trop en réunion.</li><li>Dans « Téléphonie » et « Réunions », ferme sans rendre muet, puis rejoue.</li></ul><p>L’opérateur refuse une liste qui contient un seul appel légitime.</p>',
   objectives: [
     { t: 'La liste envoyée contient tous les appels frauduleux, et aucun autre', c: L => sent(L) && !!L.vo.kept && V.judge(JSON.parse(L.vo.kept)).ok },
-    { t: 'L’entrée de l’intrus et les deux réglages qui l’ont permise sont cités', c: L => sent(L) && L.vo.in === 'b' && [L.vo.c1, L.vo.c2].sort().join() === 'f,g' },
-    { t: 'Réunion : la personne de trop est désignée, avec un motif qui n’accuse qu’elle', c: L => sent(L) && L.vo.who === 'c' && L.vo.why === 'deux' },
-    { t: 'Téléphonie, rejeu à jour : les trois menaces échouent', c: L => { const e = v1(L); return !!e && ok(e.slice(0, 3)); } },
-    { t: 'Réunions, rejeu à jour : les quatre menaces échouent', c: L => { const e = v2(L); return !!e && ok(e.slice(0, 4)); } },
+    { t: 'L’entrée de l’intrus et les deux réglages qui l’ont permise sont cités', c: L => sent(L) && V.why1(L) },
+    { t: 'Les deux intrus sont reconnus : au téléphone et en réunion, motif compris', c: L => sent(L) && L.vo.in === 'b' && L.vo.who === 'c' && L.vo.why === 'deux' },
+    { t: 'Téléphonie, causes citées : les trois menaces échouent', c: L => { const e = v1(L); return !!e && ok(e.slice(0, 3)) && V.why1(L) && sent(L); } },
+    { t: 'Réunions, intrus désigné : les quatre menaces échouent', c: L => { const e = v2(L); return !!e && ok(e.slice(0, 4)) && L.vo.who === 'c' && sent(L); } },
     { t: 'Avec ces mêmes réglages, tous ceux qui doivent téléphoner ou se réunir le peuvent encore', c: L => { const a = v1(L), b = v2(L); return !!a && !!b && ok(a) && ok(b); } },
   ],
   hints: [
@@ -150,7 +150,7 @@ mk(7, { title: 'Six demandes, combien de portes ?', level: 'Avancé', mins: 30,
     { t: 'Quentin et Marc travaillent de chez eux, sans rien exposer', c: L => ac(L, ['que', 'mar']) },
     { t: 'Les onze journées tiennent avec 230 heures d’ouverture au plus par semaine', c: L => ac(L) && T.hours(L.ac.a) <= T.CAP },
     { t: 'Chaque accès est justifié par la phrase qui l’impose', c: L => sent(L) && keys(T.W).every(w => (L.ac.a[w] || {}).p === T.OK[w]) },
-    { t: 'Le disque en panne ne quitte pas Aurora lisible, et la règle est citée', c: L => sent(L) && L.ac.disk === 'gar' && L.ac.dph === 'n1' },
+    { t: 'Disque en panne : il ne sort pas lisible, règle citée, constructeur encadré', c: L => sent(L) && ac(L, ['bai']) && L.ac.disk === 'gar' && L.ac.dph === 'n1' },
   ],
   hints: [
     'Pour chaque demande, écris ce que la personne doit atteindre : une page, un serveur, son propre équipement, ou rien.',
@@ -165,7 +165,7 @@ mk(8, { title: 'La veille de la coupe', level: 'Avancé', mins: 45,
     { t: 'Les sept fuites sont expliquées, ligne par ligne', c: L => Z.leaks([]).every(([a, b]) => { const l = L.zz.ok[a + '>' + b]; return !!l && Z.trail(a, l).at.includes(b); }) },
     { t: 'Les neuf défauts portent le bon nom, colorés ou non', c: L => keys(Z.L).filter(k => Z.L[k][2]).every(k => Z.conOk(L, k)) },
     { t: 'Aucune ligne saine n’est accusée, dans un relevé d’au moins huit défauts', c: L => keys(L.zz.con).length >= 8 && keys(Z.L).filter(k => !Z.L[k][2]).every(k => Z.conOk(L, k)) },
-    { t: 'Colorant versé dans les quatre sources sur le plan final : rien n’atteint ce qu’il faut protéger', c: dry },
+    { t: 'Plan final, colorant versé partout : rien n’est atteint, chaque correction vise un défaut nommé', c: L => dry(L) && L.zz.on.every(k => Z.conOk(L, k)) },
     { t: 'Ce même plan ferme aussi le relais trop curieux et le secours en clair, sans dépasser seize heures', c: L => dry(L) && ['cd1', 'sa1'].every(k => L.zz.on.includes(k)) && Z.cost(L.zz.on) <= Z.CAP },
     { t: 'Le risque gardé a son signataire, sa compensation et sa date', c: L => sent(L) && Z.accOk(L) && !L.zz.on.includes('lu1') },
     { t: 'La déclaration dit vrai pour demain matin, et chaque réponse cite sa ligne', c: L => { const t = Z.truth(L); return dry(L) && sent(L) && keys(Z.Q).every(id => { const q = L.zz.q[id] || {}; return q.v === t[id] && q.l === Z.Q[id][1]; }); } },

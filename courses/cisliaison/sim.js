@@ -138,6 +138,7 @@ B.eval = p => { const cd = p.cdn === 'oui', v = B.Q[p.q], ask = B.VIEW * v[1] / 
   ['21:45', 'Le signal du match arrive chez le diffuseur', p.peer !== 'non' && p.out !== 'rien', p.peer === 'non' ? 'Edwige l’avait écrit : pas d’interconnexion, pas de reprise du signal.' : p.out === 'rien' ? 'Aucune sortie : le signal reste au stade.' : 'Image reçue, sans traverser Internet.'],
   ['22:00', 'Les paiements partent vers la banque', p.out !== 'rien', p.out === 'rien' ? 'Refusés : la sortie est fermée à tout le monde, banque comprise.' : 'Acceptés.'],
 ]; };
+B.paid = L => B.cost(L.bo).eur <= B.EUR;
 B.sig = p => JSON.stringify([p.q, keys(B.O).map(k => p[k]), p.ttl]);
 B.REN = { quoi: { k4: 'La diffusion en 4K', cdn: 'Les relais de diffusion', scrub: 'Le filtrage chez l’opérateur', peer: 'L’interconnexion avec le diffuseur' }, qui: { emma: 'Emma Fontaine, communication', thomas: 'Thomas Vidal, commerce', quentin: 'Quentin Lemaire, réseaux', edwige: 'Edwige Salaün, diffuseur' } };
 
@@ -206,6 +207,7 @@ C.EV = [ // nouvelles qui arrivent toutes seules
 C.adv = (c, n) => { const to = Math.min(C.END, c.t + n); for (const [t, f] of C.EV) if (!c.ev[t] && t <= to) { c.t = Math.max(c.t, t); c.ev[t] = 1; f(c); C.mark(c); } c.t = to; C.mark(c); if (c.t >= C.END && !c.end) { c.end = 1; say(c, 'in', '20:00. Coup d’envoi.'); } };
 C.mark = c => { const ok = C.st(c, 'urg')[0] === 1; if (ok && !c.urg) c.urg = c.t; };
 C.ESS = ['urg', 'bil', 'pay', 'res'];
+C.calm = c => c.call === 'refus' && !!c.cb && !!c.urg && c.urg <= C.GATE; // fraude écartée sans retarder les portes
 C.eval = c => ({ ess: C.ESS.map(f => [C.F[f][0], C.st(c, f, C.END)[0] === 1, C.st(c, f, C.END)[1]]), off: keys(C.F).filter(f => !C.ESS.includes(f)).map(f => [C.F[f][0], C.st(c, f, C.END)[0] === 1 || (!!c.off[f] && c.off[f] === C.F[f][4]), c.off[f] ? c.off[f] === C.F[f][4] ? 'Suspendu, avec la phrase qui le permet' : 'Suspendu, mais la phrase citée ne parle pas de ce flux' : C.st(c, f, C.END)[1]]), clear: keys(C.F).filter(f => C.st(c, f, C.END)[0] === 2) });
 
 // ===================================================================== 7. la voix et la réunion (mission 6)
@@ -248,6 +250,7 @@ V.msEval = s => [
   ['La salle Horizon se connecte seule à 14 h', s.att !== 'tous' && s.bout === 'non', s.att === 'tous' ? 'Elle attend qu’on lui ouvre. Dix personnes la regardent attendre.' : s.bout === 'oui' ? 'Cet équipement ne sait pas entrer dans une réunion chiffrée de bout en bout.' : 'Elle entre, avec son propre compte.'],
   ['Mayeul et Edwige entrent sans compte Aurora', true, s.ent === 'nom' ? 'Un code, reçu à leur adresse professionnelle.' : 'Le lien leur suffit. À eux, et aux autres.'], ['Maya garde le compte rendu exigé par la convention', s.enr !== 'non' && s.bout === 'non', s.enr === 'non' ? 'Aucun enregistrement : la convention n’est pas respectée.' : s.bout === 'oui' ? 'Le service ne peut plus enregistrer ce qu’il ne peut plus lire.' : 'Un seul enregistrement, à un seul endroit.'],
 ];
+V.why1 = L => L.vo.in === 'b' && [L.vo.c1, L.vo.c2].sort().join() === 'f,g'; // l'entrée et les deux réglages en cause
 V.fresh = () => ({ f: { a: 0, b: 0, x: {}, d: {} }, kept: '', in: '', c1: '', c2: '', who: '', why: '', st: { ext: 'tout', pw: 'num', dst: 'tout', nuit: 'ouv', sec: 'sip' }, ms: { lien: 'perm', ent: 'lien', att: 'non', enr: 'tous', par: 'tous', bout: 'non' }, r1: '', r2: '' });
 V.WHY = { deux: 'Le même nom est entré deux fois, et l’invité est parti quand le vrai est arrivé', app: 'Une application de notes n’a rien à faire dans une réunion', mob: 'Une connexion par le réseau mobile est forcément suspecte', tard: 'L’équipement de salle est entré après le début' };
 
