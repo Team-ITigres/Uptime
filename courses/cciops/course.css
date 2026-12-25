@@ -1,0 +1,634 @@
+/* Uptime — cours CCIOPS : topologie, terminal guidé, lecture de sorties et mini-jeux. Préfixe .cops- ;
+   palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.cops-g, .tsvg .cops-swi, .tsvg .cops-hst, .tsvg .cops-cld {
+  --cops-ink: #142430;
+  --cops-mute: #4d6273;
+  --cops-line: #c3d2dd;
+  --cops-line2: #96acbc;
+  --cops-card: #ffffff;
+  --cops-soft: #edf3f7;
+  --cops-accent: #0f6b78;
+  --cops-accent-soft: #d9eff2;
+  --cops-lead: #8a5a00;
+  --cops-lead-bg: #fbefd2;
+  --cops-ok: #11643f;
+  --cops-ok-bg: #dcf2e5;
+  --cops-ko: #9a2b38;
+  --cops-ko-bg: #f9e2e5;
+  --cops-focus: #6d45b8;
+  --cops-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.cops-g, .tsvg .cops-swi, .tsvg .cops-hst, .tsvg .cops-cld) {
+  --cops-ink: #e2ecf4;
+  --cops-mute: #a7bac9;
+  --cops-line: #33495a;
+  --cops-line2: #4d6679;
+  --cops-card: #15212b;
+  --cops-soft: #1c2a36;
+  --cops-accent: #6fcbd6;
+  --cops-accent-soft: #12333a;
+  --cops-lead: #f3c66d;
+  --cops-lead-bg: #3a2b0f;
+  --cops-ok: #7ddba7;
+  --cops-ok-bg: #133526;
+  --cops-ko: #f2a0aa;
+  --cops-ko-bg: #3c1a20;
+  --cops-focus: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.cops-g, .tsvg .cops-swi, .tsvg .cops-hst, .tsvg .cops-cld) {
+    --cops-ink: #e2ecf4;
+    --cops-mute: #a7bac9;
+    --cops-line: #33495a;
+    --cops-line2: #4d6679;
+    --cops-card: #15212b;
+    --cops-soft: #1c2a36;
+    --cops-accent: #6fcbd6;
+    --cops-accent-soft: #12333a;
+    --cops-lead: #f3c66d;
+    --cops-lead-bg: #3a2b0f;
+    --cops-ok: #7ddba7;
+    --cops-ok-bg: #133526;
+    --cops-ko: #f2a0aa;
+    --cops-ko-bg: #3c1a20;
+    --cops-focus: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ topologie (svg 760×340 dessiné par engine.js) */
+.tsvg .cops-swi rect,
+.tsvg .cops-hst rect {
+  fill: var(--cops-soft);
+  stroke: var(--cops-line2);
+  stroke-width: 1.6;
+}
+.tsvg .cops-swi path,
+.tsvg .cops-hst path {
+  stroke: var(--cops-mute);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tsvg .cops-swi.root rect,
+.tsvg .cops-hst.root rect {
+  fill: var(--cops-lead-bg);
+  stroke: var(--cops-lead);
+  stroke-width: 2.4;
+}
+.tsvg .cops-swi.root path,
+.tsvg .cops-hst.root path {
+  stroke: var(--cops-lead);
+}
+.tsvg .cops-cld {
+  fill: var(--cops-soft);
+  stroke: var(--cops-line2);
+  stroke-width: 1.6;
+}
+.tsvg .cops-tbg {
+  fill: var(--card);
+  opacity: .9;
+  pointer-events: none;
+}
+.tsvg .cops-passive {
+  cursor: default;
+}
+.tsvg .tnode.sel .cops-swi rect,
+.tsvg .tnode.sel .cops-hst rect,
+.tsvg .tnode:hover:not(.cops-passive) .cops-swi rect,
+.tsvg .tnode:hover:not(.cops-passive) .cops-hst rect {
+  stroke: var(--cops-accent);
+  stroke-width: 3;
+}
+.tsvg .tnode:focus-visible {
+  outline: none;
+}
+.tsvg .tnode:focus-visible .cops-swi rect,
+.tsvg .tnode:focus-visible .cops-hst rect {
+  stroke: var(--cops-focus);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+/* ------------------------------------------------------------ structure commune des mini-jeux */
+.cops-g {
+  display: grid;
+  gap: 12px;
+  color: var(--cops-ink);
+  container-type: inline-size;
+}
+.cops-g > * {
+  min-width: 0;
+}
+.cops-g p {
+  margin: 0;
+  line-height: 1.55;
+}
+.cops-g p code,
+.cops-task code {
+  font-family: var(--cops-mono);
+  font-size: .92em;
+  background: var(--cops-soft);
+  border: 1px solid var(--cops-line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--cops-ink);
+  overflow-wrap: anywhere;
+}
+.cops-ch {
+  display: grid;
+  gap: 8px;
+}
+.cops-g .cops-opt {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.7;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--cops-line);
+  background: var(--cops-card);
+  color: var(--cops-ink);
+  border-radius: 12px;
+  transition: border-color .15s, background-color .15s;
+}
+.cops-g .cops-opt:hover:not(:disabled) {
+  border-color: var(--cops-accent);
+  background: var(--cops-accent-soft);
+}
+.cops-g :is(.cops-opt, .cops-ln, .btn, input[type=range], .cops-tabs button):focus-visible {
+  outline: 3px solid var(--cops-focus);
+  outline-offset: 2px;
+}
+.cops-g .cops-opt:disabled {
+  cursor: default;
+  opacity: .75;
+  color: var(--cops-ink);
+  background: var(--cops-card);
+  border-color: var(--cops-line);
+}
+.cops-g .cops-opt.cops-picked {
+  border-color: var(--cops-ko);
+  background: var(--cops-ko-bg);
+  opacity: 1;
+}
+.cops-g .cops-opt.cops-good {
+  border-color: var(--cops-ok);
+  background: var(--cops-ok-bg);
+  opacity: 1;
+}
+.cops-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cops-steps {
+  color: var(--cops-mute);
+  font-size: 13px;
+}
+.cops-task {
+  min-height: 1.6em;
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------ terminal guidé */
+.cops-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cops-tabs button {
+  font: 600 13px var(--cops-mono);
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--cops-line);
+  background: var(--cops-card);
+  color: var(--cops-mute);
+  cursor: pointer;
+}
+.cops-tabs button.on {
+  border-color: var(--cops-accent);
+  background: var(--cops-accent-soft);
+  color: var(--cops-ink);
+}
+.cops-term {
+  border: 1px solid var(--cops-line2);
+  border-radius: 10px;
+  background: #0f1820;
+  color: #d7e3ec;
+  font-family: var(--cops-mono);
+  font-size: 13px;
+  overflow: hidden;
+}
+.cops-term:focus-within {
+  outline: 3px solid var(--cops-focus);
+  outline-offset: 2px;
+}
+.cops-g .cops-scr {
+  margin: 0;
+  padding: 10px 12px 2px;
+  height: 260px;
+  overflow: auto;
+  white-space: pre;
+  font: inherit;
+  line-height: 1.45;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+}
+.cops-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 12px 10px;
+}
+.cops-pr {
+  color: #8fd3a8;
+  white-space: nowrap;
+}
+.cops-g .cops-term input.cops-in {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  outline: none;
+  background: transparent !important;
+  color: #ffffff;
+  caret-color: #8fd3a8;
+  font: inherit;
+  padding: 4px 2px;
+  appearance: none;
+}
+
+/* ------------------------------------------------------------ lecture d'une sortie */
+.cops-out {
+  background: #0f1820;
+  color: #d7e3ec;
+  border: 1px solid var(--cops-line2);
+  border-radius: 10px;
+  padding: 10px 6px;
+  overflow-x: auto;
+  font: 500 12.5px/1.5 var(--cops-mono);
+}
+.cops-cmd {
+  color: #8fd3a8;
+  padding: 0 6px 6px;
+  white-space: pre;
+}
+.cops-ln {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+}
+button.cops-ln {
+  cursor: pointer;
+}
+button.cops-ln:hover:not(:disabled) {
+  background: #24394a;
+}
+button.cops-ln:disabled {
+  cursor: default;
+}
+button.cops-ln.cops-good {
+  background: #1d5a3c;
+  color: #ffffff;
+}
+button.cops-ln.cops-picked {
+  background: #6b2530;
+  color: #ffffff;
+}
+
+.cops-info {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--cops-soft);
+  border: 1px solid var(--cops-line);
+}
+
+/* ------------------------------------------------------------ tableaux de résultats */
+.cops-scrx {
+  overflow-x: auto;
+}
+.cops-tab {
+  border-collapse: collapse;
+  width: 100%;
+  font: 500 13px var(--cops-mono);
+  background: var(--cops-card);
+  border: 1px solid var(--cops-line);
+}
+.cops-tab th,
+.cops-tab td {
+  padding: 7px 10px;
+  font: inherit;
+  border-bottom: 1px solid var(--cops-line);
+  text-align: left;
+  color: var(--cops-ink);
+  white-space: nowrap;
+}
+.cops-tab thead th {
+  background: var(--cops-soft);
+  font-weight: 600;
+}
+.cops-tab tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+/* ------------------------------------------------------------ ateliers NetFlow et SPAN, seuils syslog */
+.cops-g .cops-key {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  font: 600 13px var(--cops-mono);
+  min-height: 48px;
+  white-space: normal;
+}
+.cops-key small {
+  font: 500 12px/1.3 system-ui, sans-serif;
+  color: var(--cops-mute);
+}
+.cops-g .cops-key.cops-on {
+  border-color: var(--cops-accent);
+  background: var(--cops-accent-soft);
+  color: var(--cops-ink);
+}
+.cops-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.cops-pick {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cops-g .cops-pick select {
+  min-height: 42px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1.5px solid var(--cops-line2);
+  border-radius: 9px;
+  background: var(--cops-card);
+  color: var(--cops-ink);
+  font: 500 14px system-ui, sans-serif;
+}
+.cops-g .cops-pick select:focus-visible {
+  outline: 3px solid var(--cops-focus);
+  outline-offset: 2px;
+}
+.cops-g .cops-pick select:disabled {
+  opacity: .5;
+}
+.cops-g .cops-cfg {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #0f1820;
+  color: #d7e3ec;
+  font: 500 13px/1.5 var(--cops-mono);
+  overflow-x: auto;
+  white-space: pre;
+}
+.cops-tab td.cops-yes {
+  background: var(--cops-ok-bg);
+  color: var(--cops-ok);
+  font-weight: 700;
+}
+.cops-tab td.cops-non {
+  color: var(--cops-mute);
+}
+.tsvg .lk.cops-cap {
+  stroke: var(--cops-cap, #6d45b8);
+  stroke-dasharray: 7 5;
+}
+:root[data-theme=dark] .tsvg .lk.cops-cap {
+  stroke: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .tsvg .lk.cops-cap {
+    stroke: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ minuteurs */
+.cops-sl {
+  display: grid;
+  grid-template-columns: minmax(130px, 200px) 1fr 128px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.cops-sl input {
+  width: 100%;
+  accent-color: var(--cops-accent);
+}
+.cops-sl output {
+  font: 600 13px var(--cops-mono);
+  text-align: right;
+}
+
+/* ------------------------------------------------------------ octets, film du tampon, bureau du concepteur, schémas */
+.cops-hex {
+  display: grid;
+  grid-template-columns: auto repeat(16, minmax(24px, 1fr));
+  gap: 2px;
+  min-width: 480px;
+  padding: 0 6px;
+}
+.cops-hex .cops-off {
+  color: #8ea6b8;
+  padding: 5px 8px 5px 0;
+}
+.cops-g .cops-hex button {
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: #1a2833;
+  color: #d7e3ec;
+  font: inherit;
+  cursor: pointer;
+}
+.cops-g .cops-hex button:hover:not(:disabled) {
+  background: #2c4558;
+}
+.cops-g .cops-hex button:focus-visible {
+  outline: 3px solid #b896f2;
+  outline-offset: 1px;
+}
+.cops-g .cops-hex button.cops-good {
+  background: #1d5a3c;
+  color: #ffffff;
+}
+.cops-g .cops-hex button.cops-picked {
+  background: #6b2530;
+  color: #ffffff;
+}
+.cops-tab td.cops-ko {
+  background: var(--cops-ko-bg);
+  color: var(--cops-ko);
+  font-weight: 700;
+}
+.cops-film {
+  position: relative;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--cops-soft);
+  border: 1px solid var(--cops-line);
+}
+.cops-film i {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 6px;
+  background: var(--cops-accent);
+  opacity: .55;
+}
+.cops-film b {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--cops-ko);
+}
+.cops-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.cops-desk > * {
+  min-width: 0;
+}
+.cops-docs {
+  position: sticky;
+  top: 8px;
+}
+.cops-docs .cops-tabs {
+  margin-bottom: 8px;
+}
+.cops-docs .cops-tabs button {
+  font-family: inherit;
+}
+.cops-doc {
+  max-height: 430px;
+  overflow: auto;
+  padding: 16px 18px;
+  border: 1px solid var(--cops-line);
+  border-radius: 12px;
+  background: var(--cops-card);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.cops-doc:focus-visible {
+  outline: 3px solid var(--cops-focus);
+  outline-offset: 2px;
+}
+.cops-doc h6 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cops-mute);
+}
+.cops-doc p {
+  margin: 0 0 10px;
+}
+.cops-doc table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.cops-doc :is(th, td) {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--cops-line);
+  text-align: left;
+  vertical-align: top;
+}
+.cops-dec {
+  display: grid;
+  gap: 10px;
+}
+.cops-fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cops-fig .bx {
+  fill: var(--cops-soft);
+  stroke: var(--cops-line2);
+  stroke-width: 1.5;
+}
+.cops-fig .bx.on {
+  fill: var(--cops-accent-soft);
+  stroke: var(--cops-accent);
+}
+.cops-fig .bx.ko {
+  fill: var(--cops-ko-bg);
+  stroke: var(--cops-ko);
+}
+.cops-fig .ln {
+  stroke: var(--cops-line2);
+  stroke-width: 2;
+  fill: none;
+}
+.cops-fig .ln.on {
+  stroke: var(--cops-accent);
+}
+.cops-fig text {
+  fill: var(--cops-ink);
+  font: 600 13px system-ui, sans-serif;
+  text-anchor: middle;
+}
+.cops-fig text.s {
+  fill: var(--cops-mute);
+  font: 500 11.5px system-ui, sans-serif;
+}
+
+/* ------------------------------------------------------------ petits écrans et mouvement réduit */
+@container (max-width: 640px) {
+  .cops-desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cops-docs {
+    position: static;
+  }
+  .cops-doc {
+    max-height: 280px;
+  }
+}
+@container (max-width: 560px) {
+  .cops-sl {
+    grid-template-columns: 1fr 128px;
+  }
+  .cops-sl span {
+    grid-column: 1 / -1;
+  }
+  .cops-out {
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cops-g .cops-opt {
+    transition: none;
+  }
+  .tsvg .lk.stuck {
+    animation: none;
+  }
+}
+
