@@ -252,7 +252,7 @@
         alone
           ? "Plus aucune connexion de contrôle : ce site n'apprend plus rien. <code>max-control-connections 0</code> n'a de sens que si un <b>autre</b> lien parle aux vSmarts."
           : V.lrc && !V.down
-            ? "La 5G n'émet rien. Elle se réveillera quand tous les autres transports auront perdu leurs connexions."
+            ? "La 5G n'émet rien. Elle se réveillera quand tous les autres transports auront perdu leurs tunnels."
             : `${i + l} connexion${i + l > 1 ? 's' : ''} permanente${i + l > 1 ? 's' : ''} : une par couple transport et vSmart, plus <b>une seule</b> vers vManage. Le vBond n'apparaît pas : sa connexion est refermée.`,
       );
     };
