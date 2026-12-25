@@ -387,6 +387,11 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       choix de l'orchestrateur, laissé tel quel pour l'instant, à aligner par un agent après la publication des trois derniers cours.
       Restent douteux : `[No Label]`, `debug mpls packets`, textes NHRP et `%DMVPN-5-NHRP_NHS_*`, MTU 9976 ou 9972, textes SISF.
       Les dix premiers cours sont relus. En cours : `enaperf`, `enaredist`, `enapolicy`.
+      25/12, 3 h 15 UTC : `enaredist` publié (`daf1867`, 12 ch, 152 écrans, 8 missions ; mission 7 fondée sur `no discard-route` ; incertain :
+      version où `subnets` devient implicite, affichage de `show ip ospf summary-address` et des filtres de `show ip protocols`). Lancés :
+      relecture d'`enaredist` ; agent « `enadmvpn` : défauts NHRP du simulateur » (vérifie les défauts 17.x puis aligne `sim.js`, `engine.js`
+      et les missions 2 et 3 ; écrit seulement dans `courses/enadmvpn/`). Au retour de chacun : `accept.sh`. En cours aussi : `enaperf`,
+      `enapolicy`. Banque `route` : à lancer dès qu'`enapolicy` est publié ; banque `serv` : dès qu'`enaperf` l'est.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
