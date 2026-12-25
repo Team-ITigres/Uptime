@@ -431,6 +431,9 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       25/12, 4 h 10 UTC : agent « Plan CCIE Enterprise Infrastructure » lancé en avance (écrit seulement `tools/certif/CCIE.md` sur le modèle
       d'`ENARSI.md`, rend les lignes de `catalog.js` sans y toucher). Au retour : relire le plan, ajouter le catalogue, commiter ; ne lancer
       les cours `cci*` qu'une fois ENARSI clos (`FINI` au README).
+      25/12 : banques `vpn` et `sec` relues et commitées (80 relues, 10 corrigées, 0 supprimée, aucune bonne réponse fausse). `vpn` alignée
+      sur les NHRP Smart Defaults (`vpn-022`, `023`, `024`, `033`, `037`, `038`), `vpn-025` ne dépend plus de `debug nhrp` ; `sec-003`,
+      `sec-004`, `sec-024` retouchées. Reste : exclusion de la route par défaut en uRPF loose sans `allow-default` (sources communautaires).
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
