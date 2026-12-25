@@ -23,7 +23,8 @@ const pill = (t, k = '') => `<span class="cin-pill ${k}">${esc(t)}</span>`;
 const ban = (k, h) => `<div class="cin-ban ${k}" role="${k === 'ko' ? 'alert' : 'status'}">${ic(k === 'ok' ? 'check' : k === 'ko' ? 'err' : k === 'wa' ? 'warn' : 'info')}<div>${h}</div></div>`;
 const card = (t, body, o = {}) => `<section class="cin-card ${o.cls || ''}">${t ? `<header><h2>${t}</h2>${o.right || ''}</header>` : ''}<div class="cin-cb">${body}</div></section>`;
 const kpi = (label, val, sub, k = '') => `<div class="cin-kpi ${k}"><small>${label}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
-const sel = (opts, cur, attrs, empty) => `<select ${attrs}>${empty != null ? `<option value="">${esc(empty)}</option>` : ''}${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(cur == null ? '' : cur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+// un menu fermé coupe les longues phrases : celle qui est choisie est répétée en entier dessous (.cin-full)
+const sel = (opts, cur, attrs, empty) => { const on = opts.find(([v]) => String(v) === String(cur == null ? '' : cur)); return `<select ${attrs}>${empty != null ? `<option value="">${esc(empty)}</option>` : ''}${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(cur == null ? '' : cur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${on && String(on[1]).length > 32 ? `<small class="cin-full" aria-hidden="true">${esc(on[1])}</small>` : ''}`; };
 const fld = (l, h, o = {}) => `<label class="cin-f ${o.cls || ''}"><span>${l}</span>${h}${o.help ? `<em>${o.help}</em>` : ''}</label>`;
 const head = (t, sub, right = '') => `<div class="cin-hd"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right ? `<div class="cin-tools">${right}</div>` : ''}</div>`;
 const empty = (t, s) => `<div class="cin-empty">${ic('info')}<b>${t}</b><span>${s}</span></div>`;

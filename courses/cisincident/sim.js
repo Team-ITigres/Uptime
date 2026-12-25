@@ -97,7 +97,7 @@ S.alive = L => !!L.sys.pid; S.linked = L => S.alive(L) && L.sys.t < X.M2.conn;
 
 // --- mission 4 : l'image du disque, lue avec les commandes de The Sleuth Kit
 const N11 = '2027-05-11T', N12 = '2027-05-12T', OLD = '2027-05-03T07:20:00';
-const I = (i, p, m, c, cr, a, o = {}) => ({ i, p, m, c: c || m, cr: cr || c || m, a: a || m, mode: o.mode || 'rw-r--r--', u: o.u || 0, sz: o.sz || 220, del: o.del || 0, txt: o.txt });
+const I = (i, p, m, c, cr, a, o = {}) => ({ i, p, m, c: c || m, cr: cr || c || m, a: a || m, mode: o.mode || 'rw-r--r--', u: o.u || 0, sz: o.sz === undefined ? 220 : o.sz, del: o.del || 0, txt: o.txt });
 const AUTHD = `2027-05-12T01:51:44+02:00 srv-carte01 sshd[1902]: Accepted publickey for cado-support from ${IPX} port 40112 ssh2\n2027-05-12T02:13:02+02:00 srv-carte01 sshd[1902]: Disconnected from user cado-support ${IPX} port 40112\n`;
 X.IMG = [
   I(12, 'etc/passwd', '2027-05-03T07:31:12', '', '', '2027-05-24T06:44:18', { sz: 1488 }), I(61, 'etc/crontab', OLD, '', '', '2027-05-24T00:00:01', { sz: 1042 }),
