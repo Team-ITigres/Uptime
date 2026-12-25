@@ -6,7 +6,7 @@ B.enarsi.route = [
   // ---------- 1.1 Distance administrative
   { id: 'route-001', pt: '1.1', see: 'enaredist',
     q: "Le trafic vers 10.50.0.0/16 doit suivre le chemin EIGRP par Gi0/0/1, mais R1 utilise OSPF. Quelle commande de R1 corrige ce choix ?",
-    code: ["R1# show ip route 10.50.0.0", "Routing entry for 10.50.0.0/16", "  Known via \"ospf 1\", distance 110, metric 20, type extern 2, forward metric 12", "", "R1# show ip eigrp topology | section 10.50.0.0", "P 10.50.0.0/16, 0 successors, FD is Infinity", "        via 10.0.14.4 (3328/3072), GigabitEthernet0/0/1", "", "R1# show ip eigrp topology 10.50.0.0/16 | include External", "      Composite metric is (3328/3072), route is External"],
+    code: ["R1# show ip route 10.50.0.0", "Routing entry for 10.50.0.0/16", "  Known via \"ospf 1\", distance 110, metric 20, type extern 2, forward metric 12", "", "R1# show ip eigrp topology | section 10.50.0.0", "P 10.50.0.0/16, 0 successors, FD is Infinity", "        via 10.0.14.4 (3328/3072), GigabitEthernet0/0/1", "", "R1# show ip eigrp topology 10.50.0.0/16 | include route is", "      Composite metric is (3328/3072), route is External"],
     o: [
       { t: "`variance 2` sous `router eigrp 100`", why: "La variance ajoute des chemins EIGRP à côté du meilleur chemin EIGRP. Elle ne joue aucun rôle face à un autre protocole." },
       { t: "`distance ospf intra-area 180` sous `router ospf 1`", why: "La route OSPF est de type extern 2. Changer la distance des routes intra-area ne la concerne pas." },
@@ -112,7 +112,7 @@ B.enarsi.route = [
     q: "R7 doit fournir une route par défaut à tous les routeurs OSPF, même quand sa propre table n'en contient pas. La configuration actuelle ne produit aucune annonce. Quelle modification répond au besoin ?",
     code: ["R7# show ip route 0.0.0.0", "% Network not in table", "R7# show running-config | section router ospf", "router ospf 1", " router-id 10.255.0.7", " network 10.0.0.0 0.255.255.255 area 0", " default-information originate"],
     o: [
-      { t: "`redistribute static subnets`", why: "R7 n'a pas de route statique par défaut. De plus, OSPF laisse 0.0.0.0/0 de côté lors d'une simple redistribution." },
+      { t: "`redistribute static`", why: "R7 n'a pas de route statique par défaut. De plus, OSPF laisse 0.0.0.0/0 de côté lors d'une simple redistribution." },
       { t: "`default-metric 1`", why: "Cette commande fixe la métrique de routes redistribuées. Elle ne crée pas de route par défaut." },
       { t: "`default-information originate metric-type 1`", why: "Le type E1 change le calcul du coût. L'annonce dépend toujours d'une route par défaut présente dans la table." },
       { t: "`default-information originate always`", ok: 1, why: "`always` supprime la condition : R7 annonce la route par défaut même si sa table n'en contient aucune." },
@@ -167,7 +167,7 @@ B.enarsi.route = [
     ] },
   { id: 'route-018', pt: '1.5', see: 'enapolicy',
     q: "R1 annonce seulement l'agrégat à ses deux opérateurs. L'Opérateur 2 (198.51.100.1) doit recevoir en plus 172.20.1.0/24, sans changement pour l'Opérateur 1. Que faut-il configurer ?",
-    code: ["R1# show ip bgp | begin Network", "     Network          Next Hop            Metric LocPrf Weight Path", " *>   172.20.0.0/22    0.0.0.0                       100  32768 i", " s>   172.20.1.0/24    0.0.0.0                  0         32768 i", " s>   172.20.2.0/24    0.0.0.0                  0         32768 i"],
+    code: ["R1# show ip bgp | begin Network", "     Network          Next Hop            Metric LocPrf Weight Path", " *>   172.20.0.0/22    0.0.0.0                            32768 i", " s>   172.20.1.0/24    0.0.0.0                  0         32768 i", " s>   172.20.2.0/24    0.0.0.0                  0         32768 i"],
     o: [
       { t: "`neighbor 198.51.100.1 unsuppress-map`, avec une route-map qui retient le /24", ok: 1, why: "Le `s` indique un préfixe supprimé par l'agrégat. `unsuppress-map` rétablit son annonce vers un seul voisin." },
       { t: "`neighbor 198.51.100.1 prefix-list`, avec une liste qui autorise le /24", why: "Un filtre de sortie ne peut que retirer des routes. Il ne rétablit pas un préfixe supprimé par l'agrégat." },
@@ -229,7 +229,7 @@ B.enarsi.route = [
       { t: "La VRF CAISSE n'a pas de route-target pour ses propres réseaux", why: "Les route targets servent à l'échange de routes par MP-BGP. Une VRF locale fonctionne sans eux." },
       { t: "L'interface attend encore un `no shutdown` après le changement", why: "L'interface est up/up dans la sortie. Elle fonctionne, mais n'a plus d'adresse." },
       { t: "La famille IPv4 n'est pas activée dans la VRF CAISSE", why: "La colonne Protocols affiche `ipv4` : la famille est bien active." },
-      { t: "`vrf forwarding` a effacé l'adresse IP, qu'il faut ressaisir", ok: 1, why: "IOS XE retire l'adresse quand l'interface change de table. `unassigned` le montre : il faut retaper `ip address 10.20.1.1`." },
+      { t: "`vrf forwarding` a effacé l'adresse IP, qu'il faut ressaisir", ok: 1, why: "IOS XE retire l'adresse quand l'interface change de table. `unassigned` le montre : il faut ressaisir `ip address`, avec 10.20.1.1 et son masque." },
     ] },
   { id: 'route-025', pt: '1.7', see: 'enavrf',
     q: "La VRF INVITES doit sortir vers Internet par 192.0.2.1, un voisin raccordé à une interface de la table globale. Quelle route statique convient ?",
@@ -269,7 +269,7 @@ B.enarsi.route = [
       { t: "Réduire le hold time BGP à trois secondes des deux côtés", why: "Seul BGP serait concerné, et trois secondes dépassent l'objectif." },
     ] },
   { id: 'route-029', pt: '1.8', see: 'enavrf',
-    q: "Lors d'une panne du lien, OSPF bascule aussitôt, mais les routes eBGP du même voisin restent en place pendant trois minutes. Comment l'expliquer ?",
+    q: "Lors d'une panne chez l'opérateur, les interfaces restent up. OSPF bascule aussitôt, mais les routes eBGP du même voisin restent en place pendant trois minutes. Comment l'expliquer ?",
     code: ["R1# show bfd neighbors details", "", "IPv4 Sessions", "NeighAddr                              LD/RD         RH/RS     State     Int", "10.0.12.2                            4097/4098       Up        Up        Gi0/0/1", "Session state is UP and not using echo function.", "OurAddr: 10.0.12.1", "MinTxInt: 300000, MinRxInt: 300000, Multiplier: 3", "Registered protocols: OSPF CEF"],
     o: [
       { t: "La session BFD est trop lente pour BGP", why: "3 × 300 ms donnent moins d'une seconde, et OSPF en profite. Le délai de trois minutes a une autre origine." },
@@ -283,7 +283,7 @@ B.enarsi.route = [
     q: "Le voisin de R1 sur Gi0/0/0 ne reçoit pas le préfixe IPv6 du LAN raccordé à Gi0/0/1. Le voisinage est établi. Quelle est la cause ?",
     code: ["router eigrp AURORA", " address-family ipv6 unicast autonomous-system 100", "  af-interface default", "   shutdown", "  exit-af-interface", "  af-interface GigabitEthernet0/0/0", "   no shutdown", "  exit-af-interface", "  topology base", "  exit-af-topology", "  eigrp router-id 10.255.0.1", " exit-address-family"],
     o: [
-      { t: "Gi0/0/1 hérite de `shutdown` et ne participe pas à EIGRP IPv6", ok: 1, why: "En named mode, `af-interface default` s'applique à toute interface sans exception. Il faut `no shutdown` dans `af-interface GigabitEthernet0/0/1`." },
+      { t: "Gi0/0/1 hérite de `shutdown` et ne participe pas à EIGRP IPv6", ok: 1, why: "En named mode, `af-interface default` s'applique à toute interface qui n'a pas son propre réglage. Il faut `no shutdown` dans `af-interface GigabitEthernet0/0/1`." },
       { t: "Il manque une commande `network` pour le préfixe du LAN", why: "`network` n'existe pas dans la famille IPv6. En named mode, toutes les interfaces IPv6 participent par défaut." },
       { t: "Il manque `ipv6 eigrp 100` sous l'interface Gi0/0/1", why: "Cette commande appartient au mode classic. Le processus nommé ne la lit pas." },
       { t: "Le router-ID est au format IPv4 et bloque l'annonce IPv6", why: "Le router-ID d'EIGRP reste un nombre de 32 bits, même pour IPv6. Celui-ci est correct." },
@@ -326,16 +326,16 @@ B.enarsi.route = [
     ] },
   { id: 'route-035', pt: '1.9.c', see: 'enaeigrp',
     q: "Le lien vers 10.0.12.2 tombe. Quel chemin R1 utilise-t-il aussitôt, sans envoyer de Query ?",
-    code: ["R1# show ip eigrp topology all-links | section 10.44.0.0", "P 10.44.0.0/24, 1 successors, FD is 3072, serno 41", "        via 10.0.12.2 (3072/2816), GigabitEthernet0/0/0", "        via 10.0.13.3 (3328/3072), GigabitEthernet0/0/1", "        via 10.0.14.4 (3584/2816), GigabitEthernet0/0/2", "        via 10.0.15.5 (5376/2560), GigabitEthernet0/0/3"],
+    code: ["R1# show ip eigrp topology all-links | section 10.44.0.0", "P 10.44.0.0/24, 1 successors, FD is 3072, serno 41", "        via 10.0.12.2 (3072/2816), GigabitEthernet0/0/0", "        via 10.0.14.4 (3584/2816), GigabitEthernet0/0/2", "        via 10.0.13.3 (3840/3072), GigabitEthernet0/0/1", "        via 10.0.15.5 (5376/2560), GigabitEthernet0/0/3"],
     o: [
-      { t: "Celui de 10.0.13.3, dont la métrique est 3328", why: "Sa RD de 3072 est égale à la FD. La condition exige une valeur strictement inférieure : ce n'est pas un feasible successor." },
+      { t: "Celui de 10.0.13.3, dont la métrique est 3840", why: "Sa RD de 3072 est égale à la FD. La condition exige une valeur strictement inférieure : ce n'est pas un feasible successor." },
       { t: "Celui de 10.0.15.5, dont la RD est la plus faible", why: "C'est un feasible successor, mais la plus petite métrique totale l'emporte. 3584 est inférieur à 5376." },
-      { t: "Aucun, la route passe en Active", why: "Deux chemins ont une RD inférieure à 3072. R1 dispose donc d'un secours immédiat." },
-      { t: "Celui de 10.0.14.4, dont la métrique est 3584", ok: 1, why: "Sa RD de 2816 est inférieure à la FD de 3072. Parmi les feasible successors, il a la plus petite métrique totale." },
+      { t: "Aucun, la route passe en Active", why: "Le meilleur chemin restant, par 10.0.14.4, a une RD inférieure à 3072. R1 le prend donc sans interroger ses voisins." },
+      { t: "Celui de 10.0.14.4, dont la métrique est 3584", ok: 1, why: "Sa RD de 2816 est inférieure à la FD de 3072, et sa métrique totale est la plus petite des chemins restants." },
     ] },
   { id: 'route-036', pt: '1.9.c', see: 'enaeigrp',
     q: "Une route reste bloquée en Active et R1 finit par perdre un voisin. Sur quel routeur faut-il poursuivre l'enquête ?",
-    code: ["R1# show ip eigrp topology active", "A 10.88.3.0/24, 1 successors, FD is Infinity", "    2 replies, active 00:01:47, query-origin: Local origin", "        via Connected (Infinity/Infinity)", "        via 10.0.12.2 (Infinity/Infinity), GigabitEthernet0/0/0", "      Remaining replies:", "         via 10.0.13.3, r, GigabitEthernet0/0/1"],
+    code: ["R1# show ip eigrp topology active", "A 10.88.3.0/24, 1 successors, FD is Infinity", "    1 replies, active 00:01:47, query-origin: Local origin", "        via Connected (Infinity/Infinity)", "        via 10.0.12.2 (Infinity/Infinity), GigabitEthernet0/0/0", "      Remaining replies:", "         via 10.0.13.3, r, GigabitEthernet0/0/1"],
     o: [
       { t: "Sur 10.0.13.3, qui n'a pas encore répondu", ok: 1, why: "Le `r` sous `Remaining replies` désigne le voisin dont la Reply manque. On y relance la même commande pour suivre la question." },
       { t: "Sur 10.0.12.2, qui annonce une métrique infinie", why: "Ce voisin a répondu qu'il n'a pas de chemin. Sa réponse est arrivée : il n'est plus attendu." },
@@ -545,7 +545,7 @@ B.enarsi.route = [
     ] },
   { id: 'route-059', pt: '1.11.a', see: 'enabgp',
     q: "R1 doit annoncer 2001:db8:20::/48 à son opérateur. La session IPv6 est établie, mais l'opérateur ne reçoit rien. Quelle commande de R1 corrige la panne ?",
-    code: ["R1# show ipv6 route | include 2001:DB8:20", "C   2001:DB8:20:1::/64 [0/0]", "C   2001:DB8:20:2::/64 [0/0]", "", "R1# show running-config | section address-family ipv6", " address-family ipv6", "  network 2001:DB8:20::/48", "  neighbor 2001:DB8:FF::1 activate", " exit-address-family"],
+    code: ["R1# show ipv6 route connected | include 2001:DB8:20", "C   2001:DB8:20:1::/64 [0/0]", "C   2001:DB8:20:2::/64 [0/0]", "", "R1# show running-config | section address-family ipv6", " address-family ipv6", "  network 2001:DB8:20::/48", "  neighbor 2001:DB8:FF::1 activate", " exit-address-family"],
     o: [
       { t: "`neighbor 2001:DB8:FF::1 next-hop-self`", why: "En eBGP, le next-hop est déjà réécrit. De plus, il n'y a encore aucune route à annoncer." },
       { t: "`ipv6 unicast-routing`", why: "La session IPv6 est établie et la table contient des routes IPv6. Le problème est l'absence du /48." },
@@ -553,9 +553,9 @@ B.enarsi.route = [
       { t: "`ipv6 route 2001:DB8:20::/48 Null0`", ok: 1, why: "`network` exige dans la table une route de même préfixe et de même longueur. La route vers Null0 la fournit, et les /64 gardent la priorité." },
     ] },
   { id: 'route-060', pt: '1.11.b', see: 'enabgp',
-    q: "R1, dans l'AS 64500, reçoit d'un client une route avec l'AS_PATH `65010 64499 65020`. Il a `neighbor 192.0.2.1 remove-private-as`, mais l'opérateur voit toujours les AS 65010 et 65020. Que faut-il configurer vers l'opérateur ?",
+    q: "R1, dans l'AS 64500, reçoit d'un client une route avec l'AS_PATH `64499 65010 65020`. Il a `neighbor 192.0.2.1 remove-private-as`, mais l'opérateur voit toujours les AS 65010 et 65020. Que faut-il configurer vers l'opérateur ?",
     o: [
-      { t: "`neighbor 192.0.2.1 remove-private-as all`", ok: 1, why: "Sans `all`, IOS XE n'agit que si le chemin ne contient que des AS privés. Ici, 64499 se trouve au milieu." },
+      { t: "`neighbor 192.0.2.1 remove-private-as all`", ok: 1, why: "Sans `all`, l'AS public 64499, en tête du chemin reçu, empêche tout retrait. Avec `all`, les AS privés partent, où qu'ils soient." },
       { t: "`neighbor 192.0.2.1 local-as 64499`", why: "`local-as` présente un autre numéro d'AS au voisin. Les AS privés du chemin restent en place." },
       { t: "`neighbor 192.0.2.1 allowas-in 1`", why: "Cette commande accepte en entrée des routes qui contiennent l'AS local. Elle ne modifie pas les annonces." },
       { t: "`neighbor 192.0.2.1 route-map` avec un `set as-path prepend`", why: "Le prepend ajoute des numéros en tête du chemin. Il n'en retire aucun." },
