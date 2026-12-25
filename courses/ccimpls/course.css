@@ -1,0 +1,161 @@
+/* Uptime — cours CCIE « MPLS et L3VPN dual-stack » : topologie (VRF colorées, sessions LDP, hôtes), bancs d'essai et mini-jeux propres.
+   Préfixe unique .l3v ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.l3v, .tsvg :is(.l3v-tag, .l3v-ldp, .l3v-h) {
+  --l3v-ink: #16202b;
+  --l3v-mute: #51616f;
+  --l3v-line: #cad4de;
+  --l3v-card: #ffffff;
+  --l3v-soft: #f1f5f9;
+  --l3v-acc: #2b4fa3;
+  --l3v-acc-ink: #ffffff;
+  --l3v-ok: #12643d;
+  --l3v-ok-bg: #dcf2e5;
+  --l3v-ko: #9b2733;
+  --l3v-ko-bg: #f9e2e5;
+  --l3v-warn: #855000;
+  --l3v-warn-bg: #fdeccb;
+  --l3v-focus: #0b7285;
+  --l3v-c0: #1d4f9e; --l3v-c0b: #dfe9fb;
+  --l3v-c1: #9a3412; --l3v-c1b: #fde6d8;
+  --l3v-c2: #12643d; --l3v-c2b: #d9f2e4;
+  --l3v-c3: #5b2a9d; --l3v-c3b: #ece2fb;
+  --l3v-c4: #9b2733; --l3v-c4b: #f9e2e5;
+  --l3v-tun: #5b2a9d;
+}
+:root[data-theme=dark] :is(.l3v, .tsvg .l3v-tag, .tsvg .l3v-ldp, .tsvg .l3v-h) {
+  --l3v-ink: #e5edf5; --l3v-mute: #a8b8c7; --l3v-line: #35475a; --l3v-card: #16212c; --l3v-soft: #1c2a37;
+  --l3v-acc: #8fb3ff; --l3v-acc-ink: #0a1830; --l3v-ok: #84dcaa; --l3v-ok-bg: #12352a; --l3v-ko: #f3a2ac; --l3v-ko-bg: #3d1a21;
+  --l3v-warn: #f7cd83; --l3v-warn-bg: #46300c; --l3v-focus: #66d9e8;
+  --l3v-c0: #a9c7ff; --l3v-c0b: #1b325c; --l3v-c1: #ffbf9c; --l3v-c1b: #4f2413; --l3v-c2: #8fe3b4; --l3v-c2b: #14392a; --l3v-c3: #d3bbff; --l3v-c3b: #38225c; --l3v-c4: #f3a2ac; --l3v-c4b: #3d1a21; --l3v-tun: #c3a5ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.l3v, .tsvg .l3v-tag, .tsvg .l3v-ldp, .tsvg .l3v-h) {
+    --l3v-ink: #e5edf5; --l3v-mute: #a8b8c7; --l3v-line: #35475a; --l3v-card: #16212c; --l3v-soft: #1c2a37;
+    --l3v-acc: #8fb3ff; --l3v-acc-ink: #0a1830; --l3v-ok: #84dcaa; --l3v-ok-bg: #12352a; --l3v-ko: #f3a2ac; --l3v-ko-bg: #3d1a21;
+    --l3v-warn: #f7cd83; --l3v-warn-bg: #46300c; --l3v-focus: #66d9e8;
+    --l3v-c0: #a9c7ff; --l3v-c0b: #1b325c; --l3v-c1: #ffbf9c; --l3v-c1b: #4f2413; --l3v-c2: #8fe3b4; --l3v-c2b: #14392a; --l3v-c3: #d3bbff; --l3v-c3b: #38225c; --l3v-c4: #f3a2ac; --l3v-c4b: #3d1a21; --l3v-tun: #c3a5ff;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie */
+.tsvg .l3v-tag, .tsvg .l3v-ldp, .tsvg .l3v-h { pointer-events: none; }
+.tsvg .l3v-tag text { font: 700 10.5px var(--mono); text-anchor: middle; }
+.tsvg .l3v-tag rect { stroke-width: 1.2; }
+.tsvg .l3v-c0 rect { fill: var(--l3v-c0b); stroke: var(--l3v-c0); } .tsvg .l3v-c0 text { fill: var(--l3v-c0); }
+.tsvg .l3v-c1 rect { fill: var(--l3v-c1b); stroke: var(--l3v-c1); } .tsvg .l3v-c1 text { fill: var(--l3v-c1); }
+.tsvg .l3v-c2 rect { fill: var(--l3v-c2b); stroke: var(--l3v-c2); } .tsvg .l3v-c2 text { fill: var(--l3v-c2); }
+.tsvg .l3v-c3 rect { fill: var(--l3v-c3b); stroke: var(--l3v-c3); } .tsvg .l3v-c3 text { fill: var(--l3v-c3); }
+.tsvg .l3v-c4 rect { fill: var(--l3v-c4b); stroke: var(--l3v-c4); } .tsvg .l3v-c4 text { fill: var(--l3v-c4); }
+.tsvg .l3v-ldp { fill: none; stroke: var(--l3v-tun); stroke-width: 9; stroke-linecap: round; opacity: .38; }
+.tsvg .l3v-ldp.ko { stroke: var(--amber); stroke-dasharray: 3 12; opacity: .8; }
+.tsvg .l3v-h rect { fill: var(--l3v-card); stroke: var(--l3v-mute); stroke-width: 1.6; }
+.tsvg .l3v-h path { stroke: var(--l3v-mute); stroke-width: 2.4; stroke-linecap: round; }
+.tsvg .l3v-h text { fill: var(--l3v-ink); font: 600 12px var(--font); text-anchor: middle; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.tsvg .l3v-h text.ip { fill: var(--l3v-mute); font: 500 10.5px var(--mono); }
+
+/* ---------------------------------------------------------------- éléments communs */
+.l3v { color: var(--l3v-ink); container-type: inline-size; }
+.game.l3v { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.l3v :focus-visible { outline: 3px solid var(--l3v-focus); outline-offset: 2px; }
+.l3v .btn.on, .l3v .btn.on:hover, .l3v .btn.on:focus { background: var(--l3v-acc); border-color: var(--l3v-acc); color: var(--l3v-acc-ink); }
+.l3v-row, .l3v-seg, .l3v-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.l3v .chip.right { background: var(--l3v-ok-bg); border-color: var(--l3v-ok); color: var(--l3v-ok); }
+.l3v .chip.l3v-bad { background: var(--l3v-ko-bg); border-color: var(--l3v-ko); color: var(--l3v-ko); }
+.l3v .cfgx { margin: 0; padding: 12px 14px; font-size: 13px; }
+
+/* ---------------------------------------------------------------- consignes cochées et terminal de leçon */
+.l3v-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.l3v-tasks li { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 9px 12px; border: 1px solid var(--l3v-line); border-radius: 12px; background: var(--l3v-card); font-size: 15px; max-width: none; }
+.l3v-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--l3v-mute); position: relative; }
+.l3v-tasks li.y { background: var(--l3v-ok-bg); border-color: var(--l3v-ok); }
+.l3v-tasks li.y .l3v-dot { background: var(--l3v-ok); border-color: var(--l3v-ok); }
+.l3v-tasks li.y .l3v-dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border: solid var(--l3v-card); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.l3v-tasks li > span:last-child { min-width: 0; }
+.l3v-tasks code { white-space: normal; overflow-wrap: anywhere; }
+.l3v-mount { height: min(400px, 60vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term); }
+.l3v-mount > * { flex: 1; min-width: 0; }
+.l3v-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; }
+
+/* ---------------------------------------------------------------- lire une sortie */
+.l3v-lines { padding: 10px 6px; border-radius: 14px; border: 1px solid var(--term-line); background: var(--term); overflow-x: auto; }
+.l3v-lines button, .l3v-nl { display: block; min-width: 100%; width: max-content; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: var(--term-ink); font: 13px/1.6 var(--mono); text-align: left; white-space: pre; cursor: pointer; }
+.l3v-nl { cursor: default; }
+.l3v-lines button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.l3v-lines button.ok { background: #1b5a3f; color: #fff; }
+.l3v-lines button.ko { background: #6b2530; color: #fff; }
+
+/* ---------------------------------------------------------------- schémas de leçon */
+.l3v-fig { max-width: 680px; margin: 18px 0; padding: 14px; border: 1px solid var(--l3v-line); border-radius: 14px; background: var(--l3v-card); }
+.l3v-svg { width: 100%; height: auto; display: block; }
+.l3v-svg text { fill: var(--l3v-ink); font: 600 13px var(--font); text-anchor: middle; }
+.l3v-svg text.s { font: 500 11.5px var(--mono); fill: var(--l3v-mute); }
+.l3v-svg text.h { fill: var(--l3v-mute); }
+.l3v-svg rect.b { fill: var(--l3v-soft); stroke: var(--l3v-mute); stroke-width: 1.5; }
+.l3v-svg rect.z { fill: none; stroke: var(--l3v-line); stroke-width: 1.5; stroke-dasharray: 5 6; }
+.l3v-svg line { stroke: var(--l3v-mute); stroke-width: 2; }
+.l3v-svg line.bold { stroke: var(--l3v-tun); stroke-width: 5; opacity: .55; }
+.l3v-svg path.ar { fill: none; stroke: var(--l3v-acc); stroke-width: 2; }
+.l3v-svg .k0 rect { fill: var(--l3v-c0b); stroke: var(--l3v-c0); stroke-width: 1.5; } .l3v-svg .k0 text { fill: var(--l3v-c0); }
+.l3v-svg .k1 rect { fill: var(--l3v-c1b); stroke: var(--l3v-c1); stroke-width: 1.5; } .l3v-svg .k1 text { fill: var(--l3v-c1); }
+.l3v-svg .k2 rect { fill: var(--l3v-c2b); stroke: var(--l3v-c2); stroke-width: 1.5; } .l3v-svg .k2 text { fill: var(--l3v-c2); }
+.l3v-svg .k3 rect { fill: var(--l3v-c3b); stroke: var(--l3v-c3); stroke-width: 1.5; } .l3v-svg .k3 text { fill: var(--l3v-c3); }
+
+/* ---------------------------------------------------------------- piles de labels */
+.l3v-stack { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.l3v-lb, .l3v-ipb { display: inline-block; padding: 5px 10px; border-radius: 6px; border: 1.5px solid var(--l3v-c3); background: var(--l3v-c3b); color: var(--l3v-c3); font: 700 14px/1.3 var(--mono); }
+.l3v-lb.v { border-color: var(--l3v-c1); background: var(--l3v-c1b); color: var(--l3v-c1); }
+.l3v-ipb { border-color: var(--l3v-line); background: var(--l3v-card); color: var(--l3v-ink); font-weight: 500; font-size: 13px; }
+.l3v-tbl { margin-top: 12px !important; overflow-x: auto; }
+.l3v-line { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.l3v-st { position: relative; padding: 9px 13px; border: 1.5px solid var(--l3v-line); border-radius: 10px; background: var(--l3v-card); font-size: 14px; }
+.l3v-st + .l3v-st::before { content: ''; position: absolute; left: -23px; top: 50%; width: 18px; border-top: 2px solid var(--l3v-line); }
+.l3v-st.done { background: var(--l3v-soft); color: var(--l3v-mute); }
+.l3v-st.on { border-color: var(--l3v-acc); background: var(--l3v-c0b); color: var(--l3v-c0); }
+.l3v-env { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+.l3v-pk { display: grid; gap: 8px; align-content: start; padding: 14px; border: 1px solid var(--l3v-line); border-radius: 12px; background: var(--l3v-soft); }
+.l3v-cap { font-size: 13.5px; font-weight: 600; color: var(--l3v-mute); }
+
+.l3v-scroll { overflow-x: auto; }
+.l3v-rng { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
+.l3v-rng input { width: 100%; min-height: 30px; accent-color: var(--l3v-acc); }
+.l3v-rng output { font: 700 15px var(--mono); text-align: right; }
+
+/* ---------------------------------------------------------------- bancs d'essai : réglages à gauche, réponse du réseau à droite */
+.l3v-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+.l3v-card { min-width: 0; padding: 14px; border: 1px solid var(--l3v-line); border-radius: 14px; background: var(--l3v-soft); }
+.l3v h5 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--l3v-mute); }
+.l3v h5.l3v-h { margin-top: 14px; }
+.l3v-cfg { margin: 14px 0 0; padding: 11px 13px; border-radius: 12px; background: var(--term); color: var(--term-ink); font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.l3v-res { min-width: 0; }
+.l3v-res p { margin: 10px 0; font-size: 15px; }
+.l3v-tab { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; background: var(--l3v-card); border: 1px solid var(--l3v-line); border-radius: 12px; overflow: hidden; }
+.l3v-tab th, .l3v-tab td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--l3v-line); vertical-align: middle; color: var(--l3v-ink); }
+.l3v-tab th { background: var(--l3v-soft); color: var(--l3v-mute); font-size: 13px; font-weight: 600; }
+.l3v-tab tbody tr:last-child td { border-bottom: 0; }
+.l3v-tab code { background: none; padding: 0; color: inherit; font: 13px var(--mono); }
+.l3v-tab td.y { background: var(--l3v-ok-bg); color: var(--l3v-ok); font-weight: 600; }
+.l3v-tab td.n { background: var(--l3v-ko-bg); color: var(--l3v-ko); font-weight: 600; }
+
+/* ---------------------------------------------------------------- bureau du concepteur : documents et décisions */
+.l3v-desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+.l3v-docs { position: sticky; top: 8px; min-width: 0; }
+.l3v-docs .l3v-tabs { margin-bottom: 8px; }
+.l3v-doc { max-height: 430px; padding: 16px 18px; overflow: auto; border: 1px solid var(--l3v-line); border-radius: 12px; background: var(--l3v-card); font-size: 14.5px; line-height: 1.6; }
+.l3v-doc h6 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--l3v-mute); }
+.l3v-doc p { margin: 0 0 10px; }
+.l3v-doc table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.l3v-doc th, .l3v-doc td { padding: 7px 8px; border-bottom: 1px solid var(--l3v-line); text-align: left; vertical-align: top; }
+.l3v-doc .l3v-fig { margin: 0 0 10px; padding: 0; border: 0; }
+.l3v-n { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--l3v-mute); }
+.l3v-dec .pickq { margin: 0 0 12px; font-weight: 600; }
+.l3v-opts { display: grid; gap: 8px; }
+.l3v-opts button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--l3v-line); border-radius: 12px; background: var(--l3v-card); color: var(--l3v-ink); font-size: 14.5px; font-weight: 500; line-height: 1.45; text-align: left; cursor: pointer; }
+.l3v-opts button b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--l3v-soft); color: var(--l3v-mute); font: 700 13px/24px var(--mono); text-align: center; }
+.l3v-opts button:hover:not(:disabled) { border-color: var(--l3v-acc); }
+.l3v-opts button:disabled { cursor: default; }
+.l3v-opts button.right { border-color: var(--l3v-ok); background: var(--l3v-ok-bg); }
+.l3v-opts button.l3v-bad { border-color: var(--l3v-ko); background: var(--l3v-ko-bg); }
+.l3v-dec .btn[data-next] { margin-top: 12px; }
+
+@container (max-width: 640px) { .l3v-two, .l3v-desk { grid-template-columns: minmax(0, 1fr); } .l3v-docs { position: static; } .l3v-doc { max-height: 280px; } }
+@media (prefers-reduced-motion: reduce) { .l3v-pk { transition: none; } }
