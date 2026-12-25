@@ -1,0 +1,153 @@
+/* Uptime — cours ENARSI « MPLS et VPN de niveau 3 » : topologie (VRF colorées, sessions LDP, hôtes) et mini-jeux propres.
+   Préfixe unique .mlb ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+.mlb, .tsvg :is(.mlb-tag, .mlb-ldp, .mlb-h) {
+  --mlb-ink: #16202b;
+  --mlb-mute: #51616f;
+  --mlb-line: #cad4de;
+  --mlb-card: #ffffff;
+  --mlb-soft: #f1f5f9;
+  --mlb-acc: #2b4fa3;
+  --mlb-acc-ink: #ffffff;
+  --mlb-ok: #12643d;
+  --mlb-ok-bg: #dcf2e5;
+  --mlb-ko: #9b2733;
+  --mlb-ko-bg: #f9e2e5;
+  --mlb-warn: #855000;
+  --mlb-warn-bg: #fdeccb;
+  --mlb-focus: #0b7285;
+  --mlb-c0: #1d4f9e; --mlb-c0b: #dfe9fb;
+  --mlb-c1: #9a3412; --mlb-c1b: #fde6d8;
+  --mlb-c2: #12643d; --mlb-c2b: #d9f2e4;
+  --mlb-c3: #5b2a9d; --mlb-c3b: #ece2fb;
+  --mlb-c4: #9b2733; --mlb-c4b: #f9e2e5;
+  --mlb-tun: #5b2a9d;
+}
+:root[data-theme=dark] :is(.mlb, .tsvg .mlb-tag, .tsvg .mlb-ldp, .tsvg .mlb-h) {
+  --mlb-ink: #e5edf5; --mlb-mute: #a8b8c7; --mlb-line: #35475a; --mlb-card: #16212c; --mlb-soft: #1c2a37;
+  --mlb-acc: #8fb3ff; --mlb-acc-ink: #0a1830; --mlb-ok: #84dcaa; --mlb-ok-bg: #12352a; --mlb-ko: #f3a2ac; --mlb-ko-bg: #3d1a21;
+  --mlb-warn: #f7cd83; --mlb-warn-bg: #46300c; --mlb-focus: #66d9e8;
+  --mlb-c0: #a9c7ff; --mlb-c0b: #1b325c; --mlb-c1: #ffbf9c; --mlb-c1b: #4f2413; --mlb-c2: #8fe3b4; --mlb-c2b: #14392a; --mlb-c3: #d3bbff; --mlb-c3b: #38225c; --mlb-c4: #f3a2ac; --mlb-c4b: #3d1a21; --mlb-tun: #c3a5ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.mlb, .tsvg .mlb-tag, .tsvg .mlb-ldp, .tsvg .mlb-h) {
+    --mlb-ink: #e5edf5; --mlb-mute: #a8b8c7; --mlb-line: #35475a; --mlb-card: #16212c; --mlb-soft: #1c2a37;
+    --mlb-acc: #8fb3ff; --mlb-acc-ink: #0a1830; --mlb-ok: #84dcaa; --mlb-ok-bg: #12352a; --mlb-ko: #f3a2ac; --mlb-ko-bg: #3d1a21;
+    --mlb-warn: #f7cd83; --mlb-warn-bg: #46300c; --mlb-focus: #66d9e8;
+    --mlb-c0: #a9c7ff; --mlb-c0b: #1b325c; --mlb-c1: #ffbf9c; --mlb-c1b: #4f2413; --mlb-c2: #8fe3b4; --mlb-c2b: #14392a; --mlb-c3: #d3bbff; --mlb-c3b: #38225c; --mlb-c4: #f3a2ac; --mlb-c4b: #3d1a21; --mlb-tun: #c3a5ff;
+  }
+}
+
+/* ---------------------------------------------------------------- topologie */
+.tsvg .mlb-tag, .tsvg .mlb-ldp, .tsvg .mlb-h { pointer-events: none; }
+.tsvg .mlb-tag text { font: 700 10.5px var(--mono); text-anchor: middle; }
+.tsvg .mlb-tag rect { stroke-width: 1.2; }
+.tsvg .mlb-c0 rect { fill: var(--mlb-c0b); stroke: var(--mlb-c0); } .tsvg .mlb-c0 text { fill: var(--mlb-c0); }
+.tsvg .mlb-c1 rect { fill: var(--mlb-c1b); stroke: var(--mlb-c1); } .tsvg .mlb-c1 text { fill: var(--mlb-c1); }
+.tsvg .mlb-c2 rect { fill: var(--mlb-c2b); stroke: var(--mlb-c2); } .tsvg .mlb-c2 text { fill: var(--mlb-c2); }
+.tsvg .mlb-c3 rect { fill: var(--mlb-c3b); stroke: var(--mlb-c3); } .tsvg .mlb-c3 text { fill: var(--mlb-c3); }
+.tsvg .mlb-c4 rect { fill: var(--mlb-c4b); stroke: var(--mlb-c4); } .tsvg .mlb-c4 text { fill: var(--mlb-c4); }
+.tsvg .mlb-ldp { fill: none; stroke: var(--mlb-tun); stroke-width: 9; stroke-linecap: round; opacity: .38; }
+.tsvg .mlb-ldp.ko { stroke: var(--amber); stroke-dasharray: 3 12; opacity: .8; }
+.tsvg .mlb-h rect { fill: var(--mlb-card); stroke: var(--mlb-mute); stroke-width: 1.6; }
+.tsvg .mlb-h path { stroke: var(--mlb-mute); stroke-width: 2.4; stroke-linecap: round; }
+.tsvg .mlb-h text { fill: var(--mlb-ink); font: 600 12px var(--font); text-anchor: middle; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.tsvg .mlb-h text.ip { fill: var(--mlb-mute); font: 500 10.5px var(--mono); }
+
+/* ---------------------------------------------------------------- éléments communs */
+.mlb { color: var(--mlb-ink); container-type: inline-size; }
+.game.mlb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.mlb :focus-visible { outline: 3px solid var(--mlb-focus); outline-offset: 2px; }
+.mlb .btn.on, .mlb .btn.on:hover, .mlb .btn.on:focus { background: var(--mlb-acc); border-color: var(--mlb-acc); color: var(--mlb-acc-ink); }
+.mlb-q { margin: 12px 0 8px; font-size: 15px; font-weight: 600; }
+.mlb-row, .mlb-seg, .mlb-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.mlb-f { margin-bottom: 14px; }
+.mlb-l { display: block; margin-bottom: 5px; font-size: 13.5px; font-weight: 600; color: var(--mlb-mute); }
+.mlb .chip.right { background: var(--mlb-ok-bg); border-color: var(--mlb-ok); color: var(--mlb-ok); }
+.mlb .chip.mlb-bad { background: var(--mlb-ko-bg); border-color: var(--mlb-ko); color: var(--mlb-ko); }
+.mlb .cfgx { margin: 0; padding: 12px 14px; font-size: 13px; }
+.mlb-bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+
+/* ---------------------------------------------------------------- consignes cochées et terminal de leçon */
+.mlb-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mlb-tasks li { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 9px 12px; border: 1px solid var(--mlb-line); border-radius: 12px; background: var(--mlb-card); font-size: 15px; max-width: none; }
+.mlb-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--mlb-mute); position: relative; }
+.mlb-tasks li.y { background: var(--mlb-ok-bg); border-color: var(--mlb-ok); }
+.mlb-tasks li.y .mlb-dot { background: var(--mlb-ok); border-color: var(--mlb-ok); }
+.mlb-tasks li.y .mlb-dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border: solid var(--mlb-card); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.mlb-tasks li > span:last-child { min-width: 0; }
+.mlb-tasks code { white-space: normal; overflow-wrap: anywhere; }
+.mlb-mount { height: min(400px, 60vh); display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--term-line); background: var(--term); }
+.mlb-mount > * { flex: 1; min-width: 0; }
+.mlb-out { margin: 0; padding: 12px; color: var(--term-ink); font: 13px/1.5 var(--mono); overflow: auto; }
+
+/* ---------------------------------------------------------------- lire une sortie */
+.mlb-lines { padding: 10px 6px; border-radius: 14px; border: 1px solid var(--term-line); background: var(--term); overflow-x: auto; }
+.mlb-lines button, .mlb-nl { display: block; min-width: 100%; width: max-content; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: var(--term-ink); font: 13px/1.6 var(--mono); text-align: left; white-space: pre; cursor: pointer; }
+.mlb-nl { cursor: default; }
+.mlb-lines button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.mlb-lines button.ok { background: #1b5a3f; color: #fff; }
+.mlb-lines button.ko { background: #6b2530; color: #fff; }
+
+/* ---------------------------------------------------------------- schémas de leçon */
+.mlb-fig { max-width: 680px; margin: 18px 0; padding: 14px; border: 1px solid var(--mlb-line); border-radius: 14px; background: var(--mlb-card); }
+.mlb-svg { width: 100%; height: auto; display: block; }
+.mlb-svg text { fill: var(--mlb-ink); font: 600 13px var(--font); text-anchor: middle; }
+.mlb-svg text.s { font: 500 11.5px var(--mono); fill: var(--mlb-mute); }
+.mlb-svg text.h { fill: var(--mlb-mute); }
+.mlb-svg rect.b { fill: var(--mlb-soft); stroke: var(--mlb-mute); stroke-width: 1.5; }
+.mlb-svg rect.z { fill: none; stroke: var(--mlb-line); stroke-width: 1.5; stroke-dasharray: 5 6; }
+.mlb-svg line { stroke: var(--mlb-mute); stroke-width: 2; }
+.mlb-svg line.bold { stroke: var(--mlb-tun); stroke-width: 5; opacity: .55; }
+.mlb-svg path.ar { fill: none; stroke: var(--mlb-acc); stroke-width: 2; }
+.mlb-svg .k0 rect { fill: var(--mlb-c0b); stroke: var(--mlb-c0); stroke-width: 1.5; } .mlb-svg .k0 text { fill: var(--mlb-c0); }
+.mlb-svg .k1 rect { fill: var(--mlb-c1b); stroke: var(--mlb-c1); stroke-width: 1.5; } .mlb-svg .k1 text { fill: var(--mlb-c1); }
+.mlb-svg .k2 rect { fill: var(--mlb-c2b); stroke: var(--mlb-c2); stroke-width: 1.5; } .mlb-svg .k2 text { fill: var(--mlb-c2); }
+.mlb-svg .k3 rect { fill: var(--mlb-c3b); stroke: var(--mlb-c3); stroke-width: 1.5; } .mlb-svg .k3 text { fill: var(--mlb-c3); }
+
+/* ---------------------------------------------------------------- piles de labels */
+.mlb-stack { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.mlb-lb, .mlb-ipb { display: inline-block; padding: 5px 10px; border-radius: 6px; border: 1.5px solid var(--mlb-c3); background: var(--mlb-c3b); color: var(--mlb-c3); font: 700 14px/1.3 var(--mono); }
+.mlb-lb.v { border-color: var(--mlb-c1); background: var(--mlb-c1b); color: var(--mlb-c1); }
+.mlb-ipb { border-color: var(--mlb-line); background: var(--mlb-card); color: var(--mlb-ink); font-weight: 500; font-size: 13px; }
+.mlb-pkt { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--mlb-line); background: var(--mlb-soft); font-size: 14.5px; }
+.mlb-tbl { margin-top: 12px !important; overflow-x: auto; }
+.mlb-opt { display: inline-flex; align-items: center; gap: 4px; }
+.mlb-line { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.mlb-st { position: relative; padding: 9px 13px; border: 1.5px solid var(--mlb-line); border-radius: 10px; background: var(--mlb-card); font-size: 14px; }
+.mlb-st + .mlb-st::before { content: ''; position: absolute; left: -23px; top: 50%; width: 18px; border-top: 2px solid var(--mlb-line); }
+.mlb-st.done { background: var(--mlb-soft); color: var(--mlb-mute); }
+.mlb-st.on { border-color: var(--mlb-acc); background: var(--mlb-c0b); color: var(--mlb-c0); }
+.mlb-env { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+.mlb-pk { display: grid; gap: 8px; align-content: start; padding: 14px; border: 1px solid var(--mlb-line); border-radius: 12px; background: var(--mlb-soft); }
+.mlb-cap { font-size: 13.5px; font-weight: 600; color: var(--mlb-mute); }
+
+/* ---------------------------------------------------------------- les 32 bits */
+.mlb-headg input[type=number] { width: 100%; max-width: 220px; min-height: 42px; padding: 8px 12px; border: 1.5px solid var(--mlb-line); border-radius: 10px; background: var(--mlb-card); color: var(--mlb-ink); font: 600 16px var(--mono); }
+.mlb-headg input[type=range] { width: 100%; accent-color: var(--mlb-acc); }
+.mlb-headg .mlb-f { display: block; }
+.mlb-gap { margin: -4px 0 14px; }
+.mlb-bits { display: grid; gap: 6px; }
+.mlb-fld { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border: 1.5px solid var(--mlb-c3); border-radius: 10px; background: var(--mlb-c3b); color: var(--mlb-c3); font-size: 14px; }
+.mlb-fld.tc { border-color: var(--mlb-c1); background: var(--mlb-c1b); color: var(--mlb-c1); }
+.mlb-fld.s { border-color: var(--mlb-c2); background: var(--mlb-c2b); color: var(--mlb-c2); }
+.mlb-fld.ttl { border-color: var(--mlb-c0); background: var(--mlb-c0b); color: var(--mlb-c0); }
+.mlb-fld code { background: none; padding: 0; color: inherit; font: 600 13.5px var(--mono); letter-spacing: .06em; overflow-wrap: anywhere; }
+.mlb-fld span { font: 700 14px var(--mono); }
+.mlb-say { margin: 12px 0 0; font-size: 15px; }
+
+/* ---------------------------------------------------------------- plan de route targets */
+.mlb-scroll { overflow-x: auto; }
+.mlb table { margin: 0; border-collapse: collapse; width: 100%; font-size: 14.5px; }
+.mlb-plan th, .mlb-plan td, .mlb-see th, .mlb-see td { padding: 9px 10px; border-bottom: 1px solid var(--mlb-line); text-align: left; vertical-align: middle; background: none; color: var(--mlb-ink); }
+.mlb-plan tbody th span { display: block; font-size: 12.5px; font-weight: 500; color: var(--mlb-mute); }
+.mlb-rt { margin: 3px 4px 3px 0; padding: 6px 10px; min-height: 34px; border: 1.5px dashed var(--mlb-line); border-radius: 8px; background: none; color: var(--mlb-mute); font: 600 13px var(--mono); cursor: pointer; }
+.mlb-rt:hover:not(:disabled) { border-color: var(--mlb-acc); }
+.mlb-rt.on { border-style: solid; border-color: var(--mlb-c3); background: var(--mlb-c3b); color: var(--mlb-c3); }
+.mlb-rt:disabled { cursor: default; }
+.mlb-see caption { padding: 6px 10px; text-align: left; font-weight: 600; font-size: 14px; color: var(--mlb-mute); }
+.mlb-see td { text-align: center; font-weight: 600; }
+.mlb-see td.y { color: var(--mlb-ok); background: var(--mlb-ok-bg); }
+.mlb-see td.n { color: var(--mlb-mute); }
+
+@container (max-width: 640px) { .mlb-bench { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .mlb-pk { transition: none; } }
