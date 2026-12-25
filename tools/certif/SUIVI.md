@@ -444,6 +444,9 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       questions relues). Reste, lancé à 4 h 40 (un agent, au retour `accept.sh` sur les deux cours) : `enaeigrp` résume « Active = pas de
       feasible successor » (incomplet) ; `enabgp` présente l'ancien comportement de `remove-private-as` sur un chemin mixte.
       Non fait pour ENARSI : aucun cours confronté à un équipement réel ; écrans modifiés par les relecteurs non regardés un par un.
+      25/12 : `enaeigrp` (Active selon DUAL, RFC 7868 §3.2 et 3.3 ; jeu `neDual` corrigé) et `enabgp` (exemple `64501 65020`) republiés.
+      Incertain : effet en IOS XE 17 de `remove-private-as` sans mot-clé quand l'AS privé est en tête d'un chemin mixte (note Cisco 13756 :
+      rien n'est retiré ; guide XE 16 ambigu) : ne pas en faire une question de banque sans essai sur routeur. ENARSI : plus rien en cours.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
