@@ -362,6 +362,10 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       incertains inconnus, à relire en entier. Trois agents lancés à 2 h 55 : `enaperf` et `enaredist` en reprise (`story.js` manquait),
       `enapolicy` (neuf, après `enabgp`). Au retour : `accept.sh`, puis banques `serv` (après `enaperf`) et `route` (après `enaredist`,
       `enapolicy`), puis relectures croisées.
+      25/12, 3 h UTC : relecture croisée lancée sur les dix cours publiés (brief `REVUE-COURS.md` appliqué à `ENARSI.md`), trois agents :
+      A (`enaeigrp`, `enaospf`, `enavrf`), B (`enampls`, `enadmvpn`, `enactrl`, `enafiltre`), C (`enabgp`, `enadhcp`, `enamgmt`). Ils corrigent
+      sans commiter : au retour, `accept.sh <id> "<id> : relecture (exactitude et couverture du programme)"` sur chaque cours modifié
+      (`git status --short courses/`). Six agents en cours. Resteront à relire : `enaperf`, `enaredist`, `enapolicy`.
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
