@@ -357,8 +357,14 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       `enaeigrp` et `enaospf` ; `enapolicy` après `enabgp`.
       25/12, 0 h 45 : `enafiltre` lancé (7 agents). `enadhcp` lancé à 0 h 50. `enamgmt` lancé à 0 h 55. `enaperf` lancé à 1 h. Reste à lancer : `enaredist` (dès qu'`enaeigrp` est publié ; `enaospf` l'est), `enapolicy` (après `enabgp`).
       Publiés : `enactrl` (`7394984`), `enadmvpn` (`8096eea`), `enampls` (`7722483`), `enaospf` (`58079ba`), `enavrf` (`2f724b2`), `enaeigrp` (`c31286a`). 25/12, 1 h 15 : en cours `enabgp`, `enafiltre`, `enadhcp`, `enamgmt`, `enaperf`, `enaredist`, plus l'agent « examen blanc (moteur) » (rend `app/exam.js` et `check-exam.js` génériques, cibles de la banque ENARSI : route 70, vpn 40, sec 40, serv 50 ; il ne touche pas à `catalog.js` ; au retour : relire, rejouer `#exam-encor` et `#exam-enarsi`, commiter `app/`, `tools/certif/`, `certif/enarsi/`, puis lancer les rédacteurs de la banque). Reste à lancer : `enapolicy` (après `enabgp`).
-- [ ] Banque de questions `certif/enarsi/q-<xdom>.js` (xdom : `route`, `vpn`, `sec`, `serv`) et examen blanc : `tools/certif/check-exam.js` est
-      écrit en dur pour ENCOR (ne lit pas 1.10 ni 1.11) et `app/exam.js` doit recevoir `enarsi` dans `DIR` : à adapter d'abord.
+- [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
+      toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
+      déclaré dans `BANKS` en tête de `app/exam.js`.
+- [ ] Banque ENARSI (cibles : route 70, vpn 40, sec 40, serv 50 ; brief `tools/certif/BANQUE.md`) : un agent par domaine, lancé quand les
+      cours du domaine sont publiés. `vpn` lancé le 25/12 à 1 h 25. `q-serv.js` a 6 questions d'amorce (`serv-004`, objet suivi d'une sonde
+      IP SLA non planifiée : deux docs Cisco se contredisent, à trancher à la relecture). À lancer : `route` (après `enaredist`, `enabgp`,
+      `enapolicy`), `sec` (après `enafiltre`), `serv` (après `enadhcp`, `enamgmt`, `enaperf`). Au retour : `node tools/certif/check-exam.js
+      certif/enarsi/q-<xdom>.js` → `EXAMEN OK`, commiter `certif/enarsi/`. Quand les quatre sont là et relus : `enarsi: ALL` dans `BANKS`.
 - [ ] Relecture croisée des cours (`tools/certif/REVUE-COURS.md`) et de la banque (`tools/certif/RELECTURE.md`).
 - Incertain (plan) : nombre de questions et seuil de réussite non trouvés chez Cisco ; date d'effet de l'édition 2025 ; labs en IOS XE 17.12.
 
