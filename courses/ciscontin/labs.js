@@ -1,7 +1,7 @@
 /* Uptime · Continuité et reprise — missions (window.LABS). Cours sans terminal : routers: {}, solutionSteps et solve(L, api).
    Chaque objectif relit l'état de « Relève » et le RECALCULE avec G.CRL : heures de retour, sinistres, lecture des copies, frise du plan,
-   suite de la crise, et la ligne posée en preuve. Dans chaque mission, le dernier objectif vérifie que rien n'a été cassé : c'est le seul
-   vrai au départ. Toute solution qui respecte les contraintes est acceptée ; une saisie incomplète ou périmée est un échec, avec sa raison. */
+   suite de la crise, et la ligne posée en preuve. Dans chaque mission, le dernier objectif vérifie que rien n'a été cassé : il ne se
+   coche qu'une fois tous les autres tenus (voir « garde » en fin de fichier), donc aucun objectif n'est vrai au départ. Toute solution qui respecte les contraintes est acceptée ; une saisie incomplète ou périmée est un échec, avec sa raison. */
 (function (G) {
 'use strict';
 const CRL = G.CRL;
@@ -91,11 +91,11 @@ lab(1, { title: 'Quatre limites', level: 'Fondation', mins: 30, tag: 'Dossier à
 lab(2, { title: 'Où continuer', level: 'Intermédiaire', mins: 35, tag: 'Décision sous contrainte : sites et renoncement', console: { start: 'secours' },
   brief: `<p>Lundi 8 février 2027. Les limites sont signées. Reste à savoir <b>où</b> chaque activité continuera le jour où S1 ne sera plus là.</p><p>Claire Dubois met 48 000 € par an. L’Arène Vauclair propose un accord d’amis, presque gratuit.</p><ul><li>Choisis une solution pour chaque activité, et les compléments utiles.</li><li>Joue les <b>quatre sinistres</b>. Une bonne solution les passe tous.</li><li>Tu ne pourras pas tout couvrir. Écris <b>à quoi tu renonces</b>, pourquoi c’est supportable et <b>qui</b> l’accepte.</li><li>Relie trois choix aux phrases qui les imposent.</li></ul>`,
   objectives: [
-    { t: 'Le centre de formation tient sous les quatre sinistres, dans l’enveloppe', c: safe(L => holds(L, 'CEN')) },
-    { t: 'Les stages et les abonnements tiennent sous les quatre sinistres, dans l’enveloppe', c: safe(L => holds(L, 'STG', 'ABO')) },
-    { t: 'La vente en ligne tient sous les quatre sinistres, dans l’enveloppe', c: safe(L => holds(L, 'VEL')) },
-    { t: 'Les limites de l’accord avec l’arène et de la copie en direct sont prouvées', c: safe(L => proved(L, 'sl|arn') && proved(L, 'sl|dir')) },
-    { t: 'La protection des copies répond à un cas vécu, et au moins quatre activités passent l’attaque', c: safe(L => proved(L, 'sl|imm') && L.str.add.includes('imm') && CRL.strFresh(L) && CRL.sc(L).lots.filter(l => CRL.strRes(L, 'MAL', l).ok).length >= 4) },
+    { t: 'Le centre de formation tient sous les quatre sinistres, et une phrase dit pourquoi la copie en direct ne suffit pas', c: safe(L => holds(L, 'CEN') && proved(L, 'sl|dir')) },
+    { t: 'Les stages et les abonnements tiennent sous les quatre sinistres, et une phrase dit pourquoi l’arène ne convient pas', c: safe(L => holds(L, 'STG', 'ABO') && proved(L, 'sl|arn')) },
+    { t: 'La vente en ligne tient sous les quatre sinistres, et une phrase dit pourquoi la copie en ligne ne suffit pas', c: safe(L => holds(L, 'VEL') && proved(L, 'sl|imm')) },
+    { t: 'Les trois choix sont reliés à leur phrase, et aucune activité essentielle ne dépend de l’arène', c: safe(L => ['arn', 'dir', 'imm'].every(k => proved(L, 'sl|' + k)) && CRL.strFresh(L) && ['CEN', 'STG', 'ABO', 'VEL'].every(l => !['rec', 'non'].includes(L.str.o[l]))) },
+    { t: 'Au moins quatre activités passent l’attaque et la crue, dans l’enveloppe, et un cas vécu justifie la protection des copies', c: safe(L => proved(L, 'sl|imm') && L.str.add.includes('imm') && CRL.strFresh(L) && CRL.strCost(L) <= 48000 && CRL.sc(L).lots.filter(l => ['MAL', 'CRU'].every(d => CRL.strRes(L, d, l).ok)).length >= 4) },
     { t: 'Le renoncement est écrit : l’activité, la perte, la personne et son droit de l’accepter', c: safe(L => { const r = L.str.ren; return r.lot === 'ATE' && L.str.o.ATE === 'non' && r.by === 'as' && proved(L, 'ren|why') && proved(L, 'ren|who'); }) },
     { t: 'Le total reste dans 48 000 €, et aucune activité essentielle n’est laissée sans secours', c: safe(L => CRL.strCost(L) <= 48000 && ['CEN', 'STG', 'ABO', 'VEL'].every(l => L.str.o[l] !== 'non')) },
   ],
@@ -118,8 +118,8 @@ lab(3, { title: 'La copie de trop loin', level: 'Intermédiaire', mins: 35, tag:
     { t: 'Les cinq moments sont datés, chacun par une trace', c: safe(L => CRL.INQ.steps.every((s, i) => proved(L, 'st|' + i))) },
     { t: 'Les deux fausses pistes sont écartées par les traces', c: safe(L => hyp(L, 'H1') && hyp(L, 'H2')) },
     { t: 'La vraie cause est établie, et la base des stages est relue jusqu’au jeudi soir', c: safe(L => hyp(L, 'H3') && CRL.bkOk(L, 'A')) },
-    { t: 'La vente en ligne est relue dans l’état demandé, en quatre heures au plus', c: safe(L => CRL.bkOk(L, 'B')) },
-    { t: 'L’atelier est rendu dans son dernier état sain', c: safe(L => CRL.bkOk(L, 'C')) },
+    { t: 'La vente en ligne est relue dans l’état demandé, en quatre heures au plus, avec une clé que l’enquête a établie', c: safe(L => CRL.bkOk(L, 'B') && hyp(L, 'H3')) },
+    { t: 'L’atelier est rendu dans son dernier état sain, avec une clé que l’enquête a établie', c: safe(L => CRL.bkOk(L, 'C') && hyp(L, 'H3')) },
     { t: 'Les trois défauts ont chacun leur correction et leur trace', c: safe(L => ['X1', 'X2', 'X3'].every(x => flaw(L, x))) },
     { t: 'Personne n’est sanctionné à la place d’une correction, et le chiffrement des copies est gardé', c: safe(L => !Object.values(L.inq.fix).some(v => v === 'san' || v === 'cle')) },
   ],
@@ -187,11 +187,11 @@ lab(5, { title: 'Coline demande à voir', level: 'Intermédiaire', mins: 35, tag
 lab(6, { title: 'Prouver sans casser', level: 'Avancé', mins: 40, tag: 'Programme à écrire : cinq essais rejoués', console: { start: 'essais' },
   brief: `<p>Lundi 10 mai 2027. L’assureur veut des preuves avant le 30 juin. Tu as cinq questions, <b>90 heures</b> d’équipe, et une boutique qui ne doit pas s’arrêter par ta faute.</p><ul><li>Pour chaque question : une <b>forme d’essai</b>, une <b>date</b>, les personnes à prévenir. Un critère d’arrêt quand l’essai touche une machine.</li><li>Joue le programme. Un essai trop léger ne prouve rien. Un essai trop lourd peut créer la panne.</li><li>Justifie trois choix.</li><li>Dans <b>Leçons</b>, transforme trois gênes d’avril en corrections vérifiables.</li></ul>`,
   objectives: [
-    { t: 'Les pages du plan et la décision sans Karim ont été éprouvées', c: safe(L => shown(L, 'E1', 'E2')) },
-    { t: 'Le chemin jusqu’à la cage a été refait, gestes compris', c: safe(L => shown(L, 'E3')) },
+    { t: 'Les pages du plan et la décision sans Karim ont été éprouvées, et le calendrier justifie les dates écartées', c: safe(L => shown(L, 'E1', 'E2') && proved(L, 'sl|cal')) },
+    { t: 'Le chemin jusqu’à la cage a été refait, gestes compris, et la clé oubliée en avril a sa correction', c: safe(L => shown(L, 'E3') && lesson(L, 'L2')) },
     { t: 'La vente en ligne a tourné au secours, sans arrêter S1', c: safe(L => shown(L, 'E4')) },
     { t: 'La coupure réelle a eu lieu, au bon moment et après son essai préalable', c: safe(L => shown(L, 'E5', 'E4')) },
-    { t: 'L’ordre des essais, le calendrier et l’annonce à la sûreté sont justifiés', c: safe(L => ['ord', 'cal', 'sur'].every(k => proved(L, 'sl|' + k))) },
+    { t: 'L’ordre des essais, le calendrier et l’annonce à la sûreté sont justifiés, et le programme joué suit cet ordre', c: safe(L => ['ord', 'cal', 'sur'].every(k => proved(L, 'sl|' + k)) && shown(L, 'E4')) },
     { t: 'Les trois gênes d’avril ont une correction, un responsable qui peut agir et leur origine', c: safe(L => ['L1', 'L2', 'L3'].every(k => lesson(L, k))) },
     { t: 'Le programme tient en 90 heures, et aucune activité du centre n’est coupée', c: safe(L => CRL.exCost(L) <= 90 && L.ex.r.E3.f !== 'ful') },
   ],
@@ -211,7 +211,7 @@ lab(6, { title: 'Prouver sans casser', level: 'Avancé', mins: 40, tag: 'Program
 lab(7, { title: 'De l’eau sous la porte', level: 'Avancé', mins: 40, tag: 'Cellule de crise : déclarer, tenir, revenir', console: { start: 'crise' },
   brief: `<p>Jeudi 17 juin 2027, 6 h 40. Une conduite de la ville a cédé dans la nuit. Il y a de l’eau sous la porte de S1.</p><ul><li>Chaque geste prend du temps. Les événements arrivent sans prévenir. Tu peux reprendre au début.</li><li>Mets les gens à l’abri, évalue, fais déclarer, lance le plan. Les fiches du centre doivent être validées <b>avant 11 h 40</b>.</li><li>Relie quatre gestes à leur consigne.</li><li>Une semaine plus tard, prépare le <b>retour à S1</b> : les conditions, puis l’ordre des activités.</li></ul>`,
   objectives: [
-    { t: 'S1 est interdite et son courant coupé dans le premier quart d’heure, avant toute évaluation', c: safe(L => at(L, 'sec') <= 15 && at(L, 'sec') < at(L, 'eva') && proved(L, 'cri|sec')) },
+    { t: 'S1 est interdite, son courant coupé et l’équipe alertée dans le premier quart d’heure, avant toute évaluation', c: safe(L => at(L, 'sec') <= 15 && at(L, 'alt') <= 15 && at(L, 'sec') < at(L, 'eva') && proved(L, 'cri|sec')) },
     { t: 'Le sinistre est évalué puis déclaré par Karim en une heure, sur la règle écrite', c: safe(L => at(L, 'dec') <= 60 && at(L, 'alt') < at(L, 'dec') && proved(L, 'cri|dec')) },
     { t: 'Les fiches du centre sont validées avant 11 h 40, et le site de secours est sauvegardé à son tour', c: safe(L => at(L, 'val') <= 300 && at(L, 'cou') < Infinity) },
     { t: 'Métiers, familles et déléguée à la protection des données ont été prévenus à temps', c: safe(L => at(L, 'pro') <= 90 && at(L, 'par') <= 90 && at(L, 'nor') <= 180 && proved(L, 'cri|nor')) },
@@ -237,7 +237,7 @@ lab(8, { title: 'Le tournoi de juillet', level: 'Avancé', mins: 45, tag: 'Dossi
   objectives: [
     { t: 'Les limites des deux activités et leurs tiers viennent des entretiens, faits à l’appui', c: safe(L => ['TOU', 'SEC'].every(a => limit(L, a) && third(L, a))) },
     { t: 'La panne est jouée : les deux activités reviennent à temps, pour 27 000 € au plus', c: safe(L => played(L, 'TOU', 'SEC') && CRL.biaCost(L) <= 27000) },
-    { t: 'Leurs solutions de secours passent les quatre sinistres, pour 26 000 € au plus', c: safe(L => holds(L, 'TOU', 'SEC')) },
+    { t: 'Leurs solutions de secours répondent à des limites prouvées et passent les quatre sinistres, pour 26 000 € au plus', c: safe(L => holds(L, 'TOU', 'SEC') && limit(L, 'TOU') && limit(L, 'SEC')) },
     { t: 'La base du mercredi 23 juin est relue en deux heures et demie au plus', c: safe(L => CRL.bkOk(L, 'T')) },
     { t: 'L’audit dit ce qui est tenu et ce qui ne l’est pas, avec une suite pour l’écart', c: safe(L => point(L, 'B1') && point(L, 'B2')) },
     { t: 'Les deux essais répondent à leur question avant le gel, en 36 heures au plus', c: safe(L => shown(L, 'T1', 'T2')) },
@@ -256,4 +256,6 @@ lab(8, { title: 'Le tournoi de juillet', level: 'Avancé', mins: 45, tag: 'Dossi
   ],
   solve: L => S8(L) }),
 ];
+/* garde : « rien n'est cassé » serait vrai avant même de commencer, et donnerait un faux point d'avance. Il attend donc tous les autres. */
+G.LABS.forEach(l => { const o = l.objectives[l.objectives.length - 1], rest = l.objectives.slice(0, -1), c = o.c; o.t = 'À la fin : ' + o.t.charAt(0).toLowerCase() + o.t.slice(1); o.c = L => rest.every(x => x.c(L)) && c(L); });
 })(typeof window !== 'undefined' ? window : globalThis);

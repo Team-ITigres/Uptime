@@ -318,7 +318,7 @@ CRL.MED = {
   sf0: M('STG', 'F', '2027-02-14', 'SD', 'k25', 70), sf1: M('STG', 'F', '2027-02-28', 'SD', 'kfe', 75), si1: M('STG', 'I', '2027-03-01', 'SD', 'kfe', 12), si2: M('STG', 'I', '2027-03-02', 'SD', 'kfe', 14), si3: M('STG', 'I', '2027-03-03', 'SD', 'kfe', 10), si4: M('STG', 'I', '2027-03-04', 'SD', 'kfe', 16), sl4: M('STG', 'F', '2027-03-04', 'S1', 'k25', 40, { no: 'Cette copie était dans la baie détruite. Elle n’existe plus.' }),
   vf1: M('VEL', 'F', '2027-02-28', 'SD', 'kfe', 150), vd1: M('VEL', 'D', '2027-03-01', 'SD', 'kfe', 20), vd2: M('VEL', 'D', '2027-03-02', 'SD', 'kfe', 35), vd3: M('VEL', 'D', '2027-03-03', 'SD', 'kfe', 50), vd4: M('VEL', 'D', '2027-03-04', 'SD', 'kfe', 65),
   al1: M('ATE', 'F', '2027-02-28', 'S1', 'k25', 30, { no: 'Cette copie de S1 a été chiffrée par l’intrus.' }), al2: M('ATE', 'I', '2027-03-01', 'S1', 'k25', 8, { no: 'Cette copie de S1 a été chiffrée par l’intrus.' }), af1: M('ATE', 'F', '2027-02-28', 'IM', 'k25', 55), ai1: M('ATE', 'I', '2027-03-01', 'IM', 'k25', 15), ai2: M('ATE', 'I', '2027-03-02', 'IM', 'k25', 15, { inf: 1 }), ai3: M('ATE', 'I', '2027-03-03', 'IM', 'k25', 15, { inf: 1 }),
-  tf1: M('TOU', 'F', '2027-06-20', 'SD', 'kfe', 85), ti1: M('TOU', 'I', '2027-06-21', 'SD', 'kfe', 12), ti2: M('TOU', 'I', '2027-06-22', 'SD', 'kfe', 12), ti3: M('TOU', 'I', '2027-06-23', 'SD', 'kfe', 12, { no: 'La copie du 23 juin à Saint-Denis est illisible.' }), tf2: M('TOU', 'F', '2027-06-20', 'IM', 'kfe', 95), td3: M('TOU', 'D', '2027-06-23', 'IM', 'kfe', 40),
+  tf0: M('TOU', 'F', '2027-06-13', 'IM', 'kfe', 90), td0: M('TOU', 'D', '2027-06-16', 'IM', 'kfe', 35), te1: M('TOU', 'F', '2027-06-13', 'SD', 'kfe', 80), tf1: M('TOU', 'F', '2027-06-20', 'SD', 'kfe', 85), ti1: M('TOU', 'I', '2027-06-21', 'SD', 'kfe', 12), ti2: M('TOU', 'I', '2027-06-22', 'SD', 'kfe', 12), ti3: M('TOU', 'I', '2027-06-23', 'SD', 'kfe', 12, { no: 'La copie du 23 juin à Saint-Denis est illisible.' }), tf2: M('TOU', 'F', '2027-06-20', 'IM', 'kfe', 95), td3: M('TOU', 'D', '2027-06-23', 'IM', 'kfe', 40),
 };
 CRL.MK = { F: ['Complète', 'full'], I: ['Incrémentielle', 'incremental'], D: ['Différentielle', 'differential'] };
 CRL.PL = { S1: 'Salle S1', SD: 'Saint-Denis', IM: 'Copie immuable' };
@@ -345,7 +345,7 @@ CRL.bkRes = (L, q) => {
   let day = DT.n(F[0].d), inf = false, last = F[0].d; const rest = S.filter(x => x !== F[0]);
   for (const x of rest) {
     if (x.d < F[0].d) return ko(`${CRL.medT(x.id)} est plus ancienne que la complète : elle ne s’applique pas.`, x.id);
-    if (x.k === 'I') { if (DT.n(x.d) !== day + 1) return ko(`La chaîne est rompue avant le ${dShort(x.d)}. Une incrémentielle ne contient que les changements depuis la copie précédente.`, x.id); day += 1; } else day = DT.n(x.d);
+    if (x.k === 'I') { if (DT.n(x.d) !== day + 1) return ko(`La chaîne est rompue avant le ${dShort(x.d)}. Une incrémentielle ne contient que les changements depuis la copie précédente.`, x.id); day += 1; } else { const base = Object.values(CRL.MED).find(m => m.srv === x.srv && m.k === 'F' && !m.no && m.d > F[0].d && m.d <= x.d); if (base) return ko(`${CRL.medT(x.id)} part de la complète du ${dShort(base.d)}. Celle du lecteur est plus ancienne : elle ne s’applique pas.`, x.id); day = DT.n(x.d); }
     last = x.d; if (x.inf) inf = true;
   }
   if (inf) return ko('La base s’ouvre. Le programme de l’intrus aussi : il était déjà là ce soir-là.', S.find(x => x.inf).id);
@@ -362,7 +362,7 @@ CRL.INQ = {
   hyp: {
     H1: { t: 'Sofiane a choisi la mauvaise copie, par étourderie.', v: 'no', pf: ['D:JOB:4', 'D:SOF:2'] },
     H2: { t: 'La panne de la baie a abîmé les copies de Saint-Denis.', v: 'no', pf: ['D:JOB:4', 'D:JOB:3', 'D:CLE:2'] },
-    H3: { t: 'Les copies récentes sont bonnes : il leur manquait la bonne clé.', v: 'ok', pf: ['D:CLE:2', 'D:CLE:3'] },
+    H3: { t: 'Les copies récentes sont bonnes : il leur manquait la bonne clé.', v: 'ok', pf: ['D:CLE:2', 'D:CLE:3', 'D:JOB:4', 'D:JOB:2'] },
   },
   fail: {
     X1: { t: 'La clé des copies n’était utilisable nulle part ailleurs que sur le serveur protégé.', m: 'seq', pf: ['D:CLE:2', 'D:CLE:3'] },
@@ -419,7 +419,7 @@ CRL.AUD = {
     A4a: { t: 'Lire l’accord signé', kind: 'Lecture', min: 10, r: 'Accord signé en février 2027. Usage : dépannage d’une journée pour l’atelier, sans valeur de secours.' }, A4b: { t: 'Appeler Philibert Quillan', kind: 'Vérification', min: 25, r: 'L’arène a changé ses machines en mars : les nôtres n’y démarrent plus. Aucune étape du plan ne s’en sert ; seule l’annexe des contacts le cite encore.' }, A4c: { t: 'Demander à Agathe', kind: 'Entretien', min: 10, r: 'Agathe : « On ne s’en est jamais servis. »' } } },
   A5: { t: 'Les copies sont prouvées', ok: true, pf: ['A5b'], ck: {
     A5a: { t: 'Lire les rapports du mois', kind: 'Lecture', min: 10, r: 'Quatre rapports, 100 % de réussite.' }, A5b: { t: 'Tirer deux copies au sort et les faire relire', kind: 'Essai', min: 45, r: 'Deux copies tirées au sort, restaurées puis relues par Loïc et Sonia. Conformes. Même essai signé en mars et en avril.' }, A5c: { t: 'Compter les copies du mois', kind: 'Contrôle', min: 15, r: 'Trente copies attendues, trente présentes.' } } },
-  A6: { t: 'Les leçons sont closes pour de bon', pf: ['A6b'], g: 'maj', act: 'reo', who: ['mc', 'lm'], ck: {
+  A6: { t: 'Les leçons sont closes pour de bon', pf: ['A6b'], g: 'maj', act: 'reo', who: ['mc', 'lm', 'kh', 'ql', 'sb'], ck: {
     A6a: { t: 'Lire le tableau de suivi', kind: 'Lecture', min: 10, r: 'Six leçons, six fois « clos ».' }, A6b: { t: 'Constater trois corrections sur place', kind: 'Contrôle', min: 35, r: 'Deux corrections vues. La troisième, « clé des copies présente dans la cage », est close depuis mars. L’enveloppe n’y est pas.' }, A6c: { t: 'Demander à Karim', kind: 'Entretien', min: 10, r: 'Karim : « Si c’est écrit clos, c’est clos. »' } } },
   A7: { t: 'Tablée Douce a essayé son propre plan', pf: ['A7b'], g: 'cri', act: 'plb', who: ['lo'], ck: {
     A7a: { t: 'Lire la clause du contrat', kind: 'Lecture', min: 10, r: 'Clause 9 : « Le prestataire dispose d’un plan de continuité. »' }, A7b: { t: 'Demander le dernier compte rendu d’essai', kind: 'Vérification', min: 25, r: 'Aucun essai. Une seule cuisine, aucun remplaçant. Sans repas adaptés, les enfants allergiques ne peuvent pas être accueillis dès le premier midi.' }, A7c: { t: 'Consulter les avis des clients', kind: 'Lecture', min: 15, r: 'Note moyenne : 4,6 sur 5. Repas « délicieux ».' } } },
@@ -491,7 +491,7 @@ CRL.CRI = {
     her: { t: 'Garder toute l’équipe sur le pont jusqu’au bout', min: 2, bad: 'À minuit, Sofiane restaure la mauvaise base. Il est debout depuis dix-huit heures.' }, eff: { t: 'Jeter les disques mouillés pour faire de la place', min: 15, bad: 'L’assureur demande à les voir. Deux auraient pu être relus.' },
   },
   ev: [[0, 'Inès, qui ouvre l’accueil : « Il y a de l’eau sous la porte de S1. »'], [12, 'Le courant est encore là, et l’eau touche les prises du bas.', 'sec', 'Le courant est coupé, S1 est dans le noir. Personne n’est à l’intérieur.'], [45, 'Émilie : « Les fiches imprimées hier soir tiendront jusqu’en début d’après-midi. Après, je n’ai plus rien. »'], [75, 'Un journaliste local demande une heure de retour.', 'par', 'Un journaliste reprend ton message aux familles, mot pour mot.'], [180, 'Le plombier de la ville : « Quatre jours, au mieux. »'], [300, 'Isaure attend ses fiches. L’heure tourne.', 'val', 'Isaure referme son classeur papier. Les fiches sont à l’écran.']],
-  sl: { sec: ['Pourquoi personne n’entre, même une minute ?', ['D:PLR:1']], dec: ['Quelle règle permet de déclarer ?', ['D:PLR:2']], nor: ['Personne n’a rien volé. Pourquoi appeler Nora ?', ['D:VIO:1']], rel: ['Pourquoi renvoyer des gens dormir en pleine crise ?', ['D:PLR:4', 'D:LIM:3']] },
+  sl: { sec: ['Pourquoi personne n’entre, même une minute ?', ['D:PLR:1']], dec: ['Quelle règle permet de déclarer ?', ['D:PLR:2']], nor: ['Personne n’a rien volé. Pourquoi appeler Nora ?', ['D:VIO:1', 'D:VIO:2']], rel: ['Pourquoi renvoyer des gens dormir en pleine crise ?', ['D:PLR:4', 'D:LIM:3']] },
 };
 CRL.criAt = (L, a) => { const x = L.cri.log.find(e => e.a === a); return x ? x.t : Infinity; };
 CRL.criSeen = L => CRL.CRI.ev.filter(e => e[0] <= L.cri.t).map(e => [e[0], e[2] && CRL.criAt(L, e[2]) > e[0] ? e[1] : e[2] ? e[3] : e[1]]);

@@ -45,7 +45,9 @@ const ban = (k, h) => `<div class="rl-ban ${k}" role="${k === 'ko' ? 'alert' : '
 const card = (t, body, o = {}) => `<section class="rl-card ${o.cls || ''}">${t ? `<header class="rl-ch"><h2>${t}</h2>${o.right || ''}</header>` : ''}<div class="rl-cb">${body}</div></section>`;
 const fld = (label, inner, hint) => `<label class="rl-f"><span>${label}</span>${inner}${hint ? `<small>${hint}</small>` : ''}</label>`;
 const opt = (list, v, empty) => (empty != null ? `<option value="">${esc(empty)}</option>` : '') + list.map(([val, t]) => `<option value="${esc(val)}" ${String(val) === String(v == null ? '' : v) ? 'selected' : ''}>${esc(t)}</option>`).join('');
-const sel = (c, x, list, v, empty, label) => `<select data-c="${c}" data-x="${esc(x)}" data-fk="${esc(c + '|' + x)}" aria-label="${esc(label)}">${opt(list, v, empty)}</select>`;
+// un menu fermé coupe les longues phrases : celle qui est choisie est répétée en entier dessous
+const full = (list, v) => { const o = list.find(([k]) => v && String(k) === String(v)); return o && String(o[1]).length > 34 ? `<small class="rl-full" aria-hidden="true">${esc(o[1])}</small>` : ''; };
+const sel = (c, x, list, v, empty, label) => `<select data-c="${c}" data-x="${esc(x)}" data-fk="${esc(c + '|' + x)}" aria-label="${esc(label)}">${opt(list, v, empty)}</select>${full(list, v)}`;
 const head = (t, sub, right = '') => `<div class="rl-ph"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right ? `<div class="rl-phr">${right}</div>` : ''}</div>`;
 const low = s => (/^[A-ZÉÈÀ][a-zéèà]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s);

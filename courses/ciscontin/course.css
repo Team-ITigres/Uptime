@@ -74,6 +74,7 @@
 .rl-root :is(input,select,textarea){font:inherit;color:var(--c-ink);background:var(--c-card);border:1px solid var(--c-line2);border-radius:6px;padding:6px 9px;min-height:32px;max-width:100%}
 .rl-root textarea{resize:vertical;width:100%;line-height:1.4}
 .rl-root select{padding-right:26px}
+.rl-full{display:block;margin-top:4px;font-size:12.5px;line-height:1.4;color:var(--c-ink2);overflow-wrap:anywhere}
 .rl-root :is(input,select,textarea):hover{border-color:var(--c-ink3)}
 .rl-root :is(input,select,textarea):disabled{opacity:.55;cursor:not-allowed;background:var(--c-card2)}
 .rl-root input[type=checkbox],.rl-root input[type=radio]{padding:0;border:0;min-height:0;width:15px;height:15px;accent-color:var(--c-acc);margin:0;flex:none}
