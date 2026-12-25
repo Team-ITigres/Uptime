@@ -1,0 +1,662 @@
+/* Uptime — cours CCICAMPUS : topologie (commutateurs, postes, mini-commutateur, rôles des ports) et mini-jeux.
+   Préfixe unique .kc- ; palette claire par défaut, surchargée en thème sombre (attribut et préférence système). */
+
+.kc-g, .tsvg .kc-swi, .tsvg .kc-hst, .tsvg .kc-dmb, .tsvg .kc-role, .tsvg .kc-storm, .tsvg .kc-rootx, .tsvg .kc-cap {
+  --kc-ink: #142430;
+  --kc-mute: #4d6273;
+  --kc-line: #c3d2dd;
+  --kc-line2: #96acbc;
+  --kc-card: #ffffff;
+  --kc-soft: #edf3f7;
+  --kc-accent: #1c5fa8;
+  --kc-accent-ink: #ffffff;
+  --kc-accent-soft: #dde9f7;
+  --kc-root: #8a5a00;
+  --kc-root-bg: #fbefd2;
+  --kc-ok: #11643f;
+  --kc-ok-bg: #dcf2e5;
+  --kc-ko: #9a2b38;
+  --kc-ko-bg: #f9e2e5;
+  --kc-warn: #8a4b00;
+  --kc-focus: #6d45b8;
+  --kc-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme=dark] :is(.kc-g, .tsvg .kc-swi, .tsvg .kc-hst, .tsvg .kc-dmb, .tsvg .kc-role, .tsvg .kc-storm, .tsvg .kc-rootx, .tsvg .kc-cap) {
+  --kc-ink: #e2ecf4;
+  --kc-mute: #a7bac9;
+  --kc-line: #33495a;
+  --kc-line2: #4d6679;
+  --kc-card: #15212b;
+  --kc-soft: #1c2a36;
+  --kc-accent: #7fb3ee;
+  --kc-accent-ink: #08192b;
+  --kc-accent-soft: #17304a;
+  --kc-root: #f3c66d;
+  --kc-root-bg: #3a2b0f;
+  --kc-ok: #7ddba7;
+  --kc-ok-bg: #133526;
+  --kc-ko: #f2a0aa;
+  --kc-ko-bg: #3c1a20;
+  --kc-warn: #f5b35c;
+  --kc-focus: #b896f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) :is(.kc-g, .tsvg .kc-swi, .tsvg .kc-hst, .tsvg .kc-dmb, .tsvg .kc-role, .tsvg .kc-storm, .tsvg .kc-rootx, .tsvg .kc-cap) {
+    --kc-ink: #e2ecf4;
+    --kc-mute: #a7bac9;
+    --kc-line: #33495a;
+    --kc-line2: #4d6679;
+    --kc-card: #15212b;
+    --kc-soft: #1c2a36;
+    --kc-accent: #7fb3ee;
+    --kc-accent-ink: #08192b;
+    --kc-accent-soft: #17304a;
+    --kc-root: #f3c66d;
+    --kc-root-bg: #3a2b0f;
+    --kc-ok: #7ddba7;
+    --kc-ok-bg: #133526;
+    --kc-ko: #f2a0aa;
+    --kc-ko-bg: #3c1a20;
+    --kc-warn: #f5b35c;
+    --kc-focus: #b896f2;
+  }
+}
+
+/* ------------------------------------------------------------ topologie (svg 760×400 dessiné par engine.js) */
+.tsvg .kc-swi rect {
+  fill: var(--kc-soft);
+  stroke: var(--kc-line2);
+  stroke-width: 1.6;
+}
+.tsvg .kc-swi path {
+  stroke: var(--kc-mute);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tsvg .kc-swi.root rect {
+  fill: var(--kc-root-bg);
+  stroke: var(--kc-root);
+  stroke-width: 2.2;
+}
+.tsvg .kc-swi.root path {
+  stroke: var(--kc-root);
+}
+.tsvg .tnode.sel .kc-swi rect {
+  stroke: var(--kc-accent);
+  stroke-width: 3;
+}
+.tsvg .tnode:hover .kc-swi rect,
+.tsvg .tnode:focus-visible .kc-swi rect {
+  stroke: var(--kc-accent);
+}
+.tsvg .tnode:focus-visible {
+  outline: none;
+}
+.tsvg .tnode:focus-visible .kc-swi rect {
+  stroke: var(--kc-focus);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+.tsvg .kc-hst rect {
+  fill: var(--kc-soft);
+  stroke: var(--kc-line2);
+  stroke-width: 1.4;
+}
+.tsvg .kc-hst path {
+  stroke: var(--kc-mute);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+}
+.tsvg .kc-hst.bad rect {
+  fill: var(--kc-ko-bg);
+  stroke: var(--kc-ko);
+}
+.tsvg .kc-dmb rect {
+  fill: var(--kc-card);
+  stroke: var(--kc-warn);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+}
+.tsvg .kc-dmb circle {
+  fill: var(--kc-warn);
+}
+.tsvg .kc-passive {
+  cursor: default;
+}
+.tsvg .kc-passive .tnm {
+  font-weight: 500;
+}
+.tsvg .tif.kc-role {
+  font-size: 10px;
+  fill: var(--kc-mute);
+}
+.tsvg .tif.kc-role.kc-blk {
+  fill: var(--kc-warn);
+  font-weight: 700;
+}
+.tsvg .tif.kc-role.kc-err {
+  fill: var(--kc-ko);
+  font-weight: 700;
+}
+.tsvg .kc-storm {
+  fill: var(--kc-ko);
+  font-weight: 700;
+  text-anchor: middle;
+  font-size: 13px;
+}
+.tsvg .kc-tbg {
+  fill: var(--card);
+  opacity: .9;
+  pointer-events: none;
+}
+.tsvg .kc-cap {
+  fill: var(--kc-mute);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tsvg .trid .kc-rootx {
+  fill: var(--kc-root);
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tsvg .lk.stuck {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------ mini-jeux : structure commune */
+.kc-g {
+  display: grid;
+  gap: 12px;
+  color: var(--kc-ink);
+  container-type: inline-size;
+}
+.kc-g p {
+  margin: 0;
+  line-height: 1.55;
+}
+.kc-mono,
+.kc-g code {
+  font-family: var(--kc-mono);
+  font-size: .92em;
+  background: var(--kc-soft);
+  border: 1px solid var(--kc-line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--kc-ink);
+  overflow-wrap: anywhere;
+}
+.kc-ch {
+  display: grid;
+  gap: 8px;
+}
+.kc-g .kc-opt {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.4;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--kc-line);
+  background: var(--kc-card);
+  color: var(--kc-ink);
+  border-radius: 12px;
+  transition: border-color .15s, background-color .15s;
+}
+.kc-g .kc-opt:hover:not(:disabled) {
+  border-color: var(--kc-accent);
+  background: var(--kc-accent-soft);
+}
+.kc-g .kc-opt:focus-visible,
+.kc-g .kc-ok:focus-visible,
+.kc-g select:focus-visible {
+  outline: 3px solid var(--kc-focus);
+  outline-offset: 2px;
+}
+.kc-g .kc-opt:disabled {
+  cursor: default;
+  opacity: .78;
+}
+.kc-g .kc-opt.kc-picked {
+  border-color: var(--kc-ko);
+  background: var(--kc-ko-bg);
+  opacity: 1;
+}
+.kc-g .kc-opt.kc-good,
+.kc-g .kc-opt.kc-good.kc-picked {
+  border-color: var(--kc-ok);
+  background: var(--kc-ok-bg);
+  opacity: 1;
+  font-weight: 600;
+}
+.kc-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* ------------------------------------------------------------ tableaux */
+.kc-tab {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--kc-mono);
+  font-size: 13px;
+  background: var(--kc-card);
+  border: 1px solid var(--kc-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.kc-tab caption {
+  text-align: left;
+  font: 600 12.5px var(--kc-mono);
+  color: var(--kc-mute);
+  padding: 0 0 6px;
+}
+.kc-tab th,
+.kc-tab td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--kc-line);
+  text-align: left;
+  color: var(--kc-ink);
+}
+.kc-tab th {
+  background: var(--kc-soft);
+  font-weight: 600;
+}
+.kc-tab tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ------------------------------------------------------------ paires de ports */
+.kc-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.kc-box {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--kc-line2);
+  background: var(--kc-soft);
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--kc-ink);
+  max-width: 100%;
+}
+.kc-arw {
+  color: var(--kc-accent);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+/* ------------------------------------------------------------ topologies à lire (rôles RSTP) */
+.kc-gsvg {
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+  display: block;
+  background: var(--kc-card);
+  border: 1px solid var(--kc-line);
+  border-radius: 14px;
+}
+.kc-gsvg .kc-gl {
+  stroke: var(--kc-line2);
+  stroke-width: 3;
+}
+.kc-gsvg .kc-nd rect {
+  fill: var(--kc-soft);
+  stroke: var(--kc-line2);
+  stroke-width: 1.6;
+}
+.kc-gsvg .kc-nd text {
+  fill: var(--kc-ink);
+  font: 600 12px var(--kc-mono);
+  text-anchor: middle;
+}
+.kc-gsvg .kc-nd.on rect {
+  fill: var(--kc-root-bg);
+  stroke: var(--kc-root);
+  stroke-width: 2.6;
+}
+/* ------------------------------------------------------------ sorties de commandes */
+.kc-log {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--kc-soft);
+  border-left: 4px solid var(--kc-ko);
+  font: 500 12.5px/1.5 var(--kc-mono);
+  color: var(--kc-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.kc-g select {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--kc-line2);
+  background: var(--kc-card);
+  color: var(--kc-ink);
+  font: inherit;
+  font-weight: 500;
+  max-width: 100%;
+}
+.kc-g .kc-ok {
+  min-height: 40px;
+}
+
+/* ------------------------------------------------------------ terminal guidé (kcTerm) */
+.kc-task {
+  min-height: 3em;
+}
+.kc-term {
+  border: 1px solid var(--kc-line2);
+  border-radius: 10px;
+  background: #0f1820;
+  color: #d7e3ec;
+  font-family: var(--kc-mono);
+  font-size: 13px;
+  overflow: hidden;
+}
+.kc-scr {
+  margin: 0;
+  padding: 10px 12px 2px;
+  max-height: 340px;
+  min-height: 200px;
+  overflow: auto;
+  white-space: pre;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+.kc-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 12px 10px;
+}
+.kc-pr {
+  color: #8fd3a8;
+  white-space: nowrap;
+}
+.kc-g .kc-term input.kc-in {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  outline: none;
+  background: transparent !important;
+  color: #ffffff;
+  caret-color: #8fd3a8;
+  font: inherit;
+  padding: 4px 2px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.kc-term:focus-within {
+  outline: 3px solid var(--kc-focus);
+  outline-offset: 2px;
+}
+.kc-steps {
+  color: var(--kc-mute);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------ lecture de sortie : une ligne = un bouton (kcLire) */
+.kc-log.kc-neutral {
+  border-left-color: var(--kc-accent);
+  white-space: pre;
+  overflow-x: auto;
+}
+.kc-out {
+  display: grid;
+  border: 1px solid var(--kc-line2);
+  border-radius: 10px;
+  background: #0f1820;
+  padding: 8px 0;
+  overflow-x: auto;
+}
+.kc-ln {
+  display: block;
+  min-width: max-content;
+  padding: 5px 14px;
+  border: 0;
+  border-left: 4px solid transparent;
+  background: none;
+  color: #d7e3ec;
+  font: 500 13px/1.5 var(--kc-mono);
+  text-align: left;
+  white-space: pre;
+  cursor: pointer;
+}
+/* le texte est dans <code> pour échapper à la typographie française de l'application */
+.kc-g .kc-ln code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: normal;
+}
+.kc-void {
+  cursor: default;
+}
+.kc-ln:hover:not(:disabled) {
+  background: #1d2e3b;
+  border-left-color: #7fb3ee;
+}
+.kc-ln:focus-visible {
+  outline: 2px solid #b896f2;
+  outline-offset: -2px;
+}
+.kc-ln:disabled {
+  cursor: default;
+}
+.kc-ln.kc-good {
+  background: #133526;
+  border-left-color: #7ddba7;
+  color: #c9f5dc;
+}
+.kc-ln.kc-picked {
+  background: #3c1a20;
+  border-left-color: #f2a0aa;
+  color: #fbd5da;
+}
+
+/* ------------------------------------------------------------ réserve LACP, rôles, régions */
+.kc-scroll {
+  overflow-x: auto;
+}
+.kc-tab small {
+  color: var(--kc-mute);
+  font-weight: 500;
+}
+.kc-tab tr.kc-goodrow td {
+  background: var(--kc-ok-bg);
+}
+.kc-ck {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.kc-ck input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--kc-accent);
+}
+.kc-ck input:focus-visible {
+  outline: 3px solid var(--kc-focus);
+  outline-offset: 2px;
+}
+.kc-gsvg .kc-num {
+  fill: var(--kc-accent);
+  stroke: var(--kc-card);
+  stroke-width: 2;
+}
+.kc-gsvg .kc-numt {
+  fill: var(--kc-accent-ink);
+  font: 700 12px var(--kc-mono);
+  text-anchor: middle;
+}
+.kc-asks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.kc-asks label {
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+  color: var(--kc-ink);
+}
+.kc-g select.kc-good {
+  border-color: var(--kc-ok);
+  background: var(--kc-ok-bg);
+  opacity: 1;
+}
+.kc-g select.kc-picked {
+  border-color: var(--kc-ko);
+  background: var(--kc-ko-bg);
+  opacity: 1;
+}
+.kc-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.kc-card {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 10px 12px;
+  border: 1.5px solid var(--kc-line);
+  border-radius: 12px;
+  background: var(--kc-card);
+}
+.kc-card small {
+  color: var(--kc-mute);
+}
+.kc-card pre {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--kc-soft);
+  color: var(--kc-ink);
+  font: 500 12.5px/1.5 var(--kc-mono);
+  white-space: pre;
+  overflow-x: auto;
+}
+.kc-card.kc-good {
+  border-color: var(--kc-ok);
+  background: var(--kc-ok-bg);
+}
+.kc-card.kc-out2 {
+  border-color: var(--kc-ko);
+  background: var(--kc-ko-bg);
+}
+
+/* ------------------------------------------------------------ vue scindée et petits écrans */
+@container (max-width: 560px) {
+  .kc-tab {
+    font-size: 12px;
+  }
+  .kc-tab th,
+  .kc-tab td {
+    padding: 5px 6px;
+  }
+  .kc-box {
+    font-size: 13px;
+  }
+  .kc-arw {
+    transform: rotate(90deg);
+    align-self: center;
+  }
+  .kc-flow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-g .kc-opt {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------ réglages en segments (inondation, hachage) */
+.kc-seg { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.kc-seg legend { padding: 0; margin: 0 0 6px; font-size: 13.5px; font-weight: 600; color: var(--kc-mute); }
+.kc-seg label { position: relative; cursor: pointer; }
+.kc-seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.kc-seg span { display: block; padding: 9px 12px; border: 1.5px solid var(--kc-line); border-radius: 10px; background: var(--kc-card); font-size: 14px; line-height: 1.35; }
+.kc-seg input:checked + span { border-color: var(--kc-accent); background: var(--kc-accent-soft); font-weight: 600; }
+.kc-seg input:focus-visible + span { outline: 3px solid var(--kc-focus); outline-offset: 2px; }
+.kc-seg input:disabled { cursor: default; }
+.kc-tl .kc-fok { fill: var(--kc-ok); }
+.kc-tl .kc-fko { fill: var(--kc-ko); }
+.kc-tl .kc-ax { fill: var(--kc-mute); font: 500 13px var(--kc-mono); text-anchor: middle; }
+.kc-tl .kc-ax.kc-st { text-anchor: start; }
+.kc-big { font-size: 18px; }
+.kc-bars { display: grid; gap: 8px; }
+.kc-bar { display: grid; grid-template-columns: 84px minmax(0, 1fr) 170px; gap: 10px; align-items: center; font-size: 14px; }
+.kc-bar > i { height: 16px; border-radius: 8px; background: var(--kc-soft); border: 1px solid var(--kc-line); overflow: hidden; }
+.kc-bar > i > i { display: block; height: 100%; background: var(--kc-accent); transition: width .25s ease-out; }
+.kc-bar > i > i.kc-over { background: var(--kc-ko); }
+.kc-ck.kc-yes, .kc-ck.kc-no { padding: 6px 10px; border-radius: 10px; }
+.kc-ck.kc-yes { background: var(--kc-ok-bg); }
+.kc-ck.kc-no { background: var(--kc-soft); }
+.kc-asks label.kc-ck { display: flex; font-size: 15px; }
+.kc-rng { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 12px; align-items: end; }
+.kc-rng label { display: grid; gap: 6px; font: 600 14px var(--kc-mono); }
+.kc-rng input { width: 100%; min-height: 28px; accent-color: var(--kc-accent); }
+.kc-rng output { font: 700 20px var(--kc-mono); text-align: right; }
+.kc-box.kc-l3 { border-color: var(--kc-root); background: var(--kc-root-bg); }
+
+/* ------------------------------------------------------------ bureau du concepteur */
+.kc-desk { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.kc-docs { position: sticky; top: 8px; min-width: 0; }
+.kc-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.kc-g .btn.kc-on, .kc-g .btn.kc-on:hover { background: var(--kc-accent); border-color: var(--kc-accent); color: var(--kc-accent-ink); }
+.kc-doc { max-height: 430px; padding: 16px 18px; overflow: auto; border: 1px solid var(--kc-line); border-radius: 12px; background: var(--kc-card); font-size: 14.5px; line-height: 1.6; }
+.kc-doc:focus-visible { outline: 3px solid var(--kc-focus); outline-offset: 2px; }
+.kc-doc h6 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--kc-mute); }
+.kc-doc p { margin: 0 0 10px; }
+.kc-doc ul { margin: 0 0 10px; padding-left: 20px; }
+.kc-doc table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.kc-doc th, .kc-doc td { padding: 7px 8px; border-bottom: 1px solid var(--kc-line); text-align: left; vertical-align: top; }
+.kc-dec { display: grid; gap: 10px; min-width: 0; justify-items: start; }
+.kc-dec .kc-ch { width: 100%; }
+
+/* ------------------------------------------------------------ schémas de leçon */
+.kc-fig { margin: 14px 0; }
+.kc-fig svg { display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto; }
+.kc-fig text { fill: var(--kc-ink); font: 600 13px var(--kc-mono); text-anchor: middle; }
+.kc-fig text.s { fill: var(--kc-mute); font: 500 12.5px system-ui, sans-serif; }
+.kc-fig text.ko { fill: var(--kc-ko); }
+.kc-fig text.ok { fill: var(--kc-ok); }
+.kc-fig rect { fill: var(--kc-card); stroke: var(--kc-line2); stroke-width: 1.5; }
+.kc-fig rect.a { stroke: var(--kc-root); fill: var(--kc-root-bg); stroke-width: 2; }
+.kc-fig rect.z { fill: none; stroke-dasharray: 5 5; }
+.kc-fig line { stroke: var(--kc-mute); stroke-width: 2.5; }
+.kc-fig line.ok { stroke: var(--kc-ok); }
+.kc-fig line.ko { stroke: var(--kc-ko); stroke-dasharray: 6 5; }
+@container (max-width: 640px) {
+  .kc-desk { grid-template-columns: minmax(0, 1fr); }
+  .kc-docs { position: static; }
+  .kc-doc { max-height: 280px; }
+  .kc-bar { grid-template-columns: 74px minmax(0, 1fr); }
+  .kc-bar b { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .kc-bar > i > i { transition: none; } }
+.kc-g + .gfb { margin-top: 12px; }
