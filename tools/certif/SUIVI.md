@@ -418,6 +418,13 @@ Deuxième examen du CCNP Enterprise (spécialisation « Advanced Routing and Ser
       suppressed by an aggregate » ; simulateur : `send-community` et `next-hop-self` agissent sans `clear` (non corrigé).
       25/12 : banque `serv` publiée (50 questions ; `serv-004` remplacé par un cas non ambigu : sonde qui emprunte la route qu'elle
       contrôle). À relire en priorité : `serv-040`, `serv-042`, `serv-047`, `serv-023`, `serv-027` (documentation Cisco non lue).
+      25/12 : `enaperf` relu et republié. **Les 13 cours ENARSI sont publiés et relus.** Corrigé : Network Health = équipements notés 8 à 10
+      divisés par le total, « No Health » compris (guide Assurance 2.3.6 ; c9 et mission 7 refaits), note d'un client filaire, « Excessive
+      time lag » (10 min en 2.3.7, 3 min en 1.2.10), « Certificate is not yet valid » et texte de `debug ip sla error` remplacés par des
+      libellés documentés. Douteux : note 1 d'un équipement injoignable, seuils applicatifs ; rendu des écrans modifiés non regardé.
+      **À corriger dans la banque : `serv-047` donne 75 % (30/40), la bonne valeur est 60 % (30/50)** ; à contrôler au retour du relecteur
+      de `q-serv.js`. Relecteurs de banque lancés à 4 h : `vpn` + `sec` (défauts NHRP 17.x à faire respecter) et `serv`. Au retour :
+      `check-exam.js`, commiter `certif/enarsi/`. En cours aussi : banque `route` (puis sa relecture).
 - [x] Moteur d'examen générique publié (`08ee0b2`) : `app/exam.js`, `check-exam.js`, `EXAMEN.md`, `BANQUE.md`, `RELECTURE.md` valent pour
       toute certification. ENARSI : 75 questions en 90 minutes. L'examen ENARSI reste fermé (« bientôt ») tant que `enarsi: ALL` n'est pas
       déclaré dans `BANKS` en tête de `app/exam.js`.
