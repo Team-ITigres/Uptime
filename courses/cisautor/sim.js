@@ -221,7 +221,8 @@ X.fraud = (L, day) => Object.keys(X.STAFF).flatMap(w => Object.keys(X.SODOK).fil
 // défauts de forme du catalogue de rôles
 X.roleBad = L => {
   const R = L.rb.roles, ids = Object.keys(R), o = []; if (ids.length > X.CAPR) o.push(`${ids.length} rôles, pour ${X.CAPR} au plus.`);
-  ids.forEach(id => { const r = R[id], n = norm(r.n).replace(/[^a-z0-9]+/g, ' '); if (!r.p.length) o.push(`« ${r.n} » ne contient aucun droit.`); if (!Object.values(L.rb.as).some(a => a.some(z => z.r === id))) o.push(`« ${r.n} » n'est porté par personne.`); if (/\b(19|20)\d\d\b|noel|gala|\btemp/.test(n) || Object.values(X.STAFF).some(s => norm(s[0]).split(' ').some(p => n.split(' ').includes(p)))) o.push(`« ${r.n} » désigne une personne ou un événement, pas un métier.`); const tw = ids.find(q => q !== id && R[q].p.slice().sort().join() === r.p.slice().sort().join()); if (tw && tw > id && r.p.length) o.push(`« ${r.n} » et « ${R[tw].n} » contiennent les mêmes droits.`); });
+  ids.forEach(id => { const r = R[id], n = norm(r.n).replace(/[^a-z0-9]+/g, ' '); if (!r.p.length) o.push(`« ${r.n} » ne contient aucun droit.`); if (!Object.values(L.rb.as).some(a => a.some(z => z.r === id))) o.push(`« ${r.n} » n'est porté par personne.`); if (/\b(19|20)\d\d\b|noel|gala|\btemp/.test(n) || Object.values(X.STAFF).some(s => norm(s[0]).split(' ').some(p => n.split(' ').includes(p)))) o.push(`« ${r.n} » désigne une personne ou un événement, pas un métier.`); const tw = ids.find(q => q !== id && R[q].p.slice().sort().join() === r.p.slice().sort().join()); if (tw && tw > id && r.p.length) o.push(`« ${r.n} » et « ${R[tw].n} » contiennent les mêmes droits.`); Object.keys(X.SODOK).forEach(k => { const [a, b] = k.split('|'); if (clash(r.p, a, b)) o.push(`« ${r.n} » réunit à lui seul « ${X.GEST[a][0].toLowerCase()} » et « ${X.GEST[b][0].toLowerCase()} » : l'un contrôle l'autre.`); }); });
+  Object.keys(X.PERM).filter(p => !ids.some(id => R[id].p.includes(p))).forEach(p => o.push(`Aucun rôle ne permet plus de « ${X.PERM[p][0].toLowerCase()} ».`));
   return o;
 };
 X.sodKey = (a, b) => [a, b].sort().join('|');
@@ -515,7 +516,7 @@ const A = {
   read: (L, a) => { if (!X.DOCS[a.id] || !X.DOCS[a.id].n.includes(L.n)) err('Document introuvable.'); L.rd[a.id] = 1; },
   // systèmes à identifier
   'bx.f': (L, a) => { bx(L).f[a.k] = fact(a.k, a.v); },
-  'bx.try': (L, a) => { const B = X.BOX[a.b] || err('Système inconnu.'), q = bx(L); const l = { n: ++q.nid, b: a.b, f: clone(q.f), v: B[2](q.f) }; q.log.push(l); if (q.log.length > 90) { const used = Object.values(q.fic).flatMap(z => [z.x, z.y]); const i = q.log.findIndex(z => !used.includes(z.n)); if (i >= 0) q.log.splice(i, 1); } return l; },
+  'bx.try': (L, a) => { const B = X.BOX[a.b] || err('Système inconnu.'), q = bx(L); const l = { n: ++q.nid, b: a.b, f: clone(q.f), v: B[2](q.f) }; q.log.push(l); if (Object.keys(X.FACT).every(k => l.f[k] === X.PAUL[k])) (q.pv = q.pv || {})[a.b] = 1; if (q.log.length > 90) { const used = Object.values(q.fic).flatMap(z => [z.x, z.y]); const i = q.log.findIndex(z => !used.includes(z.n)); if (i >= 0) q.log.splice(i, 1); } return l; },
   'bx.fic': (L, a) => { const c = bx(L).fic[a.b] || err('Système inconnu.'); if (a.k === 'm') c.m = one(a.v, X.MECH); else if (a.k === 'a') c.a = one(a.v, X.AUTH); else if (a.k === 'x' || a.k === 'y') c[a.k] = +a.v || 0; else err('Champ inconnu.'); },
   'bx.pred': (L, a) => { if (!X.BOX[a.b]) err('Système inconnu.'); bx(L).pred[a.b] = a.v === '' ? null : +a.v; },
   // banc « la même demande »

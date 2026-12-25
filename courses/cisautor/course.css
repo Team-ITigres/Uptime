@@ -332,6 +332,8 @@ button.cia-kpi:hover { border-color: var(--c-acc); }
 .tiny .cia-cond { grid-template-columns: 24px minmax(0, 1fr) 30px; } .tiny .cia-cond select { grid-column: 2; } .tiny .cia-cond .cia-ib { grid-column: 3; grid-row: 1; }
 .cia-rl footer { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 16px; padding-top: 4px; } .cia-btn.sm { min-height: 30px; padding: 3px 10px; font-size: 13px; } .cia-f.in { flex: 1 1 260px; max-width: 520px; }
 .cia-try { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 14px; }
+/* sur téléphone, ces deux schémas gardent une taille lisible et défilent dans leur carte */
+.cia-scx { overflow-x: auto; } .tiny .cia-scx > svg { width: 620px; max-width: none; } .tiny .cia-leg::after { content: "Fais glisser le tableau pour voir les objets, à droite."; flex-basis: 100%; }
 .cia-flow { width: 100%; max-width: 760px; height: auto; margin: 0 auto; font: 13px system-ui, sans-serif; } .cia-flow rect { fill: var(--c-pan2); stroke: var(--c-line); stroke-width: 1.5; } .cia-flow .p rect, .cia-flow .d rect { fill: var(--c-acc2); stroke: var(--c-acc); }
 .cia-flow text { fill: var(--c-tx); font-weight: 650; text-anchor: middle; } .cia-flow .s { fill: var(--c-tx3); font-size: 11.5px; font-weight: 400; } .cia-flow path { stroke: var(--c-tx3); stroke-width: 1.8; }
 .cia-flow .v0 rect { fill: var(--c-kob); stroke: var(--c-ko); } .cia-flow .v1 rect { fill: var(--c-okb); stroke: var(--c-ok); } .cia-flow .v2 rect { fill: var(--c-wab); stroke: var(--c-wa); }
