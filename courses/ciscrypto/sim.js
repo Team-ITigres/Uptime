@@ -145,12 +145,14 @@ const ALG = {
   'RSA': { sig: 1, enc: 1, name: 'RSA' }, 'ED25519': { sig: 1, len: 64, name: 'ED25519' }, 'X25519': { dh: 1, name: 'X25519' }, 'EC': { sig: 1, dh: 1, len: 71, name: 'EC P-256' },
   'ML-KEM-768': { kem: 1, ct: 1088, pub: 1184, name: 'ML-KEM-768' }, 'ML-DSA-65': { sig: 1, len: 3309, pub: 1952, name: 'ML-DSA-65' },
 };
-const HDR = { 'RSA': [0x30, 0x82, 0x04, 0xbd, 2, 1, 0], 'ED25519': [0x30, 0x2e, 2, 1, 0, 0x30, 5, 6, 3, 0x2b, 0x65, 0x70, 4, 0x22, 4, 0x20], 'X25519': [0x30, 0x2e, 2, 1, 0, 0x30, 5, 6, 3, 0x2b, 0x65, 0x6e, 4, 0x22, 4, 0x20], 'EC': [0x30, 0x81, 0x87, 2, 1, 0], 'ML-KEM-768': [0x30, 0x54, 2, 1, 0], 'ML-DSA-65': [0x30, 0x34, 2, 1, 0] };
-const PUBH = { 'ED25519': [0x30, 0x2a, 0x30, 5, 6, 3, 0x2b, 0x65, 0x70, 3, 0x21, 0], 'X25519': [0x30, 0x2a, 0x30, 5, 6, 3, 0x2b, 0x65, 0x6e, 3, 0x21, 0], 'EC': [0x30, 0x59, 0x30, 0x13, 6, 7], 'RSA': [0x30, 0x82, 1, 0x22, 0x30, 0x0d, 6, 9, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 1, 1, 1, 5, 0], 'ML-KEM-768': [0x30, 0x82, 4, 0xb2], 'ML-DSA-65': [0x30, 0x82, 7, 0xb2] };
-const nPriv = k => k.alg === 'RSA' ? (k.bits === 2048 ? 1210 : k.bits === 3072 ? 1786 : 2368) : k.alg === 'EC' ? 132 : k.alg === 'ML-KEM-768' ? 81 : k.alg === 'ML-DSA-65' ? 49 : 32;
+const HDR = { 'RSA': [0x30, 0x82, 0x04, 0xbd, 2, 1, 0], 'ED25519': [0x30, 0x2e, 2, 1, 0, 0x30, 5, 6, 3, 0x2b, 0x65, 0x70, 4, 0x22, 4, 0x20], 'X25519': [0x30, 0x2e, 2, 1, 0, 0x30, 5, 6, 3, 0x2b, 0x65, 0x6e, 4, 0x22, 4, 0x20], 'EC': [0x30, 0x81, 0x87, 2, 1, 0], 'ML-KEM-768': [0x30, 0x82, 9, 0xbe, 2, 1, 0, 0x30, 11, 6, 9, 0x60, 0x86, 0x48, 1, 0x65, 3, 4, 4, 2], 'ML-DSA-65': [0x30, 0x82, 0x0f, 0xfe, 2, 1, 0, 0x30, 11, 6, 9, 0x60, 0x86, 0x48, 1, 0x65, 3, 4, 3, 0x12] };
+const PUBH = { 'ED25519': [0x30, 0x2a, 0x30, 5, 6, 3, 0x2b, 0x65, 0x70, 3, 0x21, 0], 'X25519': [0x30, 0x2a, 0x30, 5, 6, 3, 0x2b, 0x65, 0x6e, 3, 0x21, 0], 'EC': [0x30, 0x59, 0x30, 0x13, 6, 7], 'RSA': [0x30, 0x82, 1, 0x22, 0x30, 0x0d, 6, 9, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 1, 1, 1, 5, 0], 'ML-KEM-768': [0x30, 0x82, 4, 0xb2, 0x30, 11, 6, 9, 0x60, 0x86, 0x48, 1, 0x65, 3, 4, 4, 2, 3, 0x82, 4, 0xa1, 0], 'ML-DSA-65': [0x30, 0x82, 7, 0xb2, 0x30, 11, 6, 9, 0x60, 0x86, 0x48, 1, 0x65, 3, 4, 3, 0x12, 3, 0x82, 7, 0xa1, 0] };
+const nPriv = k => k.alg === 'RSA' ? (k.bits === 2048 ? 1210 : k.bits === 3072 ? 1786 : 2368) : k.alg === 'EC' ? 132 : k.alg === 'ML-KEM-768' ? 2478 : k.alg === 'ML-DSA-65' ? 4078 : 32;
 const nPub = k => k.alg === 'RSA' ? k.bits / 8 + 19 : k.alg === 'EC' ? 85 : ALG[k.alg].pub || 32;
-const privB64 = k => b64(HDR[k.alg].concat(bytes('priv|' + k.id, nPriv(k))));
-const pubB64 = k => b64(PUBH[k.alg].concat(bytes('pub|' + k.id, nPub(k))));
+// longueur DER des clés RSA : elle dépend de la taille (une clé publique de 3 072 bits commence par MIIBojAN…)
+const der = (b, k) => { if (k.alg !== 'RSA') return b; const n = b.length - 4; return b.slice(0, 2).concat(n >> 8, n & 255, b.slice(4)); };
+const privB64 = k => b64(der(HDR[k.alg].concat(bytes('priv|' + k.id, nPriv(k))), k));
+const pubB64 = k => b64(der(PUBH[k.alg].concat(bytes('pub|' + k.id, nPub(k))), k));
 const privPem = k => pem('PRIVATE KEY', privB64(k)), pubPem = k => pem('PUBLIC KEY', pubB64(k));
 const newKey = (L, alg, bits) => { const k = { id: 'k' + (++L.seq) + '-' + sha256('k' + L.seq + '|' + L.now).slice(0, 8), alg, bits: bits || 0 }; L.keys.push(k); return k; };
 // clés du monde : elles existent avant le cours (partenaires, serveurs)
@@ -257,6 +259,17 @@ const POL = {
   cons: ['Quand détruit-on la clé d’un dossier ?', [['2', 'Deux ans après son dernier usage', 'On réduit ce qui traîne.'], ['20', 'À la fin de la conservation décidée par Nora', '20 ans après le départ du joueur.'], ['jamais', 'Jamais', 'On garde tout, au cas où.']]],
   sig: ['La clé qui signe les certificats médicaux du médecin', [['partage', 'Un fichier partagé par le cabinet médical', 'Chacun peut dépanner.'], ['carte', 'Une carte à puce personnelle, sans copie', 'Perdue ? On révoque et on en refait une.'], ['sequestre', 'Une carte, et une copie chez Karim', 'On peut signer même en son absence.']]],
 };
+// chaque réponse se rattache à l'exigence qui l'impose ; l'ordre d'affichage ne suit pas celui des questions
+const EXIG = [
+  ['portee', 'Nora', 'Un ancien joueur peut faire effacer son dossier sous trente jours, sauvegardes comprises, sans toucher à celui des autres.'],
+  ['oup', 'Irène, d’après le NIST', 'Une clé qui en enveloppe d’autres ne protège plus rien de neuf après deux ans de service.'],
+  ['sig', 'Claire', 'Un certificat médical contesté doit désigner son auteur, sans autre suspect possible.'],
+  ['lieu', 'Sofiane', 'Un intrus peut copier tous les fichiers de srv-app01 : à eux seuls, ils ne doivent rien livrer.'],
+  ['cons', 'Nora', 'Un dossier reste lisible vingt ans après le départ du joueur, et pas au-delà.'],
+  ['copie', 'Karim', 'Une panne ou une absence ne doit pas rendre les dossiers illisibles, et personne ne doit pouvoir les ouvrir seul.'],
+  ['rot', 'Quentin', 'La fenêtre de nuit dure six heures. Relire et réécrire 4 To en prend trente et une.'],
+];
+const justN = P => Object.keys(POL).filter(k => { const n = (P.why || {})[k]; return n != null && EXIG[+n] && EXIG[+n][0] === k; }).length;
 const nom = id => (DETENTEURS.find(d => d[0] === id) || ['', id])[1];
 function rejouer(P) {
   const g = P.gard || [], srv = new Set(g.map(x => (DETENTEURS.find(d => d[0] === x) || [])[3])), admins = g.filter(x => x === 'quentin' || x === 'sofiane').length, quorum = P.copie === 'q23' || P.copie === 'q33';
@@ -274,7 +287,7 @@ function rejouer(P) {
   return E;
 }
 const polFull = P => Object.keys(POL).every(k => P[k]) && (P.gard || []).length > 0;
-X.pol = { POL, DETENTEURS, rejouer, full: polFull, cost: P => (P.lieu === 'hsm' ? 18000 : P.lieu === 'coffre' ? 4000 : 0) + (P.sig === 'carte' || P.sig === 'sequestre' ? 600 : 0), play: L => { const E = rejouer(L.pol); L.replay = { sig: JSON.stringify(L.pol), t: L.now, bad: E.filter(e => !e.ok).length }; ev(L, 'rejeu', { bad: L.replay.bad }); return E; }, okAt: (L, n) => { const e = L.replay && L.replay.sig === JSON.stringify(L.pol) ? rejouer(L.pol)[n] : null; return !!(e && e.ok); }, fresh: L => !!L.replay && L.replay.sig === JSON.stringify(L.pol) };
+X.pol = { POL, EXIG, justN, DETENTEURS, rejouer, full: polFull, cost: P => (P.lieu === 'hsm' ? 18000 : P.lieu === 'coffre' ? 4000 : 0) + (P.sig === 'carte' || P.sig === 'sequestre' ? 600 : 0), play: L => { const E = rejouer(L.pol); L.replay = { sig: JSON.stringify(L.pol), t: L.now, bad: E.filter(e => !e.ok).length }; ev(L, 'rejeu', { bad: L.replay.bad }); return E; }, okAt: (L, n) => { const e = L.replay && L.replay.sig === JSON.stringify(L.pol) ? rejouer(L.pol)[n] : null; return !!(e && e.ok); }, fresh: L => !!L.replay && L.replay.sig === JSON.stringify(L.pol) };
 
 // ===================================================================== plan de migration (mission 6)
 const SEM = ['2e sem. 2027', '1er sem. 2028', '2e sem. 2028', '1er sem. 2029', '2e sem. 2029'], CAP = 30;
@@ -291,6 +304,11 @@ const CH = [
 ];
 const DROP = { symetrique: 'Menace faible : Grover ne fait que réduire la marge du symétrique', niche: 'Usage de niche : matériel dédié, et toujours besoin d’un canal authentifié', courte: 'La donnée et le système auront disparu avant la menace', cher: 'Trop cher cette année', plustard: 'On verra quand l’ordinateur existera' };
 const CLAUSES = { agile: 'Le prestataire sait changer d’algorithme par configuration, tient à jour la liste de ses usages cryptographiques et livre l’échange de clés hybride avant la fin de 2028.', etat: 'Le prestataire applique une cryptographie conforme à l’état de l’art pendant toute la durée du contrat.', fips: 'Le prestataire n’emploie que des algorithmes « quantum safe », certifiés, avec une pénalité de 5 % en cas de manquement.', aes: 'Le prestataire chiffre toutes les données d’Aurora en AES-256, au repos et en transit, sans exception.' };
+// pourquoi une clause ne va pas : un défaut par clause écartée, et un motif qui ne convient à aucune
+const DEFAUTS = { cible: 'Elle renforce ce que le quantique menace peu, et oublie l’échange de clés', prix: 'Elle coûterait trop cher à Ondalis', flou: 'Aucun critère ni date : personne ne saura dire quand elle n’est plus tenue', label: 'Un label sans norme citée, et une sanction qui arrive après coup' };
+const CL_TORT = { etat: 'flou', fips: 'label', aes: 'cible' };
+const CL_SUITE = { etat: 'Ondalis soutient en 2030 que son échange RSA est encore « l’état de l’art ». Rien dans la phrase ne permet de répondre.', fips: 'Ondalis montre un autocollant « quantum safe », sans norme. La pénalité se plaide, et rien n’a migré.', aes: 'Les données sont en AES-256, comme promis. L’échange de clés, lui, n’a pas changé : il n’était pas cité.' };
+const refusOK = L => Object.keys(CL_TORT).filter(k => (L.mig.ecart || {})[k] === CL_TORT[k]).length;
 const charge = (L, s) => CH.filter(c => (L.mig.it[c.id] || {}).s === s).reduce((a, c) => a + c.j, 0);
 function migre(L) {
   const M = L.mig.it, R = []; for (let s = 0; s < SEM.length; s++) if (charge(L, s) > CAP) R.push(['bad', `${SEM[s]} : ${charge(L, s)} jours demandés pour ${CAP} disponibles. Le dernier chantier glisse, et les suivants avec lui.`]);
@@ -305,10 +323,11 @@ function migre(L) {
     } else if (!c.drop) R.push(['bad', `${c.n} : écarté. ${c.vie === 20 ? 'Les dossiers de 2027 à 2030 seront lisibles bien avant la fin de leurs 20 ans.' : 'Le reste du plan s’appuyait dessus.'}`]);
     else R.push([a.drop === c.drop ? 'ok' : 'bad', a.drop === c.drop ? `${c.n} : écarté, et le motif tient.` : `${c.n} : écarté, mais le motif « ${DROP[a.drop].split(' :')[0].toLowerCase()} » ne tiendra pas : ${a.drop === 'cher' ? 'si le prix baisse demain, faudra-t-il le faire ?' : a.drop === 'plustard' ? 'la récolte, elle, a déjà commencé.' : 'il décrit un autre chantier.'}`]);
   }
+  const cl = L.mig.clause; if (!cl) R.push(['warn', 'Clause d’Ondalis : aucune. Le contrat est reconduit tel quel.']); else if (cl !== 'agile') R.push(['bad', `Clause d’Ondalis : ${CL_SUITE[cl]}`]); else { const n = refusOK(L); R.push([n === 3 ? 'ok' : 'warn', n === 3 ? 'Clause d’Ondalis : une capacité, une liste, une date. Les trois autres phrases sont écartées avec le bon motif.' : `Clause d’Ondalis : la phrase se défend, mais ${n} de tes 3 refus seulement ${n > 1 ? 'visent' : 'vise'} le vrai défaut. Le juriste d’Ondalis reviendra avec les autres.`]); }
   return R;
 }
-const sigM = L => JSON.stringify(L.mig.it);
-X.mig = { SEM, CAP, CH, DROP, CLAUSES, charge, run: migre, play: L => { const R = migre(L); L.mig.play = { sig: sigM(L), bad: R.filter(r => r[0] !== 'ok').length }; ev(L, 'projection', { bad: L.mig.play.bad }); return R; }, fresh: L => !!L.mig.play && L.mig.play.sig === sigM(L), okItem: (L, id) => { const c = CH.find(x => x.id === id), a = L.mig.it[id] || {}; if (c.drop) return a.drop === c.drop; return a.s != null && a.s >= c.pret && (c.fin == null || a.s <= c.fin) && (!c.apres || (L.mig.it[c.apres] || {}).s < a.s); }, budget: L => SEM.every((_, s) => charge(L, s) <= CAP) };
+const sigM = L => JSON.stringify([L.mig.it, L.mig.clause, L.mig.ecart || {}]);
+X.mig = { SEM, CAP, CH, DROP, CLAUSES, DEFAUTS, refusOK, charge, run: migre, play: L => { const R = migre(L); L.mig.play = { sig: sigM(L), bad: R.filter(r => r[0] !== 'ok').length }; ev(L, 'projection', { bad: L.mig.play.bad }); return R; }, fresh: L => !!L.mig.play && L.mig.play.sig === sigM(L), okItem: (L, id) => { const c = CH.find(x => x.id === id), a = L.mig.it[id] || {}; if (c.drop) return a.drop === c.drop; return a.s != null && a.s >= c.pret && (c.fin == null || a.s <= c.fin) && (!c.apres || (L.mig.it[c.apres] || {}).s < a.s); }, budget: L => SEM.every((_, s) => charge(L, s) <= CAP) };
 
 // ===================================================================== service de paiement « webhook » : canal auxiliaire et aléa (mission 7)
 const VERIF = `import hashlib
@@ -366,7 +385,7 @@ if __name__ == '__main__':
     unittest.main(verbosity=2)
 `;
 const MESURE = `# Mesure sur le serveur de recette, avec notre propre clé de test.
-# Compare des signatures fausses qui partagent 0, 8, 16, 32 ou 64 caractères avec la bonne.
+# Envoie des signatures dont les 0, 8, 16, 32 ou 64 premiers caractères sont justes (64 : la bonne, en entier).
 from banc import chronometre
 
 for juste in (0, 8, 16, 32, 64):
@@ -445,15 +464,19 @@ function nuit(L) {
   return { R, perdus, bad: R.filter(r => r[0] === 'bad').length };
 }
 const DESTIN = { karim: ['Karim Haddad, DSI', 'Il décide des coupures et du calendrier.'], nora: ['Nora Belkacem, DPO', 'Des données de santé ont peut-être été lues : c’est à elle d’évaluer la notification.'], emilie: ['Émilie Garnier', 'Son compte est coupé, et ce sont ses joueurs.'], tous: ['Tous les salariés, par courriel', 'Trop tôt : les faits ne sont pas établis, et la messagerie est peut-être lue.'], presse: ['Emma Fontaine, pour un communiqué', 'Rien n’est public. Elle se prépare quand Karim le demande.'], assureur: ['Irène Castel, qui attend le dossier demain', 'Oui, mais par Karim, une fois les faits établis : le contrat fixe la forme.'] };
+// la pièce qui justifie l'appel : Karim décide de tout, Nora répond des données de santé, Émilie de son compte
+const MOTIF_APPEL = { karim: PIECES.map(p => p.id), nora: ['adm', 'oracle'], emilie: ['hotel'] };
+const appelOK = (L, k) => L.cel.qui.includes(k) && (MOTIF_APPEL[k] || []).includes((L.cel.mot || {})[k]);
+const sigC = L => JSON.stringify([L.cel.q, L.cel.ordre, L.cel.qui, L.cel.mot || {}]);
 // le rapport reprend les décisions de la console dans un vrai fichier, à signer au terminal
 const rapport = L => { const l = PIECES.map(p => { const a = cel(L, p.id); return `- ${p.n} : ${ATT[a.a] || 'non qualifié'}${a.p != null ? `\n  preuve : ${p.L[+a.p]}` : ''}${a.x ? `\n  première action : ${p.acts.find(z => z[0] === a.x)[1]}` : ''}`; }); write(L, HOME + '/coffre/rapport.txt', `RAPPORT DE LA NUIT DU 24 JUIN 2027\nÉtabli par l'administrateur d'Aurora\n\n${l.join('\n')}\n\nOrdre de traitement : ${L.cel.ordre.map(id => PIECES.find(p => p.id === id).n).join(', ') || 'non fixé'}\nPersonnes prévenues : ${L.cel.qui.map(k => DESTIN[k][0]).join(' ; ') || 'aucune'}\n`); ev(L, 'rapport', {}); };
-X.cel = { rapport, ATT, PIECES, DESTIN, ok: celOK, actOK, nuit, play: L => { const r = nuit(L); L.cel.play = { sig: JSON.stringify([L.cel.q, L.cel.ordre]), bad: r.bad, perdus: r.perdus }; ev(L, 'nuit', { bad: r.bad }); return r; }, fresh: L => !!L.cel.play && L.cel.play.sig === JSON.stringify([L.cel.q, L.cel.ordre]) };
+X.cel = { rapport, ATT, PIECES, DESTIN, ok: celOK, actOK, nuit, play: L => { const r = nuit(L); L.cel.play = { sig: sigC(L), bad: r.bad, perdus: r.perdus }; ev(L, 'nuit', { bad: r.bad }); return r; }, fresh: L => !!L.cel.play && L.cel.play.sig === sigC(L), appelOK };
 
 // ===================================================================== registre des clés : états du cycle de vie (NIST SP 800-57 partie 1, révision 5)
 const ETATS_CLE = {
   attente: { n: 'Préactivation', en: 'pre-activation', pro: 0, lit: 0, d: 'Créée, pas encore autorisée à servir.' },
   active: { n: 'Active', en: 'active', pro: 1, lit: 1, d: 'Protège de nouvelles données et lit les anciennes.' },
-  suspendue: { n: 'Suspendue', en: 'suspended', pro: 0, lit: 0, d: 'Mise de côté le temps d’un doute ou d’une absence.' },
+  suspendue: { n: 'Suspendue', en: 'suspended', pro: 0, lit: 0, d: 'Mise de côté le temps d’un doute ou d’une absence. Ici, on ne lit pas non plus tant que le doute dure.' },
   desactivee: { n: 'Désactivée', en: 'deactivated', pro: 0, lit: 1, d: 'Ne protège plus rien de neuf, lit encore l’ancien.' },
   compromise: { n: 'Compromise', en: 'compromised', pro: 0, lit: 1, d: 'Connue ou soupçonnée d’être connue. Lecture seulement, sous contrôle.' },
   detruite: { n: 'Détruite', en: 'destroyed', pro: 0, lit: 0, d: 'La clé n’existe plus. Sa fiche reste, pour l’audit.' },
@@ -567,7 +590,7 @@ const pre = {
 };
 X.pre = pre;
 function base() {
-  const L = { v: 1, t0: T0, now: T0, seq: 0, fs: {}, dirs: [], keys: [], ev: [], reg: REG0(), inv: {}, prio: [], relu: null, pol: { gard: [] }, replay: null, mig: { it: {}, clause: '', play: null }, cel: { q: {}, ordre: [], qui: [], play: null }, banc: {}, R: {}, ui: {} };
+  const L = { v: 1, t0: T0, now: T0, seq: 0, fs: {}, dirs: [], keys: [], ev: [], reg: REG0(), inv: {}, prio: [], relu: null, pol: { gard: [] }, replay: null, mig: { it: {}, clause: '', ecart: {}, play: null }, cel: { q: {}, ordre: [], qui: [], mot: {}, play: null }, banc: {}, R: {}, ui: {} };
   mkdirp(L, HOME); mkdirp(L, '/tmp'); return L;
 }
 X.base = base;
